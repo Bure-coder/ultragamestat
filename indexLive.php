@@ -180,7 +180,7 @@ if ( isset($_POST["sentAdminSurvey"]) ){
   ?>
 
   
-  <h2>Character Profile - Test</h2>
+  <h2>Character Profile</h2>
   
   <?php 
       if ( isset($_SESSION["ManagerId"]) ){
