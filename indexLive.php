@@ -559,6 +559,13 @@ if ( isset($_POST["sentAdminSurvey"]) ){
     } //admin
 
 
+    /* Drawer (Summon + Loot boxes) */
+    $lootPopup = '';
+    echo '<button type="button" id="lootDrawerToggle" aria-controls="lootDrawer" aria-expanded="false" aria-label="Menu">
+            <span class="icoOpen"><i></i><i></i><i></i></span><span class="icoClose">&times;</span>
+          </button>
+          <div class="container" id="lootDrawer">';
+
     /* Summon */
     echo '<h2>Summon</h2>';
 
@@ -574,6 +581,7 @@ if ( isset($_POST["sentAdminSurvey"]) ){
 
     if ( $resultPendingSummon->num_rows > 0 ){
 
+      ob_start(); // popup is printed after the drawer (its transform would trap position:fixed)
       echo '<div class="ctnSummonClaimBack"><div class="ctnSummonClaim">';
     
       while($row = mysqli_fetch_array($resultPendingSummon)){
@@ -610,6 +618,7 @@ if ( isset($_POST["sentAdminSurvey"]) ){
       }
 
       echo '</div></div>';
+      $lootPopup .= ob_get_clean();
 
     }
 
@@ -696,11 +705,7 @@ if ( isset($_POST["sentAdminSurvey"]) ){
 
   
 <!-- Loot box list ------------- -->
-<button type="button" id="lootDrawerToggle" aria-controls="lootDrawer" aria-expanded="false" aria-label="Loot boxes"><span class="icoOpen">&#127873;</span><span class="icoClose">&times;</span></button>
-
-<div class="container" id="lootDrawer">
   <h2>Loot boxes</h2>
-  <?php $lootPopup = ''; ?>
 
   <form id="addLootBoxForm" method="post" action="">
     <input type="hidden" name="sentAddLootBox" value="1">
