@@ -696,7 +696,9 @@ if ( isset($_POST["sentAdminSurvey"]) ){
 
   
 <!-- Loot box list ------------- -->
-<div class="container">
+<button type="button" id="lootDrawerToggle" aria-controls="lootDrawer" aria-expanded="false">Loot boxes</button>
+
+<div class="container" id="lootDrawer">
   <h2>Loot boxes</h2>
 
   <form id="addLootBoxForm" method="post" action="">
@@ -1859,6 +1861,17 @@ if ( isset($_POST["sentAdminSurvey"]) ){
   
   
 <script type="text/javascript">
+
+  // Loot box drawer
+  (function(){
+    const lootToggle = document.getElementById("lootDrawerToggle");
+    if (!lootToggle) return;
+    lootToggle.addEventListener("click", function(){
+      const open = document.body.classList.toggle("lootDrawerOpen");
+      lootToggle.setAttribute("aria-expanded", open);
+      lootToggle.textContent = open ? "Close" : "Loot boxes";
+    });
+  })();
 
   const allButtons = document.querySelectorAll(".btToggle");
   const allButtons2 = document.querySelectorAll(".btToggleL2");
