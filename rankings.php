@@ -1,0 +1,1076 @@
+<?php 
+  $httpHost = $_SERVER['HTTP_HOST'] ?? $_SERVER['SERVER_NAME'];
+
+  if ($httpHost == "localhost"){
+    require_once('module/headerGalaxy.php');
+  }else{
+    require_once('/homepages/46/d4299148655/htdocs/module/header.php'); 
+  }
+
+  $getTokenCRank = "SELECT gjm.gtokenjctmanager_ID, gjm.Qty, gjm.qtyMax
+    FROM gtokenjctmanager gjm
+    WHERE gjm.SpiritManager_ID = $managerId AND gjm.galaxytokentype_ID = 7";
+  $resultTokenCRank = mysqli_query($connect, $getTokenCRank);
+  $rowTokenCRank = mysqli_fetch_array($resultTokenCRank);
+
+  $nbCToken = 0;
+  $nbCTokenMax = 10;
+
+  if ($resultTokenCRank->num_rows > 0){
+    $nbCToken = $rowTokenCRank["Qty"];
+    $nbCTokenMax = $rowTokenCRank["qtyMax"];
+  }
+
+
+  $getUpgradeMsg = "SELECT gss.surveychoice_ID, gss.SpiritManager_ID, gss.supportNb, gss.tierLevel, gss.influenceNb, gss.DateEdit, 
+                      sc.Title as choiceTitle, s.Title as surveyTitle
+
+          FROM galaxysurveysupport gss
+          LEFT JOIN surveychoice sc ON sc.surveyChoice_ID = gss.surveychoice_ID
+          LEFT JOIN survey s ON s.survey_ID = sc.survey_ID
+          LEFT JOIN spiritmanager sm ON sm.SpiritManager_ID = gss.SpiritManager_ID
+
+          WHERE gss.alertMsg = 1 AND gss.spiritmanager_ID = '$managerId'
+
+          ORDER BY gss.DateEdit DESC
+          LIMIT 1
+          ";
+  $resultUpgradeMsg = mysqli_query($connect, $getUpgradeMsg);
+
+
+
+  if (isset($resultUpgradeMsg) && $resultUpgradeMsg->num_rows > 0){
+    while($rowU = mysqli_fetch_array($resultUpgradeMsg)){
+      $skillId = 14;
+
+      $getSkillCheck = "SELECT galaxyskill_ID, nbExp
+        FROM gskilljctmanager
+        WHERE galaxyskill_ID = $skillId AND SpiritManager_ID = $managerId";
+      $resultSkillCheck = mysqli_query($connect, $getSkillCheck);
+      $rowSkillCheck = mysqli_fetch_array($resultSkillCheck);
+
+      $itemId = $rowU['surveychoice_ID'];
+      $upgradeRankAlertTxt = "Rank upgraded!";
+      $prevTierLevel = $rowU['tierLevel']-1;
+      $prevExp = $rowSkillCheck['nbExp']-1;
+
+
+      echo '<div class="ctnFxdWindow alertX" id="ctnFxd">
+              <div class="ctnCardDetail boxAlert">
+                <button class="close-btn">&times;</button>
+                <h3>'.$upgradeRankAlertTxt.'</h3>
+                <h4>'.$rowU['choiceTitle'].'<br>'.$prevTierLevel.' -> '.$rowU['tierLevel'].'<br>
+                    Ranking Exp<br>'.$prevExp.' -> '.$rowSkillCheck['nbExp'].'
+                </h4>
+
+                <a href="javascript:;" class="button1 small btUpradeConfirm">Confirm</a>
+
+                <form id="upradeConfirmForm" method="post" action="">
+                  <input type="hidden" name="sentUpradeConfirm" value="1">
+                  <input type="hidden" name="upradeConfirmId" id="upradeConfirmId" value="'.$itemId.'">
+                </form>
+              </div>
+            </div>';
+    }
+  }
+
+  
+?>
+
+<h1>Battle Station - Rankings</h1>
+
+
+<?php ///////////////////////////////////////////////////////////////////////// 
+
+  if ( isset($_GET["surveyCat"]) ){
+    $filterSurveyCat = $_GET["surveyCat"];
+  }else{
+    $filterSurveyCat = 4; //default: Game
+  }
+  
+
+  // Ranking / Surveys
+  if ( isset($_SESSION["ManagerId"]) ){
+
+    if ( !isset($_GET["surveyAct"]) ){
+      echo '<h2>Rankings</h2>';
+
+      if ($filterSurveyCat == 8) {
+        echo '<span class="tokenCtn tRank tCRank"><b>C-Tokens:&nbsp;</b> '.$nbCToken.' / '.$nbCTokenMax.'<span></span></span>';
+      }else {
+        echo '<span class="tokenCtn tRank"><b>Tokens:&nbsp;</b> '.$nbToken.'<span></span></span>';
+      }
+
+      if ($filterSurveyCat == 2) { $menuBtClass2 = "active"; }else{ $menuBtClass2 = ""; }
+      if ($filterSurveyCat == 4) { $menuBtClass4 = "active"; }else{ $menuBtClass4 = ""; }
+      if ($filterSurveyCat == 5) { $menuBtClass5 = "active"; }else{ $menuBtClass5 = ""; }
+      if ($filterSurveyCat == 6) { $menuBtClass6 = "active"; }else{ $menuBtClass6 = ""; }
+      if ($filterSurveyCat == 7) { $menuBtClass7 = "active"; }else{ $menuBtClass7 = ""; }
+      if ($filterSurveyCat == 8) { $menuBtClass8 = "active"; }else{ $menuBtClass8 = ""; }
+
+      echo '<div class="menuTab">
+        <a href="rankings.php?surveyCat=4" class="button1 small '.$menuBtClass4.'">Game Rankings</a>
+        <a href="rankings.php?surveyCat=5" class="button1 small '.$menuBtClass5.'">Best of the Year</a>
+        <a href="rankings.php?surveyCat=6" class="button1 small '.$menuBtClass6.'">Music</a>
+        <a href="rankings.php?surveyCat=7" class="button1 small '.$menuBtClass7.'">Battle Spirits</a>
+        <a href="rankings.php?surveyCat=2" class="button1 small '.$menuBtClass2.'">Requests</a>';
+
+      if ($managerId <= 3 || $managerId == 7) {
+        echo '<a href="rankings.php?surveyCat=8" class="button1 small '.$menuBtClass8.'">Classified</a>';
+      }
+
+      echo '</div>';
+
+      $getStats = "SELECT gss.surveychoice_ID, gss.SpiritManager_ID, gss.supportNb, gss.DateEdit, 
+                          sc.Title as choiceTitle, s.Title as surveyTitle, s2.Title as surveyTitle2, sa.textAnswer, sm.ManagerName
+
+              FROM galaxysurveysupport gss
+              LEFT JOIN surveychoice sc ON sc.surveyChoice_ID = gss.surveychoice_ID
+              LEFT JOIN surveyanswer sa ON sa.surveyanswer_ID = gss.surveyanswer_ID
+              LEFT JOIN survey s ON s.survey_ID = sc.survey_ID
+              LEFT JOIN survey s2 ON s2.survey_ID = sa.survey_ID
+              LEFT JOIN spiritmanager sm ON sm.SpiritManager_ID = gss.SpiritManager_ID
+
+              ORDER BY gss.DateEdit DESC
+              LIMIT 10
+              ";
+      $resultStats = mysqli_query($connect, $getStats);
+
+      /* Survey Type 2 Choice */
+      $getSurvey = "SELECT s.survey_ID, s.Title, s.Question
+                    ,(SELECT SUM(gss.supportNb) 
+                      FROM galaxysurveysupport gss 
+                      LEFT JOIN surveychoice sc ON sc.surveyChoice_ID = gss.surveychoice_ID
+                      WHERE sc.survey_ID = s.survey_ID AND gss.spiritmanager_ID = '$managerId' 
+                    ) as MySupportCount
+
+                    ,(SELECT survey.survey_ID
+                      FROM galaxysurveysupport gss 
+                      LEFT JOIN surveychoice sc ON sc.surveyChoice_ID = gss.surveychoice_ID
+                      LEFT JOIN survey ON survey.survey_ID = sc.survey_ID
+                      WHERE gss.spiritmanager_ID = '$managerId' AND sc.surveyChoice_ID > 0
+                      ORDER BY gss.DateEdit DESC
+                      LIMIT 1
+                    ) as MostRecentSurveyId
+
+            FROM survey s
+
+            WHERE s.active = 1 AND surveyType_ID = 2 AND surveyCat_ID = $filterSurveyCat
+            ORDER BY s.survey_ID DESC
+            ";
+      $resultSurvey = mysqli_query($connect, $getSurvey);
+
+
+      echo '<table>
+      <tr><td><b>Ranking Surveys</b><br>Spend tokens to support your favorite choices and gain influence.
+      </td></tr>';
+
+      while($row = mysqli_fetch_array($resultSurvey)){
+
+        $surveyId = $row['survey_ID'];
+        $mostRecentSurveyId = $row['MostRecentSurveyId'];
+
+        $activeClass = "";
+        $activeTable = "";
+
+        if ($surveyId == $mostRecentSurveyId) {
+          $activeClass = "slideOpen";
+          $activeTable = 'style="display: table;"';
+        }
+
+
+        $getQAnswer = "SELECT sc.surveychoice_ID, sc.survey_ID, sc.Title as choiceTitle, sc.nbPoint, sc.rank, sc.galaxycard_ID, sc.npcImg_ID, 
+                              sc.externalImg
+                              , gn.className, gn.typeName, gn.Dmg, gn.Stamina
+
+                      ,(SELECT COUNT(sa.surveyanswer_ID) FROM surveyanswer sa WHERE sa.textAnswer = sc.Title) as OpenVoteCount
+                      ,(SELECT SUM(gss.supportNb) FROM galaxysurveysupport gss WHERE gss.surveychoice_ID = sc.surveychoice_ID ) as SupportCount
+                      ,(SELECT SUM(gss.supportNb) FROM galaxysurveysupport gss WHERE gss.surveychoice_ID = sc.surveychoice_ID AND gss.spiritmanager_ID = '$managerId' ) as MySupportCount
+                      ,(SELECT gss.tierLevel FROM galaxysurveysupport gss WHERE gss.surveychoice_ID = sc.surveychoice_ID AND gss.spiritmanager_ID = '$managerId' ) as MyTierLevel
+
+              FROM surveychoice sc
+              LEFT JOIN galaxynpc gn ON gn.galaxynpc_ID = sc.npcImg_ID
+              WHERE sc.survey_ID = '$surveyId'
+              ORDER BY SupportCount DESC
+        ";
+        $resultQAnswer = mysqli_query($connect, $getQAnswer);
+
+        
+        echo '<tr>
+            <td><strong>'.$row['Question'].' <a href="javascript:;" class="btToggleRanking '.$activeClass.'" rel="'.$row['survey_ID'].'">+</a></strong> 
+            <span class="supportTotal">Total:'.$row['MySupportCount'].'</span>';
+
+        echo '<div id="rankingList'.$row['survey_ID'].'" class="rankingList listToggle" '.$activeTable.'><table>';
+
+        echo '<tr><td></td><td>Name</td><td>Support</td><td></td><td></td></tr>';
+
+        $rowCount = 0;
+
+        while($rowA = mysqli_fetch_array($resultQAnswer)){
+          $rowCount++;
+
+          $nbAnswer = $rowA['SupportCount'];
+          $nbMySupport = $rowA['MySupportCount'];
+          $myTierLevel = $rowA['MyTierLevel'];
+          $myTierLevelNext = $rowA['MyTierLevel']+1;
+          $imagePath = '';
+          $imageClass = '';
+
+          if ($rowCount == 1) {
+            if ($nbAnswer > 0) {
+              $maxStatValue = $nbAnswer;
+            }else{
+              $maxStatValue = 1;
+            }
+          }
+
+          $statWidth = $nbAnswer/$maxStatValue*100;
+
+          $statLvlProgress = $nbMySupport/3*100;
+          if ($statLvlProgress > 100) { $statLvlProgress = 100; }
+
+          echo '<tr>';
+          echo '<td>'.$rowCount.'</td>';
+          echo '<td><div class="choiceBlock">';
+
+          if ($rowA['galaxycard_ID'] > 0){
+            $imagePath = 'DATA/CARD/'.$rowA['galaxycard_ID'].'_tn.jpg';
+            echo '<div class="cardItem cardAvatar" style="background-image: url(DATA/CARD/'.$rowA['galaxycard_ID'].'_tn.jpg);"></div>';
+          }
+
+          if ($rowA['npcImg_ID'] > 0){
+            $imagePath = 'DATA/NPC/'.$rowA['npcImg_ID'].'_tn.png';
+            $imageClass = 'tn';
+
+            if ( $myTierLevel >= 3){
+              $imagePath = 'DATA/NPC/'.$rowA['npcImg_ID'].'_mid.png';
+              $imageClass = 'mid';
+            }
+
+            echo '<div class="cardItem cardAvatar" style="background-image: url(DATA/NPC/'.$rowA['npcImg_ID'].'_tn.png);"></div>';
+          }
+
+          echo $rowA['choiceTitle'];
+
+          if (!empty($rowA['externalImg'])) {
+            $imagePath = $rowA['externalImg'];
+            echo ' <span class="smallIcon">🔎︎ <img src="'.$rowA['externalImg'].'"></span>';
+          }
+
+          echo '</td></div>';
+
+          //echo '<td>'.$rowA['OpenVoteCount'].'</td>';
+
+          echo '<td class="colStatBar"><span class="statBar" style="width:'.$statWidth.'%">'.$nbAnswer.'</span></td>';
+
+          echo '<td class="colStatBar small"><span class="statBar tier'.$myTierLevel.'" style="width:'.$statLvlProgress.'%">'.$nbMySupport.'</span></td>';
+
+          if (($filterSurveyCat != 8 && $nbToken < 1) || ($filterSurveyCat == 8 && $nbCToken < 1)){
+            echo '<td><a title="Out of tokens" class="button1 small disabled">Support</a></td>';
+          }else{
+            echo '<td><form id="surveyForm'.$rowA['surveychoice_ID'].'" method="post" action="" class="formStyle">
+                    <input type="hidden" name="sentSurveyRank" value="'.$rowA['surveychoice_ID'].'">
+                    <button type="submit" class="button1 small">Support</button>';
+
+                if ($nbMySupport >= 3){
+                  echo '<div class="btIconCtn">
+                          <a href="javascript:;" class="button1 small btIcon">+</a>
+                          <div class="btSubmenu tier'.$myTierLevel.'">';
+
+                          //$baseCost = 25;
+                          $upgradeCost = getLevelUpCost($myTierLevel);
+
+                          $btUpgradeText = 'Upgrade to Tier '.$myTierLevelNext.' ('.$upgradeCost.'cr)';
+
+                          if ( $myTierLevel == 1){
+                            if ($nbCredit >= $upgradeCost) {
+                              echo '<a href="javascript:;" class="button1 small btUpgradeRank" rel="'.$rowA['surveychoice_ID'].'" data-rank="2">'.$btUpgradeText.'</a>';
+                            }else{
+                              echo '<a title="Not enough credits" class="button1 small disabled">'.$btUpgradeText.'</a>';
+                            }
+                          }else{
+                            echo '<a href="javascript:;" class="button1 small btDetail" rel="'.$rowA['surveychoice_ID'].'">Details</a>';
+                          }
+                          
+
+                  echo '  </div>
+                        </div>';
+                }
+
+                echo '</form>';
+
+
+                if ($myTierLevel > 1){
+                  $heroLvlNextExp = 10;
+
+                  $statWidthDetail = $nbMySupport/$heroLvlNextExp*100;
+                  if ($statWidthDetail > 100){ $statWidthDetail = 100; }
+
+                  echo '<div class="ctnFxdWindow" id="ctnFxd'.$rowA['surveychoice_ID'].'">
+                          <div class="ctnCardDetail choiceDetail">
+                            <button class="close-btn">&times;</button>
+
+                            <div class="cardImg '.$imageClass.'" style="background-image: url('.$imagePath.');"></div>
+                            
+                            <div class="cardInfo">
+                              <div class="cardName">'.$rowA['choiceTitle'].'</div>
+
+                              <br>
+                              <div class="cardExp">
+                                <span class="levelNb">'.$myTierLevel.'</span>
+                                <span class="expBar">
+                                  <span class="expBarFill" style="width:'.$statWidthDetail.'%"></span>
+                                  <span class="expBarTxt">'.$nbMySupport.' / '.$heroLvlNextExp.'</span>
+                                </span>
+                              </div>';
+
+                      if ($filterSurveyCat == 8 && !empty($rowA['className'])) {
+                        echo '<div class="cardStats">
+                                <div class="statItem">Class: '.$rowA['className'].'</div>
+                                <div class="statItem">Type: '.$rowA['typeName'].'</div>
+                                <div class="statItem">Power: '.$rowA['Dmg'].'</div>
+                                <div class="statItem">Stamina: '.$rowA['Stamina'].'</div>
+                              </div>';
+                      }
+
+
+                        if ($myTierLevel < 3) {
+                          if ($nbCredit >= $upgradeCost && $nbMySupport >= $heroLvlNextExp) {
+                            echo '<br><a href="javascript:;" class="button1 small btUpgradeRank" rel="'.$rowA['surveychoice_ID'].'" data-rank="'.$myTierLevelNext.'">'.$btUpgradeText.'</a>';
+                          }else if ($nbMySupport < $heroLvlNextExp){
+                            echo '<br><a title="Not enough support" class="button1 small disabled">'.$btUpgradeText.'</a>';
+                          }else{
+                            echo '<br><a title="Not enough credits" class="button1 small disabled">'.$btUpgradeText.'</a>';
+                          }
+                        }
+
+
+                  echo '</div>
+                      </div>';
+                }
+
+            echo '</td>';    
+          }
+
+          echo '</tr>';
+        }
+        echo '</table>';
+
+        if ($row['MySupportCount'] >= 3){
+
+          //Pending choices ///////////
+          $getQAnswerP = "SELECT sa.surveyanswer_ID, sa.textAnswer as choiceTitle, sa.survey_ID
+
+                        ,(SELECT COUNT(sa2.surveyanswer_ID) FROM surveyanswer sa2 WHERE sa2.survey_ID = sa.survey_ID AND sa2.textAnswer = sa.textAnswer AND sa2.isFeud = 0) as OpenVoteCount
+                        ,(SELECT COUNT(sa2.surveyanswer_ID) FROM surveyanswer sa2 WHERE sa2.survey_ID = sa.survey_ID AND sa2.textAnswer = sa.textAnswer AND sa2.spiritmanager_ID = '$managerId' AND sa2.isFeud = 0) as MyOpenVoteCount
+
+                FROM surveyanswer sa
+                WHERE sa.survey_ID = '$surveyId' AND sa.isFeud = 0
+                GROUP BY sa.textAnswer
+                ORDER BY OpenVoteCount DESC
+                LIMIT 5
+          ";
+          $resultQAnswerP = mysqli_query($connect, $getQAnswerP);
+
+          //echo mysqli_errno($connect) . ": " . mysqli_error($connect). "\n <br/>";
+
+          if (isset($resultQAnswerP) && $resultQAnswerP->num_rows > 0){
+            echo '<h3>Pending Choices</h3>';
+            echo '<table class="textBlockS2"><tr><td></td><td>Name</td><td>Total</td><td>My Support</td></tr>';
+
+            $rowCount = 0;
+
+            while($rowP = mysqli_fetch_array($resultQAnswerP)){
+              $rowCount++;
+
+              echo '<tr>';
+              echo '<td>'.$rowCount.'</td>';
+              echo '<td>'.$rowP['choiceTitle'].'</td>';
+              echo '<td>'.$rowP['OpenVoteCount'].'</td>';
+              echo '<td>'.$rowP['MyOpenVoteCount'].'</td>';
+              echo '</tr>';
+            }
+
+            echo '</table>';
+          }else{
+            // Form Add Choice
+            echo '<form id="surveyForm'.$row['survey_ID'].'" method="post" action="" class="formStyle formNewChoice">
+                  <input type="hidden" name="sentSurvey" value="'.$row['survey_ID'].'">
+                  <input type="hidden" name="isFeud" value="0">
+                  <label for="surveyAnswer'.$row['survey_ID'].'">Other</label>';
+
+                  if (($filterSurveyCat != 8 && $nbToken < 1) || ($filterSurveyCat == 8 && $nbCToken < 1)){
+                    echo '<a title="Out of tokens" class="button1 small disabled">Send</a>';
+                  }else{
+                    echo '<input type="text" name="surveyAnswer" id="surveyAnswer'.$row['survey_ID'].'" value="" required>
+                          <button type="submit" class="button1 small">Send</button>';
+                  }
+            echo ' </form>';
+          }
+
+        } // /$row['MySupportCount'] >= 3
+
+
+      }
+
+      echo '</div></td></tr>';
+      echo '</table><br><br>';
+
+
+      echo '<form id="surveyUpgradeForm" method="post" action="" class="formStyle">
+              <input type="hidden" name="sentSurveyUpgrade" value="1">
+              <input type="hidden" name="surveyChoice" id="surveyChoiceId" value="">
+              <input type="hidden" name="upgradeRank" id="upgradeRankId" value="">
+            </form>';
+      
+    //}  //Survey Type 2 Choice
+    }
+
+
+
+if ($filterSurveyCat == 8) {
+
+  $getNpcList = "SELECT njm.gnpcjctmanager_ID, njm.galaxynpc_ID, njm.exp, njm.heroLevel, njm.shardQty, njm.starLevel, njm.tierLevel, 
+                        njm.basePower, njm.health, njm.armor, njm.damage, njm.alertMsg,
+                        gn.npcName, gn.className, gn.typeName
+            FROM gnpcjctmanager njm
+            LEFT JOIN galaxynpc gn ON gn.galaxynpc_ID = njm.galaxynpc_ID
+
+            WHERE njm.SpiritManager_ID = $managerId
+            ORDER BY njm.galaxynpc_ID
+            ";
+
+    $resultNpcList = mysqli_query($connect, $getNpcList);
+
+  echo '<h2>Nymphs</h2>
+        <div class="container cardList shardList">';
+
+
+    while($row = mysqli_fetch_array($resultNpcList)){
+          
+      $unlocked = 1;
+      $classAlert = "";
+      $classText = "";
+
+      $heroLvlNextExp = $HeroLvlExpArray[1];
+      $starLvlTxt = $StarLvlArray[$row['starLevel']];
+      $starLvlNextShard = $CStarLvlShardArray[$row['starLevel']];
+
+      $rarityName = $RarityArray[$row['tierLevel']];
+
+      $imagePath = 'DATA/NPC/'.$row['galaxynpc_ID'].'_tn.png';
+      $imageClass = 'tn';
+
+      if ( $row['starLevel'] >= 1){
+        $imagePath = 'DATA/NPC/'.$row['galaxynpc_ID'].'_mid.png';
+        $imageClass = 'mid';
+      }
+      
+
+      echo ' <div class="btCardItem cardItem cardSmall cardShard tierLevel'.$row['tierLevel'].' '.$classText.'" rel="'.$row['galaxynpc_ID'].'" style="background-image: url(DATA/NPC/'.$row['galaxynpc_ID'].'_tn.png);">
+        <div class="starLvl"><span>'.$starLvlTxt.'</span></div>
+        <div class="cardName">'.$row['npcName'].'</div>
+        <div class="cardPerk shardQty">'.$row['shardQty'].' / '.$starLvlNextShard.'</div>
+      </div>';
+
+      echo '<div class="ctnFxdWindow '.$classAlert.'" id="ctnFxd'.$row['galaxynpc_ID'].'">
+              <div class="ctnCardDetail choiceDetail">
+                <button class="close-btn">&times;</button>
+
+                <div class="cardImg '.$imageClass.'" style="background-image: url('.$imagePath.');"></div>
+
+                <div class="cardInfo tierLevel'.$row['tierLevel'].'">
+                  <div class="infoBlock rarityLvl tierLevel'.$row['tierLevel'].'">'.$rarityName.'</div>';
+
+                  echo '<div class="starLvl"><span class="rarityStar">'.$starLvlTxt.'</span></div>';
+                  echo '<div class="infoBlock powerLvl" title="Power Level">P: '.$row['basePower'].'</div>';
+
+                  echo '<div class="cardName">'.$row['npcName'].'</div>';
+
+                  echo '<div class="shardQty"><div class="cardItem cardAvatar mini" style="background-image: url(DATA/NPC/'.$row['galaxynpc_ID'].'_tn.png);"></div> '.$row['shardQty'].' / '.$starLvlNextShard.'</div>';
+
+                  $statWidth = $row['exp']/$heroLvlNextExp*100;
+                  if ($statWidth > 100){ $statWidth = 100; }
+
+                  echo '<div class="cardExp">
+                    <span class="levelNb">'.$row['heroLevel'].'</span>
+                    <span class="expBar">
+                      <span class="expBarFill" style="width:'.$statWidth.'%"></span>
+                      <span class="expBarTxt">'.$row['exp'].' / '.$heroLvlNextExp.' XP</span>
+                    </span>
+                  </div>
+
+                  <div class="cardStats">
+                    <div class="statItem">Class: '.$row['className'].'</div>
+                    <div class="statItem">Type: '.$row['typeName'].'</div>
+                    <div class="statItem">Power: '.$row['damage'].'</div>
+                    <div class="statItem">Stamina: '.$row['health'].'</div>
+                  </div>';
+
+          // /cardInfo
+          echo '</div>
+
+              </div>
+            </div>';
+    }
+
+
+  echo '<form action="" method="post" id="formUpdradeHero">
+          <input type="hidden" id="sentUpdradeHero" name="sentUpdradeHero" value="">
+        </form>
+
+  ';
+
+
+  echo '</div>';
+}
+
+
+
+
+  /* Stats Leaderboard */
+  if ( !isset($_GET["surveyAct"]) ){
+    echo '<h2>Stats</h2>';
+
+    /* Stats */
+    $getStats = "SELECT s.survey_ID, s.Title, s.Question
+                    ,(SELECT SUM(gss.supportNb) 
+                      FROM galaxysurveysupport gss 
+                      LEFT JOIN surveychoice sc ON sc.surveyChoice_ID = gss.surveychoice_ID
+                      WHERE sc.survey_ID = s.survey_ID
+                    ) as SupportCount
+
+                    ,(SELECT SUM(gss.supportNb) 
+                      FROM galaxysurveysupport gss 
+                      LEFT JOIN surveychoice sc ON sc.surveyChoice_ID = gss.surveychoice_ID
+                      WHERE sc.survey_ID = s.survey_ID AND gss.spiritmanager_ID = '$managerId' 
+                    ) as MySupportCount
+
+                    ,(SELECT COUNT(gss.spiritmanager_ID) 
+                      FROM galaxysurveysupport gss 
+                      LEFT JOIN surveychoice sc ON sc.surveyChoice_ID = gss.surveychoice_ID
+                      WHERE sc.survey_ID = s.survey_ID
+                      ORDER BY gss.spiritmanager_ID
+                    ) as PlayerCount
+
+            FROM survey s
+
+            WHERE s.active = 1 AND s.surveyType_ID = 2 AND s.surveyCat_ID IN (4, 5, 6, 7)
+            ORDER BY SupportCount DESC
+            LIMIT 10
+            ";
+    $resultStats = mysqli_query($connect, $getStats);
+
+
+    echo '<table>
+      <tr><td colspan="5"><b>Popular Surveys</b></td></tr>';
+
+      echo '<tr><td></td><td>Name</td><td>Support</td><td>My Support</td><td>Players</td></tr>';
+
+      $rowCount = 0;
+
+      while($row = mysqli_fetch_array($resultStats)){
+        $rowCount++;
+
+        $nbAnswer = $row['SupportCount'];
+
+        if ($rowCount == 1) {
+          if ($nbAnswer > 0) {
+            $maxStatValue = $nbAnswer;
+          }else{
+            $maxStatValue = 1;
+          }
+        }
+
+        $statWidth = $nbAnswer/$maxStatValue*100;
+
+        echo '<tr>
+            <td>'.$rowCount.'</td>
+            <td><strong>'.$row['Question'].'</strong></td>
+            <td class="colStatBar"><span class="statBar" style="width:'.$statWidth.'%">'.$nbAnswer.'</span></td>
+            <td>'.$row['MySupportCount'].'</td>
+            <td>'.$row['PlayerCount'].'</td>
+            </tr>';
+      }
+
+    echo '</table><br><br>';
+
+    /* My Favorites */
+    $getStatsFav = "SELECT gss.surveychoice_ID, gss.SpiritManager_ID, gss.surveychoice_ID, gss.supportNb, gss.tierLevel,
+                          sc.Title as choiceTitle, s.Title as surveyTitle
+
+              FROM galaxysurveysupport gss
+              INNER JOIN surveychoice sc ON sc.surveyChoice_ID = gss.surveychoice_ID
+              LEFT JOIN survey s ON s.survey_ID = sc.survey_ID
+
+              WHERE gss.spiritmanager_ID = '$managerId'
+
+              ORDER BY gss.supportNb DESC
+              LIMIT 10
+              ";
+      $resultStatsFav = mysqli_query($connect, $getStatsFav);
+
+      //echo mysqli_errno($connect) . ": " . mysqli_error($connect). "\n <br/>";
+
+
+      echo '<table>
+        <tr><td colspan="5"><b>My Favorites</b></td></tr>';
+
+        echo '<tr><td></td><td>Name</td><td>Choice</td><td>Support</td><td></td></tr>';
+
+        $rowCount = 0;
+
+        while($row = mysqli_fetch_array($resultStatsFav)){
+          $rowCount++;
+
+          $nbAnswer = $row['supportNb'];
+          $surveyChoiceId = $row['surveychoice_ID'];
+
+          if ($rowCount == 1) {
+            if ($nbAnswer > 0) {
+              $maxStatValue = $nbAnswer;
+            }else{
+              $maxStatValue = 1;
+            }
+          }
+
+          $statWidth = $nbAnswer/$maxStatValue*100;
+
+          echo '<tr>
+              <td>'.$rowCount.'</td>
+              <td><strong>'.$row['surveyTitle'].'</strong></td>
+              <td>'.$row['choiceTitle'].'</td>
+              <td class="colStatBar"><span class="statBar tier'.$row['tierLevel'].'" style="width:'.$statWidth.'%">'.$nbAnswer.'</span></td>
+              <td>';
+
+              if ($nbAnswer >= 3){
+                echo '<div class="btIconCtn">
+                        <a href="javascript:;" class="button1 small btIcon">+</a>
+                        <div class="btSubmenu tierr'.$row['tierLevel'].'">';
+
+                        if ($row['tierLevel'] == 1) {
+                          if ($nbCredit >= 25) {
+                            echo '<a href="javascript:;" class="button1 small btUpgradeRank" rel="'.$surveyChoiceId.'" data-rank="2">Upgrade Tier (25cr)</a>';
+                          }else{
+                            echo '<a title="Not enough credits" class="button1 small disabled">Upgrade Tier (25cr)</a>';
+                          }
+                        }
+
+                        if ($row['tierLevel'] >= 2) {
+                          echo '<a href="javascript:;" class="button1 small btSurveyStat" rel="'.$surveyChoiceId.'">Details</a>';
+                        }
+
+                echo '  </div>
+                      </div>';
+              }
+
+
+            echo '</td></tr>';
+        }
+
+      echo '</table><br><br>';
+
+
+
+    if ( isset($_SESSION["ManagerId"]) && $_SESSION["ManagerId"] == 7 ){
+      /* Recent rankings */
+      $getStats = "SELECT gss.surveychoice_ID, gss.SpiritManager_ID, gss.supportNb, gss.DateEdit, 
+                          sc.Title as choiceTitle, s.Title as surveyTitle, s2.Title as surveyTitle2, sa.textAnswer, sm.ManagerName
+
+              FROM galaxysurveysupport gss
+              LEFT JOIN surveychoice sc ON sc.surveyChoice_ID = gss.surveychoice_ID
+              LEFT JOIN surveyanswer sa ON sa.surveyanswer_ID = gss.surveyanswer_ID
+              LEFT JOIN survey s ON s.survey_ID = sc.survey_ID
+              LEFT JOIN survey s2 ON s2.survey_ID = sa.survey_ID
+              LEFT JOIN spiritmanager sm ON sm.SpiritManager_ID = gss.SpiritManager_ID
+
+              ORDER BY gss.DateEdit DESC
+              LIMIT 10
+              ";
+      $resultStats = mysqli_query($connect, $getStats);
+
+
+      echo '<table>
+        <tr><td colspan="5"><b>Recent Rankings</b></td></tr>';
+
+        echo '<tr><td>Name</td><td>Choice</td><td>Player</td><td>Support</td><td>Date</td></tr>';
+
+        while($row = mysqli_fetch_array($resultStats)){
+
+          $formatted_date = date("Y-m-d - H:i", strtotime($row['DateEdit']));
+
+          echo '<tr>
+              <td><strong>'.$row['surveyTitle'].$row['surveyTitle2'].'</strong></td>
+              <td>'.$row['choiceTitle'].$row['textAnswer'].'</td>
+              <td>'.$row['ManagerName'].'</td>
+              <td>'.$row['supportNb'].'</td>
+              <td>'.$formatted_date.'</td>
+              </tr>';
+        }
+
+      echo '</table><br><br>';
+
+
+      /* Admin top request */
+      $getSurvey = "SELECT s.survey_ID, s.Title, s.Question, sa.surveyanswer_ID, sa.textAnswer, sm.ManagerName,
+                    (SELECT SUM(supportNb) FROM galaxysurveysupport gss WHERE gss.surveyanswer_ID = sa.surveyanswer_ID) as SupportCount
+            FROM survey s
+
+            INNER JOIN surveyanswer sa ON sa.survey_ID = s.survey_ID
+            INNER JOIN spiritmanager sm ON sm.SpiritManager_ID = sa.SpiritManager_ID
+
+            WHERE s.active = 1 AND surveyCat_ID = 2 AND surveyType_ID = 1
+            ORDER BY SupportCount DESC
+            LIMIT 15
+            ";
+      $resultSurvey = mysqli_query($connect, $getSurvey);
+
+      echo '<table>
+      <tr><td colspan="6"><b>Top Requests</b></td></tr>';
+
+      echo '<tr><td></td>
+            <td>Type</td>
+            <td>Request</td>
+            <td>Requester</td>
+            <td>Support Points</td>
+            <td></td>
+            </tr>';
+
+      $rowCount = 0;
+
+      while($row = mysqli_fetch_array($resultSurvey)){
+        $rowCount++;
+        
+        echo '<tr>
+            <td>'.$rowCount.'</td>
+            <td width="375">'.$row['Question'].'</td>
+            <td>'.$row['textAnswer'].'</td>
+            <td>'.$row['ManagerName'].'</td>
+            <td>'.$row['SupportCount'].'</td>
+            ';
+
+        
+        echo '<td> <form id="adminPForm'.$row['survey_ID'].'" method="post" action="">
+                <input type="hidden" name="sentAdminSurvey" value="'.$row['surveyanswer_ID'].'">
+                <button type="submit" class="button1 small">Approve</button>
+              </form></td>';
+        
+
+      }
+      echo '</table><br><br>';
+  } // !surveyAct
+
+  
+  }
+
+
+
+    /* Survey */
+    if ( isset($_GET["surveyAct"]) ){
+      $activityStepId = $_GET["surveyAct"];
+
+      $getActivityInfo = "SELECT gas.galaxyactivitystep_ID, gas.galaxyactivity_ID, gas.surveyCat_ID, gas.surveyType_ID, gas.tierLevel, gas.minProgress, gas.maxProgress, gas.title, gas.descr, gam.complete
+
+                          ,(SELECT COUNT(sa.surveyanswer_ID) 
+                            FROM surveyanswer sa 
+                            LEFT JOIN survey s ON s.survey_ID = sa.survey_ID
+                            WHERE sa.spiritmanager_ID = '$managerId' 
+                            AND s.surveyCat_ID = gas.surveyCat_ID AND s.surveyType_ID = gas.surveyType_ID AND s.tierLevel = gas.tierLevel
+                          ) as SurveyProgress
+
+        FROM  galaxyactivitystep gas
+        LEFT JOIN gactivityjctmanager gam ON gam.galaxyactivitystep_ID = gas.galaxyactivitystep_ID AND gam.SpiritManager_ID = '$managerId'
+        WHERE gas.galaxyactivitystep_ID = $activityStepId";
+      $resultActivityInfo = mysqli_query($connect, $getActivityInfo);
+      $rowActivityInfo = mysqli_fetch_assoc($resultActivityInfo);
+
+      $SurveyProgress = 0;
+
+      if ( isset($rowActivityInfo['surveyCat_ID']) ){
+        $activityId = $rowActivityInfo["galaxyactivity_ID"];
+        $actTierLevel = $rowActivityInfo['tierLevel'];
+        $newTierLevel = $actTierLevel+1;
+        $actSurveyCat = $rowActivityInfo['surveyCat_ID'];
+        $actSurveyType = $rowActivityInfo['surveyType_ID'];
+        $actTitle = $rowActivityInfo['title'];
+        $actDescr = $rowActivityInfo['descr'];
+        $surveyProgress = $rowActivityInfo['SurveyProgress'];
+        $maxProgress = $rowActivityInfo['maxProgress'];
+        $minProgress = $rowActivityInfo['minProgress'];
+      } 
+
+      echo '<h2>Survey</h2>';
+
+      if ($activityId == 9 || $activityId == 12 || $activityId == 13 || $activityId == 17) {
+        /* Survey Quest ---------------------------------------------- */
+        $getSurvey = "SELECT s.survey_ID, s.Title, s.Question, sa.surveyanswer_ID, sa.textAnswer
+              FROM survey s
+              LEFT JOIN surveyanswer sa ON sa.survey_ID = s.survey_ID 
+  				    AND sa.SpiritManager_ID = '$managerId'
+              
+              WHERE s.active = 1 AND s.tierLevel = $actTierLevel AND s.surveyCat_ID = $actSurveyCat AND surveyType_ID = $actSurveyType
+              ";
+        $resultSurvey = mysqli_query($connect, $getSurvey);
+  	
+        echo '<table>
+        <tr><td colspan="2"><b>'.$actTitle.'</b><br>'.$actDescr.'</td>
+        </tr>';
+        
+        while($row = mysqli_fetch_array($resultSurvey)){
+          echo '<tr>
+              <td style="display:none;">'.$row['Title'].' - '.$row['surveyanswer_ID'].'</td>
+              <td>'.$row['Question'].'</td>';
+          
+          if ($row['surveyanswer_ID'] !=''){
+            echo '<td>'.$row['textAnswer'].'</td>';
+          }else if ($nbToken < 1){
+            echo '<td>(Out of tokens)</td>';
+          }else{
+            echo '<td> <form id="surveyForm'.$row['survey_ID'].'" method="post" action="" class="formStyle">
+                    <input type="hidden" name="sentSurvey" value="'.$row['survey_ID'].'">
+                    <input type="hidden" name="isFeud" value="0">
+                    <input type="text" name="surveyAnswer" id="surveyAnswer'.$row['survey_ID'].'" value="" required>
+                    <button type="submit" class="button1 small">Send</button>
+                  </form></td>';
+          }
+          
+        }
+        echo '</table>';
+
+        echo '<h3>Progress: '.$surveyProgress.' / '.$maxProgress.'</h3>';
+      }
+
+      //Clan Feud
+      if ($activityId == 11) {
+        $getSurveyFeud = "SELECT s.survey_ID, s.Title, s.Question, sa.surveyanswer_ID, sa.textAnswer
+              FROM survey s
+              LEFT JOIN surveyanswer sa ON sa.survey_ID = s.survey_ID
+                    AND sa.SpiritManager_ID = '$managerId'
+              WHERE s.active = 1 AND s.surveyType_ID = 2 AND s.surveyCat_ID = 4 AND sa.surveyanswer_ID IS NOT NULL
+              ";
+        $resultSurveyFeud = mysqli_query($connect, $getSurveyFeud);
+
+        //print_r($resultSurveyFeud);
+
+        if (isset($resultSurveyFeud) && $resultSurveyFeud->num_rows > 0){
+          $countSurveyFeud = $resultSurveyFeud->num_rows;
+        } else {
+          $countSurveyFeud = 0;
+        }
+
+        $countSurveyFeud++;
+
+        $getSurvey = "SELECT s.survey_ID, s.Title, s.Question, sa.surveyanswer_ID, sa.textAnswer
+              FROM survey s
+              LEFT JOIN surveyanswer sa ON sa.survey_ID = s.survey_ID
+                    AND sa.SpiritManager_ID = '$managerId' AND sa.isFeud = 1
+              WHERE s.active = 1 AND s.surveyType_ID = 2 AND s.surveyCat_ID = 4 AND sa.surveyanswer_ID IS NULL
+              ORDER BY RAND()
+              LIMIT 3
+              ";
+        $resultSurvey = mysqli_query($connect, $getSurvey);
+
+
+        echo '<table>
+        <tr><td colspan="2"><b>'.$actTitle.'</b> - Round '.$countSurveyFeud.'<br>'.$actDescr.'</td>
+        </tr>';
+
+        if ($resultSurvey->num_rows == 0){
+          echo '<tr><td>(The are currently no more surveys)</td></tr>';
+        }
+
+        
+        while($row = mysqli_fetch_array($resultSurvey)){
+          echo '<tr>
+              <td style="display:none;">'.$row['Title'].' - '.$row['surveyanswer_ID'].'</td>
+              <td>'.$row['Question'].'</td>';
+          
+          if ($row['surveyanswer_ID'] !=''){
+            echo '<td>'.$row['textAnswer'].'</td>';
+          }else if ($nbToken < 1){
+            echo '<td>(Out of tokens)</td>';
+          }else{
+            echo '<td> <form id="surveyForm'.$row['survey_ID'].'" method="post" action="" class="formStyle">
+                    <input type="hidden" name="sentSurvey" value="'.$row['survey_ID'].'">
+                    <input type="hidden" name="isFeud" value="1">
+                    <input type="text" name="surveyAnswer" id="surveyAnswer'.$row['survey_ID'].'" value="" required>
+                    <button type="submit" class="button1 small">Send</button>
+                  </form></td>';
+          }
+          
+        }
+        echo '</table><br>';
+
+
+        /* T2 SurveyFeud History */
+        $getSurvey = "SELECT s.survey_ID, s.Title, s.Question, sa.surveyanswer_ID, sa.textAnswer, sa.DateCreated
+              FROM survey s
+              INNER JOIN surveyanswer sa ON sa.survey_ID = s.survey_ID
+                    AND sa.SpiritManager_ID = '$managerId' AND sa.isFeud = 1
+              
+              WHERE s.active = 1 AND surveyType_ID = 2 AND s.surveyCat_ID = 4 AND sa.surveyanswer_ID IS NOT NULL
+              ORDER BY sa.DateCreated
+              ";
+        $resultSurvey = mysqli_query($connect, $getSurvey);
+
+        echo '<table>
+        <tr><td colspan="4"><b>Clan Feud Survey History</b></td>
+        </tr>';
+        
+        $pointTotal = 0;
+
+        while($row = mysqli_fetch_array($resultSurvey)){
+          $surveyId = $row['survey_ID'];
+          $textAnswer = $row['textAnswer'];
+          
+          $getSurveyChoice = "SELECT sc.survey_ID, sc.Title as choiceTitle, sc.nbPoint
+              FROM surveychoice sc
+              WHERE sc.survey_ID = $surveyId AND sc.Title LIKE '$textAnswer'
+              ";
+          $resultSurveyChoice = mysqli_query($connect, $getSurveyChoice);
+          $rowSurveyChoice = mysqli_fetch_array($resultSurveyChoice);
+          
+          if ( isset($rowSurveyChoice["nbPoint"]) ){
+            $pointEarned = $rowSurveyChoice["nbPoint"];
+            $pointTotal = $pointTotal+$rowSurveyChoice["nbPoint"];
+
+            $pointGameText = "$textAnswer is the $pointEarned points answer!";
+          }else{
+            $pointEarned = "X";
+            $pointGameText = "$textAnswer is not on the list. (X)";
+          }
+          
+          echo '<tr>
+              <td>'.$row['Question'].'</td>';
+
+          if ($row['surveyanswer_ID'] !=''){
+            echo '<td>'.$pointGameText.'</td>';
+            echo '<td>Total: '.$pointTotal.'</td>';
+          }
+
+        }
+        echo '</table><br><br>';
+      }
+
+
+      //Sketcher
+      if ($activityId == 13){
+
+
+      }
+
+
+
+      /* Button */
+      if ($rowActivityInfo['complete'] == 0) {
+        if ($surveyProgress == $maxProgress) {
+          echo '<a href="javascript:;" class="button1 btCheckAct" rel="'.$activityStepId.'">Complete</a>';
+
+          echo '<form id="checkActForm" method="post" action="" class="formStyle">
+                <input type="hidden" name="sentCheckAct" value="1">
+                <input type="hidden" name="activityStepId" id="activityStepId" value="'.$activityStepId.'">
+              </form>';
+        }else if ($surveyProgress >= $minProgress) {
+
+          $getActivityNext = "SELECT gas.galaxyactivitystep_ID, gas.galaxyactivity_ID, gas.tierLevel
+            FROM  galaxyactivitystep gas
+            WHERE gas.galaxyactivity_ID = $activityId AND gas.tierLevel = $newTierLevel";
+          $resultActivityNext = mysqli_query($connect, $getActivityNext);
+          $rowActivityNext = mysqli_fetch_assoc($resultActivityNext);
+
+          $getActivityNextCheck = "SELECT gam.galaxyactivitystep_ID
+            FROM  gactivityjctmanager gam
+            WHERE gam.galaxyactivity_ID = $activityId AND gam.tierLevel = $newTierLevel AND gam.SpiritManager_ID = '$managerId'";
+          $resultActivityNextCheck = mysqli_query($connect, $getActivityNextCheck);
+
+
+          if ($resultActivityNext->num_rows > 0 && !isset($resultActivityNextCheck) ) {
+            echo '<a href="javascript:;" class="button1 btCheckAct" rel="'.$activityStepId.'">Next Tier</a>';
+
+            echo '<form id="checkActForm" method="post" action="" class="formStyle">
+                <input type="hidden" name="sentCheckAct" value="1">
+                <input type="hidden" name="sentCheckActTier" value="'.$rowActivityNext['galaxyactivitystep_ID'].'">
+                <input type="hidden" name="activityStepId" id="activityStepId" value="'.$activityStepId.'">
+              </form>';
+          } else if (!isset($resultActivityNextCheck)) {
+            echo '<a href="javascript:;" title="Coming Soon" class="button1 disabled">Next Tier</a>';
+          }
+          
+        }
+      }
+
+    }
+
+        
+  } //isset($_SESSION["ManagerId"]
+?>
+  
+
+  
+  
+<script type="text/javascript">
+
+  $(".btToggleRanking").click(function() {
+    var itemId = $(this).attr('rel');
+
+    $("#rankingList" + itemId).toggle();
+    $(this).toggleClass('slideOpen');
+  });
+
+  /* Upgrade */
+  $(".btUpgradeRank").click(function() {
+    var itemId = $(this).attr('rel');
+    var rankId = $(this).attr('data-rank');
+
+    $("#surveyChoiceId").val(itemId);
+    $("#upgradeRankId").val(rankId);
+    $("#surveyUpgradeForm").submit();
+  });
+
+  /* Upgrade Confirm */
+  $(".btUpradeConfirm").click(function() {
+    $("#upradeConfirmForm").submit();
+  });
+
+  /* Choice Detail */
+  $(".btDetail").click(function() {
+    var itemId = $(this).attr('rel');
+
+    $("#ctnFxd" + itemId).show();
+  });
+
+  $(".close-btn").click(function() {
+    $(".ctnFxdWindow").hide();
+  });
+
+
+  $(".btCheckAct").click(function() {
+    $("#checkActForm").submit();
+  });
+
+
+
+  /* Card Detail */
+  $(".btCardItem").click(function() {
+    var itemId = $(this).attr('rel');
+
+    $("#ctnFxd" + itemId).show();
+  });
+
+  $(".close-btn").click(function() {
+    $(".ctnFxdWindow").hide();
+  });
+
+  $(".btUpdradeHero").click(function() {
+    var itemId = $(this).attr('rel');
+
+    $("#sentUpdradeHero").val(itemId);
+    $("#formUpdradeHero").submit();
+  });
+
+
+</script>
+
+
+</body>
+</html> 
