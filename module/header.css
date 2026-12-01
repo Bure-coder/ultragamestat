@@ -271,10 +271,10 @@ a{ color:#000; text-decoration:none; }
 .mainMenu{}
 
 /* Secondary menu (above main menu) */
-.subMenu{ display: flex; justify-content: flex-end; align-items: center; gap: 8px; box-sizing: border-box; height: 36px; padding: 0 10px; }
-.subMenu .button1.small{ font-size: 13px; min-width: 70px; }
-.subMenuUser{ font-size: 13px; color: #CCC; }
-body.hasDrawer .mainMenu{ padding-left: 52px; }
+.subMenu{ display: flex; justify-content: flex-end; align-items: center; gap: 18px; box-sizing: border-box; height: 36px; margin-bottom: 20px; padding: 0 10px; font-size: 14px; }
+.subMenu a{ color: #CCC; text-decoration: none; }
+.subMenu a:hover{ color: #45e945; text-decoration: underline; }
+.subMenuUser{ color: #CCC; }
 
 .mainMenu .notif:after, .notif:after{
   content: '';
@@ -1553,10 +1553,10 @@ body.hasDrawer .mainMenu{ padding-left: 52px; }
 .hidden { display: none !important; }
 
 /* Loot box drawer */
-#lootDrawerToggle { position: fixed; top: 44px; left: 0; z-index: 1; width: 52px; height: 52px; padding: 0; border: 1px solid #555; border-left: none; border-radius: 0 6px 6px 0; background: #222; color: #CCC; cursor: pointer; transition: left .3s ease, background .2s; }
+#lootDrawerToggle { position: fixed; top: 8px; left: 0; z-index: 1; width: 44px; height: 36px; padding: 0; border: 1px solid #555; border-left: none; border-radius: 0 6px 6px 0; background: #222; color: #CCC; cursor: pointer; transition: left .3s ease, background .2s; }
 #lootDrawerToggle:hover { background: #3a3a3a; color: #fff; }
-#lootDrawerToggle .icoOpen { display: flex; flex-direction: column; gap: 5px; align-items: center; }
-#lootDrawerToggle .icoOpen i { display: block; width: 22px; height: 3px; border-radius: 2px; background: currentColor; }
+#lootDrawerToggle .icoOpen { display: flex; flex-direction: column; gap: 4px; align-items: center; }
+#lootDrawerToggle .icoOpen i { display: block; width: 20px; height: 3px; border-radius: 2px; background: currentColor; }
 #lootDrawerToggle .icoClose { display: none; font-size: 30px; line-height: 1; }
 body.lootDrawerOpen #lootDrawerToggle .icoOpen { display: none; }
 body.lootDrawerOpen #lootDrawerToggle .icoClose { display: inline; }

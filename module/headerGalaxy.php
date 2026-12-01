@@ -1015,8 +1015,8 @@ $resultGuildCheck = mysqli_query($connect, $getGuildCheck);
   <?php if ($managerId > 0){ ?>
     <span class="subMenuUser"><?= htmlspecialchars($loginUsername); ?></span>
   <?php }else{ ?>
-    <a href="javascript:;" class="button1 small">Log in</a>
-    <a href="javascript:;" class="button1 small">Sign up</a>
+    <a href="javascript:;">Log in</a>
+    <a href="javascript:;">Sign up</a>
   <?php } ?>
 </div>
 
