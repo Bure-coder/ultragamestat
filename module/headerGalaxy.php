@@ -1010,6 +1010,16 @@ $resultGuildCheck = mysqli_query($connect, $getGuildCheck);
 
 ?>
 
+<!-- Secondary menu ------------- -->
+<div class="subMenu">
+  <?php if ($managerId > 0){ ?>
+    <span class="subMenuUser"><?= htmlspecialchars($loginUsername); ?></span>
+  <?php }else{ ?>
+    <a href="javascript:;" class="button1 small">Log in</a>
+    <a href="javascript:;" class="button1 small">Sign up</a>
+  <?php } ?>
+</div>
+
 <!-- Menu ------------- -->
 <div class="mainMenu">
   <?php if ($storyProgress >= 1){ ?>

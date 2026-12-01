@@ -564,7 +564,8 @@ if ( isset($_POST["sentAdminSurvey"]) ){
     echo '<button type="button" id="lootDrawerToggle" aria-controls="lootDrawer" aria-expanded="false" aria-label="Menu">
             <span class="icoOpen"><i></i><i></i><i></i></span><span class="icoClose">&times;</span>
           </button>
-          <div class="container" id="lootDrawer">';
+          <div class="container" id="lootDrawer">
+          <script>document.body.classList.add("hasDrawer");</script>';
 
     /* Summon */
     echo '<h2>Summon</h2>';
