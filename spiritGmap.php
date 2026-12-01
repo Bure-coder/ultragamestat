@@ -10,7 +10,7 @@
 
 ?>
 
-<h1>Battle Station - Galaxy Map</h1>
+<h1>Battle Station - Galaxy Map test map</h1>
 
 
 <?php 
