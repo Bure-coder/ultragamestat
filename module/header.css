@@ -1262,6 +1262,8 @@ body.hasDrawer .mainMenu{ padding-left: 52px; }
   padding: 8px 10px;
   margin-top: -1px;
   position: absolute; 
+  transform: translateX(-50%);
+  margin-left: 15px;
   z-index: 1;
 }
 

@@ -1959,25 +1959,9 @@ if ( isset($_POST["sentAdminSurvey"]) ){
     if (!card.hasClass("revealed")) {
       card.addClass("revealed");
     }
-
-    /*console.log(card.classList);
-
-    if (card.classList.contains('revealed')) {
-      card.classList.add('revealed');
-    }*/
     
   });
 
-
-  //Card enlarge
-  /*$(".shardList .cardItem").click(function() {
-    $(".shardList .cardItem").addClass('cardShard');
-    $(this).removeClass('cardShard');
-  });*/
-
-  //Probe
-  /*var diceNb = Math.ceil(Math.random() * 6);
-  console.log(diceNb);*/
 
   /* Card Detail */
   $(".btCardItem").click(function() {
