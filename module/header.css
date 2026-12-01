@@ -1545,7 +1545,14 @@ a{ color:#000; text-decoration:none; }
 .hidden { display: none !important; }
 
 /* Loot box drawer */
-#lootDrawerToggle { position: fixed; top: 50%; left: 0; transform: translateY(-50%); z-index: 1001; padding: 12px 8px; border: none; border-radius: 0 6px 6px 0; background: #333; color: #fff; cursor: pointer; writing-mode: vertical-rl; transition: left .3s ease; }
-#lootDrawer { position: fixed; top: 0; left: 0; width: 320px; max-width: 85vw; height: 100%; overflow-y: auto; box-sizing: border-box; padding: 15px; background: #fff; box-shadow: 2px 0 8px rgba(0,0,0,.3); z-index: 1000; transform: translateX(-100%); transition: transform .3s ease; }
+#lootDrawerToggle { position: fixed; top: 15px; left: 0; z-index: 1; width: 44px; height: 44px; padding: 0; border: 1px solid #555; border-left: none; border-radius: 0 6px 6px 0; background: #222; color: #CCC; font-size: 22px; line-height: 1; cursor: pointer; transition: left .3s ease, background .2s; }
+#lootDrawerToggle:hover { background: #3a3a3a; color: #fff; }
+#lootDrawerToggle .icoClose { display: none; font-size: 30px; }
+body.lootDrawerOpen #lootDrawerToggle .icoOpen { display: none; }
+body.lootDrawerOpen #lootDrawerToggle .icoClose { display: inline; }
+#lootDrawer { position: fixed; top: 0; left: 0; z-index: 1; width: 400px; max-width: 85vw; height: 100%; overflow-y: auto; box-sizing: border-box; padding: 15px 15px 15px 20px; margin: 0; background: #262626; color: #CCC; border-right: 1px solid #555; box-shadow: 2px 0 10px rgba(0,0,0,.6); transform: translateX(-100%); transition: transform .3s ease; }
+#lootDrawer h2 { margin-top: 12px; padding-left: 0; }
+#lootDrawer .boxListItem { flex-wrap: wrap; gap: 8px 14px; padding-bottom: 10px; border-bottom: 1px solid #3a3a3a; }
+#lootDrawer .boxListItem a { white-space: nowrap; }
 body.lootDrawerOpen #lootDrawer { transform: translateX(0); }
-body.lootDrawerOpen #lootDrawerToggle { left: min(320px, 85vw); }
+body.lootDrawerOpen #lootDrawerToggle { left: min(400px, 85vw); }

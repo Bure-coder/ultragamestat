@@ -696,10 +696,11 @@ if ( isset($_POST["sentAdminSurvey"]) ){
 
   
 <!-- Loot box list ------------- -->
-<button type="button" id="lootDrawerToggle" aria-controls="lootDrawer" aria-expanded="false">Loot boxes</button>
+<button type="button" id="lootDrawerToggle" aria-controls="lootDrawer" aria-expanded="false" aria-label="Loot boxes"><span class="icoOpen">&#127873;</span><span class="icoClose">&times;</span></button>
 
 <div class="container" id="lootDrawer">
   <h2>Loot boxes</h2>
+  <?php $lootPopup = ''; ?>
 
   <form id="addLootBoxForm" method="post" action="">
     <input type="hidden" name="sentAddLootBox" value="1">
@@ -865,7 +866,7 @@ if ( isset($_POST["sentAdminSurvey"]) ){
         $resultAddText = "You can't claim this box right now.";
       }
 
-      echo '<div class="ctnFxdWindow alertX" id="ctnFxd">
+      $lootPopup .= '<div class="ctnFxdWindow alertX" id="ctnFxd">
               <div class="ctnCardDetail boxAlert">
                 <button class="close-btn">&times;</button>
                 <h3>'.$resultAddText.'</h3>
@@ -964,7 +965,7 @@ if ( isset($_POST["sentAdminSurvey"]) ){
         echo '<h4>'.$resultCardTxt.'</h4>';
 
 
-        echo '<div class="ctnFxdWindow alertX" id="ctnFxd">
+        $lootPopup .= '<div class="ctnFxdWindow alertX" id="ctnFxd">
                 <div class="ctnCardDetail boxAlert">
                   <button class="close-btn">&times;</button>
 
@@ -981,7 +982,7 @@ if ( isset($_POST["sentAdminSurvey"]) ){
       }else{
         $resultOpenLootBoxTxt = "You don't have any boxes left.";
 
-        echo '<div class="ctnFxdWindow alertX" id="ctnFxd">
+        $lootPopup .= '<div class="ctnFxdWindow alertX" id="ctnFxd">
                 <div class="ctnCardDetail boxAlert">
                   <button class="close-btn">&times;</button>
                   <h3>'.$resultOpenLootBoxTxt.'</h3>
@@ -1055,6 +1056,7 @@ if ( isset($_POST["sentAdminSurvey"]) ){
   ?>
 
 </div>
+<?php echo $lootPopup; /* popups live outside the drawer: its transform would trap position:fixed */ ?>
 <!-- /Loot boxes ------------------ -->
 
 
@@ -1869,7 +1871,6 @@ if ( isset($_POST["sentAdminSurvey"]) ){
     lootToggle.addEventListener("click", function(){
       const open = document.body.classList.toggle("lootDrawerOpen");
       lootToggle.setAttribute("aria-expanded", open);
-      lootToggle.textContent = open ? "Close" : "Loot boxes";
     });
   })();
 
