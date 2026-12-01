@@ -1013,7 +1013,12 @@ $resultGuildCheck = mysqli_query($connect, $getGuildCheck);
 <!-- Secondary menu ------------- -->
 <div class="subMenu">
   <?php if ($managerId > 0){ ?>
-    <span class="subMenuUser"><?= htmlspecialchars($loginUsername); ?></span>
+    <span class="subMenuUser">
+      <?php if (!empty($_SESSION["MainCardId"]) && $_SESSION["MainCardId"] > 0){ ?>
+        <div class="cardItem cardAvatar mini" style="background-image: url(DATA/CARD/<?= (int)$_SESSION["MainCardId"]; ?>_tn.jpg);"></div>
+      <?php } ?>
+      <?= htmlspecialchars($loginUsername); ?>
+    </span>
   <?php }else{ ?>
     <a href="javascript:;">Log in</a>
     <a href="javascript:;">Sign up</a>
