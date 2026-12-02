@@ -559,6 +559,13 @@ if ( isset($_POST["sentAdminSurvey"]) ){
     } //admin
 
 
+    /* Drawer (Summon + Loot boxes) */
+    $lootPopup = '';
+    echo '<button type="button" id="lootDrawerToggle" aria-controls="lootDrawer" aria-expanded="false" aria-label="Menu">
+            <span class="icoOpen"><i></i><i></i><i></i></span><span class="icoClose">&times;</span>
+          </button>
+          <div class="container" id="lootDrawer">';
+
     /* Summon */
     echo '<h2>Summon</h2>';
 
@@ -574,6 +581,7 @@ if ( isset($_POST["sentAdminSurvey"]) ){
 
     if ( $resultPendingSummon->num_rows > 0 ){
 
+      ob_start(); // popup is printed after the drawer (its transform would trap position:fixed)
       echo '<div class="ctnSummonClaimBack"><div class="ctnSummonClaim">';
     
       while($row = mysqli_fetch_array($resultPendingSummon)){
@@ -610,6 +618,7 @@ if ( isset($_POST["sentAdminSurvey"]) ){
       }
 
       echo '</div></div>';
+      $lootPopup .= ob_get_clean();
 
     }
 
@@ -696,7 +705,6 @@ if ( isset($_POST["sentAdminSurvey"]) ){
 
   
 <!-- Loot box list ------------- -->
-<div class="container">
   <h2>Loot boxes</h2>
 
   <form id="addLootBoxForm" method="post" action="">
@@ -863,7 +871,7 @@ if ( isset($_POST["sentAdminSurvey"]) ){
         $resultAddText = "You can't claim this box right now.";
       }
 
-      echo '<div class="ctnFxdWindow alertX" id="ctnFxd">
+      $lootPopup .= '<div class="ctnFxdWindow alertX" id="ctnFxd">
               <div class="ctnCardDetail boxAlert">
                 <button class="close-btn">&times;</button>
                 <h3>'.$resultAddText.'</h3>
@@ -962,7 +970,7 @@ if ( isset($_POST["sentAdminSurvey"]) ){
         echo '<h4>'.$resultCardTxt.'</h4>';
 
 
-        echo '<div class="ctnFxdWindow alertX" id="ctnFxd">
+        $lootPopup .= '<div class="ctnFxdWindow alertX" id="ctnFxd">
                 <div class="ctnCardDetail boxAlert">
                   <button class="close-btn">&times;</button>
 
@@ -979,7 +987,7 @@ if ( isset($_POST["sentAdminSurvey"]) ){
       }else{
         $resultOpenLootBoxTxt = "You don't have any boxes left.";
 
-        echo '<div class="ctnFxdWindow alertX" id="ctnFxd">
+        $lootPopup .= '<div class="ctnFxdWindow alertX" id="ctnFxd">
                 <div class="ctnCardDetail boxAlert">
                   <button class="close-btn">&times;</button>
                   <h3>'.$resultOpenLootBoxTxt.'</h3>
@@ -1053,6 +1061,7 @@ if ( isset($_POST["sentAdminSurvey"]) ){
   ?>
 
 </div>
+<?php echo $lootPopup; /* popups live outside the drawer: its transform would trap position:fixed */ ?>
 <!-- /Loot boxes ------------------ -->
 
 
@@ -1860,6 +1869,16 @@ if ( isset($_POST["sentAdminSurvey"]) ){
   
 <script type="text/javascript">
 
+  // Loot box drawer
+  (function(){
+    const lootToggle = document.getElementById("lootDrawerToggle");
+    if (!lootToggle) return;
+    lootToggle.addEventListener("click", function(){
+      const open = document.body.classList.toggle("lootDrawerOpen");
+      lootToggle.setAttribute("aria-expanded", open);
+    });
+  })();
+
   const allButtons = document.querySelectorAll(".btToggle");
   const allButtons2 = document.querySelectorAll(".btToggleL2");
 
@@ -1939,25 +1958,9 @@ if ( isset($_POST["sentAdminSurvey"]) ){
     if (!card.hasClass("revealed")) {
       card.addClass("revealed");
     }
-
-    /*console.log(card.classList);
-
-    if (card.classList.contains('revealed')) {
-      card.classList.add('revealed');
-    }*/
     
   });
 
-
-  //Card enlarge
-  /*$(".shardList .cardItem").click(function() {
-    $(".shardList .cardItem").addClass('cardShard');
-    $(this).removeClass('cardShard');
-  });*/
-
-  //Probe
-  /*var diceNb = Math.ceil(Math.random() * 6);
-  console.log(diceNb);*/
 
   /* Card Detail */
   $(".btCardItem").click(function() {
