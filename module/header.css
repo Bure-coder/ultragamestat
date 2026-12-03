@@ -360,6 +360,8 @@ a{ color:#000; text-decoration:none; }
   z-index: 2;
   animation: notifPulse 1.6s ease-out infinite;
 }
+/* no pulse in the My Characters list (many dots at once), keeps the glow */
+.shardList .cardItem.notif:after{ animation: none; }
 @media (prefers-reduced-motion: reduce){
   .cardItem.notif:after{ animation: none; }
 }

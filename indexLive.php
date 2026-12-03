@@ -581,7 +581,7 @@ if ( isset($_POST["sentAdminSurvey"]) ){
           LEFT JOIN ghero gh ON gh.galaxycard_ID = hjm.galaxycard_ID
 
           WHERE sjm.SpiritManager_ID = $managerId
-          ORDER BY hjm.tierLevel DESC, sjm.Qty DESC, sjm.galaxyShard_ID
+          ORDER BY hjm.tierLevel DESC, hjm.starLevel DESC, sjm.Qty DESC, sjm.galaxyShard_ID
           ";
 
   $resultShardList = mysqli_query($connect, $getShardList);
