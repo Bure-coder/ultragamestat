@@ -1496,7 +1496,7 @@ a{ color:#000; text-decoration:none; }
 #lootDrawerToggle .icoOpen { display: flex; flex-direction: column; gap: 4px; align-items: center; }
 #lootDrawerToggle .icoOpen i { display: block; width: 20px; height: 3px; border-radius: 2px; background: currentColor; }
 #lootDrawerToggle .icoClose { display: none; font-size: 30px; line-height: 1; }
-#lootDrawerToggle .lootBadge { position: absolute; top: -3px; right: -7px; min-width: 17px; height: 17px; box-sizing: border-box; padding: 0 4px; border-radius: 9px; background: #2dff4d; color: #04210a; font: bold 11px/17px Arial, sans-serif; text-align: center; box-shadow: 0 0 0 2px #333, 0 0 6px 1px #2dff4d; }
+#lootDrawerToggle .lootBadge { position: absolute; top: -4px; right: -7px; min-width: 18px; height: 18px; box-sizing: border-box; padding: 0 4px; border-radius: 9px; background: #2dff4d; color: #04210a; font: bold 12px/18px Arial, sans-serif; text-align: center; box-shadow: 0 0 0 2px #333, 0 0 6px 1px #2dff4d; }
 #lootDrawerToggle .lootBadge[hidden] { display: none; }
 .lootCountdown { color: #9aa; font-variant-numeric: tabular-nums; white-space: nowrap; }
 body.lootDrawerOpen #lootDrawerToggle .icoOpen { display: none; }
