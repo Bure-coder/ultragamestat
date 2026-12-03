@@ -1,4 +1,4 @@
-﻿<?php require_once('module\headerGalaxy.php'); ?>
+﻿<?php require_once('module\header.php'); ?>
 
 <h1>Battle Station - Galaxy Map</h1>
 

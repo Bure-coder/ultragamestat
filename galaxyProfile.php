@@ -44,7 +44,7 @@
   header("Location: index.php");
 }*/
 
-require_once('module\header.php'); 
+require_once('module\headerUGS.php'); 
 
 ?>
 

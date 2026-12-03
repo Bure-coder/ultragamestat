@@ -2,7 +2,7 @@
   $httpHost = $_SERVER['HTTP_HOST'] ?? $_SERVER['SERVER_NAME'];
 
   if ($httpHost == "localhost"){
-    require_once('module/headerGalaxy.php');
+    require_once('module/header.php');
   }else{
     require_once('/homepages/46/d4299148655/htdocs/module/header.php'); 
   }

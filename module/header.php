@@ -1,72 +1,945 @@
-<?php session_start(); ?>
+<?php 
+	//session_start(); 
+  if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+  }
+
+  ini_set('display_errors', 1);
+  ini_set('display_startup_errors', 1);
+  error_reporting(E_ALL);
+  date_default_timezone_set('America/New_York');
+
+  if ($httpHost == "localhost"){
+    $liveSetting = 0;
+  }else{
+    $liveSetting = 1;
+  }
+
+  // DB connection info
+  if ( $liveSetting == 0 ){
+    $host_name = "127.0.0.1";
+    $database = "ultragamestat";
+    $user_name = "root";
+    $password = "";
+
+    $indexPage = "indexLive.php";
+  }else{
+    $host_name = 'db5018219768.hosting-data.io';
+    $database = 'dbs14433334';
+    $user_name = 'dbu230721';
+    $password = 'burezaazerub!0093db';
+
+    $indexPage = "index.php";
+  }
+
+  $connect = new mysqli($host_name, $user_name, $password, $database);
+
+
+  const RARITY_WEIGHTS = [
+    '5' => 1,
+    '4' => 5,
+    '3' => 11,
+    '2' => 23,
+    '1' => 60,
+  ];
+
+  const STAT_FIELDS = ['surveyAnswerCount', 'RankingCount', 'surveyRankAnswerCount'];
+
+  $RarityArray = [
+    5 => 'Legendary',
+    4 => 'Epic',
+    3 => 'Rare',
+    2 => 'Uncommon',
+    1 => 'Common',
+  ];
+
+  $HeroLvlExpArray = [
+    1 => '25',
+    2 => '40',
+    3 => '60',
+    4 => '80',
+    5 => '100',
+    6 => '120',
+  ];
+
+  $StarLvlArray = [
+    0 => '',
+    1 => '★',
+    2 => '★★',
+    3 => '★★★',
+    4 => '★★★★',
+    5 => '★★★★★',
+  ];
+
+  $StarLvlNextShardArray = [
+    0 => '10',
+    1 => '15',
+    2 => '15',
+    3 => '15',
+    4 => '15',
+    5 => '20',
+    6 => '30',
+    7 => '40',
+    8 => '50',
+    9 => '65',
+    10 => '85',
+    11 => '100',
+    12 => '150',
+    13 => '250',
+    14 => '500',
+  ];
+
+  $TierUnlockShardArray = [
+    1 => '10',
+    2 => '50',
+    3 => '120',
+    4 => '250',
+    5 => '500',
+  ];
+
+
+  $CStarLvlShardArray = [
+    0 => '3',
+    1 => '9',
+    2 => '27',
+    3 => '81',
+    4 => '243',
+    5 => '729',
+    6 => '2187',
+    7 => '6561',
+    8 => '19683',
+    9 => '59049',
+    10 => '177147',
+  ];
+
+
+
+  /* Login info */
+  if ( isset($_GET["uuid"]) ){
+
+    $loginUuid = $_GET["uuid"];
+
+    $getUsername = "SELECT sm.SpiritManager_ID, sm.ManagerName, sm.droneDir, sm.uuid, sm.galaxycard_ID
+          FROM spiritmanager sm
+
+          WHERE sm.uuid = '$loginUuid'
+          ";
+    $resultUsername = mysqli_query($connect, $getUsername);
+    $rowUsername = mysqli_fetch_array($resultUsername);
+
+    $_SESSION["ManagerId"] = $rowUsername["SpiritManager_ID"];
+    $_SESSION["ManagerUuid"] = $rowUsername["uuid"];
+    $_SESSION["PlayerName"] = $rowUsername["ManagerName"];
+    $_SESSION["ExploreDir"] = $rowUsername["droneDir"];
+    $_SESSION["MainCardId"] = $rowUsername["galaxycard_ID"];
+
+    $managerId = $_SESSION["ManagerId"];
+
+    $queryUpdateLogin = "UPDATE spiritmanager SET DateLogin = now() WHERE SpiritManager_ID = $managerId;";
+    $resultUpdateLogin = mysqli_query($connect, $queryUpdateLogin);
+
+  }
+
+
+
+  function pickRarity(): string {
+    $total = array_sum(RARITY_WEIGHTS);
+    $roll  = mt_rand(1, $total);
+    $cumulative = 0;
+
+    foreach (RARITY_WEIGHTS as $rarity => $weight) {
+      $cumulative += $weight;
+      if ($roll <= $cumulative) {
+        return $rarity;
+      }
+    }
+    return 1; // fallback
+  }
+
+
+  // Functions ///////////////////////
+  function addPlayerExp($managerId, $addAmount, $tokenAmount, $tokenType, $connect) {
+	  $getUserExp = "SELECT sm.SpiritManager_ID, sm.nbExp, sm.nbToken
+	        FROM spiritmanager sm
+	        WHERE sm.SpiritManager_ID = '$managerId'
+	        ";
+	  $resultUserExp = mysqli_query($connect, $getUserExp);
+	  $rowUserExp = mysqli_fetch_array($resultUserExp);
+
+	  $newExp = $rowUserExp["nbExp"]+$addAmount;
+    $newToken = $rowUserExp["nbToken"];
+
+    if ($tokenType == 1) {
+      $newToken = $rowUserExp["nbToken"]-$tokenAmount;
+    } else { // CRank
+      $tokenTypeId = $tokenType;
+
+      //Use special tokens
+      $getTokenCheck = "SELECT gtokenjctmanager_ID, Qty
+        FROM gtokenjctmanager
+        WHERE SpiritManager_ID = $managerId AND galaxytokentype_ID = $tokenTypeId";
+      $resultTokenCheck = mysqli_query($connect, $getTokenCheck);
+      $rowTokenCheck = mysqli_fetch_array($resultTokenCheck);
+
+      $newSToken = $rowTokenCheck['Qty']-$tokenAmount;
+
+
+      $queryUpdateToken = "UPDATE gtokenjctmanager SET Qty = $newSToken
+                           WHERE galaxytokentype_ID = $tokenTypeId AND SpiritManager_ID = $managerId;";
+      $resultUpdateToken = mysqli_query($connect, $queryUpdateToken);
+    }
+	  
+	  
+	  $queryUpdateUser = "UPDATE spiritmanager 
+	              				SET DateUpdated = now() 
+	                          ,nbExp = $newExp
+	                          ,nbToken = $newToken
+	                      WHERE SpiritManager_ID = $managerId;";
+	  $resultUpdateUser = mysqli_query($connect, $queryUpdateUser);
+
+
+	  $expResult = "You earned $managerId Exp";
+
+	  return $expResult;
+	}
+
+  function updateCredit($managerId, $creditAmount, $connect) {
+    $getUserCredit = "SELECT sm.SpiritManager_ID, sm.nbCredit
+          FROM spiritmanager sm
+          WHERE sm.SpiritManager_ID = '$managerId'
+          ";
+    $resultUserCredit = mysqli_query($connect, $getUserCredit);
+    $rowUserCredit = mysqli_fetch_array($resultUserCredit);
+
+    $newCredit = $rowUserCredit["nbCredit"]-$creditAmount;
+    
+    $queryUpdateUser = "UPDATE spiritmanager 
+                        SET DateUpdated = now() 
+                            ,nbCredit = $newCredit
+                        WHERE SpiritManager_ID = $managerId;";
+    $resultUpdateUser = mysqli_query($connect, $queryUpdateUser);
+
+
+    $creditResult = "You spent $creditAmount Credits";
+
+    return $creditResult;
+  }
+
+
+  function addSkillExp($managerId, $skillId, $skillName, $connect) {
+
+    $getSkillCheck = "SELECT galaxyskill_ID, nbExp
+      FROM gskilljctmanager
+      WHERE galaxyskill_ID = $skillId AND SpiritManager_ID = $managerId";
+    $resultSkillCheck = mysqli_query($connect, $getSkillCheck);
+    $rowSkillCheck = mysqli_fetch_array($resultSkillCheck);
+
+    if ( isset($rowSkillCheck["galaxyskill_ID"]) == 0 ){
+
+      $queryAddSkill = "INSERT INTO gskilljctmanager (`galaxyskill_ID`, `spiritmanager_ID`, `nbExp`) 
+                VALUES ('$skillId', '$managerId', '1');";
+      $resultAddSkill = mysqli_query($connect, $queryAddSkill);
+
+      $skillResult = "$skillName skill unlocked! +1 Exp";
+    }else{
+
+      $NbExp = $rowSkillCheck['nbExp']+1;
+
+      $queryUpdateSkill = "UPDATE gskilljctmanager SET nbExp = $NbExp 
+                          WHERE galaxyskill_ID = $skillId AND SpiritManager_ID = $managerId;";
+      $resultUpdateSkill = mysqli_query($connect, $queryUpdateSkill);
+
+      $skillResult = "$skillName skill +1 Exp";
+    }
+
+    return $skillResult;
+
+  }
+
+  function timeAgo($date) {
+    $timestamp = strtotime($date);
+    $diff = time() - $timestamp;
+    
+    if ($diff < 60) return "just now";
+    
+    $units = [
+        " year"   => 31536000,
+        " month"  => 2592000,
+        "d"    => 86400,
+        "h"   => 3600,
+        "m" => 60
+    ];
+
+    foreach ($units as $label => $value) {
+        if ($diff >= $value) {
+            $count = round($diff / $value);
+            return $count . $label . ($count > 1 && ($label == " month" || $label == " year") ? "s" : "") . " ago";
+        }
+    }
+  }
+
+
+  function getLevelUpCost($targetLevel) {
+    return 25 * (4 ** ($targetLevel - 1)); //base cost 25
+  }
+
+
+	// Rankings Action
+
+  // Sent Survey /////////
+  if ( isset($_POST["sentSurvey"]) ){
+    $surveyId = $_POST["sentSurvey"];
+    $surveyAnswer = $_POST["surveyAnswer"];
+    $managerId = $_SESSION["ManagerId"];
+    $isFeud = $_POST["isFeud"];
+
+    if ( isset($_GET["surveyCat"]) ){
+      $filterSurveyCat = $_GET["surveyCat"];
+    }else{
+      $filterSurveyCat = 4; //default: Game
+    }
+
+    
+    $getSurveyInfo = "SELECT s.survey_ID, s.surveyCat_ID, s.surveyType_ID, s.tierLevel
+          FROM survey s
+          WHERE s.survey_ID = '$surveyId'
+          ";
+    $resultSurveyInfo = mysqli_query($connect, $getSurveyInfo);
+    $rowSurveyInfo = mysqli_fetch_array($resultSurveyInfo);
+
+    $queryAddSurveyAnswer = "INSERT INTO surveyanswer (`survey_ID`, `spiritmanager_ID`, `textAnswer`, `isFeud`) 
+            VALUES ('$surveyId', '$managerId', '$surveyAnswer', '$isFeud');";
+    $resultAddSurveyAnswer = mysqli_query($connect, $queryAddSurveyAnswer);
+    
+    
+    //Add $managerId, $addAmount, $tokenAmount, $tokenType, $connect
+    $addExpResult = addPlayerExp($managerId, 1, 1, 1, $connect);
+
+    if ( isset($_GET["surveyAct"]) ){
+      $surveyActId = $_GET["surveyAct"];
+      header("Location: rankings.php?surveyAct=$surveyActId");
+
+    }else{
+      header("Location: rankings.php?surveyCat=$filterSurveyCat");
+    }
+
+    
+  }
+
+
+  // Sent Survey GameRoom /////////
+  if ( isset($_POST["sentSurveyGame"]) ){
+    $surveyId = $_POST["sentSurveyGame"];
+    $surveyAnswer = $_POST["surveyAnswer"];
+    $gameRoomId = $_POST["gameRoom"];
+    $managerId = $_SESSION["ManagerId"];
+    
+
+    $queryAddSurveyAnswer = "INSERT INTO gplayeranswer (`gplayergameround_ID`, `spiritmanager_ID`, `textAnswer`) 
+            VALUES ('$gameRoomId', '$managerId', '$surveyAnswer');";
+    $resultAddSurveyAnswer = mysqli_query($connect, $queryAddSurveyAnswer);
+    
+
+    header("Location: gameLobby.php?roomId=$gameRoomId");
+    
+  }
+
+
+	// Sent Survey Ranking /////////
+  if ( isset($_GET["surveyCat"]) ){
+    $filterSurveyCat = $_GET["surveyCat"];
+  }else{
+    $filterSurveyCat = 4; //default: Game
+  }
+
+  if ( isset($_POST["sentSurveyRank"]) ){
+    $surveyAnswerId = $_POST["sentSurveyRank"];
+    $managerId = $_SESSION["ManagerId"];
+    $tokenNb = 1;
+    $supportNb = 1;
+
+    if ($filterSurveyCat == 8) {
+      $tokenTypeId = 7;
+    }else{
+      $tokenTypeId = 1;
+    }
+
+
+    $getSupportCheck = "SELECT galaxySurveySupport_ID, SpiritManager_ID, surveychoice_ID, tokenNb, supportNb
+      FROM galaxysurveysupport
+      WHERE SpiritManager_ID = $managerId AND surveychoice_ID = $surveyAnswerId";
+    $resultSupportCheck = mysqli_query($connect, $getSupportCheck);
+    $rowSupportCheck = mysqli_fetch_array($resultSupportCheck);
+    
+
+    if ( isset($rowSupportCheck["galaxySurveySupport_ID"]) == 0 ){
+      $queryAddSurveySupport = "INSERT INTO galaxysurveysupport (`surveychoice_ID`, `spiritmanager_ID`, `tokenNb`, `supportNb`) 
+            VALUES ('$surveyAnswerId', '$managerId', '$tokenNb', '$supportNb');";
+      $resultAddSurveySupport = mysqli_query($connect, $queryAddSurveySupport);
+
+    }else{
+      $NbToken = $rowSupportCheck['tokenNb']+1;
+      $NbSupport = $rowSupportCheck['supportNb']+1;
+
+      $queryUpdateSupport = "UPDATE galaxysurveysupport SET tokenNb = $NbToken, supportNb = $NbSupport, DateEdit = NOW()
+                          WHERE surveychoice_ID = $surveyAnswerId AND SpiritManager_ID = $managerId;";
+      $resultUpdateSupport = mysqli_query($connect, $queryUpdateSupport);
+
+    }
+
+    //Add $managerId, $addAmount, $tokenAmount, $tokenType, $connect
+    $addExpResult = addPlayerExp($managerId, 1, 1, $tokenTypeId, $connect);
+
+    header("Location: rankings.php?surveyCat=$filterSurveyCat");
+  }
+
+
+  if ( isset($_POST["sentSurveyUpgrade"]) ){
+    $surveyChoiceId = $_POST["surveyChoice"];
+    $upgradeRank = $_POST["upgradeRank"];
+    $managerId = $_SESSION["ManagerId"];
+
+    $upgradeCost = getLevelUpCost($upgradeRank-1);
+
+
+    $queryUpdateSupport = "UPDATE galaxysurveysupport SET tierLevel = $upgradeRank, alertMsg = 1, DateEdit = NOW()
+                          WHERE surveychoice_ID = $surveyChoiceId AND SpiritManager_ID = $managerId;";
+    $resultUpdateSupport = mysqli_query($connect, $queryUpdateSupport);
+
+    $updateCreditResult = updateCredit($managerId, $upgradeCost, $connect);
+
+    $skillResult = addSkillExp($managerId, 14, "Ranking", $connect);
+
+    header("Location: rankings.php?surveyCat=$filterSurveyCat");
+  }
+
+  // Confirm
+  if ( isset($_POST["sentUpradeConfirm"]) ){
+    $surveyChoiceId = $_POST["upradeConfirmId"];
+    $managerId = $_SESSION["ManagerId"];
+
+    $queryUpdateSupport = "UPDATE galaxysurveysupport SET alertMsg = 0, DateEdit = NOW()
+                          WHERE surveychoice_ID = $surveyChoiceId AND SpiritManager_ID = $managerId;";
+    $resultUpdateSupport = mysqli_query($connect, $queryUpdateSupport);
+
+    header("Location: rankings.php?surveyCat=$filterSurveyCat");
+  }
+
+
+
+  // Add ArenaBattle /////////
+  if ( isset($_POST["sentArenaBattle"]) ){
+    $managerId = $_SESSION["ManagerId"];
+    $battleId = $_POST["sentArenaBattle"];
+    
+
+    $queryAddBattle = "INSERT INTO galaxycardbattle (`challenger_ID`, `spiritmanager_ID`) 
+            VALUES ('$managerId', '$battleId');";
+    $resultAddBattle = mysqli_query($connect, $queryAddBattle);
+
+
+    //Add exp / token
+    $getUserExp = "SELECT sm.SpiritManager_ID, sm.nbExp, sm.nbToken
+          FROM spiritmanager sm
+          WHERE sm.SpiritManager_ID = '$managerId'
+          ";
+    $resultUserExp = mysqli_query($connect, $getUserExp);
+    $rowUserExp = mysqli_fetch_array($resultUserExp);
+
+    $getTokenArena = "SELECT gjm.Qty, gjm.qtyMax
+      FROM gtokenjctmanager gjm
+      WHERE gjm.SpiritManager_ID = $managerId AND gjm.galaxytokentype_ID = 2";
+    $resultTokenArena = mysqli_query($connect, $getTokenArena);
+    $rowTokenArena = mysqli_fetch_assoc($resultTokenArena);
+
+    $newExp = $rowUserExp["nbExp"]+1;
+    $newToken = $rowTokenArena["Qty"]-1;
+    $tokenTypeId = 2;
+    
+
+    $queryUpdateUser = "UPDATE spiritmanager 
+                        SET DateUpdated = now() 
+                            ,nbExp = $newExp
+                        WHERE SpiritManager_ID = $managerId;";
+    $resultUpdateUser = mysqli_query($connect, $queryUpdateUser);
+
+    $queryUpdateToken = "UPDATE gtokenjctmanager SET Qty = $newToken 
+                         WHERE galaxytokentype_ID = $tokenTypeId AND SpiritManager_ID = $managerId;";
+    $resultUpdateToken = mysqli_query($connect, $queryUpdateToken);
+    
+    header("Location: battle.php");
+  }
+
+  // ArenaBattle Step 2 /////////
+  if ( isset($_POST["sentArenaBattleStep2"]) ){
+    $battleId = $_POST["sentArenaBattleStep2"];
+    $charId = $_POST["sentChar"];
+    
+
+    $queryUpdateBattle = "UPDATE galaxycardbattle 
+                SET DateEdit = now() 
+                            ,galaxycard_ID = $charId
+                            ,battleStatus = 2
+                        WHERE galaxycardbattle_ID = $battleId;";
+    $resultUpdateBattle = mysqli_query($connect, $queryUpdateBattle);
+    
+    header("Location: battle.php");
+  }
+
+
+  // ArenaBattle Step 3 /////////
+  if ( isset($_POST["sentArenaBattleStep3"]) ){
+    $battleId = $_POST["sentArenaBattleStep3"];
+    $sentChar = $_POST["sentChar"];
+    $fightResult = $_POST["fightResult"];
+    $winnerId = 0;
+
+    if ($fightResult == 1) {
+      $winnerId = $sentChar;
+    } else if($fightResult == 2) {
+      $winnerId = $_SESSION["ManagerId"];
+    }
+
+    $queryUpdateBattle = "UPDATE galaxycardbattle 
+                SET DateEdit = now() 
+                            ,winningManager_ID = $winnerId
+                            ,battleStatus = 3
+                        WHERE galaxycardbattle_ID = $battleId;";
+    $resultUpdateBattle = mysqli_query($connect, $queryUpdateBattle);
+    
+    header("Location: battle.php");
+  }
+
+
+  // Summon /////////
+  if ( isset($_POST["sentSummonCard"]) ){
+    $managerId = $_SESSION["ManagerId"];
+
+    $rarity = pickRarity();
+    $rarityName = $RarityArray[$rarity];
+
+    $getSummonCard = "SELECT gc.galaxycard_ID, gc.cardName, gc.tierLevel
+        FROM galaxycard gc
+        WHERE Active = 1 AND gc.tierLevel = $rarity
+        ORDER BY RAND()
+        ";
+    $resultSummonCard = mysqli_query($connect, $getSummonCard);
+    $rowSummonCard = mysqli_fetch_assoc($resultSummonCard);
+
+    $itemCardId = $rowSummonCard['galaxycard_ID'];
+    $itemCardName = $rowSummonCard['cardName'];
+
+    $getSummonCheck = "SELECT g.SpiritManager_ID, g.Qty, g.totalClaim
+        FROM gsummon g
+        WHERE SpiritManager_ID = $managerId AND galaxycard_ID = $itemCardId";
+    $resultSummonCheck = mysqli_query($connect, $getSummonCheck);
+    $rowSummonCheck = mysqli_fetch_assoc($resultSummonCheck);
+
+
+    $getAllSummonCheck = "SELECT g.gsummon_ID, g.Qty, g.totalClaim, SUM(g.totalClaim) as allTotalClaim
+        FROM gsummon g
+        WHERE galaxycard_ID = $itemCardId";
+    $resultAllSummonCheck = mysqli_query($connect, $getAllSummonCheck);
+    $rowAllSummonCheck = mysqli_fetch_assoc($resultAllSummonCheck);
+
+
+    if ($resultSummonCheck->num_rows > 0) {
+      $itemTotalClaim = $rowSummonCheck['totalClaim'];
+    }else{
+      $itemTotalClaim = 1;
+    }
+
+    if (isset($rowAllSummonCheck['allTotalClaim'])) {
+      $itemAllTotalClaim = $rowAllSummonCheck['allTotalClaim'];
+    }else{
+      $itemAllTotalClaim = 0;
+    }
+
+    $itemAllTotalClaim++;
+
+
+    $tokenTypeId = 5;
+    $getToken = "SELECT gjm.Qty, gjm.qtyMax
+      FROM gtokenjctmanager gjm
+      WHERE gjm.SpiritManager_ID = $managerId AND gjm.galaxytokentype_ID = $tokenTypeId";
+    $resultToken = mysqli_query($connect, $getToken);
+    $rowToken = mysqli_fetch_assoc($resultToken);
+
+    $newToken = $rowToken["Qty"]-1;
+
+    if ($rowToken["Qty"] > 0) {
+      if ( isset($rowSummonCheck["SpiritManager_ID"]) == 0 ){
+        $NbSummonPrev = 0;
+        $NbSummon = 1;
+
+        $queryCardSummon = "INSERT INTO gsummon (`galaxycard_ID`, `spiritmanager_ID`, `Qty`, `totalClaim`, `nbSummoned`) 
+                    VALUES ('$itemCardId', '$managerId', '$NbSummon', 1, $itemAllTotalClaim);";
+        $resultCardSummon = mysqli_query($connect, $queryCardSummon);
+
+        $resultCardTxt = "You got your first $rarityName $itemCardName !<br>$itemCardName Card #$itemTotalClaim out of $itemAllTotalClaim!";
+      }else{
+        $NbSummonPrev = $rowSummonCheck['Qty'];
+        $NbSummon = $rowSummonCheck['Qty']+1;
+        $NbTotalClaim = $rowSummonCheck['totalClaim']+1;
+
+        $queryCardSummon = "UPDATE gsummon SET Qty = $NbSummon, totalClaim = $NbTotalClaim, pending = 1, DateLastClaim = NOW() 
+                            WHERE galaxycard_ID = $itemCardId AND SpiritManager_ID = $managerId;";
+        $resultCardSummon = mysqli_query($connect, $queryCardSummon);
+
+        $resultCardTxt = "You got a $rarityName $itemCardName !<br>$itemCardName Card #$itemTotalClaim out of $itemAllTotalClaim!";
+      }
+
+      /*Update Token*/
+      $queryUpdateToken = "UPDATE gtokenjctmanager SET Qty = $newToken 
+                         WHERE galaxytokentype_ID = $tokenTypeId AND SpiritManager_ID = $managerId;";
+      $resultUpdateToken = mysqli_query($connect, $queryUpdateToken);
+    }
+
+    /*print_r($rowSummonCard);
+    print_r($rowSummonCheck);
+    print_r($resultCardTxt);*/
+    
+    
+    //header("Location: index.php");
+  }
+
+  if ( isset($_POST["sentSummonClaim"]) ){
+    $managerId = $_SESSION["ManagerId"];
+    $summonClaimId = $_POST["addSummonClaimId"];
+
+    $querySummonClaim = "UPDATE gsummon SET pending = 0, DateLastClaim = NOW() 
+                          WHERE galaxycard_ID = $summonClaimId AND SpiritManager_ID = $managerId;";
+    $resultSummonClaim = mysqli_query($connect, $querySummonClaim);
+  }
+  // /Summon
+
+
+  //Story Select Origin ------------------------------------------------------------------
+  if ( isset($_POST["selectOriginId"]) ){
+    $managerId = $_SESSION["ManagerId"];
+    $itemId = $_POST["selectOriginId"];
+    $characterName = $_POST["characterName"];
+    
+    $queryUpdateUser = "UPDATE spiritmanager 
+                        SET DateUpdated = now() 
+                            ,galaxyOrigin_ID = $itemId
+                            ,ManagerName = '$characterName'
+                            ,storyProgress = 1
+                        WHERE SpiritManager_ID = $managerId;";
+    $resultUpdateUser = mysqli_query($connect, $queryUpdateUser);
+
+    header("Location: story.php");
+  }
+
+
+  if ( isset($_POST["selectStoryChoiceId"]) ){
+    $managerId = $_SESSION["ManagerId"];
+    $itemId = $_POST["selectStoryChoiceId"];
+    $fcnText = $_POST["selectChoiceF"];
+
+    $getStoryChoice = "SELECT gsc.galaxystorychoice_ID, gsc.galaxystory_ID, gsc.galaxyskill_ID, gsc.btText
+      FROM galaxystorychoice gsc
+      WHERE gsc.Active = 1 AND gsc.galaxystorychoice_ID = $itemId
+    ";
+    $resultStoryChoice = mysqli_query($connect, $getStoryChoice);
+    $rowStoryChoice = mysqli_fetch_assoc($resultStoryChoice);
+
+    $skillId = $rowStoryChoice['galaxyskill_ID'];
+
+    //Skill exp+
+    if ($resultStoryChoice->num_rows != 0 && $skillId != 0){
+      $skillResult = addSkillExp($managerId, $skillId, "Intro", $connect);
+    }
+
+    //Special Function
+    if ($fcnText == "btCtn1"){
+      
+      // Summon Card Tutorial - Cyklops
+      $itemCardId = 8;
+      $itemCardName = "Cyklops";
+
+      $queryCardSummon = "INSERT INTO gsummon (`galaxycard_ID`, `spiritmanager_ID`, `Qty`, `totalClaim`, `nbSummoned`) 
+                  VALUES ('$itemCardId', '$managerId', 1, 1, 1);";
+      $resultCardSummon = mysqli_query($connect, $queryCardSummon);
+
+
+    }
+
+
+    $getPlayerStoryProgress = "SELECT sm.storyProgress
+          FROM spiritmanager sm
+          WHERE sm.SpiritManager_ID = '$managerId'
+          ";
+    $resultPlayerStoryProgress = mysqli_query($connect, $getPlayerStoryProgress);
+    $rowPlayerStoryProgress = mysqli_fetch_array($resultPlayerStoryProgress);
+
+    $newProgress = $rowPlayerStoryProgress["storyProgress"]+1;
+    
+    $queryUpdateUser = "UPDATE spiritmanager 
+                        SET DateUpdated = now() 
+                            ,storyProgress = $newProgress
+                        WHERE SpiritManager_ID = $managerId;";
+    $resultUpdateUser = mysqli_query($connect, $queryUpdateUser);
+
+    header("Location: story.php");
+  }
+
+
+
+  // Activity /////////
+  if ( isset($_POST["sentActivityStep"]) ){
+    $managerId = $_SESSION["ManagerId"];
+    $activityStepId = $_POST["sentActivityStep"];
+    $activityId = $_POST["activityId"];
+    $progressLvl = 1;
+
+    $getActivityCheck = "SELECT gam.galaxyactivitystep_ID, gam.spiritmanager_ID
+        FROM  gactivityjctmanager gam
+        WHERE SpiritManager_ID = $managerId AND galaxyactivitystep_ID = $activityStepId";
+    $resultActivityCheck = mysqli_query($connect, $getActivityCheck);
+    $rowActivityCheck = mysqli_fetch_assoc($resultActivityCheck);
+
+    //echo mysqli_errno($connect) . ": " . mysqli_error($connect). "\n <br/>";
+
+
+    if ($resultActivityCheck->num_rows == 0) {
+
+      $queryActivity = "INSERT INTO gactivityjctmanager (`galaxyactivity_ID`, `galaxyactivitystep_ID`, `spiritmanager_ID`) 
+                    VALUES ('$activityId', '$activityStepId', '$managerId');";
+      $resultActivity = mysqli_query($connect, $queryActivity);
+
+      //echo "new $managerId activty step $activityStepId";
+
+    }else{
+
+      $queryActivity = "UPDATE gactivityjctmanager SET progressLvl = $progressLvl, DateEdit = NOW() 
+                        WHERE galaxyactivitystep_ID = $activityStepId AND SpiritManager_ID = $managerId;";
+      //$resultActivity = mysqli_query($connect, $queryActivity);
+
+      //echo "update $managerId activty step $activityStepId";
+    }
+
+  }
+
+
+  if ( isset($_POST["sentCheckAct"]) ){
+    $managerId = $_SESSION["ManagerId"];
+    $activityStepId = $_POST["activityStepId"];
+
+    $getActivityInfo = "SELECT gas.galaxyactivity_ID, gas.surveyCat_ID, gas.surveyType_ID, gas.tierLevel, gas.minProgress, gas.maxProgress, gas.title, gas.descr
+
+                        ,(SELECT COUNT(sa.surveyanswer_ID) 
+                          FROM surveyanswer sa 
+                          LEFT JOIN survey s ON s.survey_ID = sa.survey_ID
+                          WHERE sa.spiritmanager_ID = '$managerId' 
+                          AND s.surveyCat_ID = gas.surveyCat_ID AND s.surveyType_ID = gas.surveyType_ID AND s.tierLevel = gas.tierLevel
+                        ) as SurveyProgress
+
+      FROM  galaxyactivitystep gas
+      WHERE galaxyactivitystep_ID = $activityStepId";
+    $resultActivityInfo = mysqli_query($connect, $getActivityInfo);
+    $rowActivityInfo = mysqli_fetch_assoc($resultActivityInfo);
+
+    $surveyProgress = $rowActivityInfo['SurveyProgress'];
+    $maxProgress = $rowActivityInfo['maxProgress'];
+    $minProgress = $rowActivityInfo['minProgress'];
+
+    $activityId = $rowActivityInfo['galaxyactivity_ID'];
+    $newTierLevel = $rowActivityInfo['tierLevel']+1;
+
+    if ($surveyProgress == $maxProgress) {
+      echo '<span>You completed all objectives!</span>';
+
+      $queryActivity = "UPDATE gactivityjctmanager SET progressLvl = $surveyProgress, complete = 1, DateEdit = NOW(), DateCompleted = NOW() 
+                        WHERE galaxyactivitystep_ID = $activityStepId AND SpiritManager_ID = $managerId;";
+      $resultActivity = mysqli_query($connect, $queryActivity);
+
+      /*$queryActivityTier = "UPDATE gactivityjctmanager SET tierLevel = $newTierLevel 
+                        WHERE galaxyactivity_ID = $activityId AND SpiritManager_ID = $managerId;";
+      $resultActivityTier = mysqli_query($connect, $queryActivityTier);*/
+
+      //echo mysqli_errno($connect) . ": " . mysqli_error($connect). "\n <br/>";
+    }
+
+    if (isset($_POST["sentCheckActTier"]) && ($surveyProgress >= $minProgress)) {
+      echo '<span>Next Tier Unlocked!</span>';
+
+      $activityNextStepId = $_POST["sentCheckActTier"];
+
+      $queryActivity = "INSERT INTO gactivityjctmanager (`galaxyactivity_ID`, `galaxyactivitystep_ID`, `spiritmanager_ID`) 
+                        VALUES ('$activityId', '$activityNextStepId', '$managerId');";
+      $resultActivity = mysqli_query($connect, $queryActivity);
+
+      echo mysqli_errno($connect) . ": " . mysqli_error($connect). "\n <br/>";
+    }
+
+  }
+
+
+
+
+  /* Updrade Hero */
+  if ( isset($_POST["sentUpdradeHero"]) ){
+    $managerId = $_SESSION["ManagerId"];
+    $itemId = $_POST["sentUpdradeHero"];
+
+    
+    $getShardCheck = "SELECT gShardJctManager_ID, Qty, totalClaim
+      FROM gshardjctmanager
+      WHERE SpiritManager_ID = $managerId AND galaxyshard_ID = $itemId";
+    $resultShardCheck = mysqli_query($connect, $getShardCheck);
+    $rowShardCheck = mysqli_fetch_array($resultShardCheck);
+
+    if ($rowShardCheck['Qty'] >= 10) {
+      $NbShardNew = $rowShardCheck['Qty']-10;
+
+      $queryUpdateShard = "UPDATE gshardjctmanager SET Qty = $NbShardNew
+                          WHERE galaxyshard_ID = $itemId AND SpiritManager_ID = $managerId;";
+      $resultUpdateShard = mysqli_query($connect, $queryUpdateShard);
+
+
+
+      $getHeroInfo = "SELECT h.ghero_ID, h.galaxycard_ID, h.tierLevel, h.basePower, h.health, h.armor, h.damage
+            FROM ghero h
+            WHERE h.galaxycard_ID = $itemId
+            ";
+      $resultHeroInfo = mysqli_query($connect, $getHeroInfo);
+      $rowHeroInfo = mysqli_fetch_assoc($resultHeroInfo);
+
+      $ghero_ID = $rowHeroInfo['ghero_ID'];
+      $galaxycard_ID = $rowHeroInfo['galaxycard_ID'];
+      $tierLevel = $rowHeroInfo['tierLevel'];
+      $basePower = $rowHeroInfo['basePower'];
+      $health = $rowHeroInfo['health'];
+      $armor = $rowHeroInfo['armor'];
+      $damage = $rowHeroInfo['damage'];
+
+      $queryUnlockHero = "INSERT INTO gherojctmanager (`ghero_ID`, `galaxycard_ID`, `spiritmanager_ID`, `tierLevel`, `basePower`, `health`, `armor`, `damage`) 
+                          VALUES ('$ghero_ID', '$galaxycard_ID', '$managerId', '$tierLevel', '$basePower', '$health', '$armor', '$damage');";
+      $resultUnlockHero = mysqli_query($connect, $queryUnlockHero);
+
+    }
+
+
+  }
+
+
+  if ( isset($_POST["sentUpdateHero"]) ){
+    $managerId = $_SESSION["ManagerId"];
+    $itemId = $_POST["sentUpdateHero"];
+
+    $queryUpdateHero = "UPDATE gherojctmanager SET alertMsg = 0
+                        WHERE galaxycard_ID = $itemId AND SpiritManager_ID = $managerId;";
+    $resultUpdateHero = mysqli_query($connect, $queryUpdateHero);
+  }
+
+
+
+
+
+  /* Guild ------------------------------ */
+  /* Guild activities Join ------------------------------ */
+  if ( isset($_POST["sentAddGuildAct"]) ){
+    $managerId = $_SESSION["ManagerId"];
+    $itemId = $_POST["addGuildActId"];
+    
+    $getGuildActCheck = "SELECT gplayergame_ID
+      FROM gplayerjctmanager
+      WHERE spiritmanager_ID = $managerId AND gplayergame_ID = $itemId";
+    $resultGuildActCheck = mysqli_query($connect, $getGuildActCheck);
+    $rowGuildActCheck = mysqli_fetch_array($resultGuildActCheck);
+
+
+    if ($resultGuildActCheck->num_rows == 0) {
+      $queryGuildActJoin = "INSERT INTO gplayerjctmanager (`gplayergame_ID`, `spiritmanager_ID`) 
+                    VALUES ('$itemId', '$managerId');";
+      $resultGuildActJoin = mysqli_query($connect, $queryGuildActJoin);
+
+      header("Location: guild.php");
+    }
+
+  }
+
+  /* Guild activities Ready ------------------------------ */
+  if ( isset($_POST["sentPlayerStatus"]) ){
+    $managerId = $_SESSION["ManagerId"];
+    $itemId = $_POST["gameId"];
+    $statusId = 2; // Ready status
+
+    $queryUpdateStatus = "UPDATE gplayerjctmanager SET playerStatus = $statusId
+                          WHERE gplayergame_ID = $itemId AND SpiritManager_ID = $managerId;";
+    $resultUpdateStatus = mysqli_query($connect, $queryUpdateStatus);
+
+    header("Location: gameLobby.php?roomId=".$itemId);
+  }
+
+  if ( isset($_POST["sentStartGame"]) ){
+    $managerId = $_SESSION["ManagerId"];
+    $itemId = $_POST["startGameId"];
+    $statusId = 2; // Started status
+
+    $queryUpdateGame = "UPDATE gplayergame SET gameStatus_ID = $statusId, DateEdit = NOW()
+                          WHERE gplayergame_ID = $itemId;";
+    $resultUpdateGame = mysqli_query($connect, $queryUpdateGame);
+
+    header("Location: gameLobby.php?roomId=".$itemId);
+  }
+
+  if ( isset($_POST["sentGameStatus"]) ){
+    $managerId = $_SESSION["ManagerId"];
+    $itemId = $_GET["roomId"];
+    $statusId = $_POST["gameStatusId"];
+    $statusIdNext = $_POST["gameStatusId"]+1;
+
+    $queryUpdateGame = "UPDATE gplayergame SET gameStatus_ID = $statusIdNext, DateEdit = NOW()
+                          WHERE gplayergame_ID = $itemId;";
+    $resultUpdateGame = mysqli_query($connect, $queryUpdateGame);
+
+    header("Location: gameLobby.php?roomId=".$itemId);
+  }
+
+
+
+  /* Probe launch */
+  if ( isset($_POST["sentProbeLauch"]) ){
+    $managerId = $_SESSION["ManagerId"];
+    $sponsorId = $_POST["sponsorId"];
+    $diceNb = random_int(1, 6);
+
+    print_r($_POST); 
+    echo $diceNb = random_int(1, 6);
+  }
+
+?>
 
 <html>
 <head>
-<title>UGS - Ultra Game Stat</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  
+  <title>Burarria Galaxy - Battle Station Alpha</title>
 
-<script src="//ajax.googleapis.com/ajax/libs/jquery/1.9.1/jquery.min.js"></script>
-<script type='text/javascript' src='js/graph.js'></script>
-<script type='text/javascript' src='js/astar.js'></script>
+  <script src="//ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
 
-<link rel="stylesheet" href="module/header.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="module/header.css">
+
+  <link rel="shortcut icon" href="img/BureGamesLogo.png" type="image/x-icon">
 
 </head>
 <body>
 
-
 <?php ///////////////////////////////////////////////////////////////////////// 
-error_reporting(E_ALL);
-ini_set('display_errors', '1');
-date_default_timezone_set('America/New_York');
-
-// DB connection info
-$host = "127.0.0.1";
-$user = "root";
-$passwd = "";
-$bdd = "ultragamestat";
-
-/*$connect = mysql_connect($host,$user,$passwd);
-mysql_connect($host,$user,$passwd) or die("erreur de connexion au serveur $host");
-mysql_select_db($bdd) or die("erreur de connexion a la base de donnees");*/
-
-$connect = mysqli_connect($host, $user, $passwd, $bdd);
-
-/* Galaxy Manager */
-if ( isset($_GET["uuid"]) ){
-
-	$loginUuid = $_GET["uuid"];
-
-	$getUsername = "SELECT sm.SpiritManager_ID, sm.ManagerName, sm.droneDir, sm.uuid, sm.galaxycard_ID
-				FROM spiritmanager sm
-
-				WHERE sm.uuid = '$loginUuid'
-				";
-	$resultUsername = mysqli_query($connect, $getUsername);
-
-  //echo mysqli_errno($connect) . ": " . mysqli_error($connect). "\n <br/>";
-
-	$rowUsername = mysqli_fetch_array($resultUsername);
-
-
-	$_SESSION["ManagerId"] = $rowUsername["SpiritManager_ID"];
-	$_SESSION["ManagerUuid"] = $rowUsername["uuid"];
-	$_SESSION["PlayerName"] = $rowUsername["ManagerName"];
-	$_SESSION["ExploreDir"] = $rowUsername["droneDir"];
-  $_SESSION["MainCardId"] = $rowUsername["galaxycard_ID"];
-
-  $managerId = $_SESSION["ManagerId"];
-
-	$queryUpdateLogin = "UPDATE spiritmanager SET DateLogin = now() WHERE SpiritManager_ID = $managerId;";
-	$resultUpdateLogin = mysqli_query($connect, $queryUpdateLogin);
-
-}
 
 if ( isset($_SESSION["ManagerId"]) ){
-  $managerId = $_SESSION["ManagerId"];
+	$managerId = $_SESSION["ManagerId"];
 
   $getPlayerInfo = "SELECT sm.SpiritManager_ID, sm.ManagerName, sm.nbCredit, sm.nbEnergy, 
-                sm.nbCredit, sm.nbEnergy, sm.nbToken, sm.nbExp,
-                go.Name as originName, gop.Name as originNameParent, sm.storyProgress
+      		      sm.nbCredit, sm.nbEnergy, sm.nbToken, sm.nbExp,
+  				      go.Name as originName, gop.Name as originNameParent, sm.storyProgress
         FROM spiritmanager sm
         LEFT JOIN galaxyorigin go ON go.galaxyOrigin_ID = sm.galaxyOrigin_ID
         LEFT JOIN galaxyorigin gop ON gop.galaxyOrigin_ID = go.parent_ID
@@ -102,6 +975,8 @@ if ( isset($_SESSION["ManagerId"]) ){
   $nbToken = $rowPlayerInfo['nbToken'];
   $nbExp = $rowPlayerInfo['nbExp'];
 
+  $storyProgress = $rowPlayerInfo['storyProgress'];
+
   if ($rowSpecialToken !== null && is_array($rowSpecialToken)) {
     $nbSummonToken = $rowSpecialToken['Qty'];
   } else {
@@ -109,451 +984,68 @@ if ( isset($_SESSION["ManagerId"]) ){
   }
   
 }else{
-  $loginUsername = "Guest";
+  $managerId = 0;
+  $loginUsername = "";
   $nbCredit = 100;
   $nbToken = 0;
   $nbExp = 0;
   $nbSummonToken = 0;
-}
 
-/* /Galaxy Manager */
-
-
-
-
-$userID = 1;
-
-if (isset($_GET["plat"]) ){
-	$platIdAnd = "AND usergame.PLATFORM_ID = ".$_GET["plat"];
-}else{
-	$platIdAnd = "";
-}
-
-if (isset($_GET["series"]) ){
-	$seriesIdAnd = "AND series.SERIES_ID = ".$_GET["series"];
-	$seriesIdJoin = "LEFT JOIN series ON game.SERIES_ID = series.SERIES_ID";
-}else{
-	$seriesIdAnd = "";
-	$seriesIdJoin = "";
-}
-
-if (isset($_GET["dev"]) ){
-	$devIdAnd = "AND dev.DEV_ID = ".$_GET["dev"];
-	$devIdJoin = "LEFT JOIN dev ON game.DEV_ID = dev.DEV_ID";
-}else{
-	$devIdAnd = "";
-	$devIdJoin = "";
-}
-
-if (isset($_GET["tag"]) ){
-	$tagIdAnd = "AND tagjctgame.TAG_ID = ".$_GET["tag"];
-	$tagIdJoin = "LEFT JOIN tagjctgame ON game.GAME_ID = tagjctgame.GAME_ID";
-}else{
-	$tagIdAnd = "";
-	$tagIdJoin = "";
-}
-
-if (isset($_GET["id1"]) ){
-	$id1 = $_GET["id1"];
-}else{
-	$id1 = 0;
-}
-
-if (isset($_GET["year"]) ){
-	$sYear = $_GET["year"];
-	$groupYM = "year";
-	$monthAnd = "";
-	if (isset($_GET["month"]) ){
-		$monthAnd = "MONTH(useractivity.StartDate) = ".$_GET["month"]." AND ";
-	}
-	$weekAnd = "";
-	$interval = "MONTH";
-}elseif (isset($_GET["week"]) ){
-	$sWeek = $_GET["week"];
-	$sYear = "YEAR(CURDATE())";
-	$groupYM = "year, month, weekNum";
-	$monthAnd = "";
-	$weekAnd = "WEEK(useractivity.StartDate) = WEEK(CURDATE()) AND ";
-	$interval = "WEEK";
-}else{
-	$sYear = "YEAR(CURDATE())";
-	$groupYM = "year, month";
-	if (isset($_GET["month"]) ){
-		$monthAnd = "MONTH(useractivity.StartDate) = ".$_GET["month"]." AND ";
-	}else{
-		$monthAnd = "MONTH(useractivity.StartDate) = MONTH(CURDATE()) AND ";
-	}
-	$weekAnd = "";
-	$interval = "MONTH";
-}
-
-if (isset($_GET["added"]) ){
-	$addedAnd = "AND ( MONTH(usergame.DateAdded) = MONTH(CURDATE()) AND YEAR(usergame.DateAdded) = YEAR(CURDATE()))";
-	$addedMonthAnd = "AND ( MONTH(usergame.DateAdded) = MONTH(StartDate) AND YEAR(usergame.DateAdded) = YEAR(StartDate))";
-}else{
-	$addedAnd = "";
-	$addedMonthAnd = "";
-}
-
-$getActivity = "SELECT useractivity.USERACTIVITY_ID, useractivity.TimeHour, useractivity.TimeMin, useractivity.StartDate, useractivity.EndDate,
-				useractivity.TotalTime, useractivity.FinishStory, useractivity.FinishAch, usergame.GAME_ID, usergame.PLATFORM_ID, game.Name as GameName, platform.FullName as PlatformName
-				FROM useractivity 
-				LEFT JOIN usergame ON useractivity.USERGAME_ID = usergame.USERGAME_ID
-				LEFT JOIN game ON usergame.GAME_ID = game.GAME_ID
-				LEFT JOIN platform ON usergame.PLATFORM_ID = platform.PLATFORM_ID
-				ORDER BY StartDate DESC
-				LIMIT 17";
-$resultActivity = mysqli_query($connect, $getActivity);
-
-$getSideFeed = "SELECT useractivity.USERACTIVITY_ID, useractivity.StartDate, useractivity.EndDate, useractivity.FinishStory, useractivity.FinishAch,
-				useractivity.TotalTime, usergame.GAME_ID, usergame.PLATFORM_ID, game.Name as GameName, platform.ShortName as PlatformName,
-				SUM(useractivity.TotalTime) as TimeSum, MAX(useractivity.StartDate) as latestDate
-				FROM useractivity 
-				LEFT JOIN usergame ON useractivity.USERGAME_ID = usergame.USERGAME_ID
-				LEFT JOIN game ON usergame.GAME_ID = game.GAME_ID
-				LEFT JOIN platform ON usergame.PLATFORM_ID = platform.PLATFORM_ID
-				GROUP BY useractivity.USERGAME_ID
-				ORDER BY latestDate DESC
-				LIMIT 10";
-$resultSideFeed = mysqli_query($connect, $getSideFeed);
-
-$getUserGame = "SELECT usergame.USERGAME_ID, usergame.GAME_ID, usergame.PLATFORM_ID, game.Name as GameName, platform.ShortName as PlatformName
-				FROM usergame 
-				LEFT JOIN game ON usergame.GAME_ID = game.GAME_ID
-				LEFT JOIN platform ON usergame.PLATFORM_ID = platform.PLATFORM_ID
-				WHERE usergame.USER_ID = 1
-				ORDER BY game.Name";
-$resultUserGame = mysqli_query($connect, $getUserGame);
-$resultUserGame2 = mysqli_query($connect, $getUserGame);
-$resultUserGameDlc = mysqli_query($connect, $getUserGame);
-
-$getGameLevel = "SELECT gamelevel.GAMELEVEL_ID, gamelevel.Name
-				FROM gamelevel 
-				ORDER BY gamelevel.Name";
-$resultGameLevel = mysqli_query($connect, $getGameLevel);
-
-$getUserGameLevel = "SELECT usergamelevel.USERGAMELEVEL_ID, usergamelevel.GAMELEVEL_ID, usergamelevel.USERACTIVITY_ID, usergamelevel.NbKill,
-				usergamelevel.DateAdded, gamelevel.Name as LevelName, game.Name as GameName
-				FROM usergamelevel 
-				LEFT JOIN gamelevel ON usergamelevel.GAMELEVEL_ID = gamelevel.GAMELEVEL_ID
-				LEFT JOIN game ON gamelevel.GAME_ID = game.GAME_ID
-				ORDER BY usergamelevel.DateAdded DESC
-				LIMIT 10";
-$resultUserGameLevel = mysqli_query($connect, $getUserGameLevel);
-
-/* Play Time */
-$getGamePlayTime = "SELECT useractivity.USERACTIVITY_ID, useractivity.StartDate, useractivity.EndDate,
-				useractivity.TotalTime, usergame.GAME_ID, usergame.PLATFORM_ID, game.Name as GameName, platform.FullName as PlatformName,
-				SUM(useractivity.TotalTime) as TimeSum, MAX(useractivity.StartDate) as latestDate
-				FROM useractivity 
-				LEFT JOIN usergame ON useractivity.USERGAME_ID = usergame.USERGAME_ID
-				LEFT JOIN game ON usergame.GAME_ID = game.GAME_ID
-				LEFT JOIN platform ON usergame.PLATFORM_ID = platform.PLATFORM_ID
-				GROUP BY useractivity.USERGAME_ID
-				ORDER BY latestDate DESC
-				LIMIT 10";
-$resultGamePlayTime = mysqli_query($connect, $getGamePlayTime);
-
-$getGamePlayTime2 = "SELECT useractivity.USERACTIVITY_ID, useractivity.StartDate, useractivity.EndDate,
-				useractivity.TotalTime, usergame.GAME_ID, usergame.PLATFORM_ID, game.Name as GameName, platform.FullName as PlatformName,
-				SUM(useractivity.TotalTime) as TimeSum, MAX(useractivity.StartDate) as latestDate
-				FROM useractivity 
-				LEFT JOIN usergame ON useractivity.USERGAME_ID = usergame.USERGAME_ID
-				LEFT JOIN game ON usergame.GAME_ID = game.GAME_ID
-				LEFT JOIN platform ON usergame.PLATFORM_ID = platform.PLATFORM_ID
-				GROUP BY useractivity.USERGAME_ID
-				ORDER BY TimeSum DESC
-				LIMIT 12";
-$resultGamePlayTime2 = mysqli_query($connect, $getGamePlayTime2);
-
-$getPlatPlayTime = "SELECT useractivity.USERACTIVITY_ID, useractivity.StartDate, useractivity.EndDate,
-				useractivity.TotalTime, usergame.GAME_ID, usergame.PLATFORM_ID, game.Name as GameName, platform.FullName as PlatformName,
-				SUM(useractivity.TotalTime) as TimeSum, MAX(useractivity.StartDate) as latestDate
-				FROM useractivity 
-				LEFT JOIN usergame ON useractivity.USERGAME_ID = usergame.USERGAME_ID
-				LEFT JOIN game ON usergame.GAME_ID = game.GAME_ID
-				LEFT JOIN platform ON usergame.PLATFORM_ID = platform.PLATFORM_ID
-				GROUP BY usergame.PLATFORM_ID
-				ORDER BY TimeSum DESC
-				LIMIT 10";
-$resultPlatPlayTime = mysqli_query($connect, $getPlatPlayTime);
-
-$getPlat = "SELECT PLATFORM_ID, ShortName, FullName
-				FROM platform 
-				ORDER BY PLATFORM_ID";
-$resultPlat = mysqli_query($connect, $getPlat);
-
-//echo mysql_errno($connect) . ": " . mysql_error($connect). "\n <br/>";
-
-if(isset($_POST['setAddActivity']) ){
-
-	$timestamp = strtotime($_POST['StartDate']);
-	
-	$manualTime = ($_POST['TimeHour']*60*60) + ($_POST['TimeMin']*60);
-	$manualEndTime = date('Y-m-d H:i:s', $timestamp );
-	$manualStartTime = date('Y-m-d H:i:s', $timestamp - $manualTime);
-
-	if ($_POST["addStatus"] == 2){
-		$statusStory = 1;
-	}else{
-		$statusStory = 0;
-	}
-
-	if($_POST["addStatus"] == 3){
-		$statusAch = 1;
-	}else{
-		$statusAch = 0;
-	}
-	
-	echo $manualTime.' - '.$_POST['TimeHour'].' - '.$_POST['TimeHour']*60;
-	echo "<br/>".time().' - '.$timestamp.' - '.$manualEndTime.' - '.$manualStartTime.' Status:'.$statusStory.$statusAch;
-	
-	$querySetActivity = "INSERT INTO useractivity (`USER_ID`, `USERGAME_ID`, `TimeHour`, `TimeMin`, `TotalTime`, `StartDate`, `EndDate`, `FinishStory`, `FinishAch`) 
-						VALUES ('1', '".$_POST['addGame']."', '".$_POST['TimeHour']."', '".$_POST['TimeMin']."', '".$manualTime."', '".$manualStartTime."', '".$manualEndTime."', $statusStory, $statusAch);";
-	$resultSetActivity = mysqli_query($connect, $querySetActivity);
-	echo mysqli_errno($connect) . ": " . mysqli_error($connect). "\n <br/>";
-
-	// Add AchActivity
-	if(isset($_POST['Gamerscore']) && $_POST['Gamerscore'] !='' ){
-		$queryUpdateAch = "UPDATE userachactivity SET MostRecent = b'0' WHERE USERGAME_ID = ".$_POST['addGame'].";";
-		$resultUpdateAch = mysqli_query($connect, $queryUpdateAch);
-
-		$querySetActivity = "INSERT INTO userachactivity (`USER_ID`, `USERGAME_ID`, `Gamerscore`, `MostRecent`, `Status`, `Date`) 
-							VALUES ('1', '".$_POST['addGame']."', '".$_POST['Gamerscore']."', 1, '".$_POST['addStatus']."', '".$manualEndTime."');";
-		$resultSetActivity = mysqli_query($connect, $querySetActivity);
-	}
-	
-	header("Location:index.php");
-}
-
-if(isset($_POST['setAddDlcActivity']) ){
-	
-	$manualTime = ($_POST['TimeHour']*60*60) + ($_POST['TimeMin']*60);
-	
-	$querySetDlcActivity = "INSERT INTO dlcjctactivity (`DLC_ID`, `ACTIVITY_ID`, `TimeHour`, `TimeMin`, `TotalTime`) 
-						VALUES ('".$_POST['addDlc']."', '".$_POST['ActivityID']."', '".$_POST['TimeHour']."', '".$_POST['TimeMin']."', '".$manualTime."');";
-	$resultSetDlcActivity = mysqli_query($connect, $querySetDlcActivity);
-	echo mysqli_errno($connect) . ": " . mysqli_error($connect). "\n <br/>";
-	
-	header("Location:dlc.php");
-}
-
-if(isset($_POST['setAddDlc']) ){
-	
-	$queryAddDlc = "INSERT INTO dlc (`GAME_ID`, `Name`) 
-						VALUES (".$_POST['addGameID'].", '".$_POST['addName']."');";
-	$resultAddDlc = mysqli_query($connect, $queryAddDlc);
-	echo mysqli_errno($connect) . ": " . mysqli_error($connect). "\n <br/>";
-	
-	header("Location:index.php");
-}
-
-if(isset($_POST['setAddUserLevel']) ){
-	
-	$querySetActivity = "INSERT INTO usergamelevel (`USER_ID`, `GAMELEVEL_ID`, `USERACTIVITY_ID`, `NbKill`) 
-						VALUES ('1', '".$_POST['addLevelID']."', '".$_POST['addActivityID']."', '".$_POST['NbKill']."');";
-	$resultSetActivity = mysqli_query($connect, $querySetActivity);
-	echo mysqli_errno($connect) . ": " . mysqli_error($connect). "\n <br/>";
-	
-	//header("Location:index.php");
-}
-
-if(isset($_POST['setAddAch']) ){
-	
-	$queryUpdateAch = "UPDATE userachactivity SET MostRecent = b'0' WHERE USERGAME_ID = ".$_POST['addAch'].";";
-	$resultUpdateAch = mysqli_query($connect, $queryUpdateAch);
-
-	$querySetActivity = "INSERT INTO userachactivity (`USER_ID`, `USERGAME_ID`, `Gamerscore`, `MostRecent`, `Silver`, `Gold`, `Status`) 
-						VALUES ('1', '".$_POST['addAch']."', '".$_POST['Gamerscore']."', 1, '".$_POST['Silver']."', '".$_POST['Gold']."', '".$_POST['addStatus']."');";
-	$resultSetActivity = mysqli_query($connect, $querySetActivity);
-	echo mysqli_errno($connect) . ": " . mysqli_error($connect). "\n <br/>";
-	
-	if(isset($_POST['setAddTro']) ){
-		header("Location:trophy.php");
-	}else{
-		header("Location:achievement.php");
-	}
-}
-
-if(isset($_POST['setAddGoal']) ){
-	
-	if(isset($_POST['goalText']) && strlen($_POST['goalText'])>0 ){
-		$goalTitle = $_POST['goalText'];
-	}else{
-		$goalTitle = $_POST['addGoalList'];
-	}
-
-	$queryUpdateGoal = "UPDATE usergoal SET MostRecent = b'0' WHERE USERGAME_ID = ".$_POST['addGoalGame'].";";
-	$resultUpdateGoal = mysqli_query($connect, $queryUpdateGoal);
-
-	$querySetActivity = "INSERT INTO usergoal (`USER_ID`, `USERGAME_ID`, `Title`, `Completed`, `DateMod`, `MostRecent`) 
-					VALUES ('1', '".$_POST['addGoalGame']."', '".$goalTitle."', ".$_POST['addStatus'].", '".$_POST['addDate']."', 1);";
-	$resultSetActivity = mysqli_query($connect, $querySetActivity);
-
-	echo mysqli_errno($connect) . ": " . mysqli_error($connect). "\n <br/>";
-	
-	header("Location:goal.php");
+  $storyProgress = 0;
 }
 
 
-/* Update Game */
-if(isset($_POST['setEditGame']) ){
-	
-	$queryUpdateGame = "UPDATE game SET SERIES_ID = '".$_POST['editSeries']."', DEV_ID = '".$_POST['editDev']."' WHERE GAME_ID = $id1;";
-	$resultUpdateGame = mysqli_query($connect, $queryUpdateGame);
+$currentPage = basename($_SERVER['PHP_SELF'], ".php");
 
-	//echo mysqli_errno($connect) . ": " . mysqli_error($connect). "\n <br/>";
-	
-	header("Location:gamePage.php?id1=$id1");
-}
+/*$connect = mysql_connect($host,$user,$passwd);
+mysql_connect($host,$user,$passwd) or die("erreur de connexion au serveur $host");
+mysql_select_db($bdd) or die("erreur de connexion a la base de donnees");*/
 
-if(isset($_POST['setEditTag']) ){
-	
-	$tagName = $_POST['editTags'];
-
-	$queryUpdateTag = "INSERT INTO tagjctgame (`TAG_ID`, `GAME_ID`) 
-					VALUES ($tagName, $id1);";
-	$resultUpdateTag = mysqli_query($connect, $queryUpdateTag);
-	
-	header("Location:gamePage.php?id1=$id1");
-}
-
-if(isset($_POST['setAddTag']) ){
-	
-	$tagCatId = $_POST['addTagCat'];
-	$tagName = $_POST['addTag'];
-
-	$queryUpdateTag = "INSERT INTO tag (`TAGCAT_ID`, `Name`) 
-					VALUES ($tagCatId, '$tagName');";
-	$resultUpdateTag = mysqli_query($connect, $queryUpdateTag);
-	
-	header("Location:gamePage.php?id1=$id1");
-}
-
-if(isset($_POST['setAddInfo']) ){
-	
-	if(isset($_POST['addSeries']) && strlen($_POST['addSeries'])>0 ){
-		$addSeries = $_POST['addSeries'];
-
-		$queryAddSeries = "INSERT INTO series (`Name`) 
-					VALUES ('".$_POST['addSeries']."');";
-		$resultAddSeries = mysqli_query($connect, $queryAddSeries);
-	}
-
-	if(isset($_POST['addDev']) && strlen($_POST['addDev'])>0 ){
-		$addDev = $_POST['addDev'];
-
-		$queryAddDev = "INSERT INTO dev (`Name`) 
-					VALUES ('".$_POST['addDev']."');";
-		$resultAddDev = mysqli_query($connect, $queryAddDev);
-	}
-	
-	header("Location:gamePage.php?id1=$id1");
-}
-
+$getGuildCheck = "SELECT g.guild_ID, g.Name, g.Descr, g.guildLvl, g.guildExp, g.guildLeader_ID
+          FROM guild g
+          LEFT JOIN guildjctmanager gjm ON gjm.guild_ID = g.guild_ID
+          WHERE g.active = 1 AND gjm.spiritmanager_ID = '$managerId' 
+          ";
+$resultGuildCheck = mysqli_query($connect, $getGuildCheck);
 
 ?>
 
+<!-- Secondary menu ------------- -->
+<div class="subMenu">
+  <?php if ($managerId > 0){ ?>
+    <span class="subMenuUser">
+      <?php if (!empty($_SESSION["MainCardId"]) && $_SESSION["MainCardId"] > 0){ ?>
+        <div class="cardItem cardAvatar mini" style="background-image: url(DATA/CARD/<?= (int)$_SESSION["MainCardId"]; ?>_tn.jpg);"></div>
+      <?php } ?>
+      <?= htmlspecialchars($loginUsername); ?>
+    </span>
+  <?php }else{ ?>
+    <a href="javascript:;">Log in</a>
+    <a href="javascript:;">Sign up</a>
+  <?php } ?>
+</div>
 
-<ul id="menu">
-	<li><a href="index.php">Index</a></li>
-	<li><a href="game.php">Games</a>
-		<ul>
-			<li><a href="game.php?plat=25">XSX</a></li>
-			<li><a href="game.php?plat=1">XB1</a></li>
-			<li><a href="game.php?plat=2">360</a></li>
-			<li><a href="game.php?plat=11">PS4</a></li>
-			<li><a href="game.php?plat=24">SWITCH</a></li>
-			<li><a href="game.php?plat=3">Wii U</a></li>
-			<li><a href="game.php?plat=4">3DS</a></li>
-			<li><a href="game.php?plat=5">Vita</a></li>
-			<li><a href="game.php?plat=6">PC</a></li>
-			<!-- <li><a href="game.php?plat=7">WP</a></li>
-			<li><a href="game.php?plat=9">PS2</a></li> -->
-			<li><a href="game.php?plat=12">PSP</a></li>
-			<li><a href="game.php?plat=13">SNES</a></li>
-			<li><a href="game.php?plat=14">GBA</a></li>
-			<li><a href="game.php?plat=8">PS1</a></li>
-			<li><a href="game.php?plat=17">N64</a></li>
-			<li><a href="game.php?plat=18">GC</a></li>
-			<li><a href="game.php?plat=19">Wii</a></li>
-			<li><a href="game.php?plat=22">iOS</a></li>
-			<li><a href="game.php?plat=23">ANDR</a></li>
-			<li><a href="game.php?dateAdded=1">Added</a></li>
-		</ul>
-	</li>
-	<li><a href="platform.php">Platform</a>
-		<ul>
-			<li><a href="timelinePlat.php">Timeline</a></li>
-		</ul>
-	</li>
-	<li><a href="series.php">Series</a></li>
-	<li><a href="dev.php">Dev</a></li>
-	<li><a href="dlc.php">DLC</a>
-		<ul>
-			<li><a href="timelineDlc.php">Time</a></li>
-		</ul>
-	</li>
-	<li><a href="tag.php">Tag</a></li>
-	<li><a href="timeline.php">Timeline</a>
-		<ul>
-			<li><a href="timeline.php?plat=25">XSX</a></li>
-			<li><a href="timeline.php?plat=1">XB1</a></li>
-			<li><a href="timeline.php?plat=2">360</a></li>
-			<li><a href="timeline.php?plat=11">PS4</a></li>
-			<li><a href="timeline.php?plat=24">SWITCH</a></li>
-			<li><a href="timeline.php?plat=3">Wii U</a></li>
-			<li><a href="timeline.php?plat=4">3DS</a></li>
-			<li><a href="timeline.php?plat=5">Vita</a></li>
-			<li><a href="timeline.php?plat=6">PC</a></li>
-			<li><a href="timeline.php?plat=7">WP</a></li>
-			<li><a href="timeline.php?plat=8">PS1</a></li>
-			<li><a href="timeline.php?plat=9">PS2</a></li>
-			<li><a href="timeline.php?plat=12">PSP</a></li>
-			<li><a href="timeline.php?plat=13">SNES</a></li>
-			<li><a href="timeline.php?plat=14">GBA</a></li>
-			<li><a href="timeline.php?plat=17">N64</a></li>
-			<!-- <li><a href="timeline.php?plat=18">GC</a></li> -->
-			<li><a href="timeline.php?plat=19">Wii</a></li>
-			<li><a href="timeline.php?plat=23">ANDR</a></li>
-			<!-- <li><a href="timeline.php?plat=22">iOS</a></li> -->
-		</ul>
-	</li>
-	<li><a href="timeline.php?week=1">Time 2</a>
-		<ul>
-			<li><a href="timeline.php?week=1">Week</a></li>
-			<li><a href="timeline.php?year=2022">Year</a></li>
-			<li><a href="timeline.php?added=1">Added</a></li>
-		</ul>
-	</li>
-	<li><a href="achievement.php">Achievement</a>
-		<ul>
-			<li><a href="timelineAch.php">Ach Timeline</a></li>
-			<li><a href="timelineAch.php?plat=25">XSX</a></li>
-			<li><a href="timelineAch.php?plat=1">XB1</a></li>
-			<li><a href="timelineAch.php?plat=2">360</a></li>
-			<li><a href="timelineAch.php?plat=11">PS4</a></li>
-			<li><a href="timelineAch.php?plat=5">Vita</a></li>
-			<li><a href="timelineAch.php?plat=7">WP</a></li>
-		</ul>
-	</li>
-	<li><a href="trophy.php">Trophy</a></li>
-	<li><a href="goal.php">Goal</a></li>
+<!-- Menu ------------- -->
+<div class="mainMenu">
+  <?php if ($storyProgress >= 1){ ?>
+    <a href="https://burarriagalaxy.ca" class="button1 <?= ($currentPage == 'index') ? 'active' : ''; ?>">Home</a>
+  <?php } ?>
+  <a href="story.php" class="button1 <?= ($storyProgress == 0) ? 'notif' : ''; ?> <?= ($currentPage == 'story') ? 'active' : ''; ?>">Story</a>
 
-	<li><a href="burarria/banner.php">Summon</a>
-		<ul>
-			<li><a href="summon.php">Summon</a></li>
-		</ul>
-	</li>
+  <?php if ($storyProgress >= 1){ ?>
+    <a href="battle.php" class="button1 <?= ($currentPage == 'battle') ? 'active' : ''; ?>">Battle</a>
+    <a href="rankings.php" class="button1 <?= ($currentPage == 'rankings') ? 'active' : ''; ?> <?= ($nbToken > 0) ? 'notif' : ' ttt'; ?>">Rankings</a>
+    <a href="spiritGmap.php" class="button1 <?= ($currentPage == 'spiritGmap') ? 'active' : ''; ?>">Galaxy Map</a>
+  <?php } ?>
 
-	<li><a href="spiritindex.php">Spirit World</a>
-		<ul>
-			<li><a href="spiritmatch.php">Spirit Match</a></li>
-			<li><a href="spiritFighter.php">Fighters</a></li>
-			<li><a href="spiritSeries.php">Series</a></li>
-			<li><a href="spiritManager.php">Managers</a></li>
-			<li><a href="spiritGmap.php">Galaxy Map</a></li>
-		</ul>
-	</li>
-</ul>
+  <?php if (isset($resultGuildCheck) && $resultGuildCheck->num_rows > 0){ ?>
+    <a href="guild.php" class="button1 <?= ($currentPage == 'guild') ? 'active' : ''; ?>">Guild</a>
+  <?php } ?>
+  <!--<a href="javascript:;" class="button1">Characters</a>
+  <a href="javascript:;" class="button1">Codex</a> -->
 
+  <div class="datetime-seg">
+    <div class="dt-time" id="dtTime">00:00</div>
+    <div class="dt-date" id="dtDate">53-3-03-01</div>
+  </div>
+</div>

@@ -1,4 +1,4 @@
-﻿<?php require_once('module\header.php'); ?>
+﻿<?php require_once('module\headerUGS.php'); ?>
 
 <p>Ultra Game Stat - Activity</p>
 
