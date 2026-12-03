@@ -559,8 +559,7 @@ if ( isset($_POST["sentAdminSurvey"]) ){
     } //admin
 
 
-    /* Drawer (Summon + Loot boxes) */
-    require_once('module/drawer.php');
+    /* Drawer (Summon + Loot boxes) now comes from module/header.php -> module/drawer.php */
 
 
 
@@ -1399,16 +1398,6 @@ if ( isset($_POST["sentAdminSurvey"]) ){
   
 <script type="text/javascript">
 
-  // Loot box drawer
-  (function(){
-    const lootToggle = document.getElementById("lootDrawerToggle");
-    if (!lootToggle) return;
-    lootToggle.addEventListener("click", function(){
-      const open = document.body.classList.toggle("lootDrawerOpen");
-      lootToggle.setAttribute("aria-expanded", open);
-    });
-  })();
-
   const allButtons = document.querySelectorAll(".btToggle");
   const allButtons2 = document.querySelectorAll(".btToggleL2");
 
@@ -1452,36 +1441,6 @@ if ( isset($_POST["sentAdminSurvey"]) ){
     });
   });
   
-  //Loot box
-  $(document).on("click", ".btAddBox", function() { // delegated: claim buttons can appear when a countdown ends
-    var itemId = $(this).attr('rel');
-
-    $("#addLootBoxId").val(itemId);
-    $("#addLootBoxForm").submit();
-  });
-
-  $(".btOpenBox").click(function() {
-    var itemId = $(this).attr('rel');
-
-    $("#openLootBoxId").val(itemId);
-    $("#openLootBoxForm").submit();
-  });
-
-  //Summon
-  $(".btSummon").click(function() {
-    var itemId = $(this).attr('rel');
-
-    $("#addSummonId").val(itemId);
-    $("#summonCardForm").submit();
-  });
-
-  $(".btSummonClaim").click(function() {
-    var itemId = $(this).attr('rel');
-
-    $("#summonClaimForm").submit();
-  });
-
-
   $(".flip-card").click(function() {
     var card = $(this);
 

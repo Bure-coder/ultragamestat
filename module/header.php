@@ -1080,3 +1080,12 @@ $resultGuildCheck = mysqli_query($connect, $getGuildCheck);
     <div class="dt-date" id="dtDate">53-3-03-01</div>
   </div>
 </div>
+
+<?php
+  /* Drawer (Summon + Loot boxes) on every page. Own scope so its variables never leak into the page. */
+  if ($managerId > 0 && $storyProgress >= 1){
+    (function() use ($connect, $managerId, $RarityArray) {
+      require __DIR__.'/drawer.php';
+    })();
+  }
+?>

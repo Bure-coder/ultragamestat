@@ -478,7 +478,8 @@
   ?>
 
 </div>
-<?php echo $lootPopup; /* popups live outside the drawer: its transform would trap position:fixed */ ?>
+<?php /* popups live outside the drawer: its transform would trap position:fixed */ ?>
+<div id="lootPopups"><?php echo $lootPopup; ?></div>
 <!-- /Loot boxes ------------------ -->
 
 <script>
@@ -528,5 +529,40 @@
 
     var iv = setInterval(tick, 1000);
     tick();
+  })();
+</script>
+
+<script>
+  // Drawer open/close + Summon / loot box actions (vanilla JS, delegated so it also works for buttons created later)
+  (function(){
+    var toggle = document.getElementById("lootDrawerToggle");
+    if (toggle){
+      toggle.addEventListener("click", function(){
+        var open = document.body.classList.toggle("lootDrawerOpen");
+        toggle.setAttribute("aria-expanded", open);
+      });
+    }
+
+    function submitWith(inputId, formId, value){
+      var input = inputId ? document.getElementById(inputId) : null, form = document.getElementById(formId);
+      if (!form) return;
+      if (input) input.value = value;
+      form.submit();
+    }
+
+    document.addEventListener("click", function(e){
+      var t = e.target.closest ? e.target.closest(".btAddBox, .btOpenBox, .btSummon, .btSummonClaim, #lootPopups .close-btn") : null;
+      if (!t) return;
+
+      var rel = t.getAttribute("rel");
+      if (t.classList.contains("btAddBox"))           submitWith("addLootBoxId", "addLootBoxForm", rel);
+      else if (t.classList.contains("btOpenBox"))     submitWith("openLootBoxId", "openLootBoxForm", rel);
+      else if (t.classList.contains("btSummon"))      submitWith("addSummonId", "summonCardForm", rel);
+      else if (t.classList.contains("btSummonClaim")) submitWith(null, "summonClaimForm");
+      else {
+        var win = t.closest(".ctnFxdWindow");
+        if (win) win.style.display = "none";
+      }
+    });
   })();
 </script>
