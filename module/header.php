@@ -778,48 +778,79 @@
 
 
 
-  /* Updrade Hero */
+  /* Updrade Hero: unlock a character (first time) or raise its star level (already unlocked) */
   if ( isset($_POST["sentUpdradeHero"]) ){
     $managerId = $_SESSION["ManagerId"];
-    $itemId = $_POST["sentUpdradeHero"];
+    $itemId = (int)$_POST["sentUpdradeHero"];
 
-    
     $getShardCheck = "SELECT gShardJctManager_ID, Qty, totalClaim
       FROM gshardjctmanager
       WHERE SpiritManager_ID = $managerId AND galaxyshard_ID = $itemId";
     $resultShardCheck = mysqli_query($connect, $getShardCheck);
     $rowShardCheck = mysqli_fetch_array($resultShardCheck);
 
-    if ($rowShardCheck['Qty'] >= 10) {
-      $NbShardNew = $rowShardCheck['Qty']-10;
+    // Does the player already own this character?
+    $getHeroOwned = "SELECT starLevel
+      FROM gherojctmanager
+      WHERE galaxycard_ID = $itemId AND SpiritManager_ID = $managerId";
+    $resultHeroOwned = mysqli_query($connect, $getHeroOwned);
+    $rowHeroOwned = mysqli_fetch_array($resultHeroOwned);
 
-      $queryUpdateShard = "UPDATE gshardjctmanager SET Qty = $NbShardNew
-                          WHERE galaxyshard_ID = $itemId AND SpiritManager_ID = $managerId;";
-      $resultUpdateShard = mysqli_query($connect, $queryUpdateShard);
+    if ($rowShardCheck && $rowHeroOwned) {
+      /* Already unlocked: upgrade the star level, never create a second character */
+      $starLevel = (int)$rowHeroOwned['starLevel'];
 
+      if ($starLevel < 5) {
+        $shardCost = (int)$StarLvlNextShardArray[$starLevel];
 
+        if ($rowShardCheck['Qty'] >= $shardCost) {
+          $NbShardNew = $rowShardCheck['Qty'] - $shardCost;
 
-      $getHeroInfo = "SELECT h.ghero_ID, h.galaxycard_ID, h.tierLevel, h.basePower, h.health, h.armor, h.damage
-            FROM ghero h
-            WHERE h.galaxycard_ID = $itemId
-            ";
-      $resultHeroInfo = mysqli_query($connect, $getHeroInfo);
-      $rowHeroInfo = mysqli_fetch_assoc($resultHeroInfo);
+          $queryUpdateShard = "UPDATE gshardjctmanager SET Qty = $NbShardNew
+                              WHERE galaxyshard_ID = $itemId AND SpiritManager_ID = $managerId;";
+          $resultUpdateShard = mysqli_query($connect, $queryUpdateShard);
 
-      $ghero_ID = $rowHeroInfo['ghero_ID'];
-      $galaxycard_ID = $rowHeroInfo['galaxycard_ID'];
-      $tierLevel = $rowHeroInfo['tierLevel'];
-      $basePower = $rowHeroInfo['basePower'];
-      $health = $rowHeroInfo['health'];
-      $armor = $rowHeroInfo['armor'];
-      $damage = $rowHeroInfo['damage'];
+          $queryUpgradeStar = "UPDATE gherojctmanager SET starLevel = starLevel + 1
+                              WHERE galaxycard_ID = $itemId AND SpiritManager_ID = $managerId;";
+          $resultUpgradeStar = mysqli_query($connect, $queryUpgradeStar);
+        }
+      }
 
-      $queryUnlockHero = "INSERT INTO gherojctmanager (`ghero_ID`, `galaxycard_ID`, `spiritmanager_ID`, `tierLevel`, `basePower`, `health`, `armor`, `damage`) 
-                          VALUES ('$ghero_ID', '$galaxycard_ID', '$managerId', '$tierLevel', '$basePower', '$health', '$armor', '$damage');";
-      $resultUnlockHero = mysqli_query($connect, $queryUnlockHero);
+    } else if ($rowShardCheck) {
+      /* Not unlocked yet: unlock cost depends on the card's tier */
+      $getCardTier = "SELECT tierLevel FROM galaxycard WHERE galaxycard_ID = $itemId";
+      $resultCardTier = mysqli_query($connect, $getCardTier);
+      $rowCardTier = mysqli_fetch_array($resultCardTier);
 
+      $shardCost = (int)$TierUnlockShardArray[$rowCardTier['tierLevel']];
+
+      if ($shardCost > 0 && $rowShardCheck['Qty'] >= $shardCost) {
+        $NbShardNew = $rowShardCheck['Qty'] - $shardCost;
+
+        $queryUpdateShard = "UPDATE gshardjctmanager SET Qty = $NbShardNew
+                            WHERE galaxyshard_ID = $itemId AND SpiritManager_ID = $managerId;";
+        $resultUpdateShard = mysqli_query($connect, $queryUpdateShard);
+
+        $getHeroInfo = "SELECT h.ghero_ID, h.galaxycard_ID, h.tierLevel, h.basePower, h.health, h.armor, h.damage
+              FROM ghero h
+              WHERE h.galaxycard_ID = $itemId
+              ";
+        $resultHeroInfo = mysqli_query($connect, $getHeroInfo);
+        $rowHeroInfo = mysqli_fetch_assoc($resultHeroInfo);
+
+        $ghero_ID = $rowHeroInfo['ghero_ID'];
+        $galaxycard_ID = $rowHeroInfo['galaxycard_ID'];
+        $tierLevel = $rowHeroInfo['tierLevel'];
+        $basePower = $rowHeroInfo['basePower'];
+        $health = $rowHeroInfo['health'];
+        $armor = $rowHeroInfo['armor'];
+        $damage = $rowHeroInfo['damage'];
+
+        $queryUnlockHero = "INSERT INTO gherojctmanager (`ghero_ID`, `galaxycard_ID`, `spiritmanager_ID`, `tierLevel`, `basePower`, `health`, `armor`, `damage`) 
+                            VALUES ('$ghero_ID', '$galaxycard_ID', '$managerId', '$tierLevel', '$basePower', '$health', '$armor', '$damage');";
+        $resultUnlockHero = mysqli_query($connect, $queryUnlockHero);
+      }
     }
-
 
   }
 

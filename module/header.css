@@ -348,6 +348,22 @@ a{ color:#000; text-decoration:none; }
   right: -3px;
 }
 
+/* Notification dot on character cards (shard list): bigger, glowing, pulsing */
+.cardItem.notif:after{
+  background: #2dff4d;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px #1f1f1f, 0 0 10px 2px #2dff4d;
+  height: 18px;
+  width: 18px;
+  top: -8px;
+  right: -8px;
+  z-index: 2;
+  animation: notifPulse 1.6s ease-out infinite;
+}
+@media (prefers-reduced-motion: reduce){
+  .cardItem.notif:after{ animation: none; }
+}
+
 
 .button1{ 
   background: #000;
