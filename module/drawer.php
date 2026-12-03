@@ -7,6 +7,7 @@
     $lootPopup = '';
     echo '<button type="button" id="lootDrawerToggle" aria-controls="lootDrawer" aria-expanded="false" aria-label="Menu">
             <span class="icoOpen"><i></i><i></i><i></i></span><span class="icoClose">&times;</span>
+            <span class="lootBadge" id="lootBadge" hidden>0</span>
           </button>
           <div class="container" id="lootDrawer">';
 
@@ -452,12 +453,15 @@
           $sec = ($rem % 60);
 
           if($rem > 0){
-            echo '<div><a href="javascript:;" class="disabled">Claim Free Box</a></div>';
+            echo '<div><a href="javascript:;" class="disabled" rel="'.$itemId.'">Claim Free Box</a></div>';
 
+            // data-rem: seconds left, counted down by the script below
+            echo '<span class="lootCountdown" data-rem="'.$rem.'">';
             if($day) echo $day."d ";
             if($hr) echo $hr."h ";
             if($min) echo $min."m ";
             if($sec) echo $sec."s";
+            echo '</span>';
           }else{
             echo '<div><a href="javascript:;" class="btAddBox" rel="'.$itemId.'">Claim Free Box</a></div>';
           }
@@ -480,3 +484,49 @@
 </div>
 <?php echo $lootPopup; /* popups live outside the drawer: its transform would trap position:fixed */ ?>
 <!-- /Loot boxes ------------------ -->
+
+<script>
+  // Claim countdowns + "ready to claim" badge on the drawer button
+  (function(){
+    var badge = document.getElementById("lootBadge");
+    var timers = [].slice.call(document.querySelectorAll("#lootDrawer .lootCountdown")).map(function(el){
+      return { el: el, end: Date.now() + parseInt(el.getAttribute("data-rem"), 10) * 1000 };
+    });
+
+    function fmt(s){
+      var d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), x = s % 60, out = "";
+      if (d) out += d + "d ";
+      if (h) out += h + "h ";
+      if (m) out += m + "m ";
+      if (x) out += x + "s";
+      return out;
+    }
+
+    function updateBadge(){
+      if (!badge) return;
+      var n = document.querySelectorAll("#lootDrawer .btAddBox").length;
+      badge.textContent = n;
+      badge.hidden = (n === 0);
+    }
+
+    function tick(){
+      timers = timers.filter(function(t){
+        var s = Math.ceil((t.end - Date.now()) / 1000);
+        if (s <= 0){
+          // timer done: the disabled button becomes a live Claim button
+          var link = t.el.parentNode.querySelector("a.disabled");
+          if (link){ link.className = "btAddBox"; }
+          t.el.parentNode.removeChild(t.el);
+          return false;
+        }
+        t.el.textContent = fmt(s);
+        return true;
+      });
+      updateBadge();
+      if (!timers.length) clearInterval(iv);
+    }
+
+    var iv = setInterval(tick, 1000);
+    tick();
+  })();
+</script>

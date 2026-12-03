@@ -1453,7 +1453,7 @@ if ( isset($_POST["sentAdminSurvey"]) ){
   });
   
   //Loot box
-  $(".btAddBox").click(function() {
+  $(document).on("click", ".btAddBox", function() { // delegated: claim buttons can appear when a countdown ends
     var itemId = $(this).attr('rel');
 
     $("#addLootBoxId").val(itemId);
