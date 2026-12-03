@@ -213,11 +213,32 @@ if ( isset($_POST["sentAdminSurvey"]) ){
     <tr>
       <td>Avatar</td>
       <td>
-        <?php 
-          if ($_SESSION["MainCardId"] > 0){
-            echo '<div class="cardItem cardAvatar" style="background-image: url(DATA/CARD/'.$_SESSION["MainCardId"].'_tn.jpg);"></div>'; 
-          }
-        ?>
+        <form action="" method="post" class="formStyle avatarForm">
+          <input type="hidden" name="sentMainCard" value="1">
+          <?php 
+            if ($_SESSION["MainCardId"] > 0){
+              echo '<div class="cardItem cardAvatar" style="background-image: url(DATA/CARD/'.$_SESSION["MainCardId"].'_tn.jpg);"></div>'; 
+            }
+          ?>
+          <select name="mainCard" id="mainCard" required>
+            <option value="">- Characters -</option>
+            <?php 
+              // characters the player owns shards for (same list the old "Select your main character" menu used)
+              $getMainCardList = "SELECT sjm.galaxyShard_ID, gc.cardName
+                FROM gshardjctmanager sjm
+                LEFT JOIN galaxycard gc ON gc.galaxycard_ID = sjm.galaxyshard_ID
+                WHERE sjm.SpiritManager_ID = ".(int)$_SESSION["ManagerId"]."
+                ORDER BY gc.cardName";
+              $resultMainCardList = mysqli_query($connect, $getMainCardList);
+
+              while($rowMainCard = mysqli_fetch_array($resultMainCardList)){
+                $selectedTxt = ($rowMainCard['galaxyShard_ID'] == $_SESSION["MainCardId"]) ? ' selected' : '';
+                echo '<option value="'.$rowMainCard['galaxyShard_ID'].'"'.$selectedTxt.'>'.$rowMainCard['cardName'].'</option>';
+              }
+            ?>
+          </select>
+          <button type="submit" class="button1 btSquare" title="Set as main character" aria-label="Set as main character">&#10003;</button>
+        </form>
       </td>
     </tr>
 
@@ -584,7 +605,6 @@ if ( isset($_POST["sentAdminSurvey"]) ){
           ";
 
   $resultShardList = mysqli_query($connect, $getShardList);
-  $resultShardList2 = mysqli_query($connect, $getShardList);
 
   $resultShardListArena = mysqli_query($connect, $getShardList);
         
@@ -796,26 +816,6 @@ if ( isset($_POST["sentAdminSurvey"]) ){
 </div>
 
 <?php 
-  //if ( isset($resultShardList["galaxyShard_ID"]) ){
-?>
-  <h3>Select your main character</h3>
-  <form action="" method="post" class="formStyle">
-    <input type="hidden" name="sentMainCard" value="1">
-    
-    <select name="mainCard" id="mainCard" required>
-      <option value="">- Characters -</option>
-      <?php 
-        while($rowMainCard = mysqli_fetch_array($resultShardList2)){
-          echo '<option value="'.$rowMainCard['galaxyShard_ID'].'">'.$rowMainCard['cardName'].'</option>';
-        }
-    ?>
-    </select>
-    
-    <button type="submit" id="btAddQuestion" class="button1 small">Confirm</button><br>
-  </form>
-<?php 
-  //}
-  
   //admin only
   if ( isset($_SESSION["ManagerId"]) && ($_SESSION["ManagerId"] == 7 || $_SESSION["ManagerId"] == 2) ){
 
