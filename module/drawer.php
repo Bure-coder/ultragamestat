@@ -489,18 +489,27 @@
   // Claim countdowns + "ready to claim" badge on the drawer button
   (function(){
     var badge = document.getElementById("lootBadge");
-    var timers = [].slice.call(document.querySelectorAll("#lootDrawer .lootCountdown")).map(function(el){
-      return { el: el, end: Date.now() + parseInt(el.getAttribute("data-rem"), 10) * 1000 };
-    });
-
-    function fmt(s){
-      var d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), x = s % 60, out = "";
-      if (d) out += d + "d ";
-      if (h) out += h + "h ";
-      if (m) out += m + "m ";
-      if (x) out += x + "s";
-      return out;
+    // Fixed-width format: the units shown are decided once from the starting value and
+    // every unit after the first is zero-padded, so the text never changes width/line-wrap.
+    var UNITS = [["d", 86400], ["h", 3600], ["m", 60], ["s", 1]];
+    function levelsFor(s){ return s >= 86400 ? 4 : s >= 3600 ? 3 : s >= 60 ? 2 : 1; }
+    function fmt(s, levels){
+      var out = [], rest = s;
+      UNITS.slice(4 - levels).forEach(function(u, i){
+        var v = Math.floor(rest / u[1]);
+        rest -= v * u[1];
+        out.push((i === 0 ? v : (v < 10 ? "0" + v : v)) + u[0]);
+      });
+      return out.join(" ");
     }
+
+    var timers = [].slice.call(document.querySelectorAll("#lootDrawer .lootCountdown")).map(function(el){
+      var rem = parseInt(el.getAttribute("data-rem"), 10);
+      var levels = levelsFor(rem);
+      el.style.display = "inline-block";
+      el.style.minWidth = fmt(rem, levels).length + "ch"; // never narrower than the starting text
+      return { el: el, levels: levels, end: Date.now() + rem * 1000 };
+    });
 
     function updateBadge(){
       if (!badge) return;
@@ -519,7 +528,7 @@
           t.el.parentNode.removeChild(t.el);
           return false;
         }
-        t.el.textContent = fmt(s);
+        t.el.textContent = fmt(s, t.levels);
         return true;
       });
       updateBadge();
