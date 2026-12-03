@@ -448,10 +448,14 @@
           echo '<div class="lootBoxQty">( '.$itemQty.' )</div>';
         }
 
+        if($itemQty > 0 && $itemCatId == 1){
+          echo '<div class="lootBoxOpen"><a href="javascript:;" class="btOpenBox" rel="'.$itemId.'">Open Box</a></div>';
+        }
+
         echo '</div><div class="lootBoxActions">';
 
         if ( $rem > 0 ){
-          // countdown lives inside the fixed-size button (script below keeps it ticking)
+          // countdown is shown next to the (greyed-out) button; the script below keeps it ticking
           $left = $rem; $started = false; $timeTxt = '';
           foreach ( array('d' => 86400, 'h' => 3600, 'm' => 60, 's' => 1) as $unit => $secs ){
             $v = intdiv($left, $secs);
@@ -461,13 +465,10 @@
               $timeTxt .= $v.$unit.' ';
             }
           }
-          echo '<div><a href="javascript:;" class="disabled" rel="'.$itemId.'" data-rem="'.$rem.'">'.trim($timeTxt).'</a></div>';
+          echo '<div><a href="javascript:;" class="disabled" rel="'.$itemId.'">Claim Free Box</a></div>';
+          echo '<span class="lootCountdown" data-rem="'.$rem.'">'.trim($timeTxt).'</span>';
         }else{
-          echo '<div><a href="javascript:;" class="btAddBox" rel="'.$itemId.'" title="Claim free box">Free</a></div>';
-        }
-
-        if($itemQty > 0 && $itemCatId == 1){
-          echo '<div><a href="javascript:;" class="btOpenBox" rel="'.$itemId.'">Open Box</a></div>';
+          echo '<div><a href="javascript:;" class="btAddBox" rel="'.$itemId.'">Claim Free Box</a></div>';
         }
 
         echo '</div></div>';
@@ -481,7 +482,7 @@
 <!-- /Loot boxes ------------------ -->
 
 <script>
-  // Free-box countdowns (inside the fixed-size button) + "ready to claim" badge on the drawer button
+  // Free-box countdowns (next to the Claim button) + "ready to claim" badge on the drawer button
   (function(){
     var badge = document.getElementById("lootBadge");
     var UNITS = [["d", 86400], ["h", 3600], ["m", 60], ["s", 1]];
@@ -497,7 +498,7 @@
       return out.join(" ");
     }
 
-    var timers = [].slice.call(document.querySelectorAll("#lootDrawer a[data-rem]")).map(function(el){
+    var timers = [].slice.call(document.querySelectorAll("#lootDrawer .lootCountdown")).map(function(el){
       return { el: el, end: Date.now() + parseInt(el.getAttribute("data-rem"), 10) * 1000 };
     });
 
@@ -512,11 +513,10 @@
       timers = timers.filter(function(t){
         var s = Math.ceil((t.end - Date.now()) / 1000);
         if (s <= 0){
-          // timer done: the greyed-out button becomes a live "Free" button
-          t.el.className = "btAddBox";
-          t.el.removeAttribute("data-rem");
-          t.el.title = "Claim free box";
-          t.el.textContent = "Free";
+          // timer done: the greyed-out button becomes a live Claim button, countdown goes away
+          var link = t.el.parentNode.querySelector("a.disabled");
+          if (link){ link.className = "btAddBox"; }
+          t.el.parentNode.removeChild(t.el);
           return false;
         }
         t.el.textContent = fmt(s);

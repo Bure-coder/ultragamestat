@@ -1505,10 +1505,11 @@ body.lootDrawerOpen #lootDrawerToggle .icoClose { display: inline; }
 #lootDrawer h2:not(:first-of-type) { margin-top: 30px; }
 #lootDrawer .boxListItem { flex-wrap: wrap; gap: 8px 14px; padding-bottom: 10px; border-bottom: 1px solid #3a3a3a; }
 #lootDrawer .boxListItem a { white-space: nowrap; }
-/* Loot box row: name + qty on top, fixed-size buttons below (countdown sits inside the Free button) */
+/* Loot box row: name + qty (+ Open Box on the right) on top; Claim Free Box button with its countdown beside it below */
 #lootDrawer .lootItem { flex-direction: column; align-items: stretch; gap: 8px; }
-#lootDrawer .lootBoxHead { display: flex; align-items: baseline; gap: 10px; }
-#lootDrawer .lootBoxActions { display: flex; align-items: center; gap: 10px; }
-#lootDrawer .lootBoxActions > div:first-child a { box-sizing: border-box; width: 150px; font-variant-numeric: tabular-nums; }
+#lootDrawer .lootBoxHead { display: flex; align-items: center; gap: 10px; }
+#lootDrawer .lootBoxOpen { margin-left: auto; }
+#lootDrawer .lootBoxActions { display: flex; align-items: center; gap: 12px; }
+#lootDrawer .lootCountdown { color: #9aa; white-space: nowrap; font-variant-numeric: tabular-nums; }
 body.lootDrawerOpen #lootDrawer { transform: translateX(0); }
 body.lootDrawerOpen #lootDrawerToggle { left: min(400px, 85vw); }
