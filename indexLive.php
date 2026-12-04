@@ -996,59 +996,84 @@ if ( isset($_POST["sentAdminSurvey"]) ){
     } //isset($_SESSION["ManagerId"]
   ?>
   
-  <h3>Origin</h3>
-  
-  <form action="" method="get">
-    <ul class="toggleMenu">
-      <li><a href="javascript:;" class="button1 btToggle">Newcomer</a>
-            <div class="blocToggle">
-            <div class="blocDescr">Newly arrived from a neighboring sector, you travelled to this remote outpost in search of riches and glory.</div>
-            <ul class="toggleMenu"><li>
-                <input type="radio" id="origin2" name="originId" value="2">
-                <label for="origin2" class="button1 btToggleL2">Bounty Hunter</label>
-                <div class="blocDescr blocToggle blocToggleL2">Often working for a larger faction, Bounty Hunters mostly operate alone and they always compete for the highest paying jobs. Which is what brought you to this frontier station.</div>
-                </li><li>
-                <input type="radio" id="origin3" name="originId" value="3">
-                <label for="origin3" class="button1 btToggleL2">Space Miner</label>
-                <div class="blocDescr blocToggle blocToggleL2">As a pro Space Miner, you go where the ore is. You moved here after hearing about the most valuable ore ever seen just outside the galaxy.</div>
-                </li><li>
-                <input type="radio" id="origin4" name="originId" value="4">
-                <label for="origin4" class="button1 btToggleL2">Explorer</label>
-                <div class="blocDescr blocToggle blocToggleL2 active">An independant explorer, you're here at the Battle Station until you have enough money to explore the deep space then sell their mapping data back in the outer rim.</div>
-                </li></ul></div></li><li><a href="javascript:;" class="button1 btToggle">Local</a>
-            <div class="blocToggle">
-            <div class="blocDescr">You've lived your whole life on space stations and you never left the sub-sector.</div>
-            <ul class="toggleMenu"><li>
-                <input type="radio" id="origin6" name="originId" value="6">
-                <label for="origin6" class="button1 btToggleL2">Arena Fighter</label>
-                <div class="blocDescr blocToggle blocToggleL2">Coming from a clan of void fighter, you've spent years training to win enough fights to have the credits to finally leave this station.</div>
-                </li><li>
-                <input type="radio" id="origin7" name="originId" value="7">
-                <label for="origin7" class="button1 btToggleL2">Security</label>
-                <div class="blocDescr blocToggle blocToggleL2">Born and raised on (O)mega Station, you joined the local security to help keep the peace. Now a special assignement brings you outside the galaxy for the first time.</div>
-                </li><li>
-                <input type="radio" id="origin8" name="originId" value="8">
-                <label for="origin8" class="button1 btToggleL2">Fixer</label>
-                <div class="blocDescr blocToggle blocToggleL2">A somewhat well-known local fixer on Battle Station Alpha. You're someone who can usually fix any problem, for a price.</div>
-                </li></ul></div></li><li><a href="javascript:;" class="button1 btToggle">Transfered</a>
-            <div class="blocToggle">
-            <div class="blocDescr">Either by choice or as a punishement, you were transfered from a cushy job in the inner rim all the way to the edge of the galaxy.</div>
-            <ul class="toggleMenu"><li>
-                <input type="radio" id="origin10" name="originId" value="10">
-                <label for="origin10" class="button1 btToggleL2">Soldier</label>
-                <div class="blocDescr blocToggle blocToggleL2">You're a soldier that was transfered here from far away and told to await further orders. Now you're trying to find out why the new orders never came. </div>
-                </li><li>
-                <input type="radio" id="origin11" name="originId" value="11">
-                <label for="origin11" class="button1 btToggleL2">Researcher</label>
-                <div class="blocDescr blocToggle blocToggleL2">A mid-level researcher, you seek to increase your knowledge and notoriety by analysing new scientific data coming from Exo-Space in person, then sell it back to the science megacorps.</div>
-                </li><li>
-                <input type="radio" id="origin12" name="originId" value="12">
-                <label for="origin12" class="button1 btToggleL2">Pilot</label>
-                <div class="blocDescr blocToggle blocToggleL2">A regular shuttle pilot, transfered to a higher risk sector for a bigger pay. Your services are needed more and more with each arrival.</div>
-                </li></ul></div></li></ul>
+  <?php
+    /* Origins ------------------------------------------------------------------
+       Origins (Parent_ID = 0) with their backgrounds, read from galaxyorigin like the story page does.
+       The player's own choice is highlighted. */
+    $origins = [];
+    $backgrounds = [];
 
-    <button type="submit" id="btSubmit1" class="button1">Confirm</button><br>
-  </form>
+    $resultOrigins = mysqli_query($connect, "SELECT galaxyorigin_ID, Parent_ID, Name, Descr
+        FROM galaxyorigin
+        WHERE Active = 1
+        ORDER BY galaxyorigin_ID");
+
+    while ($rowOrigin = mysqli_fetch_array($resultOrigins)) {
+      if ($rowOrigin['Parent_ID'] == 0) {
+        $origins[$rowOrigin['galaxyorigin_ID']] = $rowOrigin;
+      } else {
+        $backgrounds[$rowOrigin['Parent_ID']][] = $rowOrigin;
+      }
+    }
+
+    // the player's background, and the origin it belongs to
+    $myBackgroundId = 0;
+    $myOriginId = 0;
+
+    if ( isset($_SESSION["ManagerId"]) ) {
+      $resultMyOrigin = mysqli_query($connect, "SELECT galaxyOrigin_ID FROM spiritmanager WHERE SpiritManager_ID = ".(int)$_SESSION["ManagerId"]);
+      $rowMyOrigin = mysqli_fetch_array($resultMyOrigin);
+      $myBackgroundId = (int)($rowMyOrigin['galaxyOrigin_ID'] ?? 0);
+
+      foreach ($backgrounds as $parentId => $list) {
+        foreach ($list as $background) {
+          if ($background['galaxyorigin_ID'] == $myBackgroundId) { $myOriginId = $parentId; }
+        }
+      }
+    }
+
+    $openOriginId = $myOriginId ?: key($origins); // open the player's origin, else the first one
+    $esc = function($text) { return htmlspecialchars((string)$text); };
+  ?>
+
+  <h2>Origins</h2>
+
+  <div class="originBrowser">
+    <div class="originTabs">
+      <?php foreach ($origins as $originId => $origin) { ?>
+        <button type="button" class="originTab <?= ($originId == $openOriginId) ? 'active' : ''; ?>" data-origin="<?= $originId; ?>">
+          <?= $esc($origin['Name']); ?>
+          <?php if ($originId == $myOriginId) { ?><span class="originYou">You</span><?php } ?>
+        </button>
+      <?php } ?>
+    </div>
+
+    <?php foreach ($origins as $originId => $origin) { ?>
+      <div class="originPanel <?= ($originId == $openOriginId) ? 'active' : ''; ?>" id="originPanel<?= $originId; ?>">
+        <p class="originDescr"><?= $esc($origin['Descr']); ?></p>
+
+        <div class="backgroundList">
+          <?php foreach ($backgrounds[$originId] ?? [] as $background) { ?>
+            <div class="backgroundCard <?= ($background['galaxyorigin_ID'] == $myBackgroundId) ? 'mine' : ''; ?>">
+              <h4><?= $esc($background['Name']); ?></h4>
+              <p><?= $esc($background['Descr']); ?></p>
+            </div>
+          <?php } ?>
+        </div>
+      </div>
+    <?php } ?>
+  </div>
+
+  <script>
+    // Origin tabs: show the clicked origin's panel
+    document.querySelectorAll(".originTab").forEach(function(tab){
+      tab.addEventListener("click", function(){
+        document.querySelectorAll(".originTab, .originPanel").forEach(function(el){ el.classList.remove("active"); });
+        tab.classList.add("active");
+        document.getElementById("originPanel" + tab.dataset.origin).classList.add("active");
+      });
+    });
+  </script>
   
   <?php
   	if ( isset($_SESSION["ManagerId"]) && $_SESSION["ManagerId"] == 7 ){
@@ -1398,49 +1423,6 @@ if ( isset($_POST["sentAdminSurvey"]) ){
   
 <script type="text/javascript">
 
-  const allButtons = document.querySelectorAll(".btToggle");
-  const allButtons2 = document.querySelectorAll(".btToggleL2");
-
-  allButtons.forEach(el => {
-    el.addEventListener('click', function(event) {
-      const thisBt = event.target;
-      const sibling = thisBt.nextElementSibling; // Get the next sibling
-      sibling.classList.toggle("active"); // Add class to the current sibling
-
-      const allOtherButtons = Array.from(allButtons).filter(bts => {
-        return bts !== thisBt;
-      });
-
-      allOtherButtons.forEach(bts => {
-        const otherSiblings = bts.nextElementSibling;
-        otherSiblings.classList.remove("active"); // Remove hide class from other image siblings
-      });
-
-
-    });
-  });
-
-  allButtons2.forEach(el => {
-    el.addEventListener('click', function(event) {
-      const thisBt = event.target;
-      const sibling = thisBt.nextElementSibling; // Get the next sibling
-
-      const allBlocToggleL2 = document.querySelectorAll(".blocToggleL2");
-      const btSubmit = document.querySelectorAll("#btSubmit1");
-
-      allBlocToggleL2.forEach(bts => {
-        bts.classList.remove("active");
-      });
-
-      sibling.classList.toggle("active"); // Add class to the current sibling
-
-      btSubmit.forEach(bts => {
-        bts.classList.remove("hidden");
-      });
-
-    });
-  });
-  
   $(".flip-card").click(function() {
     var card = $(this);
 
