@@ -104,7 +104,7 @@ table.textBlockS2 td{
   display: block;
 }
 
-.storyCtn{ margin-bottom: 34px; }
+.storyCtn{ margin-bottom: 30px; }
 
 .storyBlock{ display: none; position: relative; }
 .storyBlock:first-child{ display: block; }
@@ -113,13 +113,9 @@ table.textBlockS2 td{
 .storyCtn .storyBlock{
   border-radius: 10px;
   box-shadow: 0 0 18px rgba(43, 237, 230, 0.12);
-  font-size: 17px;
-  line-height: 1.6;
-  padding: 26px 30px;
+  line-height: 1.4;
+  padding: 18px 20px;
 }
-.storyCtn .storyBlock > .button1{ margin-top: 18px; }
-.storyCtn .storyBlock > .btStoryChoice{ margin-top: 10px; }
-.storyCtn .storyBlock > .btNextStory{ margin-top: 22px; }
 
 .dialogName{
   background: rgb(24 133 129);
@@ -146,10 +142,9 @@ form{ margin: 0; }
   font-size: 13px; 
   font-weight: bold;
   letter-spacing: 2px;
-  margin: 22px 0 10px;
+  margin: 0 0 8px;
   text-transform: uppercase;
 }
-.selectContainer:first-child label{ margin-top: 6px; }
 
 .selectChoiceBlock{
   display: none;
@@ -161,7 +156,7 @@ form{ margin: 0; }
   border-bottom: none;
   display: block;
   height: auto;
-  padding: 16px 24px;
+  padding: 12px 20px;
   text-align: left;
 }
 
@@ -174,14 +169,15 @@ form{ margin: 0; }
   color: #c9d6d5;
   display: block;
   font-size: 15px;
-  line-height: 1.5;
-  margin-top: 10px;
+  line-height: 1.4;
+  margin-top: 8px;
 }
 
-/* origin form: character name */
-#selectOriginForm{ align-items: flex-start; flex-direction: column; gap: 0; }
-#selectOriginForm .selectLabel{ margin-top: 4px; }
-#selectOriginForm input{ height: 34px; max-width: 100%; width: 300px; }
+/* origin form: character name stays on one row, label a bit further from the field */
+#selectOriginForm{ gap: 14px; }
+#selectOriginForm br{ display: none; }
+#selectOriginForm .selectLabel{ margin: 0; }
+#selectOriginForm input{ height: 30px; max-width: 100%; width: 300px; }
 
 table td{ font-size:15px; padding:7px 8px;}
 table td a { color: #CCC;}
