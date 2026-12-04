@@ -966,6 +966,20 @@
 
     $skillId = $rowStoryChoice['galaxyskill_ID'];
 
+    // Remember the choice so the chapter can be replayed later (table: sql/gstorychoicejctmanager.sql).
+    // Skipped quietly if the table has not been created yet.
+    if ($resultStoryChoice->num_rows != 0) {
+      $choiceStoryId = (int)$rowStoryChoice['galaxystory_ID'];
+      $choiceId = (int)$itemId;
+
+      try {
+        mysqli_query($connect, "INSERT IGNORE INTO gstorychoicejctmanager (`galaxystory_ID`, `galaxystorychoice_ID`, `SpiritManager_ID`)
+                                VALUES ($choiceStoryId, $choiceId, $managerId);");
+      } catch (mysqli_sql_exception $e) {
+        // table missing: the story still works, the choice just is not remembered
+      }
+    }
+
     //Skill exp+
     if ($resultStoryChoice->num_rows != 0 && $skillId != 0){
       $skillResult = addSkillExp($managerId, $skillId, "Intro", $connect);

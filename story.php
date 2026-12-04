@@ -78,14 +78,91 @@ if ( isset($_POST["sentSupportJob"]) ){
 
 
 
-<h2>Prologue</h2>
+<?php
+  /* Chapters ------------------------------------------------------------------
+     Live: the player's current chapter (story.php). Replay: an older chapter picked in the left menu
+     (story.php?chapter=N), same text boxes but the player's choice is shown instead of the forms. */
+  $viewChapter = isset($_GET["chapter"]) ? (int)$_GET["chapter"] : $storyProgress;
+  if ($viewChapter < 0 || $viewChapter >= $storyProgress) { $viewChapter = $storyProgress; }
+  $isReplay = ($viewChapter < $storyProgress);
+
+  // chapter (Tier) => name, for every chapter the player has reached
+  $chapters = [];
+  $resultChapters = mysqli_query($connect, "SELECT Tier, Title
+      FROM galaxystory
+      WHERE Active = 1 AND Tier <= ".(int)$storyProgress."
+      ORDER BY Tier, galaxystoryCat_ID, galaxystory_ID");
+
+  while ($rowChapter = mysqli_fetch_array($resultChapters)) {
+    if (!isset($chapters[$rowChapter['Tier']])) {
+      $chapters[$rowChapter['Tier']] = $rowChapter['Title'];
+    }
+  }
+
+  function chapterName($tier, $title) {
+    if ($tier == 0) { return 'Prologue'; }
+    return trim((string)$title) !== '' ? $title : 'Chapter '.$tier;
+  }
+
+  // what the player picked in each scene (galaxystory_ID => galaxystorychoice_ID), only needed when replaying
+  $myChoices = [];
+  if ($isReplay) {
+    try {
+      $resultMyChoices = mysqli_query($connect, "SELECT galaxystory_ID, galaxystorychoice_ID
+          FROM gstorychoicejctmanager
+          WHERE SpiritManager_ID = ".(int)$managerId);
+
+      while ($resultMyChoices && ($rowMyChoice = mysqli_fetch_array($resultMyChoices))) {
+        $myChoices[$rowMyChoice['galaxystory_ID']] = $rowMyChoice['galaxystorychoice_ID'];
+      }
+    } catch (mysqli_sql_exception $e) {
+      // table not created yet (sql/gstorychoicejctmanager.sql): choices are simply not shown
+    }
+  }
+
+  // the origin pick made at the end of the prologue is stored on the player
+  function originSummary($rowPlayerInfo) {
+    $none = '-';
+    $origin = htmlspecialchars($rowPlayerInfo['originNameParent'] ?? '') ?: $none;
+    $background = htmlspecialchars($rowPlayerInfo['originName'] ?? '') ?: $none;
+    $name = htmlspecialchars($rowPlayerInfo['ManagerName'] ?? '') ?: $none;
+
+    return '<div class="choiceSummary">
+              <label class="selectLabel">Your choice</label>
+              <dl>
+                <dt>Origin</dt><dd>'.$origin.'</dd>
+                <dt>Background</dt><dd>'.$background.'</dd>
+                <dt>Character name</dt><dd>'.$name.'</dd>
+              </dl>
+            </div>';
+  }
+?>
+
+<div class="storyLayout">
+<?php if ($storyProgress >= 1 && count($chapters) > 1){ ?>
+  <nav class="storyMenu">
+    <h3>Chapters</h3>
+    <?php foreach ($chapters as $tier => $title){
+      $isCurrent = ($tier == $storyProgress);
+      $classes = 'storyMenuItem'.($tier == $viewChapter ? ' active' : '').($isCurrent ? ' current' : '');
+    ?>
+      <a href="story.php<?= $isCurrent ? '' : '?chapter='.(int)$tier; ?>" class="<?= $classes; ?>">
+        <?= htmlspecialchars(chapterName($tier, $title)); ?>
+        <?php if ($isCurrent){ ?><span class="storyNow">Now</span><?php } ?>
+      </a>
+    <?php } ?>
+  </nav>
+<?php } ?>
+
+<div class="storyMain">
+<h2><?= $isReplay ? 'Replay: '.htmlspecialchars(chapterName($viewChapter, $chapters[$viewChapter] ?? '')) : 'Prologue'; ?></h2>
 
 
 <?php 
 
   $getStoryOrigin = "SELECT gs.galaxystory_ID, gs.galaxystoryCat_ID, gs.Tier, gs.Title, gs.Descr
       FROM galaxystory gs
-      WHERE gs.Active = 1 AND gs.galaxystoryCat_ID = 1 AND gs.Tier = $storyProgress
+      WHERE gs.Active = 1 AND gs.galaxystoryCat_ID = 1 AND gs.Tier = $viewChapter
       ORDER BY gs.galaxystory_ID
       ";
 
@@ -93,7 +170,7 @@ if ( isset($_POST["sentSupportJob"]) ){
 
   $getStorySceneNext = "SELECT gs.galaxystory_ID, gs.galaxystoryCat_ID, gs.Tier, gs.Title, gs.speakerName, gs.Descr
       FROM galaxystory gs
-      WHERE gs.Active = 1 AND gs.galaxystoryCat_ID = 2 AND gs.Tier = $storyProgress
+      WHERE gs.Active = 1 AND gs.galaxystoryCat_ID = 2 AND gs.Tier = $viewChapter
       ORDER BY gs.galaxystory_ID
       ";
 
@@ -134,13 +211,21 @@ if ( isset($_POST["sentSupportJob"]) ){
 
 
   $rowCount = 1;
+  $totalBlocks = $resultStoryOrigin->num_rows + $resultStorySceneNext->num_rows;
 
   echo '<div class="storyCtn">';
   while($row = mysqli_fetch_array($resultStoryOrigin)){
 
     echo '<div id="storyBlock'.$rowCount.'" class="textBlock storyBlock">'.$row['Descr'].'<br>';
 
-    if($rowCount == 3){
+    if($rowCount == 3 && $isReplay && $viewChapter == 0){
+      echo originSummary($rowPlayerInfo);
+
+      if ($rowCount < $totalBlocks) {
+        echo '<br><a href="javascript:;" class="button1 small btNextStory" rel="'.$rowCount.'">Next</a>';
+      }
+
+    }else if($rowCount == 3 && !$isReplay){
       $originChoices = '';
       foreach ($origins as $origin) {
         $originChoices .= originChoice($origin, 'btOrigin');
@@ -200,7 +285,23 @@ if ( isset($_POST["sentSupportJob"]) ){
       $resultStoryChoice = mysqli_query($connect, $getStoryChoice);
 
 
-      if (isset($resultStoryChoice) && $resultStoryChoice->num_rows > 0){
+      if ($isReplay && isset($resultStoryChoice) && $resultStoryChoice->num_rows > 0){
+        // replay: no buttons or form, just what the player picked
+        $chosenText = null;
+        while($rowChoice = mysqli_fetch_array($resultStoryChoice)){
+          if ($rowChoice['galaxystorychoice_ID'] == ($myChoices[$galaxystoryId] ?? 0)) { $chosenText = $rowChoice['btText']; }
+        }
+
+        if ($chosenText !== null) {
+          echo '<br><span class="storyChoiceMade"><small>Your choice</small>'.htmlspecialchars($chosenText).'</span>';
+        } else {
+          echo '<br><span class="storyChoiceNote">Your choice in this scene was not recorded.</span>';
+        }
+
+        if ($rowCount < $totalBlocks) {
+          echo '<br><a href="javascript:;" class="button1 small btNextStory" rel="'.$rowCount.'">Next</a>';
+        }
+      }else if (isset($resultStoryChoice) && $resultStoryChoice->num_rows > 0){
         while($rowChoice = mysqli_fetch_array($resultStoryChoice)){
           echo '<br><a href="javascript:;" class="button1 small btStoryChoice" rel="'.$rowChoice['galaxystorychoice_ID'].'" fcn="'.$rowChoice['fcnText'].'">'.$rowChoice['btText'].'</a><br>';
         }
@@ -209,7 +310,7 @@ if ( isset($_POST["sentSupportJob"]) ){
                 <input type="hidden" name="selectStoryChoiceId" id="selectStoryChoiceId" value="0">
                 <input type="hidden" name="selectChoiceF" id="selectChoiceF" value="">
               </form>';
-      }else{
+      }else if (!$isReplay || $rowCount < $totalBlocks){
         echo '<br><a href="javascript:;" class="button1 small btNextStory" rel="'.$rowCount.'">Next</a>';
       }
 
@@ -220,8 +321,14 @@ if ( isset($_POST["sentSupportJob"]) ){
 
   }
   echo '</div>';
+
+  if ($isReplay) {
+    echo '<a href="story.php" class="button1 small">Back to the current story</a>';
+  }
   
 ?>
+</div><!-- /storyMain -->
+</div><!-- /storyLayout -->
 
 
 
