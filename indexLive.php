@@ -305,11 +305,28 @@ if ( isset($_POST["sentAdminSurvey"]) ){
     //admin
     if ( isset($_SESSION["ManagerId"]) && ($_SESSION["ManagerId"] == 7) ){
 
-    /* Influence Map */
-    echo '<h2>Influence Map</h2>';
+    /* Influence Map: most supported choices, filtered by category tab (?infCat=4..7, empty = all) */
+    $influenceCats = [];
+    $resultInfluenceCats = mysqli_query($connect, "SELECT surveyCat_ID, Title FROM surveycat WHERE surveyCat_ID IN (4, 5, 6, 7) ORDER BY surveyCat_ID");
+    while ($rowInfCat = mysqli_fetch_array($resultInfluenceCats)) {
+      $influenceCats[(int)$rowInfCat['surveyCat_ID']] = $rowInfCat['Title'];
+    }
+
+    $infCat = isset($_GET["infCat"]) ? (int)$_GET["infCat"] : 0;
+    if (!isset($influenceCats[$infCat])) { $infCat = 0; } // 0 = all categories
+    $infCatFilter = $infCat ? "= $infCat" : "IN (4, 5, 6, 7)";
+
+    echo '<h2 id="influenceMap">Influence Map</h2>';
+
+    echo '<div class="menuTab">
+            <a href="?#influenceMap" class="button1 small '.($infCat == 0 ? 'active' : '').'">All</a>';
+    foreach ($influenceCats as $catId => $catTitle) {
+      echo '<a href="?infCat='.$catId.'#influenceMap" class="button1 small '.($infCat == $catId ? 'active' : '').'">'.htmlspecialchars($catTitle).'</a>';
+    }
+    echo '</div>';
 
 
-    $getInfluenceMap = "SELECT sc.surveychoice_ID, sc.Title as choiceTitle
+    $getInfluenceMap = "SELECT sc.surveychoice_ID, sc.Title as choiceTitle, s.surveyCat_ID
 
                         ,(SELECT SUM(gss.supportNb) 
                           FROM galaxysurveysupport gss
@@ -319,7 +336,7 @@ if ( isset($_POST["sentAdminSurvey"]) ){
             FROM surveychoice sc
             INNER JOIN survey s ON s.survey_ID = sc.survey_ID
 
-            WHERE 1=1 AND s.surveyCat_ID IN (4, 5, 6, 7)
+            WHERE 1=1 AND s.surveyCat_ID $infCatFilter
 
             ORDER BY SupportCount DESC
             LIMIT 20
@@ -329,69 +346,69 @@ if ( isset($_POST["sentAdminSurvey"]) ){
     //echo mysqli_errno($connect) . ": " . mysqli_error($connect). "\n <br/>";
 
 
-    echo '<table>
-        <tr><td colspan="5"><b>Popular Choices</b></td></tr>';
-
-        echo '<tr><td></td><td>Choice</td><td>Support</td><td></td></tr>';
+    echo '<div class="influenceList">';
 
         $rowCount = 0;
+        $maxStatValue = 1;
 
         while($row = mysqli_fetch_array($resultInfluenceMap)){
           $rowCount++;
-          $nbAnswer = $row['SupportCount'];
-          $surveyChoiceId = $row['surveychoice_ID'];
+          $nbAnswer = (int)$row['SupportCount'];
+          $surveyChoiceId = (int)$row['surveychoice_ID'];
 
-          $getTopSupport = "SELECT gss.surveychoice_ID, gss.SpiritManager_ID, gss.surveychoice_ID, gss.supportNb, gss.tierLevel,
-                          sc.Title as choiceTitle, sm.ManagerName
-
-              FROM galaxysurveysupport gss
-              INNER JOIN surveychoice sc ON sc.surveyChoice_ID = gss.surveychoice_ID
-              INNER JOIN spiritmanager sm ON sm.SpiritManager_ID = gss.spiritmanager_ID
-
-              WHERE gss.surveychoice_ID = '$surveyChoiceId'
-
-              ORDER BY gss.supportNb DESC
-              LIMIT 5
-              ";
-          $resultTopSupport = mysqli_query($connect, $getTopSupport);
-
-          
-
-          if ($rowCount == 1) {
-            if ($nbAnswer > 0) {
-              $maxStatValue = $nbAnswer;
-            }else{
-              $maxStatValue = 1;
-            }
+          if ($rowCount == 1 && $nbAnswer > 0) {
+            $maxStatValue = $nbAnswer;
           }
 
           $statWidth = $nbAnswer/$maxStatValue*100;
+          $catLabel = $influenceCats[(int)$row['surveyCat_ID']] ?? '';
 
-          echo '<tr>
-              <td>'.$rowCount.'</td>
-              <td>'.$row['choiceTitle'].'</td>
-              <td class="colStatBar"><span class="statBar" style="width:'.$statWidth.'%">'.$nbAnswer.'</span></td>
-              <td>';
+          echo '<div class="influenceRow">
+              <span class="influenceRank">'.$rowCount.'</span>
+              <div class="influenceInfo">
+                <span class="influenceTitle">'.htmlspecialchars($row['choiceTitle']).'</span>';
 
-              if ($nbAnswer >= 3){
-                echo '<div class="btIconCtn">
-                        <a href="javascript:;" class="button1 small btIcon">+</a>
-                        <div class="btSubmenu">';
-                          echo '<ul class="listSupporter">';
-                            while($row2 = mysqli_fetch_array($resultTopSupport)){
-                              echo '<li>'.$row2['ManagerName'].' - '.$row2['supportNb'].'</li>';
-                            }
-                          echo '</ul>';
-                        
-                echo '</div>
-                    </div>';
-              }
+          if ($infCat == 0 && $catLabel !== '') {
+            echo '<span class="influenceCat">'.htmlspecialchars($catLabel).'</span>';
+          }
 
+          echo '</div>
+              <div class="influenceBar"><span class="statBar" style="width:'.$statWidth.'%">'.$nbAnswer.'</span></div>
+              <div class="influenceMore">';
 
-            echo '</td></tr>';
+          // top supporters, shown when hovering the + button
+          if ($nbAnswer >= 3){
+            $getTopSupport = "SELECT gss.supportNb, sm.ManagerName
+                FROM galaxysurveysupport gss
+                INNER JOIN spiritmanager sm ON sm.SpiritManager_ID = gss.spiritmanager_ID
+                WHERE gss.surveychoice_ID = $surveyChoiceId
+                ORDER BY gss.supportNb DESC
+                LIMIT 5
+                ";
+            $resultTopSupport = mysqli_query($connect, $getTopSupport);
+
+            echo '<div class="btIconCtn">
+                    <a href="javascript:;" class="button1 small btIcon">+</a>
+                    <div class="btSubmenu supporterMenu">
+                      <b>Top supporters</b>
+                      <ul class="listSupporter">';
+            while($row2 = mysqli_fetch_array($resultTopSupport)){
+              echo '<li><span>'.htmlspecialchars($row2['ManagerName']).'</span><span>'.(int)$row2['supportNb'].'</span></li>';
+            }
+            echo '    </ul>
+                    </div>
+                  </div>';
+          }
+
+          echo '</div>
+            </div>';
         }
 
-      echo '</table><br><br>';
+        if ($rowCount == 0) {
+          echo '<p class="influenceEmpty">No choices in this category yet.</p>';
+        }
+
+      echo '</div><br><br>';
 
 
       //Best series

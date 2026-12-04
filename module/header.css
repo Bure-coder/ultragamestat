@@ -1650,3 +1650,53 @@ body.lootDrawerOpen #lootDrawerToggle { left: min(400px, 85vw); }
   .storyLayout{ flex-direction: column; }
   .storyMenu{ width: 100%; }
 }
+
+
+/* Index: Influence Map (flex rows) */
+.influenceList{ display: flex; flex-direction: column; gap: 8px; max-width: 760px; }
+
+.influenceRow{
+  align-items: center;
+  background: linear-gradient(180deg, rgba(61,245,255,.07), rgba(61,245,255,.02)), #0b1417;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 2px rgba(61,245,255,.25);
+  display: flex;
+  gap: 14px;
+  padding: 10px 14px;
+  transition: box-shadow .25s;
+}
+.influenceRow:hover{ box-shadow: inset 0 0 0 2px #3df5ff, 0 0 12px rgba(61,245,255,.35); }
+
+.influenceRank{ color: #7fdcee; flex: none; font-weight: bold; text-align: center; width: 26px; }
+.influenceRow:nth-child(-n+3) .influenceRank{ color: #2dff4d; }
+
+.influenceInfo{ display: flex; flex: 1; flex-direction: column; gap: 3px; min-width: 0; }
+.influenceTitle{ color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.influenceCat{ color: #7fdcee; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; }
+
+.influenceBar{ flex: none; width: 180px; }
+.influenceBar .statBar{ border-radius: 6px; box-sizing: border-box; min-width: 34px; }
+
+.influenceMore{ flex: none; width: 32px; }
+
+/* hover list of top supporters, opens to the left of the + button */
+.influenceMore .btSubmenu{ right: 0; top: 100%; }
+.supporterMenu{
+  background: #000;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 2px #3df5ff, 0 6px 20px rgba(0,0,0,.6);
+  padding: 12px 14px 4px;
+  z-index: 5;
+}
+.supporterMenu b{ color: #7fdcee; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; }
+.supporterMenu .listSupporter{ background: none; padding: 6px 0 4px; }
+.supporterMenu .listSupporter li{ display: flex; gap: 20px; justify-content: space-between; white-space: nowrap; }
+.supporterMenu .listSupporter li span:last-child{ color: #2dff4d; font-weight: bold; }
+
+.influenceEmpty{ color: #8aa; font-style: italic; }
+
+@media (max-width: 640px){
+  .influenceBar{ width: 90px; }
+}
+
+.menuTab{ display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
