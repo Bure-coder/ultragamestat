@@ -1852,6 +1852,9 @@ body.lootDrawerOpen #lootDrawerToggle { left: min(400px, 85vw); }
 .taskDescr{ color: #9bb; font-size: 13px; line-height: 1.4; }
 .taskProgress{ background: #0b1417; border-radius: 8px; box-shadow: inset 0 0 0 2px #2dff4d; color: #2dff4d; flex: none; font-size: 12px; font-weight: bold; padding: 4px 10px; }
 .taskActions{ flex: none; }
+/* activity rows: progress chip and button columns line up from row to row */
+.taskProgress{ box-sizing: border-box; text-align: center; width: 64px; }
+.taskProgress + .taskActions{ display: flex; justify-content: flex-end; width: 160px; }
 
 @media (max-width: 640px){
   .taskRow{ flex-wrap: wrap; }
