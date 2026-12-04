@@ -17,7 +17,7 @@
   --danger-color: #e71d36;
 }
 
-body{ background:#333; color:#CCC; font-family: Arial;}
+body{ background:#333; color:#CCC; font-family: Arial; padding: 12px clamp(12px, 4vw, 40px) 40px; }
 #menu li{list-style:none; display:inline-block; position: relative;}
 #menu a{ 
 	color:#666; 
@@ -1603,6 +1603,8 @@ body.lootDrawerOpen #lootDrawerToggle { left: min(400px, 85vw); }
 .storyLayout{ align-items: flex-start; display: flex; gap: 22px; }
 /* story area (chapter list + text): one futuristic console panel */
 .storyLayout, .consolePanel{
+  box-sizing: border-box;
+  max-width: 980px;
   background:
     repeating-linear-gradient(0deg, rgba(61,245,255,.03) 0 1px, transparent 1px 4px),
     linear-gradient(180deg, rgba(61,245,255,.09), rgba(61,245,255,0) 120px),
