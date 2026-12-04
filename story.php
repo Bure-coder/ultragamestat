@@ -293,13 +293,13 @@ if ( isset($_POST["sentSupportJob"]) ){
         }
 
         if ($chosenText !== null) {
-          echo '<br><span class="storyChoiceMade"><small>Your choice</small>'.htmlspecialchars($chosenText).'</span>';
+          echo '<span class="storyChoiceMade"><small>Your choice</small>'.htmlspecialchars($chosenText).'</span>';
         } else {
-          echo '<br><span class="storyChoiceNote">Your choice in this scene was not recorded.</span>';
+          echo '<span class="storyChoiceNote">Your choice in this scene was not recorded.</span>';
         }
 
         if ($rowCount < $totalBlocks) {
-          echo '<br><a href="javascript:;" class="button1 small btNextStory" rel="'.$rowCount.'">Next</a>';
+          echo '<a href="javascript:;" class="button1 small btNextStory" rel="'.$rowCount.'">Next</a>';
         }
       }else if (isset($resultStoryChoice) && $resultStoryChoice->num_rows > 0){
         while($rowChoice = mysqli_fetch_array($resultStoryChoice)){
