@@ -296,6 +296,34 @@
 
   }
 
+  // The player's current story step (handlers run before the page variables are loaded)
+  function currentStoryProgress($connect, $managerId) {
+    $result = mysqli_query($connect, "SELECT storyProgress FROM spiritmanager WHERE SpiritManager_ID = ".(int)$managerId);
+    $row = mysqli_fetch_assoc($result);
+    return (int)($row['storyProgress'] ?? 0);
+  }
+
+  // Give a card to the player (same bookkeeping as the summons: first copy = new row, then Qty + 1, shown in the drawer popup)
+  function grantStoryCard($connect, $managerId, $cardId) {
+    $managerId = (int)$managerId;
+    $cardId = (int)$cardId;
+
+    $resultCheck = mysqli_query($connect, "SELECT Qty, totalClaim FROM gsummon WHERE spiritmanager_ID = $managerId AND galaxycard_ID = $cardId");
+    $rowCheck = mysqli_fetch_assoc($resultCheck);
+
+    if ($rowCheck) {
+      mysqli_query($connect, "UPDATE gsummon SET Qty = Qty + 1, totalClaim = totalClaim + 1, pending = 1, DateLastClaim = NOW()
+                              WHERE spiritmanager_ID = $managerId AND galaxycard_ID = $cardId");
+    } else {
+      $resultAll = mysqli_query($connect, "SELECT SUM(totalClaim) AS allTotalClaim FROM gsummon WHERE galaxycard_ID = $cardId");
+      $rowAll = mysqli_fetch_assoc($resultAll);
+      $nbSummoned = (int)($rowAll['allTotalClaim'] ?? 0) + 1;
+
+      mysqli_query($connect, "INSERT INTO gsummon (`galaxycard_ID`, `spiritmanager_ID`, `Qty`, `totalClaim`, `nbSummoned`)
+                              VALUES ($cardId, $managerId, 1, 1, $nbSummoned)");
+    }
+  }
+
   function timeAgo($date) {
     $timestamp = strtotime($date);
     $diff = time() - $timestamp;
@@ -955,7 +983,7 @@
                         SET DateUpdated = now() 
                             ,galaxyOrigin_ID = $itemId
                             ,ManagerName = '$characterName'
-                            ,storyProgress = 1
+                            ,storyProgress = GREATEST(storyProgress, 1)
                         WHERE SpiritManager_ID = $managerId;";
     $resultUpdateUser = mysqli_query($connect, $queryUpdateUser);
 
@@ -963,73 +991,82 @@
   }
 
 
+  /* Story choice. The pick is saved (gstorychoicejctmanager), its rewards are given once, and storyProgress
+     only moves on when the chapter has nothing left to show (no reply to this choice and no main block after it). */
   if ( isset($_POST["selectStoryChoiceId"]) ){
-    $managerId = $_SESSION["ManagerId"];
+    $managerId = (int)$_SESSION["ManagerId"];
     $itemId = (int)$_POST["selectStoryChoiceId"];
-    $fcnText = mysqli_real_escape_string($connect, $_POST["selectChoiceF"]);
 
-    $getStoryChoice = "SELECT gsc.galaxystorychoice_ID, gsc.galaxystory_ID, gsc.galaxyskill_ID, gsc.btText
+    $resultStoryChoice = mysqli_query($connect, "SELECT gsc.galaxystorychoice_ID, gsc.galaxystory_ID, gsc.galaxyskill_ID, gsc.galaxycard_ID,
+            gs.galaxystoryCat_ID, gs.Tier
       FROM galaxystorychoice gsc
-      WHERE gsc.Active = 1 AND gsc.galaxystorychoice_ID = $itemId
-    ";
-    $resultStoryChoice = mysqli_query($connect, $getStoryChoice);
+      INNER JOIN galaxystory gs ON gs.galaxystory_ID = gsc.galaxystory_ID
+      WHERE gsc.Active = 1 AND gs.Active = 1 AND gsc.galaxystorychoice_ID = $itemId");
     $rowStoryChoice = mysqli_fetch_assoc($resultStoryChoice);
 
-    $skillId = $rowStoryChoice['galaxyskill_ID'];
-
-    // Remember the choice so the chapter can be replayed later (table: sql/gstorychoicejctmanager.sql).
-    // Skipped quietly if the table has not been created yet.
-    if ($resultStoryChoice->num_rows != 0) {
+    // only for the chapter the player is really in (a replayed or forged choice does nothing)
+    if ($rowStoryChoice && (int)$rowStoryChoice['Tier'] == currentStoryProgress($connect, $managerId)) {
       $choiceStoryId = (int)$rowStoryChoice['galaxystory_ID'];
-      $choiceId = (int)$itemId;
+      $skillId = (int)$rowStoryChoice['galaxyskill_ID'];
+      $cardId = (int)$rowStoryChoice['galaxycard_ID'];
+      $choiceCat = (int)$rowStoryChoice['galaxystoryCat_ID'];
+      $choiceTier = (int)$rowStoryChoice['Tier'];
 
+      // Remember the pick (table: sql/gstorychoicejctmanager.sql). Rewards only when it is a new pick.
+      $isNewChoice = false;
       try {
         mysqli_query($connect, "INSERT IGNORE INTO gstorychoicejctmanager (`galaxystory_ID`, `galaxystorychoice_ID`, `SpiritManager_ID`)
-                                VALUES ($choiceStoryId, $choiceId, $managerId);");
+                                VALUES ($choiceStoryId, $itemId, $managerId);");
+        $isNewChoice = (mysqli_affected_rows($connect) == 1);
       } catch (mysqli_sql_exception $e) {
-        // table missing: the story still works, the choice just is not remembered
+        // table missing: the story still works, the pick just is not remembered
+        $isNewChoice = true;
+      }
+
+      if ($isNewChoice) {
+        //Skill exp+
+        if ($skillId != 0){
+          $resultSkillName = mysqli_query($connect, "SELECT Name FROM galaxyskill WHERE galaxyskill_ID = $skillId");
+          $rowSkillName = mysqli_fetch_assoc($resultSkillName);
+          $skillLabel = $rowSkillName['Name'] ?? 'Skill';
+
+          $_SESSION["toast"] = addSkillExp($managerId, $skillId, $skillLabel, $connect); // shown once as a toast
+        }
+
+        //Card (shows up in the drawer's summon popup)
+        if ($cardId != 0){
+          grantStoryCard($connect, $managerId, $cardId);
+        }
+      }
+
+      // Is there more to play in this chapter? A reply to this pick, or a main block after the block of this choice.
+      $resultMore = mysqli_query($connect, "SELECT COUNT(*) AS n
+        FROM galaxystory gs
+        WHERE gs.Active = 1 AND gs.galaxystoryCat_ID = $choiceCat AND gs.Tier = $choiceTier
+          AND ( gs.replyToChoice_ID = $itemId OR (gs.replyToChoice_ID = 0 AND gs.galaxystory_ID > $choiceStoryId) )");
+      $rowMore = mysqli_fetch_assoc($resultMore);
+
+      if ($rowMore['n'] == 0) {
+        mysqli_query($connect, "UPDATE spiritmanager SET DateUpdated = now(), storyProgress = GREATEST(storyProgress, ".($choiceTier + 1).")
+                                WHERE SpiritManager_ID = $managerId;");
       }
     }
 
-    //Skill exp+
-    if ($resultStoryChoice->num_rows != 0 && $skillId != 0){
-      $resultSkillName = mysqli_query($connect, "SELECT Name FROM galaxyskill WHERE galaxyskill_ID = ".(int)$skillId);
-      $rowSkillName = mysqli_fetch_assoc($resultSkillName);
-      $skillLabel = $rowSkillName['Name'] ?? 'Skill';
+    header("Location: story.php");
+  }
 
-      $skillResult = addSkillExp($managerId, $skillId, $skillLabel, $connect);
-      $_SESSION["toast"] = $skillResult; // shown once on the next page (small toast)
+  // End of a chapter that has no choice on its last block: the player confirms and storyProgress moves on
+  if ( isset($_POST["sentStoryFinish"]) ){
+    $managerId = (int)$_SESSION["ManagerId"];
+    $finishCat = (int)$_POST["storyCat"];
+
+    $resultFinish = mysqli_query($connect, "SELECT MAX(Tier) AS tier FROM galaxystory WHERE Active = 1 AND galaxystoryCat_ID = $finishCat");
+    $rowFinish = mysqli_fetch_assoc($resultFinish);
+
+    if ($rowFinish && $rowFinish['tier'] !== null && (int)$rowFinish['tier'] == currentStoryProgress($connect, $managerId)) {
+      mysqli_query($connect, "UPDATE spiritmanager SET DateUpdated = now(), storyProgress = GREATEST(storyProgress, ".((int)$rowFinish['tier'] + 1).")
+                              WHERE SpiritManager_ID = $managerId;");
     }
-
-    //Special Function
-    if ($fcnText == "btCtn1"){
-      
-      // Summon Card Tutorial - Cyklops
-      $itemCardId = 8;
-      $itemCardName = "Cyklops";
-
-      $queryCardSummon = "INSERT INTO gsummon (`galaxycard_ID`, `spiritmanager_ID`, `Qty`, `totalClaim`, `nbSummoned`) 
-                  VALUES ('$itemCardId', '$managerId', 1, 1, 1);";
-      $resultCardSummon = mysqli_query($connect, $queryCardSummon);
-
-
-    }
-
-
-    $getPlayerStoryProgress = "SELECT sm.storyProgress
-          FROM spiritmanager sm
-          WHERE sm.SpiritManager_ID = '$managerId'
-          ";
-    $resultPlayerStoryProgress = mysqli_query($connect, $getPlayerStoryProgress);
-    $rowPlayerStoryProgress = mysqli_fetch_array($resultPlayerStoryProgress);
-
-    $newProgress = $rowPlayerStoryProgress["storyProgress"]+1;
-    
-    $queryUpdateUser = "UPDATE spiritmanager 
-                        SET DateUpdated = now() 
-                            ,storyProgress = $newProgress
-                        WHERE SpiritManager_ID = $managerId;";
-    $resultUpdateUser = mysqli_query($connect, $queryUpdateUser);
 
     header("Location: story.php");
   }
