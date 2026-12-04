@@ -4,8 +4,10 @@
     session_start();
   }
 
-  ini_set('display_errors', 1);
-  ini_set('display_startup_errors', 1);
+  // Show PHP errors on the local machine only, never to visitors in production.
+  $showErrors = (($_SERVER['HTTP_HOST'] ?? '') === 'localhost') ? 1 : 0;
+  ini_set('display_errors', $showErrors);
+  ini_set('display_startup_errors', $showErrors);
   error_reporting(E_ALL);
   date_default_timezone_set('America/New_York');
 
@@ -167,6 +169,11 @@
     $_SESSION["loginFails"] = $fails;
     header("Location: /".ltrim($_SERVER["REQUEST_URI"], "/")); // same page, always a relative path
     exit;
+  }
+
+  // Guests can only log in: ignore every other form so no handler runs without a player.
+  if ( !isset($_SESSION["ManagerId"]) ){
+    $_POST = array_intersect_key($_POST, ["sentLogin" => 1, "loginUuid" => 1]);
   }
 
 
