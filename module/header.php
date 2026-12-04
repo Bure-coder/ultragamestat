@@ -317,13 +317,13 @@
 
   // Sent Survey /////////
   if ( isset($_POST["sentSurvey"]) ){
-    $surveyId = $_POST["sentSurvey"];
-    $surveyAnswer = $_POST["surveyAnswer"];
+    $surveyId = (int)$_POST["sentSurvey"];
+    $surveyAnswer = mysqli_real_escape_string($connect, $_POST["surveyAnswer"]);
     $managerId = $_SESSION["ManagerId"];
-    $isFeud = $_POST["isFeud"];
+    $isFeud = (int)$_POST["isFeud"];
 
     if ( isset($_GET["surveyCat"]) ){
-      $filterSurveyCat = $_GET["surveyCat"];
+      $filterSurveyCat = (int)$_GET["surveyCat"];
     }else{
       $filterSurveyCat = 4; //default: Game
     }
@@ -345,7 +345,7 @@
     $addExpResult = addPlayerExp($managerId, 1, 1, 1, $connect);
 
     if ( isset($_GET["surveyAct"]) ){
-      $surveyActId = $_GET["surveyAct"];
+      $surveyActId = (int)$_GET["surveyAct"];
       header("Location: rankings.php?surveyAct=$surveyActId");
 
     }else{
@@ -358,9 +358,9 @@
 
   // Sent Survey GameRoom /////////
   if ( isset($_POST["sentSurveyGame"]) ){
-    $surveyId = $_POST["sentSurveyGame"];
-    $surveyAnswer = $_POST["surveyAnswer"];
-    $gameRoomId = $_POST["gameRoom"];
+    $surveyId = (int)$_POST["sentSurveyGame"];
+    $surveyAnswer = mysqli_real_escape_string($connect, $_POST["surveyAnswer"]);
+    $gameRoomId = (int)$_POST["gameRoom"];
     $managerId = $_SESSION["ManagerId"];
     
 
@@ -376,13 +376,13 @@
 
 	// Sent Survey Ranking /////////
   if ( isset($_GET["surveyCat"]) ){
-    $filterSurveyCat = $_GET["surveyCat"];
+    $filterSurveyCat = (int)$_GET["surveyCat"];
   }else{
     $filterSurveyCat = 4; //default: Game
   }
 
   if ( isset($_POST["sentSurveyRank"]) ){
-    $surveyAnswerId = $_POST["sentSurveyRank"];
+    $surveyAnswerId = (int)$_POST["sentSurveyRank"];
     $managerId = $_SESSION["ManagerId"];
     $tokenNb = 1;
     $supportNb = 1;
@@ -424,8 +424,8 @@
 
 
   if ( isset($_POST["sentSurveyUpgrade"]) ){
-    $surveyChoiceId = $_POST["surveyChoice"];
-    $upgradeRank = $_POST["upgradeRank"];
+    $surveyChoiceId = (int)$_POST["surveyChoice"];
+    $upgradeRank = (int)$_POST["upgradeRank"];
     $managerId = $_SESSION["ManagerId"];
 
     $upgradeCost = getLevelUpCost($upgradeRank-1);
@@ -444,7 +444,7 @@
 
   // Confirm
   if ( isset($_POST["sentUpradeConfirm"]) ){
-    $surveyChoiceId = $_POST["upradeConfirmId"];
+    $surveyChoiceId = (int)$_POST["upradeConfirmId"];
     $managerId = $_SESSION["ManagerId"];
 
     $queryUpdateSupport = "UPDATE galaxysurveysupport SET alertMsg = 0, DateEdit = NOW()
@@ -459,7 +459,7 @@
   // Add ArenaBattle /////////
   if ( isset($_POST["sentArenaBattle"]) ){
     $managerId = $_SESSION["ManagerId"];
-    $battleId = $_POST["sentArenaBattle"];
+    $battleId = (int)$_POST["sentArenaBattle"];
     
 
     $queryAddBattle = "INSERT INTO galaxycardbattle (`challenger_ID`, `spiritmanager_ID`) 
@@ -501,8 +501,8 @@
 
   // ArenaBattle Step 2 /////////
   if ( isset($_POST["sentArenaBattleStep2"]) ){
-    $battleId = $_POST["sentArenaBattleStep2"];
-    $charId = $_POST["sentChar"];
+    $battleId = (int)$_POST["sentArenaBattleStep2"];
+    $charId = (int)$_POST["sentChar"];
     
 
     $queryUpdateBattle = "UPDATE galaxycardbattle 
@@ -518,9 +518,9 @@
 
   // ArenaBattle Step 3 /////////
   if ( isset($_POST["sentArenaBattleStep3"]) ){
-    $battleId = $_POST["sentArenaBattleStep3"];
-    $sentChar = $_POST["sentChar"];
-    $fightResult = $_POST["fightResult"];
+    $battleId = (int)$_POST["sentArenaBattleStep3"];
+    $sentChar = (int)$_POST["sentChar"];
+    $fightResult = (int)$_POST["fightResult"];
     $winnerId = 0;
 
     if ($fightResult == 1) {
@@ -634,7 +634,7 @@
 
   if ( isset($_POST["sentSummonClaim"]) ){
     $managerId = $_SESSION["ManagerId"];
-    $summonClaimId = $_POST["addSummonClaimId"];
+    $summonClaimId = (int)$_POST["addSummonClaimId"];
 
     $querySummonClaim = "UPDATE gsummon SET pending = 0, DateLastClaim = NOW() 
                           WHERE galaxycard_ID = $summonClaimId AND SpiritManager_ID = $managerId;";
@@ -653,7 +653,7 @@
     $lootPopup = '';
 
     if ( isset($_POST["sentAddLootBox"]) ){
-      $itemId = $_POST["addLootBoxId"];
+      $itemId = (int)$_POST["addLootBoxId"];
 
       $getLootBoxCheck = "SELECT lbjm.gLootboxJctManager_ID, lbjm.Qty, lbjm.totalClaim, lbjm.DateNextClaim, 
                                  glb.tierLevel, glb.Name, glb.galaxytokentype_ID
@@ -814,7 +814,7 @@
     }
 
     if ( isset($_POST["sentOpenLootBox"]) ){
-      $itemId = $_POST["openLootBoxId"];
+      $itemId = (int)$_POST["openLootBoxId"];
 
       $getLootBoxCheck = "SELECT lbjm.gLootboxJctManager_ID, lbjm.Qty, lbjm.totalOpen, glb.tierLevel, glb.Name
         FROM glootboxjctmanager lbjm
@@ -954,8 +954,8 @@
 
   if ( isset($_POST["selectStoryChoiceId"]) ){
     $managerId = $_SESSION["ManagerId"];
-    $itemId = $_POST["selectStoryChoiceId"];
-    $fcnText = $_POST["selectChoiceF"];
+    $itemId = (int)$_POST["selectStoryChoiceId"];
+    $fcnText = mysqli_real_escape_string($connect, $_POST["selectChoiceF"]);
 
     $getStoryChoice = "SELECT gsc.galaxystorychoice_ID, gsc.galaxystory_ID, gsc.galaxyskill_ID, gsc.btText
       FROM galaxystorychoice gsc
@@ -1023,8 +1023,8 @@
   // Activity /////////
   if ( isset($_POST["sentActivityStep"]) ){
     $managerId = $_SESSION["ManagerId"];
-    $activityStepId = $_POST["sentActivityStep"];
-    $activityId = $_POST["activityId"];
+    $activityStepId = (int)$_POST["sentActivityStep"];
+    $activityId = (int)$_POST["activityId"];
     $progressLvl = 1;
 
     $getActivityCheck = "SELECT gam.galaxyactivitystep_ID, gam.spiritmanager_ID
@@ -1058,7 +1058,7 @@
 
   if ( isset($_POST["sentCheckAct"]) ){
     $managerId = $_SESSION["ManagerId"];
-    $activityStepId = $_POST["activityStepId"];
+    $activityStepId = (int)$_POST["activityStepId"];
 
     $getActivityInfo = "SELECT gas.galaxyactivity_ID, gas.surveyCat_ID, gas.surveyType_ID, gas.tierLevel, gas.minProgress, gas.maxProgress, gas.title, gas.descr
 
@@ -1098,7 +1098,7 @@
     if (isset($_POST["sentCheckActTier"]) && ($surveyProgress >= $minProgress)) {
       echo '<span>Next Tier Unlocked!</span>';
 
-      $activityNextStepId = $_POST["sentCheckActTier"];
+      $activityNextStepId = (int)$_POST["sentCheckActTier"];
 
       $queryActivity = "INSERT INTO gactivityjctmanager (`galaxyactivity_ID`, `galaxyactivitystep_ID`, `spiritmanager_ID`) 
                         VALUES ('$activityId', '$activityNextStepId', '$managerId');";
@@ -1191,7 +1191,7 @@
 
   if ( isset($_POST["sentUpdateHero"]) ){
     $managerId = $_SESSION["ManagerId"];
-    $itemId = $_POST["sentUpdateHero"];
+    $itemId = (int)$_POST["sentUpdateHero"];
 
     $queryUpdateHero = "UPDATE gherojctmanager SET alertMsg = 0
                         WHERE galaxycard_ID = $itemId AND SpiritManager_ID = $managerId;";
@@ -1206,7 +1206,7 @@
   /* Guild activities Join ------------------------------ */
   if ( isset($_POST["sentAddGuildAct"]) ){
     $managerId = $_SESSION["ManagerId"];
-    $itemId = $_POST["addGuildActId"];
+    $itemId = (int)$_POST["addGuildActId"];
     
     $getGuildActCheck = "SELECT gplayergame_ID
       FROM gplayerjctmanager
@@ -1228,7 +1228,7 @@
   /* Guild activities Ready ------------------------------ */
   if ( isset($_POST["sentPlayerStatus"]) ){
     $managerId = $_SESSION["ManagerId"];
-    $itemId = $_POST["gameId"];
+    $itemId = (int)$_POST["gameId"];
     $statusId = 2; // Ready status
 
     $queryUpdateStatus = "UPDATE gplayerjctmanager SET playerStatus = $statusId
@@ -1240,7 +1240,7 @@
 
   if ( isset($_POST["sentStartGame"]) ){
     $managerId = $_SESSION["ManagerId"];
-    $itemId = $_POST["startGameId"];
+    $itemId = (int)$_POST["startGameId"];
     $statusId = 2; // Started status
 
     $queryUpdateGame = "UPDATE gplayergame SET gameStatus_ID = $statusId, DateEdit = NOW()
@@ -1252,9 +1252,9 @@
 
   if ( isset($_POST["sentGameStatus"]) ){
     $managerId = $_SESSION["ManagerId"];
-    $itemId = $_GET["roomId"];
-    $statusId = $_POST["gameStatusId"];
-    $statusIdNext = $_POST["gameStatusId"]+1;
+    $itemId = (int)$_GET["roomId"];
+    $statusId = (int)$_POST["gameStatusId"];
+    $statusIdNext = $statusId+1;
 
     $queryUpdateGame = "UPDATE gplayergame SET gameStatus_ID = $statusIdNext, DateEdit = NOW()
                           WHERE gplayergame_ID = $itemId;";
@@ -1268,7 +1268,7 @@
   /* Probe launch */
   if ( isset($_POST["sentProbeLauch"]) ){
     $managerId = $_SESSION["ManagerId"];
-    $sponsorId = $_POST["sponsorId"];
+    $sponsorId = (int)$_POST["sponsorId"];
     $diceNb = random_int(1, 6);
 
     print_r($_POST); 

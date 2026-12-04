@@ -36,7 +36,7 @@
 $resultAddSupport = "";
 
 if ( isset($_POST["sentSupportJob"]) ){
-  $itemId = $_POST["supportJobId"];
+  $itemId = (int)$_POST["supportJobId"];
 
   $getSupportCheck = "SELECT galaxyJobSupport_ID, galaxyJob_ID, tokenNb, supportNb
     FROM galaxyJobSupport
