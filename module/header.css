@@ -1600,32 +1600,32 @@ body.lootDrawerOpen #lootDrawerToggle { left: min(400px, 85vw); }
 
 
 /* Story: chapter menu (left) + text boxes, replay of older chapters */
-.storyLayout{ align-items: flex-start; display: flex; gap: 28px; }
-/* chapter list: futuristic console panel */
-.storyMenu{
+.storyLayout{ align-items: flex-start; display: flex; gap: 22px; }
+/* story area (chapter list + text): one futuristic console panel */
+.storyLayout{
   background:
-    repeating-linear-gradient(0deg, rgba(61,245,255,.035) 0 1px, transparent 1px 4px),
-    linear-gradient(180deg, rgba(61,245,255,.10), rgba(61,245,255,0) 90px),
+    repeating-linear-gradient(0deg, rgba(61,245,255,.03) 0 1px, transparent 1px 4px),
+    linear-gradient(180deg, rgba(61,245,255,.09), rgba(61,245,255,0) 120px),
     #071014;
   border-radius: 14px;
-  box-shadow: inset 0 0 0 2px rgba(61,245,255,.45), inset 0 0 30px rgba(61,245,255,.08), 0 0 20px rgba(61,245,255,.12);
-  flex: none;
-  overflow: hidden;
-  padding: 0 14px 6px;
-  position: relative;
-  width: 230px;
+  box-shadow: inset 0 0 0 2px rgba(61,245,255,.45), inset 0 0 40px rgba(61,245,255,.08), 0 0 22px rgba(61,245,255,.12);
+  padding: 22px;
 }
-/* header strip with a status light */
+.storyMenu{
+  border-right: 1px solid rgba(61,245,255,.3);
+  flex: none;
+  padding-right: 22px;
+  width: 210px;
+}
+/* header with a status light */
 .storyMenu h3{
   align-items: center;
-  border-bottom: 1px solid rgba(61,245,255,.35);
   color: #7fdcee;
   display: flex;
   font-size: 12px;
   gap: 8px;
   letter-spacing: 3px;
-  margin: 0 -14px 14px;
-  padding: 14px 14px 12px 26px;
+  margin: 0 0 14px;
   text-transform: uppercase;
 }
 .storyMenu h3:before{
@@ -1638,17 +1638,6 @@ body.lootDrawerOpen #lootDrawerToggle { left: min(400px, 85vw); }
   width: 8px;
 }
 @keyframes consoleBlink{ 50%{ opacity: .35; } }
-/* corner ticks */
-.storyMenu:before, .storyMenu:after{
-  border: 2px solid #3df5ff;
-  content: '';
-  height: 10px;
-  pointer-events: none;
-  position: absolute;
-  width: 10px;
-}
-.storyMenu:before{ border-bottom: 0; border-right: 0; left: 6px; top: 6px; }
-.storyMenu:after{ border-left: 0; border-top: 0; bottom: 6px; right: 6px; }
 @media (prefers-reduced-motion: reduce){ .storyMenu h3:before{ animation: none; } }
 .storyMain{ flex: 1; min-width: 0; }
 
@@ -1695,7 +1684,7 @@ body.lootDrawerOpen #lootDrawerToggle { left: min(400px, 85vw); }
 
 @media (max-width: 760px){
   .storyLayout{ flex-direction: column; }
-  .storyMenu{ width: 100%; }
+  .storyMenu{ border-bottom: 1px solid rgba(61,245,255,.3); border-right: 0; padding: 0 0 16px; width: 100%; }
 }
 
 
