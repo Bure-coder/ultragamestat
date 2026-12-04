@@ -1854,7 +1854,7 @@ body.lootDrawerOpen #lootDrawerToggle { left: min(400px, 85vw); }
 .taskActions{ flex: none; }
 /* activity rows: progress chip and button columns line up from row to row */
 .taskProgress{ box-sizing: border-box; text-align: center; width: 64px; }
-.taskProgress + .taskActions{ display: flex; justify-content: flex-end; width: 160px; }
+.taskProgress + .taskActions{ display: flex; justify-content: center; width: 160px; }
 
 @media (max-width: 640px){
   .taskRow{ flex-wrap: wrap; }
