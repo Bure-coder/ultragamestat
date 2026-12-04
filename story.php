@@ -310,17 +310,26 @@ if ( isset($_POST["sentSupportJob"]) ){
         // every option, the player's pick has a green border and the others are dimmed
         echo '<div class="storyChoiceList">';
         foreach ($choices as $choice) {
-          echo '<span class="storyChoiceOpt '.($choice['galaxystorychoice_ID'] == $picked ? 'picked' : 'dim').'">'.htmlspecialchars($choice['btText']).'</span>';
+          if ($picked) {
+            echo '<span class="storyChoiceOpt '.($choice['galaxystorychoice_ID'] == $picked ? 'picked' : 'dim').'">'.htmlspecialchars($choice['btText']).'</span>';
+          } else {
+            // never recorded: the player can tell what they chose
+            echo '<a href="javascript:;" class="storyChoiceOpt pickable btRecordChoice" rel="'.$choice['galaxystorychoice_ID'].'">'.htmlspecialchars($choice['btText']).'</a>';
+          }
         }
         echo '</div>';
 
         if (!$picked) {
-          echo '<span class="storyChoiceNote">Your choice was not recorded.</span>';
+          echo '<span class="storyChoiceNote">Your choice was not recorded. Pick the one you chose to save it.</span>
+                <form method="post" action="" class="formStyle recordChoiceForm">
+                  <input type="hidden" name="sentRecordChoice" value="1">
+                  <input type="hidden" name="recordChoiceId" class="recordChoiceId" value="0">
+                </form>';
         }
       }
 
       if (!$isLast) {
-        echo '<a href="javascript:;" class="button1 small btNextStory" rel="'.$rowCount.'">Next</a>';
+        echo '<div class="storyActions"><a href="javascript:;" class="button1 small btNextStory" rel="'.$rowCount.'">Next</a></div>';
       }
 
     } else if ($isOrigin) {
@@ -364,12 +373,12 @@ if ( isset($_POST["sentSupportJob"]) ){
 
     } else if (!$isLast) {
 
-      echo '<br><a href="javascript:;" class="button1 small btNextStory" rel="'.$rowCount.'">Next</a>';
+      echo '<div class="storyActions"><a href="javascript:;" class="button1 small btNextStory" rel="'.$rowCount.'">Next</a></div>';
 
     } else {
 
       // last block of the chapter, nothing to choose: confirm to move on
-      echo '<br><a href="javascript:;" class="button1 small btFinishStory">Continue</a>
+      echo '<div class="storyActions"><a href="javascript:;" class="button1 small btFinishStory">Continue</a></div>
             <form id="finishStoryForm" method="post" action="" class="formStyle">
               <input type="hidden" name="sentStoryFinish" value="1">
               <input type="hidden" name="storyCat" value="'.(int)$viewCat.'">
@@ -618,8 +627,10 @@ if ( isset($_POST["sentSupportJob"]) ){
   });
 
 
-  $(".btFinishStory").click(function() {
-    $("#finishStoryForm").submit();
+  $(".btRecordChoice").click(function() {
+    var form = $(this).closest(".storyBlock").find(".recordChoiceForm");
+    form.find(".recordChoiceId").val($(this).attr('rel'));
+    form.submit();
   });
   $(".btFinishStory").click(function() {
     $("#finishStoryForm").submit();

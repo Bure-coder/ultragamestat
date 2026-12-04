@@ -1669,17 +1669,28 @@ body.lootDrawerOpen #lootDrawerToggle { left: min(400px, 85vw); }
 }
 .storyDot{ align-self: center; background: #2dff4d; border-radius: 50%; box-shadow: 0 0 8px #2dff4d; height: 8px; width: 8px; }
 
-/* replay: every option of the scene, the player's pick has a green border, the others are dimmed */
-.storyChoiceList{ display: flex; flex-direction: column; gap: 8px; margin: 16px 0; width: fit-content; }
+/* replay: every option of the scene as plain text (not buttons): green bar = the player's pick, the others dimmed */
+.storyChoiceList{ display: flex; flex-direction: column; gap: 6px; margin: 16px 0; }
 .storyChoiceOpt{
-  background: #0b1417;
-  border-radius: 10px;
-  box-shadow: inset 0 0 0 2px rgba(61,245,255,.25);
+  border-left: 3px solid rgba(61,245,255,.3);
   color: #fff;
-  padding: 10px 16px;
+  padding: 3px 0 3px 12px;
+  text-decoration: none;
 }
-.storyChoiceOpt.picked{ box-shadow: inset 0 0 0 2px #2dff4d, 0 0 10px rgba(45,255,77,.3); }
+.storyChoiceOpt.picked{ border-left-color: #2dff4d; }
 .storyChoiceOpt.dim{ opacity: .4; }
+/* never recorded: these are real buttons, so they look like buttons */
+.storyChoiceOpt.pickable{
+  background: #0b1417;
+  border-left: 0;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 2px rgba(61,245,255,.45);
+  color: #3df5ff;
+  cursor: pointer;
+  padding: 8px 16px;
+  width: fit-content;
+}
+.storyChoiceOpt.pickable:hover{ background: #3df5ff; box-shadow: inset 0 0 0 2px #3df5ff, 0 0 12px rgba(61,245,255,.55); color: #041418; }
 .storyChoiceNote{ color: #8aa; display: block; font-style: italic; margin: 8px 0 16px; }
 .storySubLink{ color: #7fdcee; display: inline-block; font-size: 13px; margin: -6px 0 14px; }
 
@@ -1887,3 +1898,9 @@ body.lootDrawerOpen #lootDrawerToggle { left: min(400px, 85vw); }
   z-index: 2000;
 }
 .toast.show{ opacity: 1; pointer-events: auto; transform: translate(-50%, 0); }
+
+/* space between the text and Next / Continue */
+.storyActions{ margin-top: 18px; }
+
+/* speaker name: tab on the right side of the box, so it does not cover the chapter title */
+.storyCtn .dialogName{ left: auto; right: -1px; }

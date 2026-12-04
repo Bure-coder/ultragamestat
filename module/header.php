@@ -1055,6 +1055,32 @@
     header("Location: story.php");
   }
 
+  /* Replay: record a pick that was never saved (older choices, or made before the table existed).
+     Only for a chapter the player already finished, no rewards, nothing else changes. */
+  if ( isset($_POST["sentRecordChoice"]) ){
+    $managerId = (int)$_SESSION["ManagerId"];
+    $itemId = (int)$_POST["recordChoiceId"];
+
+    $resultRecord = mysqli_query($connect, "SELECT gsc.galaxystory_ID, gs.galaxystoryCat_ID, gs.Tier
+      FROM galaxystorychoice gsc
+      INNER JOIN galaxystory gs ON gs.galaxystory_ID = gsc.galaxystory_ID
+      WHERE gsc.Active = 1 AND gs.Active = 1 AND gsc.galaxystorychoice_ID = $itemId");
+    $rowRecord = mysqli_fetch_assoc($resultRecord);
+    $recordCat = 0;
+
+    if ($rowRecord && (int)$rowRecord['Tier'] < currentStoryProgress($connect, $managerId)) {
+      $recordCat = (int)$rowRecord['galaxystoryCat_ID'];
+
+      try {
+        // the unique key (player, scene) keeps an existing pick untouched
+        mysqli_query($connect, "INSERT IGNORE INTO gstorychoicejctmanager (`galaxystory_ID`, `galaxystorychoice_ID`, `SpiritManager_ID`)
+                                VALUES (".(int)$rowRecord['galaxystory_ID'].", $itemId, $managerId);");
+      } catch (mysqli_sql_exception $e) { }
+    }
+
+    header("Location: story.php".($recordCat ? "?cat=$recordCat" : ""));
+  }
+
   // End of a chapter that has no choice on its last block: the player confirms and storyProgress moves on
   if ( isset($_POST["sentStoryFinish"]) ){
     $managerId = (int)$_SESSION["ManagerId"];
