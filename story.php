@@ -82,22 +82,37 @@ if ( isset($_POST["sentSupportJob"]) ){
   /* Chapters ------------------------------------------------------------------
      Live: the player's current chapter (story.php). Replay: an older chapter picked in the left menu
      (story.php?chapter=N), same text boxes but the player's choice is shown instead of the forms. */
-  $viewChapter = isset($_GET["chapter"]) ? (int)$_GET["chapter"] : $storyProgress;
-  if ($viewChapter < 0 || $viewChapter >= $storyProgress) { $viewChapter = $storyProgress; }
-  $isReplay = ($viewChapter < $storyProgress);
-
-  // chapter (Tier) => name, for every chapter the player has reached
+  // chapter (Tier) => name: every chapter up to the player's progress, plus any chapter where a choice
+  // was recorded (gstorychoicejctmanager), even when its tier does not match the current storyProgress
   $chapters = [];
-  $resultChapters = mysqli_query($connect, "SELECT Tier, Title
-      FROM galaxystory
-      WHERE Active = 1 AND Tier <= ".(int)$storyProgress."
-      ORDER BY Tier, galaxystoryCat_ID, galaxystory_ID");
+  $chapterSql = "SELECT gs.Tier, gs.Title
+      FROM galaxystory gs
+      WHERE gs.Active = 1 AND (gs.Tier <= ".(int)$storyProgress."
+        OR gs.galaxystory_ID IN (SELECT galaxystory_ID FROM gstorychoicejctmanager WHERE SpiritManager_ID = ".(int)$managerId."))
+      ORDER BY gs.Tier, gs.galaxystoryCat_ID, gs.galaxystory_ID";
+
+  try {
+    $resultChapters = mysqli_query($connect, $chapterSql);
+  } catch (mysqli_sql_exception $e) {
+    // choice table not created yet: fall back to the tiers the player has reached
+    $resultChapters = mysqli_query($connect, "SELECT Tier, Title
+        FROM galaxystory
+        WHERE Active = 1 AND Tier <= ".(int)$storyProgress."
+        ORDER BY Tier, galaxystoryCat_ID, galaxystory_ID");
+  }
 
   while ($rowChapter = mysqli_fetch_array($resultChapters)) {
     if (!isset($chapters[$rowChapter['Tier']])) {
       $chapters[$rowChapter['Tier']] = $rowChapter['Title'];
     }
   }
+
+  // Which chapter to show: the current one, or any other chapter listed above (replay)
+  $viewChapter = $storyProgress;
+  if (isset($_GET["chapter"]) && isset($chapters[(int)$_GET["chapter"]])) {
+    $viewChapter = (int)$_GET["chapter"];
+  }
+  $isReplay = ($viewChapter != $storyProgress);
 
   function chapterName($tier, $title) {
     if ($tier == 0) { return 'Prologue'; }
@@ -139,12 +154,12 @@ if ( isset($_POST["sentSupportJob"]) ){
 ?>
 
 <div class="storyLayout">
-<?php if ($storyProgress >= 1 && count($chapters) > 1){ ?>
+<?php if (count($chapters) > 1){ ?>
   <nav class="storyMenu">
     <h3>Chapters</h3>
     <?php foreach ($chapters as $tier => $title){
       $isCurrent = ($tier == $storyProgress);
-      $classes = 'storyMenuItem'.($tier == $viewChapter ? ' active' : '').($isCurrent ? ' current' : '');
+      $classes = 'storyMenuItem'.($tier == $viewChapter ? ' active' : '').($isCurrent ? ' current' : ' played');
     ?>
       <a href="story.php<?= $isCurrent ? '' : '?chapter='.(int)$tier; ?>" class="<?= $classes; ?>">
         <?= htmlspecialchars(chapterName($tier, $title)); ?>
@@ -155,7 +170,7 @@ if ( isset($_POST["sentSupportJob"]) ){
 <?php } ?>
 
 <div class="storyMain">
-<h2><?= $isReplay ? htmlspecialchars(chapterName($viewChapter, $chapters[$viewChapter] ?? '')) : 'Prologue'; ?></h2>
+<h2><?= htmlspecialchars(chapterName($viewChapter, $chapters[$viewChapter] ?? '')); ?></h2>
 
 
 <?php 
