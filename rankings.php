@@ -109,14 +109,14 @@
       if ($filterSurveyCat == 8) { $menuBtClass8 = "active"; }else{ $menuBtClass8 = ""; }
 
       echo '<div class="menuTab">
-        <a href="rankings.php?surveyCat=4" class="button1 small '.$menuBtClass4.'">Game Rankings</a>
-        <a href="rankings.php?surveyCat=5" class="button1 small '.$menuBtClass5.'">Best of the Year</a>
-        <a href="rankings.php?surveyCat=6" class="button1 small '.$menuBtClass6.'">Music</a>
-        <a href="rankings.php?surveyCat=7" class="button1 small '.$menuBtClass7.'">Battle Spirits</a>
-        <a href="rankings.php?surveyCat=2" class="button1 small '.$menuBtClass2.'">Requests</a>';
+        <a href="rankings.php?surveyCat=4" class="'.$menuBtClass4.'">Game Rankings</a>
+        <a href="rankings.php?surveyCat=5" class="'.$menuBtClass5.'">Best of the Year</a>
+        <a href="rankings.php?surveyCat=6" class="'.$menuBtClass6.'">Music</a>
+        <a href="rankings.php?surveyCat=7" class="'.$menuBtClass7.'">Battle Spirits</a>
+        <a href="rankings.php?surveyCat=2" class="'.$menuBtClass2.'">Requests</a>';
 
       if ($managerId <= 3 || $managerId == 7) {
-        echo '<a href="rankings.php?surveyCat=8" class="button1 small '.$menuBtClass8.'">Classified</a>';
+        echo '<a href="rankings.php?surveyCat=8" class="'.$menuBtClass8.'">Classified</a>';
       }
 
       echo '</div>';

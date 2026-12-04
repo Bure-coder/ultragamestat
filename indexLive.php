@@ -305,6 +305,23 @@ if ( isset($_POST["sentAdminSurvey"]) ){
     //admin
     if ( isset($_SESSION["ManagerId"]) && ($_SESSION["ManagerId"] == 7) ){
 
+    /* Top supporters panel for the + button: opens on hover (desktop) and on tap (mobile) */
+    function supporterPanel($resultSupporters) {
+      $html = '<div class="influencePlusCtn">
+                 <a href="javascript:;" class="influencePlus" aria-label="Top supporters">+</a>
+                 <div class="supporterMenu">
+                   <b>Top supporters</b>
+                   <ul class="listSupporter">';
+
+      while ($rowSupporter = mysqli_fetch_array($resultSupporters)) {
+        $html .= '<li><span>'.htmlspecialchars($rowSupporter['ManagerName']).'</span><span>'.(int)$rowSupporter['supportNb'].'</span></li>';
+      }
+
+      return $html.'   </ul>
+                 </div>
+               </div>';
+    }
+
     /* Influence Map: most supported choices, filtered by category tab (?infCat=4..7, empty = all) */
     $influenceCats = [];
     $resultInfluenceCats = mysqli_query($connect, "SELECT surveyCat_ID, Title FROM surveycat WHERE surveyCat_ID IN (4, 5, 6, 7) ORDER BY surveyCat_ID");
@@ -319,9 +336,9 @@ if ( isset($_POST["sentAdminSurvey"]) ){
     echo '<h2 id="influenceMap">Influence Map</h2>';
 
     echo '<div class="menuTab">
-            <a href="?#influenceMap" class="button1 small '.($infCat == 0 ? 'active' : '').'">All</a>';
+            <a href="?#influenceMap" class="'.($infCat == 0 ? 'active' : '').'">All</a>';
     foreach ($influenceCats as $catId => $catTitle) {
-      echo '<a href="?infCat='.$catId.'#influenceMap" class="button1 small '.($infCat == $catId ? 'active' : '').'">'.htmlspecialchars($catTitle).'</a>';
+      echo '<a href="?infCat='.$catId.'#influenceMap" class="'.($infCat == $catId ? 'active' : '').'">'.htmlspecialchars($catTitle).'</a>';
     }
     echo '</div>';
 
@@ -387,17 +404,7 @@ if ( isset($_POST["sentAdminSurvey"]) ){
                 ";
             $resultTopSupport = mysqli_query($connect, $getTopSupport);
 
-            echo '<div class="btIconCtn">
-                    <a href="javascript:;" class="button1 small btIcon">+</a>
-                    <div class="btSubmenu supporterMenu">
-                      <b>Top supporters</b>
-                      <ul class="listSupporter">';
-            while($row2 = mysqli_fetch_array($resultTopSupport)){
-              echo '<li><span>'.htmlspecialchars($row2['ManagerName']).'</span><span>'.(int)$row2['supportNb'].'</span></li>';
-            }
-            echo '    </ul>
-                    </div>
-                  </div>';
+            echo supporterPanel($resultTopSupport);
           }
 
           echo '</div>
@@ -409,6 +416,18 @@ if ( isset($_POST["sentAdminSurvey"]) ){
         }
 
       echo '</div><br><br>';
+
+    // tap/click on + toggles the panel (hover alone does not work on touch screens); tap elsewhere closes it
+    echo '<script>
+      document.addEventListener("click", function(e){
+        var plus = e.target.closest(".influencePlus");
+        document.querySelectorAll(".influencePlusCtn.open").forEach(function(c){
+          if (!plus || c !== plus.parentNode) { c.classList.remove("open"); }
+        });
+        if (plus) { plus.parentNode.classList.toggle("open"); }
+      });
+    </script>';
+
 
 
       //Best series
@@ -439,18 +458,19 @@ if ( isset($_POST["sentAdminSurvey"]) ){
     //echo mysqli_errno($connect) . ": " . mysqli_error($connect). "\n <br/>";
 
 
-    echo '<table>
-        <tr><td colspan="4"><b>Best series</b></td></tr>';
-
-        echo '<tr><td></td><td>Serie</td><td>Support</td><td>Direct</td></tr>';
+    echo '<h2>Best series</h2>
+          <p class="influenceLegend"><span class="legendSupport">Support</span> <span class="legendDirect">Direct</span></p>
+          <div class="influenceList">';
 
         $rowCount = 0;
+        $maxStatValue = 1;
 
         while($row = mysqli_fetch_array($resultSerieList)){
           $rowCount++;
-          $nbAnswer = $row['SupportCount'];
-          $nbAnswerD = $row['DirectSupportCount'];
+          $nbAnswer = (int)$row['SupportCount'];
+          $nbAnswerD = (int)$row['DirectSupportCount'];
           $surveyChoiceName = $row['seriesName'];
+          $surveyChoiceNameSql = mysqli_real_escape_string($connect, $surveyChoiceName);
 
           $getTopSupportS = "SELECT * FROM ( SELECT 
                                                 gss.surveychoice_ID, 
@@ -465,7 +485,7 @@ if ( isset($_POST["sentAdminSurvey"]) ){
                                             FROM galaxysurveysupport gss 
                                             INNER JOIN surveychoice sc ON sc.surveyChoice_ID = gss.surveychoice_ID 
                                             INNER JOIN spiritmanager sm ON sm.SpiritManager_ID = gss.spiritmanager_ID 
-                                            WHERE sc.Title LIKE CONCAT('%', '$surveyChoiceName', '%')
+                                            WHERE sc.Title LIKE CONCAT('%', '$surveyChoiceNameSql', '%')
                                         ) ranking
                             WHERE rn = 1
                             ORDER BY supportNb DESC 
@@ -473,28 +493,32 @@ if ( isset($_POST["sentAdminSurvey"]) ){
             ";
           $resultTopSupportS = mysqli_query($connect, $getTopSupportS);
 
-          
-          if ($rowCount == 1) {
-            if ($nbAnswer > 0) {
-              $maxStatValue = $nbAnswer;
-            }else{
-              $maxStatValue = 1;
-            }
+          if ($rowCount == 1 && $nbAnswer > 0) {
+            $maxStatValue = $nbAnswer;
           }
 
           $statWidth = $nbAnswer/$maxStatValue*100;
           $statWidthD = $nbAnswerD/$maxStatValue*100;
 
-          echo '<tr>
-              <td>'.$rowCount.'</td>
-              <td>'.$row['seriesName'].'</td>
-              <td class="colStatBar"><span class="statBar" style="width:'.$statWidth.'%">'.$nbAnswer.'</span></td>
-              <td class="colStatBar"><span class="statBar" style="width:'.$statWidthD.'%">'.$nbAnswerD.'</span></td>
-              ';
-            echo '</tr>';
+          echo '<div class="influenceRow">
+              <span class="influenceRank">'.$rowCount.'</span>
+              <div class="influenceInfo"><span class="influenceTitle">'.htmlspecialchars($surveyChoiceName).'</span></div>
+              <div class="influenceBar influenceBars">
+                <span class="statBar" style="width:'.$statWidth.'%">'.$nbAnswer.'</span>
+                <span class="statBar direct" style="width:'.$statWidthD.'%">'.$nbAnswerD.'</span>
+              </div>
+              <div class="influenceMore">';
+
+          if ($nbAnswer >= 3) {
+            echo supporterPanel($resultTopSupportS);
+          }
+
+          echo '</div>
+            </div>';
         }
 
-      echo '</table><br><br>';
+      echo '</div><br><br>';
+
 
 
 
