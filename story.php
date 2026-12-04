@@ -100,17 +100,37 @@ if ( isset($_POST["sentSupportJob"]) ){
   $resultStorySceneNext = mysqli_query($connect, $getStorySceneNext);
 
 
-  $getOrigin = "SELECT go.galaxyorigin_ID, go.Name, go.Descr
-      FROM galaxyorigin go
-      WHERE go.Active = 1 AND go.Parent_ID = 0
-      ORDER BY go.galaxyorigin_ID";
-  $resultOrigin = mysqli_query($connect, $getOrigin);
+  /* Origins (Parent_ID = 0) and their backgrounds, same data the index page shows */
+  $origins = [];
+  $backgrounds = [];
 
-  $getOrigin2 = "SELECT go.galaxyorigin_ID, go.Parent_ID, go.Name, go.Descr
-      FROM galaxyorigin go
-      WHERE go.Active = 1 AND go.Parent_ID != 0
-      ORDER BY go.galaxyorigin_ID";
-  $resultOrigin2 = mysqli_query($connect, $getOrigin2);
+  $resultOrigins = mysqli_query($connect, "SELECT galaxyorigin_ID, Parent_ID, Name, Descr
+      FROM galaxyorigin
+      WHERE Active = 1
+      ORDER BY galaxyorigin_ID");
+
+  while ($rowOrigin = mysqli_fetch_array($resultOrigins)) {
+    if ($rowOrigin['Parent_ID'] == 0) {
+      $origins[] = $rowOrigin;
+    } else {
+      $backgrounds[] = $rowOrigin;
+    }
+  }
+
+  // One choice in a picker: a button with the name and a short description
+  function originChoice($row, $classes) {
+    $name = htmlspecialchars($row['Name']);
+
+    return '<a href="javascript:;" class="button1 btSelectChoice '.$classes.'" rel="'.$row['galaxyorigin_ID'].'" data-name="'.$name.'">'.$name.'
+              <span>'.htmlspecialchars($row['Descr']).'</span></a>';
+  }
+
+  // A "Choose" picker: label, button, and the list of choices (markup the page script and CSS rely on)
+  function originPicker($label, $buttonClass, $blockId, $choicesHtml) {
+    return '<label class="selectLabel">'.$label.'</label>
+              <a href="javascript:;" class="button1 '.$buttonClass.'">Choose</a>
+              <div id="'.$blockId.'" class="selectChoiceBlock">'.$choicesHtml.'</div>';
+  }
 
 
   $rowCount = 1;
@@ -121,28 +141,23 @@ if ( isset($_POST["sentSupportJob"]) ){
     echo '<div id="storyBlock'.$rowCount.'" class="textBlock storyBlock">'.$row['Descr'].'<br>';
 
     if($rowCount == 3){
-      echo '<div class="selectContainer">
-              <br><label class="selectLabel">Origin</label>
-              <a href="javascript:;" class="button1 btSelectOrigin">Choose</a>
-              <div id="selectChoiceBlock1" class="selectChoiceBlock">';
-
-      while($rowO1 = mysqli_fetch_array($resultOrigin)){
-        echo '<a href="javascript:;" class="button1 btSelectChoice btOrigin" rel="'.$rowO1['galaxyorigin_ID'].'" data-name="'.$rowO1['Name'].'">'.$rowO1['Name'].'
-              <span>'.$rowO1['Descr'].'</span></a>';
+      $originChoices = '';
+      foreach ($origins as $origin) {
+        $originChoices .= originChoice($origin, 'btOrigin');
       }
-      echo '</div></div><br>';
 
+      $backgroundChoices = '';
+      foreach ($backgrounds as $background) {
+        $backgroundChoices .= originChoice($background, 'btOrigin2 parent'.$background['Parent_ID']);
+      }
+
+      echo '<div class="selectContainer">
+              <br>'.originPicker('Origin', 'btSelectOrigin', 'selectChoiceBlock1', $originChoices).'
+            </div><br>';
 
       echo '<div id="selectContainerB" class="selectContainer">
-              <label class="selectLabel">Background</label>
-              <a href="javascript:;" class="button1 btSelectOrigin2">Choose</a>
-              <div id="selectChoiceBlock2" class="selectChoiceBlock">';
-
-      while($rowO2 = mysqli_fetch_array($resultOrigin2)){
-        echo '<a href="javascript:;" class="button1 btSelectChoice btOrigin2 parent'.$rowO2['Parent_ID'].'" rel="'.$rowO2['galaxyorigin_ID'].'" data-name="'.$rowO2['Name'].'">'.$rowO2['Name'].'
-              <span>'.$rowO2['Descr'].'</span></a>';
-      }
-      echo '</div></div><br>';
+              '.originPicker('Background', 'btSelectOrigin2', 'selectChoiceBlock2', $backgroundChoices).'
+            </div><br>';
 
 
       echo '<form id="selectOriginForm" method="post" action="" class="formStyle">
