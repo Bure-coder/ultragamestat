@@ -1652,6 +1652,9 @@ body.lootDrawerOpen #lootDrawerToggle { left: min(400px, 85vw); }
 }
 
 
+#influenceMap{ scroll-margin-top: 70px; } /* clear the fixed drawer button when jumping here */
+.influenceList[hidden]{ display: none; }
+
 /* Category tabs (index Influence Map, rankings): same look as the list rows */
 .menuTab{ display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
 

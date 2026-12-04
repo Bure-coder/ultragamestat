@@ -322,100 +322,102 @@ if ( isset($_POST["sentAdminSurvey"]) ){
                </div>';
     }
 
-    /* Influence Map: most supported choices, filtered by category tab (?infCat=4..7, empty = all) */
+    /* Influence Map: most supported choices. One list per category tab, tabs switch with javascript (no reload). */
     $influenceCats = [];
     $resultInfluenceCats = mysqli_query($connect, "SELECT surveyCat_ID, Title FROM surveycat WHERE surveyCat_ID IN (4, 5, 6, 7) ORDER BY surveyCat_ID");
     while ($rowInfCat = mysqli_fetch_array($resultInfluenceCats)) {
       $influenceCats[(int)$rowInfCat['surveyCat_ID']] = $rowInfCat['Title'];
     }
 
-    $infCat = isset($_GET["infCat"]) ? (int)$_GET["infCat"] : 0;
-    if (!isset($influenceCats[$infCat])) { $infCat = 0; } // 0 = all categories
-    $infCatFilter = $infCat ? "= $infCat" : "IN (4, 5, 6, 7)";
-
     echo '<h2 id="influenceMap">Influence Map</h2>';
 
-    echo '<div class="menuTab">
-            <a href="?#influenceMap" class="'.($infCat == 0 ? 'active' : '').'">All</a>';
+    echo '<div class="menuTab" data-tabs="influence">
+            <a href="javascript:;" class="active" data-cat="0">All</a>';
     foreach ($influenceCats as $catId => $catTitle) {
-      echo '<a href="?infCat='.$catId.'#influenceMap" class="'.($infCat == $catId ? 'active' : '').'">'.htmlspecialchars($catTitle).'</a>';
+      echo '<a href="javascript:;" data-cat="'.$catId.'">'.htmlspecialchars($catTitle).'</a>';
     }
     echo '</div>';
 
+    $supporterCache = []; // choice id => panel html, a choice shows up in "All" and in its category
 
-    $getInfluenceMap = "SELECT sc.surveychoice_ID, sc.Title as choiceTitle, s.surveyCat_ID
+    foreach ([0 => 'All'] + $influenceCats as $infCat => $infCatTitle) {
+      $infCatFilter = $infCat ? "= $infCat" : "IN (4, 5, 6, 7)";
 
-                        ,(SELECT SUM(gss.supportNb) 
-                          FROM galaxysurveysupport gss
-                          WHERE gss.surveychoice_ID = sc.surveychoice_ID
-                        ) as SupportCount
+      $getInfluenceMap = "SELECT sc.surveychoice_ID, sc.Title as choiceTitle, s.surveyCat_ID
 
-            FROM surveychoice sc
-            INNER JOIN survey s ON s.survey_ID = sc.survey_ID
+                          ,(SELECT SUM(gss.supportNb) 
+                            FROM galaxysurveysupport gss
+                            WHERE gss.surveychoice_ID = sc.surveychoice_ID
+                          ) as SupportCount
 
-            WHERE 1=1 AND s.surveyCat_ID $infCatFilter
+              FROM surveychoice sc
+              INNER JOIN survey s ON s.survey_ID = sc.survey_ID
 
-            ORDER BY SupportCount DESC
-            LIMIT 20
-            ";
-    $resultInfluenceMap = mysqli_query($connect, $getInfluenceMap);
+              WHERE 1=1 AND s.surveyCat_ID $infCatFilter
 
-    //echo mysqli_errno($connect) . ": " . mysqli_error($connect). "\n <br/>";
+              ORDER BY SupportCount DESC
+              LIMIT 20
+              ";
+      $resultInfluenceMap = mysqli_query($connect, $getInfluenceMap);
 
+      echo '<div class="influenceList" data-cat="'.$infCat.'"'.($infCat ? ' hidden' : '').'>';
 
-    echo '<div class="influenceList">';
+          $rowCount = 0;
+          $maxStatValue = 1;
 
-        $rowCount = 0;
-        $maxStatValue = 1;
+          while($row = mysqli_fetch_array($resultInfluenceMap)){
+            $rowCount++;
+            $nbAnswer = (int)$row['SupportCount'];
+            $surveyChoiceId = (int)$row['surveychoice_ID'];
 
-        while($row = mysqli_fetch_array($resultInfluenceMap)){
-          $rowCount++;
-          $nbAnswer = (int)$row['SupportCount'];
-          $surveyChoiceId = (int)$row['surveychoice_ID'];
+            if ($rowCount == 1 && $nbAnswer > 0) {
+              $maxStatValue = $nbAnswer;
+            }
 
-          if ($rowCount == 1 && $nbAnswer > 0) {
-            $maxStatValue = $nbAnswer;
+            $statWidth = $nbAnswer/$maxStatValue*100;
+            $catLabel = $influenceCats[(int)$row['surveyCat_ID']] ?? '';
+
+            echo '<div class="influenceRow">
+                <span class="influenceRank">'.$rowCount.'</span>
+                <div class="influenceInfo">
+                  <span class="influenceTitle">'.htmlspecialchars($row['choiceTitle']).'</span>';
+
+            if ($infCat == 0 && $catLabel !== '') {
+              echo '<span class="influenceCat">'.htmlspecialchars($catLabel).'</span>';
+            }
+
+            echo '</div>
+                <div class="influenceBar"><span class="statBar" style="width:'.$statWidth.'%">'.$nbAnswer.'</span></div>
+                <div class="influenceMore">';
+
+            // top supporters, shown when hovering / tapping the + button
+            if ($nbAnswer >= 3){
+              if (!isset($supporterCache[$surveyChoiceId])) {
+                $getTopSupport = "SELECT gss.supportNb, sm.ManagerName
+                    FROM galaxysurveysupport gss
+                    INNER JOIN spiritmanager sm ON sm.SpiritManager_ID = gss.spiritmanager_ID
+                    WHERE gss.surveychoice_ID = $surveyChoiceId
+                    ORDER BY gss.supportNb DESC
+                    LIMIT 5
+                    ";
+                $supporterCache[$surveyChoiceId] = supporterPanel(mysqli_query($connect, $getTopSupport));
+              }
+
+              echo $supporterCache[$surveyChoiceId];
+            }
+
+            echo '</div>
+              </div>';
           }
 
-          $statWidth = $nbAnswer/$maxStatValue*100;
-          $catLabel = $influenceCats[(int)$row['surveyCat_ID']] ?? '';
-
-          echo '<div class="influenceRow">
-              <span class="influenceRank">'.$rowCount.'</span>
-              <div class="influenceInfo">
-                <span class="influenceTitle">'.htmlspecialchars($row['choiceTitle']).'</span>';
-
-          if ($infCat == 0 && $catLabel !== '') {
-            echo '<span class="influenceCat">'.htmlspecialchars($catLabel).'</span>';
+          if ($rowCount == 0) {
+            echo '<p class="influenceEmpty">No choices in this category yet.</p>';
           }
 
-          echo '</div>
-              <div class="influenceBar"><span class="statBar" style="width:'.$statWidth.'%">'.$nbAnswer.'</span></div>
-              <div class="influenceMore">';
+      echo '</div>';
+    }
 
-          // top supporters, shown when hovering the + button
-          if ($nbAnswer >= 3){
-            $getTopSupport = "SELECT gss.supportNb, sm.ManagerName
-                FROM galaxysurveysupport gss
-                INNER JOIN spiritmanager sm ON sm.SpiritManager_ID = gss.spiritmanager_ID
-                WHERE gss.surveychoice_ID = $surveyChoiceId
-                ORDER BY gss.supportNb DESC
-                LIMIT 5
-                ";
-            $resultTopSupport = mysqli_query($connect, $getTopSupport);
-
-            echo supporterPanel($resultTopSupport);
-          }
-
-          echo '</div>
-            </div>';
-        }
-
-        if ($rowCount == 0) {
-          echo '<p class="influenceEmpty">No choices in this category yet.</p>';
-        }
-
-      echo '</div><br><br>';
+    echo '<br><br>';
 
     // tap/click on + toggles the panel (hover alone does not work on touch screens); tap elsewhere closes it
     echo '<script>
@@ -425,6 +427,14 @@ if ( isset($_POST["sentAdminSurvey"]) ){
           if (!plus || c !== plus.parentNode) { c.classList.remove("open"); }
         });
         if (plus) { plus.parentNode.classList.toggle("open"); }
+      });
+
+      // category tabs: show the matching list, no page reload
+      document.querySelectorAll(".menuTab[data-tabs=influence] a").forEach(function(tab){
+        tab.addEventListener("click", function(){
+          document.querySelectorAll(".menuTab[data-tabs=influence] a").forEach(function(t){ t.classList.toggle("active", t === tab); });
+          document.querySelectorAll(".influenceList[data-cat]").forEach(function(l){ l.hidden = (l.dataset.cat !== tab.dataset.cat); });
+        });
       });
     </script>';
 

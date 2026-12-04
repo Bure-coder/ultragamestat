@@ -4,8 +4,9 @@
     session_start();
   }
 
-  // Buffer the page output so pages can still redirect with header("Location: ...") after the menu has been printed.
-  if (ob_get_level() === 0) { ob_start(); }
+  // Buffer the whole page so pages can still redirect with header("Location: ...") after the menu has been printed.
+  // Always start our own buffer: a php.ini output_buffering=4096 buffer would flush as soon as 4 KB were printed.
+  ob_start();
 
   // Show PHP errors on the local machine only, never to visitors in production.
   $showErrors = (($_SERVER['HTTP_HOST'] ?? '') === 'localhost') ? 1 : 0;
