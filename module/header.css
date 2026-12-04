@@ -1904,3 +1904,8 @@ body.lootDrawerOpen #lootDrawerToggle { left: min(400px, 85vw); }
 
 /* speaker name: tab on the right side of the box, so it does not cover the chapter title */
 .storyCtn .dialogName{ left: auto; right: -1px; }
+
+/* back to the previous text block */
+.storyBack{ margin-top: 12px; }
+.storyBack a{ color: #7fdcee; font-size: .85em; opacity: .7; text-decoration: none; }
+.storyBack a:hover{ opacity: 1; text-decoration: underline; }

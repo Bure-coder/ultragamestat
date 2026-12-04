@@ -385,6 +385,10 @@ if ( isset($_POST["sentSupportJob"]) ){
             </form>';
     }
 
+    if ($rowCount > 1) {
+      echo '<div class="storyBack"><a href="javascript:;" class="btBackStory" rel="'.$rowCount.'">&lsaquo; Back</a></div>';
+    }
+
     echo '</div>';
     $rowCount ++;
   }
@@ -392,7 +396,18 @@ if ( isset($_POST["sentSupportJob"]) ){
   echo '</div>';
 
   if ($totalBlocks == 0) {
-    echo '<p class="storyChoiceNote">Nothing to show yet.</p>';
+    if (!$isReplay && count($main) > 0) {
+      // every scene of the chapter was already answered: nothing left to read, just close the chapter
+      echo '<div class="textBlock storyBlock">You\'ve reached the end of this chapter.
+              <div class="storyActions"><a href="javascript:;" class="button1 small btFinishStory">Continue</a></div>
+              <form id="finishStoryForm" method="post" action="" class="formStyle">
+                <input type="hidden" name="sentStoryFinish" value="1">
+                <input type="hidden" name="storyCat" value="'.(int)$viewCat.'">
+              </form>
+            </div>';
+    } else {
+      echo '<p class="storyChoiceNote">This chapter has no scenes yet.</p>';
+    }
   }
 
   if ($isReplay && $hasLive) {
@@ -617,6 +632,12 @@ if ( isset($_POST["sentSupportJob"]) ){
 
     $("#storyBlock" + itemId).hide();
     $("#storyBlock" + itemIdNext).show();
+  });
+
+  $(".btBackStory").click(function() {
+    var itemId = Number($(this).attr('rel'));
+    $("#storyBlock" + itemId).hide();
+    $("#storyBlock" + (itemId - 1)).show();
   });
 
   $(".btStoryChoice").click(function() {
