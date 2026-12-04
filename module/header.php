@@ -4,6 +4,9 @@
     session_start();
   }
 
+  // Buffer the page output so pages can still redirect with header("Location: ...") after the menu has been printed.
+  if (ob_get_level() === 0) { ob_start(); }
+
   // Show PHP errors on the local machine only, never to visitors in production.
   $showErrors = (($_SERVER['HTTP_HOST'] ?? '') === 'localhost') ? 1 : 0;
   ini_set('display_errors', $showErrors);
