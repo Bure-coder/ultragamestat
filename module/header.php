@@ -1271,7 +1271,6 @@
     $sponsorId = (int)$_POST["sponsorId"];
     $diceNb = random_int(1, 6);
 
-    print_r($_POST); 
     echo $diceNb = random_int(1, 6);
   }
 
