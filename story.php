@@ -155,7 +155,7 @@ if ( isset($_POST["sentSupportJob"]) ){
 <?php } ?>
 
 <div class="storyMain">
-<h2><?= $isReplay ? 'Replay: '.htmlspecialchars(chapterName($viewChapter, $chapters[$viewChapter] ?? '')) : 'Prologue'; ?></h2>
+<h2><?= $isReplay ? htmlspecialchars(chapterName($viewChapter, $chapters[$viewChapter] ?? '')) : 'Prologue'; ?></h2>
 
 
 <?php 

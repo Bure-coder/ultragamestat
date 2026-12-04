@@ -17,7 +17,7 @@
   --danger-color: #e71d36;
 }
 
-body{ background:#333; color:#CCC; font-family: Arial; padding: 12px clamp(12px, 4vw, 40px) 40px; }
+body{ background:#333; color:#CCC; font-family: Arial; padding: 30px; }
 #menu li{list-style:none; display:inline-block; position: relative;}
 #menu a{ 
 	color:#666; 
@@ -1644,10 +1644,10 @@ body.lootDrawerOpen #lootDrawerToggle { left: min(400px, 85vw); }
 .storyMain{ flex: 1; min-width: 0; }
 
 .storyMenuItem{
-  background: linear-gradient(180deg, rgba(61,245,255,.10), rgba(61,245,255,.02)), #0b1417;
+  background: #070d10;
   border-radius: 10px;
-  box-shadow: inset 0 0 0 2px rgba(61,245,255,.35);
-  color: #3df5ff;
+  box-shadow: inset 0 0 0 2px rgba(61,245,255,.15);
+  color: #4f8b93;
   display: flex;
   font: bold 13px 'Space Mono', monospace;
   justify-content: space-between;
