@@ -1545,3 +1545,6 @@ body.lootDrawerOpen #lootDrawerToggle { left: min(400px, 85vw); }
 .loginForm input{ height: 32px; }
 .loginForm .button1{ align-self: center; }
 .loginError{ color: #ff8a8a; margin: 0; text-align: center; }
+
+/* Bigger, brighter popup title */
+.ctnCardDetail.boxAlert h3.popupTitle{ color: #fff; font-size: 36px; letter-spacing: 3px; margin: 0 0 6px; text-shadow: 0 0 14px rgba(61,245,255,.7); text-transform: uppercase; }

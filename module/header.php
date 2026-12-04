@@ -1361,6 +1361,14 @@ $resultGuildCheck = mysqli_query($connect, $getGuildCheck);
 
 ?>
 
+<script>
+  // Click outside any popup (on its dark backdrop) closes it. "alert" popups need an action (e.g. Continue), so they stay.
+  document.addEventListener("click", function(e){
+    var w = e.target;
+    if (w.classList && w.classList.contains("ctnFxdWindow") && !w.classList.contains("alert")) w.style.display = "none";
+  });
+</script>
+
 <!-- Secondary menu ------------- -->
 <div class="subMenu">
   <?php if ($managerId > 0){ ?>
@@ -1384,7 +1392,7 @@ $resultGuildCheck = mysqli_query($connect, $getGuildCheck);
 <div class="ctnFxdWindow <?= ($loginError != '') ? 'alertX' : ''; ?>" id="ctnLogin">
   <div class="ctnCardDetail boxAlert">
     <button type="button" class="close-btn">&times;</button>
-    <h3>Log in</h3>
+    <h3 class="popupTitle">Log in</h3>
 
     <form action="" method="post" class="formStyle loginForm">
       <input type="hidden" name="sentLogin" value="1">
