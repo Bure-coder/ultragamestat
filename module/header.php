@@ -1511,7 +1511,7 @@ $resultGuildCheck = mysqli_query($connect, $getGuildCheck);
 <!-- Menu ------------- -->
 <div class="mainMenu">
   <?php if ($storyProgress >= 1){ ?>
-    <a href="https://burarriagalaxy.ca" class="button1 <?= ($currentPage == 'index') ? 'active' : ''; ?>">Home</a>
+    <a href="<?= ($liveSetting == 0) ? 'indexLive.php' : 'https://burarriagalaxy.ca'; ?>" class="button1 <?= ($currentPage == 'index' || $currentPage == 'indexLive') ? 'active' : ''; ?>">Home</a>
   <?php } ?>
   <a href="story.php" class="button1 <?= ($storyProgress == 0) ? 'notif' : ''; ?> <?= ($currentPage == 'story') ? 'active' : ''; ?>">Story</a>
 
