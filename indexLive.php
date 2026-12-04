@@ -22,7 +22,7 @@ if ( isset($_POST["sentAddQuestion"]) ){
   
   //echo "New Survey: $addQuestion <br/>";
   
-  header("Location: index.php");
+  header("Location: ".$indexPage);
 }
 
 if ( isset($_POST["sentAddChoice"]) ){
@@ -35,7 +35,7 @@ if ( isset($_POST["sentAddChoice"]) ){
           VALUES ('$surveyId', '$addChoice', '$nbPoint', '$rank');";
   $resultAddSurvey = mysqli_query($connect, $queryAddSurvey);
   
-  header("Location: index.php");
+  header("Location: ".$indexPage);
 }
 
 if ( isset($_POST["sentAddPlayer"]) ){
@@ -46,7 +46,7 @@ if ( isset($_POST["sentAddPlayer"]) ){
           VALUES ('$addPlayer', '$addUuid');";
   $resultAddPlayer = mysqli_query($connect, $queryAddPlayer);
   
-  header("Location: index.php");
+  header("Location: ".$indexPage);
 }
 
 
@@ -64,7 +64,7 @@ if ( isset($_POST["sentMainCard"]) ){
 
   $_SESSION["MainCardId"] = $_POST["mainCard"];
   
-  header("Location: index.php");
+  header("Location: ".$indexPage);
 }
 
 
@@ -106,7 +106,7 @@ if ( isset($_POST["sentSurvey"]) ){
                       WHERE SpiritManager_ID = $managerId;";
   $resultUpdateUser = mysqli_query($connect, $queryUpdateUser);
 
-  header("Location: index.php");
+  header("Location: ".$indexPage);
 }
 
 
@@ -161,7 +161,7 @@ if ( isset($_POST["sentAdminSurvey"]) ){
                       WHERE SpiritManager_ID = $managerId;";
   $resultUpdateUser = mysqli_query($connect, $queryUpdateUser);
 
-  header("Location: index.php");
+  header("Location: ".$indexPage);
 }
 
 ?>
