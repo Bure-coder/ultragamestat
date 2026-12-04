@@ -1698,7 +1698,11 @@ body.lootDrawerOpen #lootDrawerToggle { left: min(400px, 85vw); }
 .influenceBar{ flex: none; width: 180px; }
 .influenceBar .statBar{ border-radius: 6px; box-sizing: border-box; min-width: 34px; }
 .influenceBars{ display: flex; flex-direction: column; gap: 4px; }
-.influenceBars .statBar{ height: 20px; padding: 2px 5px; }
+.influenceBars{ gap: 2px; }
+.influenceBars .statBar{ font-size: 11px; height: 15px; padding: 1px 5px; }
+.influenceRow.compact{ gap: 12px; padding: 5px 12px; }
+.influenceRow.compact .influencePlus{ height: 28px; width: 28px; }
+.influenceRow.compact .influenceMore{ width: 28px; }
 .statBar.direct{ background: #2a9d6a; }
 
 .influenceLegend{ color: #8aa; font-size: 12px; margin: 0 0 10px; }

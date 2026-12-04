@@ -510,7 +510,7 @@ if ( isset($_POST["sentAdminSurvey"]) ){
           $statWidth = $nbAnswer/$maxStatValue*100;
           $statWidthD = $nbAnswerD/$maxStatValue*100;
 
-          echo '<div class="influenceRow">
+          echo '<div class="influenceRow compact">
               <span class="influenceRank">'.$rowCount.'</span>
               <div class="influenceInfo"><span class="influenceTitle">'.htmlspecialchars($surveyChoiceName).'</span></div>
               <div class="influenceBar influenceBars">
