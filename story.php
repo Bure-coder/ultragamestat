@@ -107,11 +107,20 @@ if ( isset($_POST["sentSupportJob"]) ){
     }
   }
 
+  // The current chapter is the player's storyProgress. When there is no chapter for it (the last one was just
+  // completed) we stay on the last chapter that exists instead of opening an empty one.
+  $currentChapter = $storyProgress;
+  if (!isset($chapters[$currentChapter]) && count($chapters) > 0) {
+    $currentChapter = max(array_filter(array_keys($chapters), function($t) use ($storyProgress){ return $t <= $storyProgress; }) ?: [array_key_last($chapters)]);
+  }
+
   // Which chapter to show: the current one, or any other chapter listed above (replay)
-  $viewChapter = $storyProgress;
+  $viewChapter = $currentChapter;
   if (isset($_GET["chapter"]) && isset($chapters[(int)$_GET["chapter"]])) {
     $viewChapter = (int)$_GET["chapter"];
   }
+
+  // forms only for the chapter that is really in progress; a completed last chapter is shown as a replay
   $isReplay = ($viewChapter != $storyProgress);
 
   function chapterName($tier, $title) {
@@ -158,12 +167,12 @@ if ( isset($_POST["sentSupportJob"]) ){
   <nav class="storyMenu">
     <h3>Chapters</h3>
     <?php foreach ($chapters as $tier => $title){
-      $isCurrent = ($tier == $storyProgress);
+      $isCurrent = ($tier == $currentChapter);
       $classes = 'storyMenuItem'.($tier == $viewChapter ? ' active' : '').($isCurrent ? ' current' : ' played');
     ?>
       <a href="story.php<?= $isCurrent ? '' : '?chapter='.(int)$tier; ?>" class="<?= $classes; ?>">
         <?= htmlspecialchars(chapterName($tier, $title)); ?>
-        <?php if ($isCurrent){ ?><span class="storyNow">Now</span><?php } ?>
+        <?php if ($tier == $storyProgress){ ?><span class="storyNow">Now</span><?php } ?>
       </a>
     <?php } ?>
   </nav>
@@ -337,7 +346,7 @@ if ( isset($_POST["sentSupportJob"]) ){
   }
   echo '</div>';
 
-  if ($isReplay) {
+  if ($viewChapter != $currentChapter) {
     echo '<a href="story.php" class="button1 small">Back to the current story</a>';
   }
   

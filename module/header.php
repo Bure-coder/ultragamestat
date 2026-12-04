@@ -993,7 +993,12 @@
 
     //Skill exp+
     if ($resultStoryChoice->num_rows != 0 && $skillId != 0){
-      $skillResult = addSkillExp($managerId, $skillId, "Intro", $connect);
+      $resultSkillName = mysqli_query($connect, "SELECT Name FROM galaxyskill WHERE galaxyskill_ID = ".(int)$skillId);
+      $rowSkillName = mysqli_fetch_assoc($resultSkillName);
+      $skillLabel = $rowSkillName['Name'] ?? 'Skill';
+
+      $skillResult = addSkillExp($managerId, $skillId, $skillLabel, $connect);
+      $_SESSION["toast"] = $skillResult; // shown once on the next page (small toast)
     }
 
     //Special Function
@@ -1471,5 +1476,21 @@ $resultGuildCheck = mysqli_query($connect, $getGuildCheck);
     (function() use ($connect, $managerId, $RarityArray) {
       require __DIR__.'/drawer.php';
     })();
+  }
+?>
+
+<?php
+  /* Small toast (e.g. skill exp gained): set $_SESSION["toast"] before a redirect, it is shown once on the next page */
+  if (!empty($_SESSION["toast"])){
+    echo '<div id="toast" class="toast" role="status">'.htmlspecialchars($_SESSION["toast"]).'</div>
+          <script>
+            (function(){
+              var t = document.getElementById("toast");
+              requestAnimationFrame(function(){ t.classList.add("show"); });
+              setTimeout(function(){ t.classList.remove("show"); }, 4000);
+              t.addEventListener("click", function(){ t.classList.remove("show"); });
+            })();
+          </script>';
+    unset($_SESSION["toast"]);
   }
 ?>
