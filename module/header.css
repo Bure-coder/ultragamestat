@@ -1697,10 +1697,10 @@ body.lootDrawerOpen #lootDrawerToggle { left: min(400px, 85vw); }
 
 .influenceBar{ flex: none; width: 180px; }
 .influenceBar .statBar{ border-radius: 6px; box-sizing: border-box; min-width: 34px; }
-.influenceBars{ display: flex; flex-direction: column; gap: 4px; }
-.influenceBars{ gap: 2px; }
-.influenceBars .statBar{ font-size: 11px; height: 15px; padding: 1px 5px; }
-.influenceRow.compact{ gap: 12px; padding: 5px 12px; }
+.influenceBars{ display: flex; gap: 8px; width: 240px; }
+.barTrack{ flex: 1; min-width: 0; }
+.influenceBars .statBar{ align-items: center; color: #fff; display: flex; font-size: 12px; font-weight: bold; height: 20px; padding: 0 7px; }
+.influenceRow.compact{ gap: 12px; min-height: 28px; padding: 5px 12px; }
 .influenceRow.compact .influencePlus{ height: 28px; width: 28px; }
 .influenceRow.compact .influenceMore{ width: 28px; }
 .statBar.direct{ background: #2a9d6a; }
@@ -1752,4 +1752,5 @@ body.lootDrawerOpen #lootDrawerToggle { left: min(400px, 85vw); }
 
 @media (max-width: 640px){
   .influenceBar{ width: 90px; }
+  .influenceBars{ width: 150px; }
 }

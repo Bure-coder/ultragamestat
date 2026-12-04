@@ -1302,7 +1302,7 @@
 
   <link rel="stylesheet" href="module/header.css">
 
-  <link rel="shortcut icon" href="img/BureGamesLogo.png" type="image/x-icon">
+  <link rel="icon" href="img/favicon.png" type="image/png">
 
 </head>
 <body>

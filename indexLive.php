@@ -514,8 +514,8 @@ if ( isset($_POST["sentAdminSurvey"]) ){
               <span class="influenceRank">'.$rowCount.'</span>
               <div class="influenceInfo"><span class="influenceTitle">'.htmlspecialchars($surveyChoiceName).'</span></div>
               <div class="influenceBar influenceBars">
-                <span class="statBar" style="width:'.$statWidth.'%">'.$nbAnswer.'</span>
-                <span class="statBar direct" style="width:'.$statWidthD.'%">'.$nbAnswerD.'</span>
+                <div class="barTrack"><span class="statBar" style="width:'.$statWidth.'%">'.$nbAnswer.'</span></div>
+                <div class="barTrack"><span class="statBar direct" style="width:'.$statWidthD.'%">'.$nbAnswerD.'</span></div>
               </div>
               <div class="influenceMore">';
 
