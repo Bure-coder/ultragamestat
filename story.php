@@ -336,14 +336,9 @@ if ( isset($_POST["sentSupportJob"]) ){
 
     if ( isset($_SESSION["ManagerId"]) && ($_SESSION["ManagerId"] == 7 || $_SESSION["ManagerId"] == 2 || $_SESSION["ManagerId"] == 3) ){
 
-      echo '<h2>Jobs</h2>
-
-            <table border="0" cellpadding="0" cellspacing="0" width="75%">
-              <tr>
-                <td></td>
-                <td>Name</td>
-                <td></td>
-              </tr>';
+      echo '<div class="consolePanel">
+              <h2>Jobs</h2>
+              <div class="taskList">';
 
       // Jobs
       $getJobList = "SELECT gj.galaxyJob_ID, gj.galaxyworld_ID, gj.Name, gj.descr, gjs.tokenNb, gjs.supportNb, 
@@ -371,9 +366,13 @@ if ( isset($_POST["sentSupportJob"]) ){
         $resultJobSupportList = mysqli_query($connect, $getJobSupportList);
         $rowJobSupport = mysqli_fetch_array($resultJobSupportList);
 
-        echo '<tr><td>'.$rowCount.'</td>
-            <td>'.$row['Name'].'</td>
-            <td>'.$row['descr'].'<br><br>';
+        echo '<div class="taskRow">
+            <span class="taskRank">'.$rowCount.'</span>
+            <div class="taskInfo">
+              <span class="taskTitle">'.htmlspecialchars($row['Name']).'</span>
+              <span class="taskDescr">'.$row['descr'].'</span>
+            </div>
+            <div class="taskActions">';
 
         if ($row['galaxyworld_ID'] > 0) {
           echo '<a href="spiritGmap.php?mapId='.$row['galaxyworld_ID'].'" class="button1 small">View in Galaxy Map</a> ';
@@ -383,13 +382,13 @@ if ( isset($_POST["sentSupportJob"]) ){
             <a href="javascript:;" class="button1 small btInvestigate">Investigate</a>
             <br><br>Support points: '.$row['n_supportNb'].' &nbsp;&nbsp;&nbsp; Your support: '.$rowJobSupport['n_supportNb'];*/
 
-        echo '</td></tr>';
+        echo '</div></div>';
 
         $rowCount ++;
 
       }
 
-      echo '</table>';
+      echo '</div></div>';
 
     }
     
@@ -404,16 +403,9 @@ if ( isset($_POST["sentSupportJob"]) ){
 
 
 <?php if ($storyProgress >= 1){ ?>
-
+<div class="consolePanel">
 <h2>Activities</h2>
-
-<table border="0" cellpadding="0" cellspacing="0" width="75%">
-  <tr>
-    <td></td>
-    <td>Name</td>
-    <td>Progress</td>
-    <td></td>
-  </tr>
+<div class="taskList">
 
   <?php 
 
@@ -450,10 +442,14 @@ if ( isset($_POST["sentSupportJob"]) ){
 
     while($row = mysqli_fetch_array($resultActList)){
       if (isset($row['complete']) == 0 || $row['complete'] == 0) {
-        echo '<tr><td>'.$rowCount.'</td>
-            <td>'.$row['title'].'</td>
-            <td>'.$row['SurveyProgress'].' / '.$row['maxProgress'].'</td>
-            <td>'.$row['ActivityDescr'].'<br><br>';
+        echo '<div class="taskRow">
+            <span class="taskRank">'.$rowCount.'</span>
+            <div class="taskInfo">
+              <span class="taskTitle">'.htmlspecialchars($row['title']).'</span>
+              <span class="taskDescr">'.$row['ActivityDescr'].'</span>
+            </div>
+            <span class="taskProgress">'.$row['SurveyProgress'].' / '.$row['maxProgress'].'</span>
+            <div class="taskActions">';
 
         if (isset($row['MyTierLevel']) == 0) {
           echo '<a href="javascript:;" class="button1 small btActivity" rel="'.$row['galaxyactivitystep_ID'].'" data-act="'.$row['galaxyactivity_ID'].'">Start</a>';
@@ -464,7 +460,7 @@ if ( isset($_POST["sentSupportJob"]) ){
           echo '<a href="rankings.php?surveyAct='.$row['galaxyactivitystep_ID'].'" class="button1 small">Go to activity</a>';
         }
 
-        echo '</td></tr>';
+        echo '</div></div>';
 
         $rowCount ++;
       }
@@ -472,7 +468,7 @@ if ( isset($_POST["sentSupportJob"]) ){
     
   ?>
 
-</table>
+</div>
 
 <form id="activityForm" method="post" action="">
   <input type="hidden" name="sentActivityStep" id="sentActivityStep" value="0">
@@ -501,35 +497,35 @@ if ( isset($_POST["sentSupportJob"]) ){
     
     if ($resultActList2->num_rows > 0){
       echo '<h3>Completed Activities</h3>
-            <table border="0" cellpadding="0" cellspacing="0" width="75%">
-              <tr>
-                <td></td>
-                <td>Name</td>
-                <td>Progress</td>
-                <td></td>
-              </tr>';
+            <div class="taskList">';
 
 
       $rowCount = 1;
 
       while($row = mysqli_fetch_array($resultActList2)){
 
-        echo '<tr><td>'.$rowCount.'</td>
-            <td>'.$row['title'].'</td>
-            <td>'.$row['progressLvl'].' / '.$row['maxProgress'].'</td>
-            <td>'.$row['ActivityDescr'].'<br><br>';
+        echo '<div class="taskRow">
+            <span class="taskRank">'.$rowCount.'</span>
+            <div class="taskInfo">
+              <span class="taskTitle">'.htmlspecialchars($row['title']).'</span>
+              <span class="taskDescr">'.$row['ActivityDescr'].'</span>
+            </div>
+            <span class="taskProgress">'.$row['progressLvl'].' / '.$row['maxProgress'].'</span>
+            <div class="taskActions">';
 
         echo '<a href="rankings.php?surveyAct='.$row['galaxyactivitystep_ID'].'&sq=1" class="button1 small">Go to activity</a>';
 
-        echo '</td></tr>';
+        echo '</div></div>';
 
         $rowCount ++;
 
       }
 
-      echo '</table>';
+      echo '</div>';
 
     }
+  
+    echo '</div><!-- /consolePanel -->';
   }
     
 ?>
