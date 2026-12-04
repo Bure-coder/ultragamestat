@@ -937,8 +937,8 @@
 
   if ( isset($_POST["selectOriginId"]) ){
     $managerId = $_SESSION["ManagerId"];
-    $itemId = $_POST["selectOriginId"];
-    $characterName = $_POST["characterName"];
+    $itemId = (int)$_POST["selectOriginId"];
+    $characterName = mysqli_real_escape_string($connect, trim($_POST["characterName"]));
     
     $queryUpdateUser = "UPDATE spiritmanager 
                         SET DateUpdated = now() 
