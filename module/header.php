@@ -114,18 +114,21 @@
 
 
 
-  /* Login info */
-  if ( isset($_GET["uuid"]) ){
-
-    $loginUuid = $_GET["uuid"];
+  /* Login by unique id: from the login popup (POST) or the old ?uuid= link (GET) */
+  function loginWithUuid($connect, $uuid) {
+    $uuid = mysqli_real_escape_string($connect, trim((string)$uuid));
+    if ($uuid === '') { return false; }
 
     $getUsername = "SELECT sm.SpiritManager_ID, sm.ManagerName, sm.droneDir, sm.uuid, sm.galaxycard_ID
           FROM spiritmanager sm
-
-          WHERE sm.uuid = '$loginUuid'
+          WHERE sm.uuid = '$uuid'
           ";
     $resultUsername = mysqli_query($connect, $getUsername);
     $rowUsername = mysqli_fetch_array($resultUsername);
+
+    if (!$rowUsername) { return false; } // unknown id: change nothing
+
+    if (session_status() === PHP_SESSION_ACTIVE) { session_regenerate_id(true); }
 
     $_SESSION["ManagerId"] = $rowUsername["SpiritManager_ID"];
     $_SESSION["ManagerUuid"] = $rowUsername["uuid"];
@@ -133,11 +136,37 @@
     $_SESSION["ExploreDir"] = $rowUsername["droneDir"];
     $_SESSION["MainCardId"] = $rowUsername["galaxycard_ID"];
 
-    $managerId = $_SESSION["ManagerId"];
-
+    $managerId = (int)$rowUsername["SpiritManager_ID"];
     $queryUpdateLogin = "UPDATE spiritmanager SET DateLogin = now() WHERE SpiritManager_ID = $managerId;";
-    $resultUpdateLogin = mysqli_query($connect, $queryUpdateLogin);
+    mysqli_query($connect, $queryUpdateLogin);
 
+    return true;
+  }
+
+  if ( isset($_GET["uuid"]) ){
+    if ( loginWithUuid($connect, $_GET["uuid"]) ){
+      $managerId = $_SESSION["ManagerId"];
+    }
+  }
+
+  // Login popup form. Wrong ids are limited to 5 tries per 15 minutes per session.
+  if ( isset($_POST["sentLogin"]) ){
+    $now = time();
+    $fails = array_filter($_SESSION["loginFails"] ?? [], function($t) use ($now){ return $t > $now - 900; });
+
+    if ( count($fails) >= 5 ){
+      $_SESSION["loginError"] = "Too many tries. Please wait a few minutes.";
+    }else if ( loginWithUuid($connect, $_POST["loginUuid"] ?? '') ){
+      $fails = [];
+      unset($_SESSION["loginError"]);
+    }else{
+      $fails[] = $now;
+      $_SESSION["loginError"] = "Unknown ID. Check it and try again.";
+    }
+
+    $_SESSION["loginFails"] = $fails;
+    header("Location: /".ltrim($_SERVER["REQUEST_URI"], "/")); // same page, always a relative path
+    exit;
   }
 
 
@@ -1342,10 +1371,42 @@ $resultGuildCheck = mysqli_query($connect, $getGuildCheck);
       <?= htmlspecialchars($loginUsername); ?>
     </span>
   <?php }else{ ?>
-    <a href="javascript:;">Log in</a>
+    <a href="javascript:;" id="btLogin">Log in</a>
     <a href="javascript:;">Sign up</a>
   <?php } ?>
 </div>
+
+<?php if ($managerId <= 0){
+  $loginError = $_SESSION["loginError"] ?? '';
+  unset($_SESSION["loginError"]);
+?>
+<!-- Login popup (guests) -->
+<div class="ctnFxdWindow <?= ($loginError != '') ? 'alertX' : ''; ?>" id="ctnLogin">
+  <div class="ctnCardDetail boxAlert">
+    <button type="button" class="close-btn">&times;</button>
+    <h3>Log in</h3>
+
+    <form action="" method="post" class="formStyle loginForm">
+      <input type="hidden" name="sentLogin" value="1">
+      <input type="text" name="loginUuid" id="loginUuid" placeholder="Your unique ID" maxlength="64" autocomplete="off" spellcheck="false" required>
+      <?php if ($loginError != ''){ ?><p class="loginError"><?= htmlspecialchars($loginError); ?></p><?php } ?>
+      <button type="submit" class="button1 small">Log in</button>
+    </form>
+  </div>
+</div>
+
+<script>
+  (function(){
+    var win = document.getElementById("ctnLogin"), bt = document.getElementById("btLogin");
+    if (!win || !bt) return;
+    function openLogin(){ win.style.display = "block"; document.getElementById("loginUuid").focus(); }
+    function closeLogin(){ win.style.display = "none"; }
+    bt.addEventListener("click", openLogin);
+    win.addEventListener("click", function(e){ if (e.target === win || e.target.closest(".close-btn")) closeLogin(); });
+    document.addEventListener("keydown", function(e){ if (e.key === "Escape") closeLogin(); });
+  })();
+</script>
+<?php } ?>
 
 <!-- Menu ------------- -->
 <div class="mainMenu">
