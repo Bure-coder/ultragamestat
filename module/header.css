@@ -1640,6 +1640,7 @@ body.lootDrawerOpen #lootDrawerToggle { left: min(400px, 85vw); }
 .storyChoiceMade small{ color: #2dff4d; display: block; font-size: 10px; letter-spacing: 2px; margin-bottom: 4px; text-transform: uppercase; }
 .storyChoiceNote{ color: #8aa; display: inline-block; font-style: italic; margin-top: 14px; }
 
+.choiceSummary{ margin-top: 14px; }
 .choiceSummary dl{ display: grid; gap: 6px 16px; grid-template-columns: max-content 1fr; margin: 0; }
 .choiceSummary dt{ color: #7fdcee; }
 .choiceSummary dd{ color: #fff; font-weight: bold; margin: 0; }
