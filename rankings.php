@@ -7,18 +7,31 @@
     require_once('/homepages/46/d4299148655/htdocs/module/header.php'); 
   }
 
-  $getTokenCRank = "SELECT gjm.gtokenjctmanager_ID, gjm.Qty, gjm.qtyMax
-    FROM gtokenjctmanager gjm
-    WHERE gjm.SpiritManager_ID = $managerId AND gjm.galaxytokentype_ID = 7";
-  $resultTokenCRank = mysqli_query($connect, $getTokenCRank);
-  $rowTokenCRank = mysqli_fetch_array($resultTokenCRank);
+  // Token used by the selected ranking category (general token, or a special one: see rankingTokenType())
+  $rankTokenNames = [6 => 'Battle Spirit Tokens', 7 => 'C-Tokens'];
+  $rankTokenClasses = [6 => 'tBSpirit', 7 => 'tCRank'];
 
-  $nbCToken = 0;
-  $nbCTokenMax = 10;
+  $rankCatId = isset($_GET["surveyCat"]) ? (int)$_GET["surveyCat"] : 4;
+  $rankTokenTypeId = rankingTokenType($rankCatId);
+  $rankTokenSpecial = ($rankTokenTypeId != 1);
 
-  if ($resultTokenCRank->num_rows > 0){
-    $nbCToken = $rowTokenCRank["Qty"];
-    $nbCTokenMax = $rowTokenCRank["qtyMax"];
+  $nbRankToken = $nbToken;
+  $nbRankTokenMax = 0;
+
+  if ($rankTokenSpecial) {
+    $nbRankToken = 0;
+    $nbRankTokenMax = 10;
+
+    $getTokenRank = "SELECT gjm.Qty, gjm.qtyMax
+      FROM gtokenjctmanager gjm
+      WHERE gjm.SpiritManager_ID = ".(int)$managerId." AND gjm.galaxytokentype_ID = $rankTokenTypeId";
+    $resultTokenRank = mysqli_query($connect, $getTokenRank);
+    $rowTokenRank = mysqli_fetch_array($resultTokenRank);
+
+    if ($rowTokenRank) {
+      $nbRankToken = (int)$rowTokenRank["Qty"];
+      $nbRankTokenMax = (int)$rowTokenRank["qtyMax"];
+    }
   }
 
 
@@ -95,8 +108,8 @@
     if ( !isset($_GET["surveyAct"]) ){
       echo '<h2>Rankings</h2>';
 
-      if ($filterSurveyCat == 8) {
-        echo '<span class="tokenCtn tRank tCRank"><b>C-Tokens:&nbsp;</b> '.$nbCToken.' / '.$nbCTokenMax.'<span></span></span>';
+      if ($rankTokenSpecial) {
+        echo '<span class="tokenCtn tRank '.$rankTokenClasses[$rankTokenTypeId].'"><b>'.$rankTokenNames[$rankTokenTypeId].':&nbsp;</b> '.$nbRankToken.' / '.$nbRankTokenMax.'<span></span></span>';
       }else {
         echo '<span class="tokenCtn tRank"><b>Tokens:&nbsp;</b> '.$nbToken.'<span></span></span>';
       }
@@ -265,7 +278,7 @@
 
           echo '<td class="colStatBar small"><span class="statBar tier'.$myTierLevel.'" style="width:'.$statLvlProgress.'%">'.$nbMySupport.'</span></td>';
 
-          if (($filterSurveyCat != 8 && $nbToken < 1) || ($filterSurveyCat == 8 && $nbCToken < 1)){
+          if ($nbRankToken < 1){
             echo '<td><a title="Out of tokens" class="button1 small disabled">Support</a></td>';
           }else{
             echo '<td><form id="surveyForm'.$rowA['surveychoice_ID'].'" method="post" action="" class="formStyle">
@@ -399,7 +412,7 @@
                   <input type="hidden" name="isFeud" value="0">
                   <label for="surveyAnswer'.$row['survey_ID'].'">Other</label>';
 
-                  if (($filterSurveyCat != 8 && $nbToken < 1) || ($filterSurveyCat == 8 && $nbCToken < 1)){
+                  if ($nbRankToken < 1){
                     echo '<a title="Out of tokens" class="button1 small disabled">Send</a>';
                   }else{
                     echo '<input type="text" name="surveyAnswer" id="surveyAnswer'.$row['survey_ID'].'" value="" required>

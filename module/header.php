@@ -198,6 +198,13 @@
 
 
   // Functions ///////////////////////
+  // Ranking categories that use a special token instead of the general ones: surveyCat_ID => galaxytokentype_ID
+  function rankingTokenType($surveyCatId) {
+    $map = [7 => 6,  // Battle Spirits -> BattleSpirit token
+            8 => 7]; // Classified    -> C-Token
+    return $map[(int)$surveyCatId] ?? 1;
+  }
+
   function addPlayerExp($managerId, $addAmount, $tokenAmount, $tokenType, $connect) {
 	  $getUserExp = "SELECT sm.SpiritManager_ID, sm.nbExp, sm.nbToken
 	        FROM spiritmanager sm
@@ -380,8 +387,11 @@
     $resultAddSurveyAnswer = mysqli_query($connect, $queryAddSurveyAnswer);
     
     
+    // survey activities use general tokens, ranking categories may use their special token
+    $surveyTokenType = isset($_GET["surveyAct"]) ? 1 : rankingTokenType($filterSurveyCat);
+
     //Add $managerId, $addAmount, $tokenAmount, $tokenType, $connect
-    $addExpResult = addPlayerExp($managerId, 1, 1, 1, $connect);
+    $addExpResult = addPlayerExp($managerId, 1, 1, $surveyTokenType, $connect);
 
     if ( isset($_GET["surveyAct"]) ){
       $surveyActId = (int)$_GET["surveyAct"];
@@ -426,11 +436,7 @@
     $tokenNb = 1;
     $supportNb = 1;
 
-    if ($filterSurveyCat == 8) {
-      $tokenTypeId = 7;
-    }else{
-      $tokenTypeId = 1;
-    }
+    $tokenTypeId = rankingTokenType($filterSurveyCat);
 
 
     $getSupportCheck = "SELECT galaxySurveySupport_ID, SpiritManager_ID, surveychoice_ID, tokenNb, supportNb
