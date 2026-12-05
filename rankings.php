@@ -799,7 +799,17 @@ if ($filterSurveyCat == 8) {
         $minProgress = $rowActivityInfo['minProgress'];
       } 
 
+      $surveyPct = ((int)$maxProgress > 0) ? min(100, round(((int)$surveyProgress / (int)$maxProgress) * 100)) : 0;
+      $surveyTick = ((int)$maxProgress > 0 && (int)$minProgress > 0 && (int)$minProgress < (int)$maxProgress) ? round(((int)$minProgress / (int)$maxProgress) * 100) : 0;
+
+      echo '<div class="consolePanel surveyPanel">';
       echo '<h2>Survey</h2>';
+      echo '<div class="surveyIntro"><b>'.$actTitle.'</b><br>'.$actDescr.'</div>';
+      echo '<div class="surveyProgressWrap">
+              <div class="surveyBar"><div class="surveyBarFill'.($surveyPct >= 100 ? ' full' : '').'" style="width:'.$surveyPct.'%"></div>'
+              .($surveyTick ? '<div class="surveyBarTick" style="left:'.$surveyTick.'%" title="Minimum '.(int)$minProgress.'"></div>' : '').'</div>
+              <span class="surveyBarText">'.(int)$surveyProgress.' / '.(int)$maxProgress.'</span>
+            </div>';
 
       if ($activityId == 9 || $activityId == 12 || $activityId == 13 || $activityId == 17) {
         /* Survey Quest ---------------------------------------------- */
@@ -812,32 +822,27 @@ if ($filterSurveyCat == 8) {
               ";
         $resultSurvey = mysqli_query($connect, $getSurvey);
   	
-        echo '<table>
-        <tr><td colspan="2"><b>'.$actTitle.'</b><br>'.$actDescr.'</td>
-        </tr>';
-        
+        echo '<div class="taskList">';
+
         while($row = mysqli_fetch_array($resultSurvey)){
-          echo '<tr>
-              <td style="display:none;">'.$row['Title'].' - '.$row['surveyanswer_ID'].'</td>
-              <td>'.$row['Question'].'</td>';
-          
+          echo '<div class="taskRow surveyRow">
+              <div class="taskInfo"><span class="taskTitle">'.$row['Question'].'</span></div>';
+
           if ($row['surveyanswer_ID'] !=''){
-            echo '<td>'.$row['textAnswer'].'</td>';
+            echo '<div class="surveyAnswer">'.$row['textAnswer'].'</div>';
           }else if ($nbToken < 1){
-            echo '<td>(Out of tokens)</td>';
+            echo '<div class="surveyAnswer muted">(Out of tokens)</div>';
           }else{
-            echo '<td> <form id="surveyForm'.$row['survey_ID'].'" method="post" action="" class="formStyle">
+            echo '<form id="surveyForm'.$row['survey_ID'].'" method="post" action="" class="formStyle surveyForm">
                     <input type="hidden" name="sentSurvey" value="'.$row['survey_ID'].'">
                     <input type="hidden" name="isFeud" value="0">
                     <input type="text" name="surveyAnswer" id="surveyAnswer'.$row['survey_ID'].'" value="" required>
                     <button type="submit" class="button1 small">Send</button>
-                  </form></td>';
+                  </form>';
           }
-          
+          echo '</div>';
         }
-        echo '</table>';
-
-        echo '<h3>Progress: '.$surveyProgress.' / '.$maxProgress.'</h3>';
+        echo '</div>';
       }
 
       //Clan Feud
@@ -871,35 +876,32 @@ if ($filterSurveyCat == 8) {
         $resultSurvey = mysqli_query($connect, $getSurvey);
 
 
-        echo '<table>
-        <tr><td colspan="2"><b>'.$actTitle.'</b> - Round '.$countSurveyFeud.'<br>'.$actDescr.'</td>
-        </tr>';
+        echo '<h3>Round '.$countSurveyFeud.'</h3>';
+        echo '<div class="taskList">';
 
         if ($resultSurvey->num_rows == 0){
-          echo '<tr><td>(The are currently no more surveys)</td></tr>';
+          echo '<div class="taskRow"><div class="taskInfo"><span class="taskDescr">(The are currently no more surveys)</span></div></div>';
         }
 
-        
         while($row = mysqli_fetch_array($resultSurvey)){
-          echo '<tr>
-              <td style="display:none;">'.$row['Title'].' - '.$row['surveyanswer_ID'].'</td>
-              <td>'.$row['Question'].'</td>';
-          
+          echo '<div class="taskRow surveyRow">
+              <div class="taskInfo"><span class="taskTitle">'.$row['Question'].'</span></div>';
+
           if ($row['surveyanswer_ID'] !=''){
-            echo '<td>'.$row['textAnswer'].'</td>';
+            echo '<div class="surveyAnswer">'.$row['textAnswer'].'</div>';
           }else if ($nbToken < 1){
-            echo '<td>(Out of tokens)</td>';
+            echo '<div class="surveyAnswer muted">(Out of tokens)</div>';
           }else{
-            echo '<td> <form id="surveyForm'.$row['survey_ID'].'" method="post" action="" class="formStyle">
+            echo '<form id="surveyForm'.$row['survey_ID'].'" method="post" action="" class="formStyle surveyForm">
                     <input type="hidden" name="sentSurvey" value="'.$row['survey_ID'].'">
                     <input type="hidden" name="isFeud" value="1">
                     <input type="text" name="surveyAnswer" id="surveyAnswer'.$row['survey_ID'].'" value="" required>
                     <button type="submit" class="button1 small">Send</button>
-                  </form></td>';
+                  </form>';
           }
-          
+          echo '</div>';
         }
-        echo '</table><br>';
+        echo '</div><br>';
 
 
         /* T2 SurveyFeud History */
@@ -913,9 +915,8 @@ if ($filterSurveyCat == 8) {
               ";
         $resultSurvey = mysqli_query($connect, $getSurvey);
 
-        echo '<table>
-        <tr><td colspan="4"><b>Clan Feud Survey History</b></td>
-        </tr>';
+        echo '<h3>Clan Feud Survey History</h3>
+        <div class="taskList">';
         
         $pointTotal = 0;
 
@@ -940,16 +941,20 @@ if ($filterSurveyCat == 8) {
             $pointGameText = "$textAnswer is not on the list. (X)";
           }
           
-          echo '<tr>
-              <td>'.$row['Question'].'</td>';
+          echo '<div class="taskRow surveyRow">
+              <div class="taskInfo"><span class="taskTitle">'.$row['Question'].'</span>';
 
           if ($row['surveyanswer_ID'] !=''){
-            echo '<td>'.$pointGameText.'</td>';
-            echo '<td>Total: '.$pointTotal.'</td>';
+            echo '<span class="taskDescr">'.$pointGameText.'</span>';
           }
+          echo '</div>';
+          if ($row['surveyanswer_ID'] !=''){
+            echo '<div class="taskProgress surveyTotal">Total: '.$pointTotal.'</div>';
+          }
+          echo '</div>';
 
         }
-        echo '</table><br><br>';
+        echo '</div>';
       }
 
 
@@ -999,6 +1004,7 @@ if ($filterSurveyCat == 8) {
         }
       }
 
+      echo '</div><!-- /surveyPanel -->';
     }
 
         
