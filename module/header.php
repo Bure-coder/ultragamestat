@@ -208,6 +208,8 @@
   // Label and CSS class of the token counter for a token type (add a line here for each new special token)
   function tokenTypeStyle($tokenTypeId) {
     $styles = [
+      2 => ['Arena Tokens',         'tArena'],
+      5 => ['Card Summon Tokens',   'tSummon'],
       3 => ['Survey Tokens',        'tSurvey'],
       6 => ['Battle Spirit Tokens', 'tBSpirit'],
       7 => ['C-Tokens',             'tCRank'],
@@ -564,12 +566,22 @@
     $battleId = (int)$_POST["sentArenaBattle"];
     
 
+    // Spend 1 Arena token first (atomic: only succeeds while Qty > 0), no token = no battle
+    mysqli_query($connect, "UPDATE gtokenjctmanager SET Qty = Qty - 1
+                            WHERE galaxytokentype_ID = 2 AND SpiritManager_ID = ".(int)$managerId." AND Qty > 0");
+
+    if ( mysqli_affected_rows($connect) < 1 ){
+      $_SESSION["toast"] = "Not enough Arena tokens.";
+      header("Location: battle.php");
+      exit;
+    }
+
     $queryAddBattle = "INSERT INTO galaxycardbattle (`challenger_ID`, `spiritmanager_ID`) 
             VALUES ('$managerId', '$battleId');";
     $resultAddBattle = mysqli_query($connect, $queryAddBattle);
 
 
-    //Add exp / token
+    //Add exp
     $getUserExp = "SELECT sm.SpiritManager_ID, sm.nbExp, sm.nbToken
           FROM spiritmanager sm
           WHERE sm.SpiritManager_ID = '$managerId'
@@ -577,16 +589,8 @@
     $resultUserExp = mysqli_query($connect, $getUserExp);
     $rowUserExp = mysqli_fetch_array($resultUserExp);
 
-    $getTokenArena = "SELECT gjm.Qty, gjm.qtyMax
-      FROM gtokenjctmanager gjm
-      WHERE gjm.SpiritManager_ID = $managerId AND gjm.galaxytokentype_ID = 2";
-    $resultTokenArena = mysqli_query($connect, $getTokenArena);
-    $rowTokenArena = mysqli_fetch_assoc($resultTokenArena);
-
     $newExp = $rowUserExp["nbExp"]+1;
-    $newToken = $rowTokenArena["Qty"]-1;
-    $tokenTypeId = 2;
-    
+
 
     $queryUpdateUser = "UPDATE spiritmanager 
                         SET DateUpdated = now() 
@@ -594,10 +598,6 @@
                         WHERE SpiritManager_ID = $managerId;";
     $resultUpdateUser = mysqli_query($connect, $queryUpdateUser);
 
-    $queryUpdateToken = "UPDATE gtokenjctmanager SET Qty = $newToken 
-                         WHERE galaxytokentype_ID = $tokenTypeId AND SpiritManager_ID = $managerId;";
-    $resultUpdateToken = mysqli_query($connect, $queryUpdateToken);
-    
     header("Location: battle.php");
   }
 

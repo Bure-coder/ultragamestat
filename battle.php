@@ -192,7 +192,7 @@
           <tr><td colspan="5"><b>Select Opponent (1 Arena Token)</b>';
 
     if ($resultTokenArena->num_rows > 0) {
-      echo '<span class="tokenCtn tArena">'.$rowTokenArena["Qty"].' / '.$rowTokenArena["qtyMax"].'<span></span></span>';
+      echo '<span class="tokenCtn '.tokenTypeStyle(2)[1].'">'.$rowTokenArena["Qty"].' / '.$rowTokenArena["qtyMax"].'<span></span></span>';
     }
 
     echo '</td></tr>';

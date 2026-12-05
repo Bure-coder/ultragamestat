@@ -88,7 +88,7 @@
       <div class="lootBoxName">Battle Cards</div>';
 
       if ($resultTokenSummon->num_rows > 0) {
-        echo '<div><span class="tokenCtn tArena">'.$rowTokenSummon["Qty"].' / '.$rowTokenSummon["qtyMax"].'<span></span></span></div>';
+        echo '<div><span class="tokenCtn '.tokenTypeStyle(5)[1].'">'.$rowTokenSummon["Qty"].' / '.$rowTokenSummon["qtyMax"].'<span></span></span></div>';
       }
 
       if($resultTokenSummon->num_rows > 0 && $rowTokenSummon["Qty"] > 0){
