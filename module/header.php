@@ -566,6 +566,18 @@
     $battleId = (int)$_POST["sentArenaBattle"];
     
 
+    // The opponent must be a real, eligible player, and the player can't have an unfinished battle
+    $resultOpp = mysqli_query($connect, "SELECT SpiritManager_ID FROM spiritmanager
+                                         WHERE SpiritManager_ID = $battleId AND SpiritManager_ID != ".(int)$managerId."
+                                         AND Active = 1 AND galaxycard_ID != 0");
+    $resultOpen = mysqli_query($connect, "SELECT galaxycardbattle_ID FROM galaxycardbattle
+                                          WHERE active = 1 AND battleStatus IN (1,2) AND challenger_ID = ".(int)$managerId);
+
+    if ( mysqli_num_rows($resultOpp) < 1 || mysqli_num_rows($resultOpen) > 0 ){
+      header("Location: battle.php");
+      exit;
+    }
+
     // Spend 1 Arena token first (atomic: only succeeds while Qty > 0), no token = no battle
     mysqli_query($connect, "UPDATE gtokenjctmanager SET Qty = Qty - 1
                             WHERE galaxytokentype_ID = 2 AND SpiritManager_ID = ".(int)$managerId." AND Qty > 0");
@@ -603,42 +615,83 @@
 
   // ArenaBattle Step 2 /////////
   if ( isset($_POST["sentArenaBattleStep2"]) ){
+    $managerId = (int)$_SESSION["ManagerId"];
     $battleId = (int)$_POST["sentArenaBattleStep2"];
     $charId = (int)$_POST["sentChar"];
-    
 
-    $queryUpdateBattle = "UPDATE galaxycardbattle 
-                SET DateEdit = now() 
-                            ,galaxycard_ID = $charId
-                            ,battleStatus = 2
-                        WHERE galaxycardbattle_ID = $battleId;";
-    $resultUpdateBattle = mysqli_query($connect, $queryUpdateBattle);
-    
+    // the card must belong to the player (at least 1 shard of it)
+    $resultOwn = mysqli_query($connect, "SELECT SUM(Qty) AS qty FROM gshardjctmanager
+                                         WHERE spiritmanager_ID = $managerId AND galaxyshard_ID = $charId");
+    $rowOwn = mysqli_fetch_assoc($resultOwn);
+
+    if ( $charId > 0 && $rowOwn && (int)$rowOwn['qty'] > 0 ){
+      // only your own battle, and only while it is waiting for a fighter (status 1)
+      $queryUpdateBattle = "UPDATE galaxycardbattle 
+                  SET DateEdit = now() 
+                              ,galaxycard_ID = $charId
+                              ,battleStatus = 2
+                          WHERE galaxycardbattle_ID = $battleId AND challenger_ID = $managerId
+                          AND battleStatus = 1 AND active = 1;";
+      $resultUpdateBattle = mysqli_query($connect, $queryUpdateBattle);
+    }
+
     header("Location: battle.php");
+    exit;
   }
 
 
   // ArenaBattle Step 3 /////////
   if ( isset($_POST["sentArenaBattleStep3"]) ){
+    $managerId = (int)$_SESSION["ManagerId"];
     $battleId = (int)$_POST["sentArenaBattleStep3"];
-    $sentChar = (int)$_POST["sentChar"];
-    $fightResult = (int)$_POST["fightResult"];
-    $winnerId = 0;
 
-    if ($fightResult == 1) {
-      $winnerId = $sentChar;
-    } else if($fightResult == 2) {
-      $winnerId = $_SESSION["ManagerId"];
+    // Only your own battle waiting for its fight (status 2). The result is computed here,
+    // the browser only replays it: nothing the page posts decides the winner.
+    $resultBattle = mysqli_query($connect, "SELECT gcb.spiritmanager_ID, gcb.galaxycard_ID AS myCardId,
+                                                   sm.galaxycard_ID AS oppCardId
+                                            FROM galaxycardbattle gcb
+                                            INNER JOIN spiritmanager sm ON sm.SpiritManager_ID = gcb.spiritmanager_ID
+                                            WHERE gcb.galaxycardbattle_ID = $battleId AND gcb.challenger_ID = $managerId
+                                            AND gcb.battleStatus = 2 AND gcb.active = 1");
+    $rowBattle = mysqli_fetch_assoc($resultBattle);
+
+    if ( $rowBattle ){
+      $resultCards = mysqli_query($connect, "SELECT galaxycard_ID, Cost, Dmg FROM galaxycard
+                                             WHERE galaxycard_ID IN (".(int)$rowBattle['myCardId'].", ".(int)$rowBattle['oppCardId'].")");
+      $cards = [];
+      while ( $rowCard = mysqli_fetch_assoc($resultCards) ){ $cards[(int)$rowCard['galaxycard_ID']] = $rowCard; }
+
+      $myCard = $cards[(int)$rowBattle['myCardId']] ?? null;
+      $oppCard = $cards[(int)$rowBattle['oppCardId']] ?? null;
+
+      if ( $myCard && $oppCard ){
+        // same rules as the page: each turn both cards hit at once (Cost = HP, Dmg = damage), until one is destroyed
+        $hpMe = (int)$myCard['Cost'];
+        $hpOpp = (int)$oppCard['Cost'];
+
+        for ($turn = 0; $turn < 100 && $hpMe > 0 && $hpOpp > 0; $turn++) {
+          $hpMe -= (int)$oppCard['Dmg'];
+          $hpOpp -= (int)$myCard['Dmg'];
+        }
+
+        $winnerId = 0; // draw (also when nobody gets destroyed)
+        if ($hpMe <= 0 && $hpOpp > 0) {
+          $winnerId = (int)$rowBattle['spiritmanager_ID'];
+        } else if ($hpOpp <= 0 && $hpMe > 0) {
+          $winnerId = $managerId;
+        }
+
+        $queryUpdateBattle = "UPDATE galaxycardbattle 
+                    SET DateEdit = now() 
+                                ,winningManager_ID = $winnerId
+                                ,battleStatus = 3
+                            WHERE galaxycardbattle_ID = $battleId AND challenger_ID = $managerId AND battleStatus = 2;";
+        $resultUpdateBattle = mysqli_query($connect, $queryUpdateBattle);
+      }
     }
 
-    $queryUpdateBattle = "UPDATE galaxycardbattle 
-                SET DateEdit = now() 
-                            ,winningManager_ID = $winnerId
-                            ,battleStatus = 3
-                        WHERE galaxycardbattle_ID = $battleId;";
-    $resultUpdateBattle = mysqli_query($connect, $queryUpdateBattle);
-    
     header("Location: battle.php");
+    exit;
   }
 
 
