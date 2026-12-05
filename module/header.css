@@ -1947,3 +1947,8 @@ body.lootDrawerOpen #lootDrawerToggle { left: min(400px, 85vw); }
   .surveyForm input[type=text]{ flex: 1; width: auto; }
   .surveyAnswer{ max-width: none; }
 }
+
+/* survey rows: input = button height, same row height with a form or a text answer */
+.surveyRow{ box-sizing: border-box; min-height: 54px; }
+.surveyForm input[type=text], .surveyForm .button1{ box-sizing: border-box; height: 34px; margin: 0; padding-bottom: 0; padding-top: 0; }
+.surveyAnswer{ line-height: 34px; }
