@@ -573,7 +573,14 @@
     $resultOpen = mysqli_query($connect, "SELECT galaxycardbattle_ID FROM galaxycardbattle
                                           WHERE active = 1 AND battleStatus IN (1,2) AND challenger_ID = ".(int)$managerId);
 
-    if ( mysqli_num_rows($resultOpp) < 1 || mysqli_num_rows($resultOpen) > 0 ){
+    if ( mysqli_num_rows($resultOpen) > 0 ){
+      $_SESSION["toast"] = "Finish your current battle first.";
+      header("Location: battle.php");
+      exit;
+    }
+
+    if ( mysqli_num_rows($resultOpp) < 1 ){
+      $_SESSION["toast"] = "This opponent is not available.";
       header("Location: battle.php");
       exit;
     }
