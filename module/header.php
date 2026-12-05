@@ -205,8 +205,35 @@
     return $map[(int)$surveyCatId] ?? 1;
   }
 
-  // Tokens of survey activities (Survey Quest, Clan Feud...): Survey token
-  $surveyActTokenType = 3;
+  // Label and CSS class of the token counter for a token type (add a line here for each new special token)
+  function tokenTypeStyle($tokenTypeId) {
+    $styles = [
+      3 => ['Survey Tokens',        'tSurvey'],
+      6 => ['Battle Spirit Tokens', 'tBSpirit'],
+      7 => ['C-Tokens',             'tCRank'],
+    ];
+    return $styles[(int)$tokenTypeId] ?? ['Tokens', ''];
+  }
+
+  // Token type an activity step is played with: galaxyactivity.galaxytokentype_ID (1 = general tokens).
+  // Falls back to 1 when the column does not exist yet.
+  function activityTokenType($connect, $activityStepId) {
+    static $hasColumn = null;
+
+    if ($hasColumn === null) {
+      $resultCol = mysqli_query($connect, "SHOW COLUMNS FROM galaxyactivity LIKE 'galaxytokentype_ID'");
+      $hasColumn = ($resultCol && mysqli_num_rows($resultCol) > 0);
+    }
+    if (!$hasColumn) { return 1; }
+
+    $resultType = mysqli_query($connect, "SELECT ga.galaxytokentype_ID
+      FROM galaxyactivitystep gas
+      LEFT JOIN galaxyactivity ga ON ga.galaxyactivity_ID = gas.galaxyactivity_ID
+      WHERE gas.galaxyactivitystep_ID = ".(int)$activityStepId);
+    $rowType = mysqli_fetch_array($resultType);
+
+    return ($rowType && (int)$rowType['galaxytokentype_ID'] > 0) ? (int)$rowType['galaxytokentype_ID'] : 1;
+  }
 
   // How many tokens of this type the player owns (1 = general tokens kept on spiritmanager)
   function getTokenQty($connect, $managerId, $tokenTypeId) {
@@ -392,8 +419,8 @@
       $filterSurveyCat = 4; //default: Game
     }
 
-    // survey activities use Survey tokens, ranking categories may use their special token
-    $surveyTokenType = isset($_GET["surveyAct"]) ? $surveyActTokenType : rankingTokenType($filterSurveyCat);
+    // survey activities use their own token type, ranking categories may use a special token
+    $surveyTokenType = isset($_GET["surveyAct"]) ? activityTokenType($connect, (int)$_GET["surveyAct"]) : rankingTokenType($filterSurveyCat);
 
     if ( getTokenQty($connect, $managerId, $surveyTokenType) < 1 ){
       $_SESSION["toast"] = "Not enough tokens.";

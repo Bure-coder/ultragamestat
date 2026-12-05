@@ -8,8 +8,6 @@
   }
 
   // Token used by the selected ranking category (general token, or a special one: see rankingTokenType())
-  $rankTokenNames = [6 => 'Battle Spirit Tokens', 7 => 'C-Tokens'];
-  $rankTokenClasses = [6 => 'tBSpirit', 7 => 'tCRank'];
 
   $rankCatId = isset($_GET["surveyCat"]) ? (int)$_GET["surveyCat"] : 4;
   $rankTokenTypeId = rankingTokenType($rankCatId);
@@ -109,7 +107,8 @@
       echo '<h2>Rankings</h2>';
 
       if ($rankTokenSpecial) {
-        echo '<span class="tokenCtn tRank '.$rankTokenClasses[$rankTokenTypeId].'"><b>'.$rankTokenNames[$rankTokenTypeId].':&nbsp;</b> '.$nbRankToken.' / '.$nbRankTokenMax.'<span></span></span>';
+        list($rankTokenName, $rankTokenClass) = tokenTypeStyle($rankTokenTypeId);
+        echo '<span class="tokenCtn tRank '.$rankTokenClass.'"><b>'.$rankTokenName.':&nbsp;</b> '.$nbRankToken.' / '.$nbRankTokenMax.'<span></span></span>';
       }else {
         echo '<span class="tokenCtn tRank"><b>Tokens:&nbsp;</b> '.$nbToken.'<span></span></span>';
       }
@@ -815,11 +814,13 @@ if ($filterSurveyCat == 8) {
       $surveyPct = ((int)$maxProgress > 0) ? min(100, round(((int)$surveyProgress / (int)$maxProgress) * 100)) : 0;
       $surveyTick = ((int)$maxProgress > 0 && (int)$minProgress > 0 && (int)$minProgress < (int)$maxProgress) ? round(((int)$minProgress / (int)$maxProgress) * 100) : 0;
 
-      $nbSurveyToken = getTokenQty($connect, $managerId, $surveyActTokenType);
+      $actTokenTypeId = activityTokenType($connect, $activityStepId);
+      $nbSurveyToken = getTokenQty($connect, $managerId, $actTokenTypeId);
+      list($actTokenName, $actTokenClass) = tokenTypeStyle($actTokenTypeId);
 
       echo '<div class="consolePanel surveyPanel">';
       echo '<h2>Survey</h2>';
-      echo '<span class="tokenCtn tRank tSurvey"><b>Survey Tokens:&nbsp;</b> '.$nbSurveyToken.'<span></span></span>';
+      echo '<span class="tokenCtn tRank '.$actTokenClass.'"><b>'.$actTokenName.':&nbsp;</b> '.$nbSurveyToken.'<span></span></span>';
       echo '<div class="surveyIntro"><b>'.$actTitle.'</b><br>'.$actDescr.'</div>';
       echo '<div class="surveyProgressWrap">
               <div class="surveyBar"><div class="surveyBarFill'.($surveyPct >= 100 ? ' full' : '').'" style="width:'.$surveyPct.'%"></div>'
@@ -847,7 +848,7 @@ if ($filterSurveyCat == 8) {
           if ($row['surveyanswer_ID'] !=''){
             echo '<div class="surveyAnswer">'.$row['textAnswer'].'</div>';
           }else if ($nbSurveyToken < 1){
-            echo '<div class="surveyAnswer muted">(Out of Survey tokens)</div>';
+            echo '<div class="surveyAnswer muted">(Out of tokens)</div>';
           }else{
             echo '<form id="surveyForm'.$row['survey_ID'].'" method="post" action="" class="formStyle surveyForm">
                     <input type="hidden" name="sentSurvey" value="'.$row['survey_ID'].'">
@@ -906,7 +907,7 @@ if ($filterSurveyCat == 8) {
           if ($row['surveyanswer_ID'] !=''){
             echo '<div class="surveyAnswer">'.$row['textAnswer'].'</div>';
           }else if ($nbSurveyToken < 1){
-            echo '<div class="surveyAnswer muted">(Out of Survey tokens)</div>';
+            echo '<div class="surveyAnswer muted">(Out of tokens)</div>';
           }else{
             echo '<form id="surveyForm'.$row['survey_ID'].'" method="post" action="" class="formStyle surveyForm">
                     <input type="hidden" name="sentSurvey" value="'.$row['survey_ID'].'">
