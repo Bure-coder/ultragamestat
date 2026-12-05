@@ -205,6 +205,24 @@
     return $map[(int)$surveyCatId] ?? 1;
   }
 
+  // Tokens of survey activities (Survey Quest, Clan Feud...): Survey token
+  $surveyActTokenType = 3;
+
+  // How many tokens of this type the player owns (1 = general tokens kept on spiritmanager)
+  function getTokenQty($connect, $managerId, $tokenTypeId) {
+    $managerId = (int)$managerId;
+    $tokenTypeId = (int)$tokenTypeId;
+
+    if ($tokenTypeId == 1) {
+      $result = mysqli_query($connect, "SELECT nbToken AS qty FROM spiritmanager WHERE SpiritManager_ID = $managerId");
+    } else {
+      $result = mysqli_query($connect, "SELECT Qty AS qty FROM gtokenjctmanager WHERE SpiritManager_ID = $managerId AND galaxytokentype_ID = $tokenTypeId");
+    }
+    $row = mysqli_fetch_array($result);
+
+    return $row ? (int)$row['qty'] : 0;
+  }
+
   function addPlayerExp($managerId, $addAmount, $tokenAmount, $tokenType, $connect) {
 	  $getUserExp = "SELECT sm.SpiritManager_ID, sm.nbExp, sm.nbToken
 	        FROM spiritmanager sm
@@ -374,6 +392,15 @@
       $filterSurveyCat = 4; //default: Game
     }
 
+    // survey activities use Survey tokens, ranking categories may use their special token
+    $surveyTokenType = isset($_GET["surveyAct"]) ? $surveyActTokenType : rankingTokenType($filterSurveyCat);
+
+    if ( getTokenQty($connect, $managerId, $surveyTokenType) < 1 ){
+      $_SESSION["toast"] = "Not enough tokens.";
+      header("Location: ".(isset($_GET["surveyAct"]) ? "rankings.php?surveyAct=".(int)$_GET["surveyAct"] : "rankings.php?surveyCat=$filterSurveyCat"));
+      exit;
+    }
+
     
     $getSurveyInfo = "SELECT s.survey_ID, s.surveyCat_ID, s.surveyType_ID, s.tierLevel
           FROM survey s
@@ -387,9 +414,6 @@
     $resultAddSurveyAnswer = mysqli_query($connect, $queryAddSurveyAnswer);
     
     
-    // survey activities use general tokens, ranking categories may use their special token
-    $surveyTokenType = isset($_GET["surveyAct"]) ? 1 : rankingTokenType($filterSurveyCat);
-
     //Add $managerId, $addAmount, $tokenAmount, $tokenType, $connect
     $addExpResult = addPlayerExp($managerId, 1, 1, $surveyTokenType, $connect);
 
@@ -437,6 +461,12 @@
     $supportNb = 1;
 
     $tokenTypeId = rankingTokenType($filterSurveyCat);
+
+    if ( getTokenQty($connect, $managerId, $tokenTypeId) < $tokenNb ){
+      $_SESSION["toast"] = "Not enough tokens.";
+      header("Location: rankings.php?surveyCat=$filterSurveyCat");
+      exit;
+    }
 
 
     $getSupportCheck = "SELECT galaxySurveySupport_ID, SpiritManager_ID, surveychoice_ID, tokenNb, supportNb

@@ -815,8 +815,11 @@ if ($filterSurveyCat == 8) {
       $surveyPct = ((int)$maxProgress > 0) ? min(100, round(((int)$surveyProgress / (int)$maxProgress) * 100)) : 0;
       $surveyTick = ((int)$maxProgress > 0 && (int)$minProgress > 0 && (int)$minProgress < (int)$maxProgress) ? round(((int)$minProgress / (int)$maxProgress) * 100) : 0;
 
+      $nbSurveyToken = getTokenQty($connect, $managerId, $surveyActTokenType);
+
       echo '<div class="consolePanel surveyPanel">';
       echo '<h2>Survey</h2>';
+      echo '<span class="tokenCtn tRank tSurvey"><b>Survey Tokens:&nbsp;</b> '.$nbSurveyToken.'<span></span></span>';
       echo '<div class="surveyIntro"><b>'.$actTitle.'</b><br>'.$actDescr.'</div>';
       echo '<div class="surveyProgressWrap">
               <div class="surveyBar"><div class="surveyBarFill'.($surveyPct >= 100 ? ' full' : '').'" style="width:'.$surveyPct.'%"></div>'
@@ -843,8 +846,8 @@ if ($filterSurveyCat == 8) {
 
           if ($row['surveyanswer_ID'] !=''){
             echo '<div class="surveyAnswer">'.$row['textAnswer'].'</div>';
-          }else if ($nbToken < 1){
-            echo '<div class="surveyAnswer muted">(Out of tokens)</div>';
+          }else if ($nbSurveyToken < 1){
+            echo '<div class="surveyAnswer muted">(Out of Survey tokens)</div>';
           }else{
             echo '<form id="surveyForm'.$row['survey_ID'].'" method="post" action="" class="formStyle surveyForm">
                     <input type="hidden" name="sentSurvey" value="'.$row['survey_ID'].'">
@@ -902,8 +905,8 @@ if ($filterSurveyCat == 8) {
 
           if ($row['surveyanswer_ID'] !=''){
             echo '<div class="surveyAnswer">'.$row['textAnswer'].'</div>';
-          }else if ($nbToken < 1){
-            echo '<div class="surveyAnswer muted">(Out of tokens)</div>';
+          }else if ($nbSurveyToken < 1){
+            echo '<div class="surveyAnswer muted">(Out of Survey tokens)</div>';
           }else{
             echo '<form id="surveyForm'.$row['survey_ID'].'" method="post" action="" class="formStyle surveyForm">
                     <input type="hidden" name="sentSurvey" value="'.$row['survey_ID'].'">

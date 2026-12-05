@@ -844,6 +844,10 @@ a{ color:#000; text-decoration:none; }
   background: radial-gradient(circle, #c4f1ff 0%, #146ba9 100%);
 }
 
+.tokenCtn.tSurvey span:after{
+  background: radial-gradient(circle, #c9ffd2 0%, #1f9d3a 100%);
+}
+
 .tokenCtn.tBSpirit span:after{
   background: radial-gradient(circle, #f4c4ff 0%, #8a2be2 100%);
 }
