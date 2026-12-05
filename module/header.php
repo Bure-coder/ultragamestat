@@ -205,6 +205,102 @@
     return $map[(int)$surveyCatId] ?? 1;
   }
 
+
+  // Arena battle ///////////////////////
+  // Each side opens with one card, then draws one random owned card after turn 1 and one after turn 2 (3 cards max).
+  // Only the front card of each side fights: both hit at once (Cost = HP, Dmg = damage), no damage carries over to the
+  // card behind. A destroyed front card goes to the discard pile and the next card moves up. A side whose 3 cards
+  // are all defeated loses. The draws are deterministic (derived from the battle), so the page replay and the
+  // result saved by the server always come from this same function.
+  function arenaOwnedCardIds($connect, $managerId) {
+    $result = mysqli_query($connect, "SELECT galaxyshard_ID FROM gshardjctmanager
+                                      WHERE spiritmanager_ID = ".(int)$managerId."
+                                      GROUP BY galaxyshard_ID HAVING SUM(Qty) > 0");
+    $ids = [];
+    while ($row = mysqli_fetch_assoc($result)) { $ids[] = (int)$row['galaxyshard_ID']; }
+    return $ids;
+  }
+
+  function arenaBuildBattle($connect, $battleId, $myId, $oppId, $myFirstCard, $oppFirstCard, $dateCreated) {
+    $seed = $battleId.'|'.$myId.'|'.$oppId.'|'.$dateCreated;
+
+    // draws: owned cards (not the opening one), ordered by a hash of the battle seed
+    $draws = [];
+    foreach (['my' => [$myId, $myFirstCard], 'opp' => [$oppId, $oppFirstCard]] as $side => $info) {
+      $pool = array_values(array_diff(arenaOwnedCardIds($connect, $info[0]), [(int)$info[1]]));
+      usort($pool, function($a, $b) use ($seed, $side) {
+        return crc32("$seed|$side|$a") <=> crc32("$seed|$side|$b");
+      });
+      $draws[$side] = array_slice($pool, 0, 2);
+    }
+
+    // card stats
+    $wanted = array_merge([(int)$myFirstCard, (int)$oppFirstCard], $draws['my'], $draws['opp']);
+    $resultCards = mysqli_query($connect, "SELECT galaxycard_ID, cardName, Cost, Dmg FROM galaxycard
+                                           WHERE galaxycard_ID IN (".implode(',', array_map('intval', $wanted)).")");
+    $cards = [];
+    while ($row = mysqli_fetch_assoc($resultCards)) {
+      $cards[(int)$row['galaxycard_ID']] = ['id' => (int)$row['galaxycard_ID'], 'name' => $row['cardName'],
+                                           'hp' => (int)$row['Cost'], 'dmg' => (int)$row['Dmg']];
+    }
+
+    if (!isset($cards[(int)$myFirstCard]) || !isset($cards[(int)$oppFirstCard])) { return null; }
+
+    $draws['my'] = array_values(array_filter($draws['my'], function($id) use ($cards) { return isset($cards[$id]); }));
+    $draws['opp'] = array_values(array_filter($draws['opp'], function($id) use ($cards) { return isset($cards[$id]); }));
+
+    $state = [
+      'my'  => ['field' => [['id' => (int)$myFirstCard,  'hp' => $cards[(int)$myFirstCard]['hp']]],  'discard' => []],
+      'opp' => ['field' => [['id' => (int)$oppFirstCard, 'hp' => $cards[(int)$oppFirstCard]['hp']]], 'discard' => []],
+    ];
+    $snap = function($st) { return ['field' => $st['field'], 'discard' => $st['discard']]; };
+
+    $turns = [];
+    $winner = 'draw';
+
+    for ($n = 1; $n <= 50; $n++) {
+      $fm = &$state['my']['field'][0];
+      $fo = &$state['opp']['field'][0];
+      $turn = ['n' => $n,
+               'my'  => ['id' => $fm['id'], 'hpBefore' => $fm['hp']],
+               'opp' => ['id' => $fo['id'], 'hpBefore' => $fo['hp']]];
+
+      $fm['hp'] -= $cards[$fo['id']]['dmg'];
+      $fo['hp'] -= $cards[$fm['id']]['dmg'];
+      $turn['my']['hpAfter']  = max(0, $fm['hp']);
+      $turn['opp']['hpAfter'] = max(0, $fo['hp']);
+      $turn['my']['defeated']  = ($fm['hp'] <= 0);
+      $turn['opp']['defeated'] = ($fo['hp'] <= 0);
+      unset($fm, $fo);
+
+      foreach (['my', 'opp'] as $side) {
+        if ($turn[$side]['defeated']) {
+          $state[$side]['discard'][] = $state[$side]['field'][0]['id'];
+          array_shift($state[$side]['field']);
+        }
+        $turn[$side]['draw'] = 0;
+        if ($n <= 2 && isset($draws[$side][$n - 1])) {   // draw after turn 1 and after turn 2
+          $drawId = $draws[$side][$n - 1];
+          $state[$side]['field'][] = ['id' => $drawId, 'hp' => $cards[$drawId]['hp']];
+          $turn[$side]['draw'] = $drawId;
+        }
+        $turn[$side]['after'] = $snap($state[$side]);
+      }
+      $turns[] = $turn;
+
+      $myOut = (count($state['my']['field']) == 0);
+      $oppOut = (count($state['opp']['field']) == 0);
+      if ($myOut || $oppOut) {
+        $winner = ($myOut && $oppOut) ? 'draw' : ($myOut ? 'opp' : 'my');
+        break;
+      }
+    }
+
+    return ['cards' => array_values($cards), 'start' => ['my' => $snap(['field' => [['id' => (int)$myFirstCard, 'hp' => $cards[(int)$myFirstCard]['hp']]], 'discard' => []]),
+                                                        'opp' => $snap(['field' => [['id' => (int)$oppFirstCard, 'hp' => $cards[(int)$oppFirstCard]['hp']]], 'discard' => []])],
+            'turns' => $turns, 'winner' => $winner];
+  }
+
   // Label and CSS class of the token counter for a token type (add a line here for each new special token)
   function tokenTypeStyle($tokenTypeId) {
     $styles = [
@@ -652,9 +748,9 @@
     $managerId = (int)$_SESSION["ManagerId"];
     $battleId = (int)$_POST["sentArenaBattleStep3"];
 
-    // Only your own battle waiting for its fight (status 2). The result is computed here,
-    // the browser only replays it: nothing the page posts decides the winner.
-    $resultBattle = mysqli_query($connect, "SELECT gcb.spiritmanager_ID, gcb.galaxycard_ID AS myCardId,
+    // Only your own battle waiting for its fight (status 2). The result is computed here with the same rules
+    // as the page replay (arenaBuildBattle): nothing the page posts decides the winner.
+    $resultBattle = mysqli_query($connect, "SELECT gcb.spiritmanager_ID, gcb.galaxycard_ID AS myCardId, gcb.DateCreated,
                                                    sm.galaxycard_ID AS oppCardId
                                             FROM galaxycardbattle gcb
                                             INNER JOIN spiritmanager sm ON sm.SpiritManager_ID = gcb.spiritmanager_ID
@@ -663,30 +759,13 @@
     $rowBattle = mysqli_fetch_assoc($resultBattle);
 
     if ( $rowBattle ){
-      $resultCards = mysqli_query($connect, "SELECT galaxycard_ID, Cost, Dmg FROM galaxycard
-                                             WHERE galaxycard_ID IN (".(int)$rowBattle['myCardId'].", ".(int)$rowBattle['oppCardId'].")");
-      $cards = [];
-      while ( $rowCard = mysqli_fetch_assoc($resultCards) ){ $cards[(int)$rowCard['galaxycard_ID']] = $rowCard; }
+      $battle = arenaBuildBattle($connect, $battleId, $managerId, (int)$rowBattle['spiritmanager_ID'],
+                                 (int)$rowBattle['myCardId'], (int)$rowBattle['oppCardId'], $rowBattle['DateCreated']);
 
-      $myCard = $cards[(int)$rowBattle['myCardId']] ?? null;
-      $oppCard = $cards[(int)$rowBattle['oppCardId']] ?? null;
-
-      if ( $myCard && $oppCard ){
-        // same rules as the page: each turn both cards hit at once (Cost = HP, Dmg = damage), until one is destroyed
-        $hpMe = (int)$myCard['Cost'];
-        $hpOpp = (int)$oppCard['Cost'];
-
-        for ($turn = 0; $turn < 100 && $hpMe > 0 && $hpOpp > 0; $turn++) {
-          $hpMe -= (int)$oppCard['Dmg'];
-          $hpOpp -= (int)$myCard['Dmg'];
-        }
-
-        $winnerId = 0; // draw (also when nobody gets destroyed)
-        if ($hpMe <= 0 && $hpOpp > 0) {
-          $winnerId = (int)$rowBattle['spiritmanager_ID'];
-        } else if ($hpOpp <= 0 && $hpMe > 0) {
-          $winnerId = $managerId;
-        }
+      if ( $battle ){
+        $winnerId = 0; // draw
+        if ($battle['winner'] == 'my') { $winnerId = $managerId; }
+        if ($battle['winner'] == 'opp') { $winnerId = (int)$rowBattle['spiritmanager_ID']; }
 
         $queryUpdateBattle = "UPDATE galaxycardbattle 
                     SET DateEdit = now() 

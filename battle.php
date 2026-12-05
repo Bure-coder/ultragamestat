@@ -18,7 +18,7 @@
 <?php 
 
   /* Arena Battle */
-  $getArenaBattle2 = "SELECT gcb.galaxycardbattle_ID, gcb.challenger_ID, gcb.spiritmanager_ID, gcb.galaxycard_ID as myCardId,
+  $getArenaBattle2 = "SELECT gcb.galaxycardbattle_ID, gcb.challenger_ID, gcb.spiritmanager_ID, gcb.galaxycard_ID as myCardId, gcb.DateCreated,
                 sm.ManagerName, sm.nbExp, sm.galaxycard_ID,
                 gcP1.Cost, gcP1.Dmg, gcP1.cardName, gcP2.Cost as CostP2, gcP2.Dmg as DmgP2, gcP2.cardName as cardNameP2
 
@@ -41,23 +41,15 @@
 
   if ( $resultArenaBattle2 && $resultArenaBattle2->num_rows > 0){
 
-    echo '<div class="container cardList cardListMatch">';
+    // The whole battle is computed on the server (arenaBuildBattle); the page only replays it turn by turn
+    $arenaBattle = arenaBuildBattle($connect, (int)$rowA2['galaxycardbattle_ID'], (int)$managerId, (int)$rowA2['spiritmanager_ID'],
+                                    (int)$rowA2['myCardId'], (int)$rowA2['galaxycard_ID'], $rowA2['DateCreated']);
 
-      echo ' <div class="btCardHand cardItem cardItemP1" id="card'.$rowA2['myCardId'].'" style="background-image: url(DATA/CARD/'.$rowA2['myCardId'].'.jpg);">
-          <div class="cardCost">'.$rowA2['Cost'].'</div>
-          <div class="cardDmg">'.$rowA2['Dmg'].'</div>
-          <div class="cardImg"></div>
-          <div class="cardName">'.$rowA2['cardName'].'</div>
-        </div>
-
-      <div class="btCardHand cardItem cardItemP2" id="card'.$rowA2["galaxycard_ID"].'" style="background-image: url(DATA/CARD/'.$rowA2["galaxycard_ID"].'.jpg);">
-        <div class="cardCost">'.$rowA2['CostP2'].'</div>
-        <div class="cardDmg">'.$rowA2['DmgP2'].'</div>
-        <div class="cardImg"></div>
-        <div class="cardName">'.$rowA2['cardNameP2'].'</div>
-      </div>';
-
-    echo '</div>';
+    echo '<div class="arenaField">
+            <div class="arenaSide"><h4>You</h4><div id="arenaMy" class="arenaCards"></div><div id="arenaMyDiscard" class="arenaDiscard"></div></div>
+            <div class="arenaSide"><h4>'.htmlspecialchars($rowA2['ManagerName']).'</h4><div id="arenaOpp" class="arenaCards"></div><div id="arenaOppDiscard" class="arenaDiscard"></div></div>
+          </div>
+          <script>var arenaBattle = '.json_encode($arenaBattle).';</script>';
 
 
     echo '<table>
@@ -82,7 +74,6 @@
       echo '<td> <form id="arenaBattle'.$row['galaxycardbattle_ID'].'" method="post" action="">
               <input type="hidden" name="sentArenaBattleStep3" value="'.$row['galaxycardbattle_ID'].'">
               <input type="hidden" name="sentChar" id="sentChar" value="'.$row["spiritmanager_ID"].'">
-              <input type="hidden" name="fightResult" id="fightResult" value="0">
 
               <button type="submit" class="button1 small hidden btFightConfirm">Confirm</button>
               <a href="javascript:;" class="button1 small btCardFight" rel="arenaBattle'.$row['galaxycardbattle_ID'].'">Next</a>
@@ -315,79 +306,68 @@
     $(this).removeClass('open');
   });
 
-  /* Arena Card Battle */
-  $(".btCardHand").click(function() {
-    var cardId = $(this).attr('rel');
+  /* Arena Card Battle: replays the server-computed battle, one turn per click */
+  function arenaCard(id) {
+    for (var i = 0; i < arenaBattle.cards.length; i++) { if (arenaBattle.cards[i].id == id) { return arenaBattle.cards[i]; } }
+    return {name: '?', hp: 0, dmg: 0};
+  }
 
-    $("#card" + cardId).removeClass("hidden");
-    $("#card" + cardId).addClass("cardItemP1");
-    $(".cardPlaceholder").hide();
-  });
+  function arenaRenderSide(sel, discardSel, state, hpOverride, clashLabel) {
+    var html = '';
+    for (var i = 0; i < state.field.length; i++) {
+      var c = arenaCard(state.field[i].id);
+      var hp = (i == 0 && hpOverride !== null) ? hpOverride : state.field[i].hp;
+      html += '<div class="cardItem cardSmall arenaCard ' + (i == 0 ? 'arenaFront' : 'arenaBehind') + '" style="background-image:url(DATA/CARD/' + c.id + '_tn.jpg);">'
+            + '<div class="cardCost' + (i == 0 && hpOverride !== null ? ' withDmg' : '') + '">' + hp + '</div><div class="cardDmg">' + c.dmg + '</div><div class="cardName">' + c.name + '</div></div>';
+    }
+    if (!state.field.length) { html = '<span class="arenaEmpty">No card left</span>'; }
+    $(sel).html(html);
 
+    var dh = '';
+    for (var j = 0; j < state.discard.length; j++) { dh += '<span class="arenaDiscardCard">' + arenaCard(state.discard[j]).name + '</span>'; }
+    $(discardSel).html(state.discard.length ? 'Discard: ' + dh : '');
+  }
 
-  var currentTurn = 1;
-  var activeBattle = 1;
+  var arenaTurn = 0;
+  if (typeof arenaBattle !== 'undefined' && arenaBattle) {
+    arenaRenderSide('#arenaMy', '#arenaMyDiscard', arenaBattle.start.my, null);
+    arenaRenderSide('#arenaOpp', '#arenaOppDiscard', arenaBattle.start.opp, null);
+  }
 
   $(".btCardFight").click(function() {
-    var dmgP1 = $(".cardItemP1 .cardDmg").html();
-    var dmgP2 = $(".cardItemP2 .cardDmg").html();
+    if (typeof arenaBattle === 'undefined' || !arenaBattle || arenaTurn >= arenaBattle.turns.length) { return; }
 
-    var hpP1 = $(".cardItemP1 .cardCost").html();
-    var hpP2 = $(".cardItemP2 .cardCost").html();
+    var t = arenaBattle.turns[arenaTurn];
+    var log = "Turn " + t.n + ": " + arenaCard(t.my.id).name + " HP (" + t.my.hpBefore + " -> " + t.my.hpAfter + ")"
+            + " - " + arenaCard(t.opp.id).name + " HP (" + t.opp.hpBefore + " -> " + t.opp.hpAfter + ")";
+    if (t.my.defeated) { log += " | your " + arenaCard(t.my.id).name + " is defeated"; }
+    if (t.opp.defeated) { log += " | opponent's " + arenaCard(t.opp.id).name + " is defeated"; }
+    if (t.my.draw) { log += " | you draw " + arenaCard(t.my.draw).name; }
+    if (t.opp.draw) { log += " | opponent draws " + arenaCard(t.opp.draw).name; }
+    log += "<br>";
 
-    var nameP1 = $(".cardItemP1 .cardName").html();
-    var nameP2 = $(".cardItemP2 .cardName").html();
+    arenaTurn++;
+    var last = (arenaTurn >= arenaBattle.turns.length);
 
-    var arenaLogsText = $(".arenaLogs").html();
+    // clash (HP after the hit), then the field after defeats and draws
+    arenaRenderSide('#arenaMy', '#arenaMyDiscard', {field: [{id: t.my.id, hp: t.my.hpAfter}].concat(t.my.after.field.slice(t.my.defeated ? 0 : 1)), discard: t.my.after.discard}, t.my.hpAfter);
+    arenaRenderSide('#arenaOpp', '#arenaOppDiscard', {field: [{id: t.opp.id, hp: t.opp.hpAfter}].concat(t.opp.after.field.slice(t.opp.defeated ? 0 : 1)), discard: t.opp.after.discard}, t.opp.hpAfter);
 
-    var newHpP1 = hpP1-dmgP2;
-    var newHpP2 = hpP2-dmgP1;
+    var self = this;
+    setTimeout(function() {
+      arenaRenderSide('#arenaMy', '#arenaMyDiscard', t.my.after, null);
+      arenaRenderSide('#arenaOpp', '#arenaOppDiscard', t.opp.after, null);
+    }, 900);
 
-    if (newHpP1 < 1) {
-      $(".cardItemP1").addClass("destroyed");
-      newHpP1 = 0;
-    }
-    if (newHpP2 < 1) {
-      $(".cardItemP2").addClass("destroyed");
-      newHpP2 = 0;
-    }
-
-    if (newHpP1 == 0 || newHpP2 == 0) {
-      activeBattle = 0;
-    }
-
-    if (newHpP1 == 0 && newHpP2 == 0) {
-      resultText = "Draw!";
-    }else if(newHpP1 == 0){
-      resultText = "You lost.";
-      $("#fightResult").val(1);
-    }else if(newHpP2 == 0){
-      resultText = "You win!";
-      $("#fightResult").val(2);
-    }
-
-    $(".cardItemP1 .cardCost").html(newHpP1);
-    $(".cardItemP2 .cardCost").html(newHpP2);
-
-    //console.log('new hp: '+ newHpP1 +' vs '+ newHpP2);
-
-    $(".cardItemP1,.cardItemP2").addClass("activeClash");
-    $(".cardItemP1 .cardCost,.cardItemP2 .cardCost").addClass("withDmg");
-
-    /* logs */
-    arenaLogsText = arenaLogsText + "Turn "+currentTurn+": "+nameP1+" HP ("+hpP1+" -> "+newHpP1+") - "+nameP2+" HP ("+hpP2+" -> "+newHpP2+")<br>";
-
-    if (activeBattle == 0) {
-      arenaLogsText = arenaLogsText + "Result: "+ resultText;
-
+    if (last) {
+      var resultText = {my: "You win!", opp: "You lost.", draw: "Draw!"}[arenaBattle.winner];
+      log += "Result: " + resultText;
       $(this).hide();
-      $(".btFightConfirm").show();
+      $(".btFightConfirm").removeClass("hidden");
     }
 
-    $(".arenaLogs").html(arenaLogsText);
-
-    currentTurn++;
-  }); 
+    $(".arenaLogs").append(log);
+  });
 
 </script>
 
