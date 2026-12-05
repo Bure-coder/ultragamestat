@@ -1979,3 +1979,35 @@ body.lootDrawerOpen #lootDrawerToggle { left: min(400px, 85vw); }
 .arenaDiscard{ color: #9bb; font-size: 13px; margin-top: 6px; }
 .arenaDiscardCard{ border-left: 2px solid #4d6a6e; margin-left: 8px; padding-left: 6px; }
 .arenaLogs{ font-size: 13px; line-height: 1.5; max-height: 220px; overflow-y: auto; }
+
+/* Arena clash effects */
+.arenaField{ position: relative; }
+.arenaFlash{
+  background: radial-gradient(circle, #fff 0%, #ffe9a8 25%, rgba(255,160,40,.7) 50%, rgba(255,80,0,0) 72%);
+  border-radius: 50%;
+  height: 130px;
+  pointer-events: none;
+  position: absolute;
+  width: 130px;
+  z-index: 9;
+}
+.arenaSpark{
+  background: #ffd45e;
+  border-radius: 50%;
+  box-shadow: 0 0 8px #ff9a1f;
+  height: 7px;
+  pointer-events: none;
+  position: absolute;
+  width: 7px;
+  z-index: 9;
+}
+.arenaPop{
+  font: bold 34px/1 'Space Mono', monospace;
+  pointer-events: none;
+  position: absolute;
+  text-shadow: 0 0 10px currentColor, 0 2px 0 #000;
+  z-index: 10;
+}
+.arenaPop.mine{ color: #ff5a5a; }
+.arenaPop.theirs{ color: #ffd45e; }
+.arenaCard.arenaHit{ box-shadow: 0 0 22px rgba(255,170,60,.95), inset 0 0 18px rgba(255,255,255,.55); }

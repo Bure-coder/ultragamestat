@@ -334,8 +334,103 @@
     arenaRenderSide('#arenaOpp', '#arenaOppDiscard', arenaBattle.start.opp, null);
   }
 
+  /* Clash animation: both front cards rush to the middle, hit, flash, then return (or fall if destroyed) */
+  var arenaAnimating = false;
+  var arenaReduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function arenaAnim(el, frames, opts) {
+    return el.animate(frames, Object.assign({fill: 'forwards', easing: 'ease-out'}, opts)).finished;
+  }
+
+  function arenaPop(parent, x, y, text, cls) {
+    var pop = document.createElement('div');
+    pop.className = 'arenaPop ' + cls;
+    pop.textContent = text;
+    pop.style.left = x + 'px';
+    pop.style.top = y + 'px';
+    parent.appendChild(pop);
+    pop.animate([{transform: 'translate(-50%, 0) scale(.6)', opacity: 0},
+                 {transform: 'translate(-50%, -18px) scale(1.4)', opacity: 1, offset: .25},
+                 {transform: 'translate(-50%, -70px) scale(1)', opacity: 0}], {duration: 1100, easing: 'ease-out'}).finished.then(function() { pop.remove(); });
+  }
+
+  function arenaClash(t) {
+    var field = document.querySelector('.arenaField');
+    var elMy = document.querySelector('#arenaMy .arenaFront');
+    var elOpp = document.querySelector('#arenaOpp .arenaFront');
+
+    if (arenaReduceMotion || !elMy || !elOpp || !elMy.animate) { return Promise.resolve(); }
+
+    var fr = field.getBoundingClientRect();
+    var r1 = elMy.getBoundingClientRect(), r2 = elOpp.getBoundingClientRect();
+    var c1 = {x: r1.left + r1.width / 2, y: r1.top + r1.height / 2};
+    var c2 = {x: r2.left + r2.width / 2, y: r2.top + r2.height / 2};
+    var m = {x: fr.left + fr.width / 2, y: (c1.y + c2.y) / 2}; // meet in the middle of the field
+    var gap = r1.width * 0.52;
+
+    var d1 = {x: (m.x - gap) - c1.x, y: m.y - c1.y};
+    var d2 = {x: (m.x + gap) - c2.x, y: m.y - c2.y};
+    var hit = {x: m.x - fr.left, y: m.y - fr.top};
+
+    elMy.style.zIndex = elOpp.style.zIndex = 5;
+
+    // 1. wind up (small step back), 2. rush to the middle
+    var tilt = 10;
+    return Promise.all([
+      arenaAnim(elMy,  [{transform: 'translate(0,0)'}, {transform: 'translate(-14px,0) rotate(-4deg)', offset: .35}, {transform: 'translate(' + d1.x + 'px,' + d1.y + 'px) rotate(' + tilt + 'deg) scale(1.08)'}], {duration: 520, easing: 'cubic-bezier(.6,0,.9,.4)'}),
+      arenaAnim(elOpp, [{transform: 'translate(0,0)'}, {transform: 'translate(14px,0) rotate(4deg)', offset: .35}, {transform: 'translate(' + d2.x + 'px,' + d2.y + 'px) rotate(' + (-tilt) + 'deg) scale(1.08)'}], {duration: 520, easing: 'cubic-bezier(.6,0,.9,.4)'})
+    ]).then(function() {
+      // 3. impact: flash, sparks, shake, damage numbers, HP update
+      var flash = document.createElement('div');
+      flash.className = 'arenaFlash';
+      flash.style.left = hit.x + 'px';
+      flash.style.top = hit.y + 'px';
+      field.appendChild(flash);
+      flash.animate([{transform: 'translate(-50%,-50%) scale(.2)', opacity: 1},
+                     {transform: 'translate(-50%,-50%) scale(3.2)', opacity: 0}], {duration: 520, easing: 'ease-out'}).finished.then(function() { flash.remove(); });
+
+      for (var i = 0; i < 14; i++) {
+        var sp = document.createElement('div');
+        sp.className = 'arenaSpark';
+        sp.style.left = hit.x + 'px';
+        sp.style.top = hit.y + 'px';
+        field.appendChild(sp);
+        var ang = Math.random() * Math.PI * 2, dist = 70 + Math.random() * 90;
+        (function(sp, ang, dist) {
+          sp.animate([{transform: 'translate(-50%,-50%) scale(1)', opacity: 1},
+                      {transform: 'translate(' + (Math.cos(ang) * dist - 3) + 'px,' + (Math.sin(ang) * dist - 3) + 'px) scale(0)', opacity: 0}], {duration: 600 + Math.random() * 300, easing: 'ease-out'}).finished.then(function() { sp.remove(); });
+        })(sp, ang, dist);
+      }
+
+      field.animate([{transform: 'translate(0,0)'}, {transform: 'translate(-7px,3px)'}, {transform: 'translate(6px,-4px)'},
+                     {transform: 'translate(-4px,-2px)'}, {transform: 'translate(3px,2px)'}, {transform: 'translate(0,0)'}], {duration: 320});
+
+      var myDmg = t.opp.hpBefore - t.opp.hpAfter, oppDmg = t.my.hpBefore - t.my.hpAfter;
+      arenaPop(field, hit.x - gap, hit.y - r1.height / 2, '-' + oppDmg, 'mine');
+      arenaPop(field, hit.x + gap, hit.y - r2.height / 2, '-' + myDmg, 'theirs');
+
+      $(elMy).find('.cardCost').text(t.my.hpAfter).addClass('withDmg');
+      $(elOpp).find('.cardCost').text(t.opp.hpAfter).addClass('withDmg');
+      elMy.classList.add('arenaHit');
+      elOpp.classList.add('arenaHit');
+
+      return new Promise(function(resolve) { setTimeout(resolve, 380); });
+    }).then(function() {
+      // 4. destroyed cards fall apart, the others go back to their place
+      function leave(el, d, defeated, dir) {
+        if (defeated) {
+          return arenaAnim(el, [{transform: 'translate(' + d.x + 'px,' + d.y + 'px) rotate(' + (dir * -10) + 'deg) scale(1.08)', opacity: 1, filter: 'none'},
+                                {transform: 'translate(' + (d.x + dir * 30) + 'px,' + (d.y + 90) + 'px) rotate(' + (dir * 35) + 'deg) scale(.7)', opacity: 0, filter: 'grayscale(1) brightness(2)'}], {duration: 650, easing: 'ease-in'});
+        }
+        return arenaAnim(el, [{transform: 'translate(' + d.x + 'px,' + d.y + 'px) rotate(' + (dir * -10) + 'deg) scale(1.08)'},
+                              {transform: 'translate(0,0) rotate(0deg) scale(1)'}], {duration: 420, easing: 'ease-in-out'});
+      }
+      return Promise.all([leave(elMy, d1, t.my.defeated, -1), leave(elOpp, d2, t.opp.defeated, 1)]);
+    });
+  }
+
   $(".btCardFight").click(function() {
-    if (typeof arenaBattle === 'undefined' || !arenaBattle || arenaTurn >= arenaBattle.turns.length) { return; }
+    if (arenaAnimating || typeof arenaBattle === 'undefined' || !arenaBattle || arenaTurn >= arenaBattle.turns.length) { return; }
 
     var t = arenaBattle.turns[arenaTurn];
     var log = "Turn " + t.n + ": " + arenaCard(t.my.id).name + " HP (" + t.my.hpBefore + " -> " + t.my.hpAfter + ")"
@@ -348,25 +443,30 @@
 
     arenaTurn++;
     var last = (arenaTurn >= arenaBattle.turns.length);
-
-    // clash (HP after the hit), then the field after defeats and draws
-    arenaRenderSide('#arenaMy', '#arenaMyDiscard', {field: [{id: t.my.id, hp: t.my.hpAfter}].concat(t.my.after.field.slice(t.my.defeated ? 0 : 1)), discard: t.my.after.discard}, t.my.hpAfter);
-    arenaRenderSide('#arenaOpp', '#arenaOppDiscard', {field: [{id: t.opp.id, hp: t.opp.hpAfter}].concat(t.opp.after.field.slice(t.opp.defeated ? 0 : 1)), discard: t.opp.after.discard}, t.opp.hpAfter);
-
     var self = this;
-    setTimeout(function() {
+    arenaAnimating = true;
+
+    arenaClash(t).then(function() {
       arenaRenderSide('#arenaMy', '#arenaMyDiscard', t.my.after, null);
       arenaRenderSide('#arenaOpp', '#arenaOppDiscard', t.opp.after, null);
-    }, 900);
 
-    if (last) {
-      var resultText = {my: "You win!", opp: "You lost.", draw: "Draw!"}[arenaBattle.winner];
-      log += "Result: " + resultText;
-      $(this).hide();
-      $(".btFightConfirm").removeClass("hidden");
-    }
+      // newly drawn cards drop in behind
+      $('#arenaMy .arenaCard, #arenaOpp .arenaCard').each(function(i, el) {
+        if (el.animate && !arenaReduceMotion && $(el).hasClass('arenaBehind')) {
+          el.animate([{opacity: 0, transform: 'translateY(-30px)'}, {opacity: 1, transform: 'translateY(0)'}], {duration: 350});
+        }
+      });
 
-    $(".arenaLogs").append(log);
+      if (last) {
+        var resultText = {my: "You win!", opp: "You lost.", draw: "Draw!"}[arenaBattle.winner];
+        log += "Result: " + resultText;
+        $(self).hide();
+        $(".btFightConfirm").removeClass("hidden");
+      }
+
+      $(".arenaLogs").append(log);
+      arenaAnimating = false;
+    });
   });
 
 </script>
