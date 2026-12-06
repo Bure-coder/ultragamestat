@@ -1246,6 +1246,15 @@ $resultGuildCheck = mysqli_query($connect, $getGuildCheck);
     $energy = (int)($rowPlayerInfo['nbEnergy'] ?? 0);
     $energyClass = ($energy <= 20) ? 'crit' : (($energy <= 50) ? 'warn' : '');
   ?>
+    <div class="hudSeg hudEnergy" title="Energy">
+      <span class="hudLbl">Energy</span>
+      <span class="hudVal"><?= $energy; ?> <span class="dim">/ 100</span></span>
+      <span class="hudBar"><span class="hudBarFill <?= $energyClass; ?>" style="width: <?= max(0, min(100, $energy)); ?>%"></span></span>
+    </div>
+    <div class="hudSeg hudCredits" title="Credits">
+      <span class="hudLbl">Credits</span>
+      <span class="hudVal credits"><?= number_format((int)$nbCredit); ?></span>
+    </div>
     <div class="hudSeg hudPlayer">
       <?php if (!empty($_SESSION["MainCardId"]) && $_SESSION["MainCardId"] > 0){ ?>
         <div class="cardItem cardAvatar mini" style="background-image: url(DATA/CARD/<?= (int)$_SESSION["MainCardId"]; ?>_tn.jpg);"></div>
@@ -1259,15 +1268,6 @@ $resultGuildCheck = mysqli_query($connect, $getGuildCheck);
           </span>
         </span>
       </div>
-    </div>
-    <div class="hudSeg hudEnergy" title="Energy">
-      <span class="hudLbl">Energy</span>
-      <span class="hudVal"><?= $energy; ?> <span class="dim">/ 100</span></span>
-      <span class="hudBar"><span class="hudBarFill <?= $energyClass; ?>" style="width: <?= max(0, min(100, $energy)); ?>%"></span></span>
-    </div>
-    <div class="hudSeg hudCredits" title="Credits">
-      <span class="hudLbl">Credits</span>
-      <span class="hudVal credits"><?= number_format((int)$nbCredit); ?></span>
     </div>
     <script>
       /* The XP bar starts where it was on the last page and slides to the current exp (full, then reset, on a level up) */

@@ -2581,3 +2581,9 @@ body.subCompact #lootDrawerToggle{ top: 2px; height: 28px; }
 .subMenu > a{ align-self: center; }
 #lootDrawerToggle{ transition: left .3s ease, background .2s, top .25s, height .25s; }
 .subMenu.compact .hudPlayerInfo{ align-items: center; flex-direction: row; gap: 10px; }
+
+/* drawer button: centered in the bar with a little room above and below */
+#lootDrawerToggle{ height: 32px; top: 7px; }
+body.subCompact #lootDrawerToggle{ height: 24px; top: 4px; }
+body.subCompact #lootDrawerToggle .icoOpen{ gap: 3px; }
+body.subCompact #lootDrawerToggle .icoOpen i{ height: 2px; width: 16px; }
