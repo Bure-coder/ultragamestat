@@ -2185,10 +2185,14 @@ body.lootDrawerOpen #lootDrawerToggle { left: min(400px, 85vw); }
 .xpBar{ background: #0b1417; border-radius: 6px; box-shadow: inset 0 0 0 1px rgba(61,245,255,.35); height: 12px; overflow: hidden; position: relative; }
 .xpBar .xpOld, .xpBar .xpNew{ height: 100%; left: 0; position: absolute; top: 0; }
 .xpBar .xpOld{ background: linear-gradient(90deg, #1b6fd8, #3d9bff); width: 0; }
-.xpBar .xpNew{ background: #fff; box-shadow: 0 0 8px rgba(255,255,255,.8); transition: width .9s ease-out; width: 0; }
+.xpBar .xpNew{ background: linear-gradient(90deg, #3df5ff, #fff 70%); box-shadow: 0 0 8px rgba(255,255,255,.8); transition: width .9s ease-out; width: 0; }
 .xpBar.noAnim .xpOld, .xpBar.noAnim .xpNew{ transition: none; }
 .xpText{ align-items: center; display: flex; font-size: 12px; gap: 6px; justify-content: space-between; margin-top: 4px; }
 .xpGain{ color: #fff; font-weight: bold; }
+.xpText > span, .heroResultStats > span{ white-space: nowrap; }
+.heroResultStats{ align-items: center; display: flex; font-size: 13px; gap: 8px; justify-content: center; margin-top: 6px; }
+.xpDmg{ align-items: center; display: inline-flex; font-weight: bold; gap: 2px; }
+.xpDmg .statIcon{ height: 13px; width: 13px; }
 .xpCount{ color: #9bb; margin-left: auto; }
 .heroResultActions{ margin-top: 22px; }
 a.heroHistoryRow{ color: inherit; text-decoration: none; }

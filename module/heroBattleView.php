@@ -66,8 +66,11 @@
                  data-level-before="<?= (int)$r['levelBefore'] ?>" data-level-after="<?= (int)$r['levelAfter'] ?>">
               <div class="xpOld"></div><div class="xpNew"></div>
             </div>
-            <div class="xpText"><span class="xpGain">+<?= (int)$r['xp'] ?> XP</span><?= $r['ko'] ? ' <span class="kw kwKo">'.$r['ko'].' KO</span>' : '' ?>
-              <span class="xpCount"><?= (int)$r['expBefore'] ?> / <?= (int)$r['needBefore'] ?></span></div>
+            <div class="xpText"><span class="xpGain">+<?= (int)$r['xp'] ?> XP</span><span class="xpCount"><?= (int)$r['expBefore'] ?> / <?= (int)$r['needBefore'] ?></span></div>
+            <div class="heroResultStats">
+              <?= isset($r['dmg']) ? '<span class="xpDmg" title="Damage dealt">'.arenaIcon('dmg', 'Damage dealt').' <span class="kwDmg">'.number_format($r['dmg']).'</span> DMG</span>' : '' ?>
+              <?= $r['ko'] ? '<span class="kw kwKo">'.$r['ko'].' KO</span>' : '' ?>
+            </div>
           <?php } ?>
         </div>
       <?php } ?>

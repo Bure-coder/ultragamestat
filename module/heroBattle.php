@@ -157,9 +157,14 @@
     $enemyLevel = count($oppLevels) ? array_sum($oppLevels) / count($oppLevels) : 1;
 
     // knock-outs: the front hero of the turn when the enemy front hero falls
+    // damage dealt: every hit of the hero, melee in front and ranged from behind
     $kos = [];
+    $dealt = [];
     foreach ($battle['turns'] as $turn) {
       if ($turn['opp']['defeated']) { $kos[$turn['my']['id']] = ($kos[$turn['my']['id']] ?? 0) + 1; }
+      foreach ($turn['my']['attacks'] ?? [] as $attack) {
+        $dealt[$attack['id']] = ($dealt[$attack['id']] ?? 0) + $attack['hits'] * $attack['dmg'];
+      }
     }
 
     $rewards = [];
@@ -177,7 +182,7 @@
       $ko = $kos['my'.$i] ?? 0;
       $xp = max(1, (int)round($base * $mult)) + HERO_XP_KO * $ko;
 
-      $reward = ['heroId' => $heroId, 'name' => $unit['name'], 'img' => (int)$unit['img'], 'xp' => $xp, 'ko' => $ko,
+      $reward = ['heroId' => $heroId, 'name' => $unit['name'], 'img' => (int)$unit['img'], 'xp' => $xp, 'ko' => $ko, 'dmg' => $dealt['my'.$i] ?? 0,
                  'levelBefore' => $level, 'expBefore' => $exp, 'needBefore' => heroXpNeeded($level)];
 
       $exp += $xp;
@@ -232,11 +237,11 @@
           if ($pos == 0) {
             $hit = heroHitDamage($unit['dmg'], $target['armor'], $unit['mPierce']);
             $sum = $hit * $unit['mHits'];
-            $attacks[] = ['name' => $unit['name'], 'kind' => 'melee', 'hits' => $unit['mHits'], 'dmg' => $hit, 'pierce' => $unit['mPierce']];
+            $attacks[] = ['id' => $slot['id'], 'name' => $unit['name'], 'kind' => 'melee', 'hits' => $unit['mHits'], 'dmg' => $hit, 'pierce' => $unit['mPierce']];
           } else if ($unit['rHits'] > 0) {
             $hit = heroHitDamage($unit['dmg'], $target['armor'], $unit['rPierce']);
             $sum = $hit * $unit['rHits'];
-            $attacks[] = ['name' => $unit['name'], 'kind' => 'ranged', 'hits' => $unit['rHits'], 'dmg' => $hit, 'pierce' => $unit['rPierce']];
+            $attacks[] = ['id' => $slot['id'], 'name' => $unit['name'], 'kind' => 'ranged', 'hits' => $unit['rHits'], 'dmg' => $hit, 'pierce' => $unit['rPierce']];
           } else {
             continue;
           }
