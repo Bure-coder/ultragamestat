@@ -2743,3 +2743,4 @@ body.lootDrawerOpen.subCompact #lootDrawerToggle{ top: 4px; }
 .tokenTileName{ overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tokenTileInfo{ min-width: 0; }
 .tokenTileName{ letter-spacing: .5px; }
+@media (max-width: 480px){ .ctnCardDetail.upgradeResult .close-btn{ right: -12px; top: -14px; } }
