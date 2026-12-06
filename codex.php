@@ -60,7 +60,12 @@
     // Lore categories: Characters, Locations, Intel, then any other category that has entries. Factions are listed from galaxyfaction below.
     $loreCats = codexRows($connect, "SELECT galaxylorecat_ID, Title FROM galaxylorecat WHERE Active = 1
                                      ORDER BY FIELD(galaxylorecat_ID, 2, 3, 1) = 0, FIELD(galaxylorecat_ID, 2, 3, 1), galaxylorecat_ID");
+    // galaxylore.galaxyfaction_ID (sql/codex_factions.sql) links a lore entry to a faction: unlocking it unlocks the faction
+    $resultCol = mysqli_query($connect, "SHOW COLUMNS FROM galaxylore LIKE 'galaxyfaction_ID'");
+    $loreFactionLink = ($resultCol && mysqli_num_rows($resultCol) > 0);
+
     $lore = codexRows($connect, "SELECT gl.galaxylore_ID, gl.galaxylorecat_ID, gl.Tier, gl.Title, gl.Descr,
+                                        ".($loreFactionLink ? "gl.galaxyfaction_ID" : "0 AS galaxyfaction_ID").",
                                         (SELECT SUM(NbShard) FROM glorejctmanager gjm WHERE gjm.spiritmanager_ID = $managerId AND gjm.galaxylore_ID = gl.galaxylore_ID) AS ShardCount
                                  FROM galaxylore gl
                                  WHERE gl.Active = 1
@@ -79,15 +84,40 @@
       $categories[] = ['key' => 'lore'.(int)$cat['galaxylorecat_ID'], 'title' => $cat['Title'], 'entries' => $entries, 'catId' => (int)$cat['galaxylorecat_ID']];
     }
 
-    // Factions: only the main factions for now (Parent_ID = 0), always known
-    $factions = codexRows($connect, "SELECT gf.galaxyfaction_ID, gf.Name, gf.Abrv, gf.tierRank,
-                                            (SELECT COUNT(*) FROM galaxyfaction sub WHERE sub.Parent_ID = gf.galaxyfaction_ID AND sub.Active = 1) AS subCount
-                                     FROM galaxyfaction gf
-                                     WHERE gf.Active = 1 AND gf.Parent_ID = 0
-                                     ORDER BY gf.galaxyfaction_ID");
+    /* Factions: the main factions (Parent_ID = 0) are always listed. A faction is unlocked by its linked lore entry
+       (galaxylore.galaxyfaction_ID); once a main faction is unlocked its branches (sub-factions) appear after it.
+       Before sql/codex_factions.sql is run there is no link: main factions count as known and branches stay hidden. */
+    $factionIntel = []; // galaxyfaction_ID => linked lore entry
+    $otherFactionLore = [];
+    foreach ($lore as $row) {
+      if ((int)$row['galaxyfaction_ID'] > 0) {
+        $row['ShardNeed'] = loreShardsNeeded($row['Tier']);
+        $factionIntel[(int)$row['galaxyfaction_ID']] = ['row' => $row, 'unlocked' => (int)$row['ShardCount'] >= $row['ShardNeed']];
+      }
+    }
+    foreach ($factionLore as $entry) { if ((int)$entry['row']['galaxyfaction_ID'] == 0) { $otherFactionLore[] = $entry; } }
+
+    $allFactions = codexRows($connect, "SELECT galaxyfaction_ID, Parent_ID, Name, Abrv, tierRank FROM galaxyfaction WHERE Active = 1 ORDER BY galaxyfaction_ID");
+    $branches = [];
+    foreach ($allFactions as $row) { if ((int)$row['Parent_ID'] > 0) { $branches[(int)$row['Parent_ID']][] = $row; } }
+
     $factionEntries = [];
-    foreach ($factions as $row) { $factionEntries[] = ['type' => 'faction', 'row' => $row, 'unlocked' => true]; }
-    $factionEntries = array_merge($factionEntries, $factionLore);
+    foreach ($allFactions as $row) {
+      if ((int)$row['Parent_ID'] != 0) { continue; }
+      $id = (int)$row['galaxyfaction_ID'];
+      $intel = $factionIntel[$id] ?? null;
+      $unlocked = $loreFactionLink ? ($intel && $intel['unlocked']) : true;
+      $row['subCount'] = count($branches[$id] ?? []);
+      $factionEntries[] = ['type' => 'faction', 'row' => $row, 'unlocked' => $unlocked, 'intel' => $intel, 'main' => true, 'showBranches' => $loreFactionLink && $unlocked];
+
+      if ($loreFactionLink && $unlocked) {
+        foreach ($branches[$id] ?? [] as $sub) {
+          $subIntel = $factionIntel[(int)$sub['galaxyfaction_ID']] ?? null;
+          $factionEntries[] = ['type' => 'faction', 'row' => $sub + ['parentName' => $row['Name']], 'unlocked' => true, 'intel' => $subIntel, 'main' => false];
+        }
+      }
+    }
+    $factionEntries = array_merge($factionEntries, $otherFactionLore);
     if (count($factionEntries)) { $categories[] = ['key' => 'factions', 'title' => 'Factions', 'entries' => $factionEntries, 'catId' => 5]; }
 
     $currentCat = $_GET['cat'] ?? 'cards';
@@ -150,8 +180,9 @@
               </button>
             <?php } else if ($entry['type'] == 'faction') {
                 $art = codexPlaceholder(5, $row['galaxyfaction_ID']);
+                $intel = $entry['intel'];
             ?>
-              <button type="button" class="codexEntry">
+              <button type="button" class="codexEntry <?= $locked ?> <?= $entry['main'] ? '' : 'codexBranch' ?>">
                 <?= $art ?>
                 <span class="codexEntryName"><?= htmlspecialchars($row['Name']) ?></span>
                 <span class="codexEntryBadge"><?= htmlspecialchars($row['Abrv']) ?></span>
@@ -159,14 +190,23 @@
                 <template class="codexDetailTpl">
                   <div class="codexDetailArt"><?= $art ?></div>
                   <div class="codexDetailInfo">
-                    <div class="codexDetailCat">Faction</div>
+                    <div class="codexDetailCat"><?= $entry['main'] ? 'Faction' : 'Faction branch &middot; '.htmlspecialchars($row['parentName']) ?></div>
                     <h3 class="codexDetailTitle"><?= htmlspecialchars($row['Name']) ?></h3>
                     <div class="codexStats">
                       <div><span>Symbol</span><b><?= htmlspecialchars($row['Abrv']) ?></b></div>
                       <div><span>Rank</span><b><?= htmlspecialchars($row['tierRank']) ?></b></div>
-                      <div><span>Known branches</span><b><?= (int)$row['subCount'] ?></b></div>
+                      <?php if ($entry['main']) { ?><div><span>Branches</span><b><?= (int)$row['subCount'] ?></b></div><?php } ?>
+                      <?php if ($intel && !$intel['unlocked']) { ?><div><span>Intel shards</span><b><?= (int)$intel['row']['ShardCount'] ?> / <?= (int)$intel['row']['ShardNeed'] ?></b></div><?php } ?>
                     </div>
-                    <p class="codexLockedText">Further intel on this faction's branches is still classified.</p>
+                    <?php if ($intel && $intel['unlocked']) { ?>
+                      <p class="codexDetailText"><?= nl2br(htmlspecialchars($intel['row']['Descr'])) ?></p>
+                    <?php } else if ($intel) { ?>
+                      <p class="codexLockedText">Data encrypted. Find <?= (int)$intel['row']['ShardNeed'] ?> intel shard<?= $intel['row']['ShardNeed'] > 1 ? 's' : '' ?> to unlock this <?= $entry['main'] ? 'faction and its branches' : 'branch' ?>.</p>
+                    <?php } else if ($entry['main'] && !$entry['showBranches']) { ?>
+                      <p class="codexLockedText">Intel on this faction's branches is still classified.</p>
+                    <?php } else { ?>
+                      <p class="codexLockedText">No intel gathered on this <?= $entry['main'] ? 'faction' : 'branch' ?> yet.</p>
+                    <?php } ?>
                   </div>
                 </template>
               </button>

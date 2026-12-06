@@ -2362,3 +2362,5 @@ a.heroHistoryRow{ color: inherit; text-decoration: none; }
   .codexDetailBody{ flex-direction: column; }
   .codexDetailArt{ align-self: center; flex: none; width: 200px; }
 }
+.codexEntry.codexBranch .codexIconArt svg{ height: 34%; width: 34%; }
+.codexEntry.codexBranch .codexEntryName{ color: #b9e6f0; font-size: 11px; }
