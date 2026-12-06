@@ -304,7 +304,7 @@
         $_SESSION["toast"] = "Unlock a hero in My Characters first.";
       } else if ( $opponentId > 0 && mysqli_num_rows($resultOpp) < 1 ){
         $_SESSION["toast"] = "This opponent is not available.";
-      } else if ( !spendToken($connect, $heroManagerId, 2) ){
+      } else if ( !spendToken($connect, $heroManagerId, TOKEN_ARENA) ){
         $_SESSION["toast"] = "Not enough Arena tokens.";
       } else {
         $oppTeam = mysqli_real_escape_string($connect, json_encode(heroOpponentTeam($connect, $opponentId, heroDefenderLevel($connect, $heroManagerId))));

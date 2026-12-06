@@ -198,10 +198,16 @@
 
 
   // Functions ///////////////////////
+  // Special token types added by sql/special_tokens.sql (galaxytokentype_ID)
+  define('TOKEN_ARENA', 2);        // Hero Battle
+  define('TOKEN_REQUEST', 8);      // Request ranking category
+  define('TOKEN_BATTLECARD', 9);   // BattleCard battles, refills over time
+
   // Ranking categories that use a special token instead of the general ones: surveyCat_ID => galaxytokentype_ID
   function rankingTokenType($surveyCatId) {
     $map = [7 => 6,  // Battle Spirits -> BattleSpirit token
-            8 => 7]; // Classified    -> C-Token
+            8 => 7,  // Classified    -> C-Token
+            2 => TOKEN_REQUEST]; // Request -> Request token
     return $map[(int)$surveyCatId] ?? 1;
   }
 
@@ -309,6 +315,8 @@
       3 => ['Survey Tokens',        'tSurvey'],
       6 => ['Battle Spirit Tokens', 'tBSpirit'],
       7 => ['C-Tokens',             'tCRank'],
+      8 => ['Request Tokens',       'tRequest'],
+      9 => ['BattleCard Tokens',    'tBCard'],
     ];
     return $styles[(int)$tokenTypeId] ?? ['Tokens', ''];
   }
@@ -333,16 +341,18 @@
     return ($rowType && (int)$rowType['galaxytokentype_ID'] > 0) ? (int)$rowType['galaxytokentype_ID'] : 1;
   }
 
-  // Arena tokens refill by themselves: 1 token every nbHour hours, read from the (hidden) Arena token loot box row
-  function arenaTokenHours($connect) {
-    static $hours = null;
-    if ($hours === null) {
-      $result = mysqli_query($connect, "SELECT nbHour FROM galaxylootbox WHERE galaxytokentype_ID = 2 ORDER BY hidden DESC, galaxylootbox_ID LIMIT 1");
+  // Tokens that refill by themselves (Arena, BattleCard): 1 token every nbHour hours, read from the token's (hidden) loot box row
+  function tokenRefillHours($connect, $tokenTypeId) {
+    static $hours = [];
+    $tokenTypeId = (int)$tokenTypeId;
+    if (!isset($hours[$tokenTypeId])) {
+      $result = mysqli_query($connect, "SELECT nbHour FROM galaxylootbox WHERE galaxytokentype_ID = $tokenTypeId ORDER BY hidden DESC, galaxylootbox_ID LIMIT 1");
       $row = $result ? mysqli_fetch_assoc($result) : null;
-      $hours = ($row && (int)$row['nbHour'] > 0) ? (int)$row['nbHour'] : 6;
+      $hours[$tokenTypeId] = ($row && (int)$row['nbHour'] > 0) ? (int)$row['nbHour'] : 6;
     }
-    return $hours;
+    return $hours[$tokenTypeId];
   }
+  function arenaTokenHours($connect) { return tokenRefillHours($connect, TOKEN_ARENA); }
 
   // Adds the tokens earned since the last refill (up to qtyMax) and returns ['qty', 'max', 'next' => seconds to the next token].
   // While the player is full the clock waits: it restarts when a token is spent (see spendToken()).
@@ -562,10 +572,12 @@
 
 	// Rankings Action
 
-  // Arena tokens refill over time
+  // Arena tokens (Hero Battle) and BattleCard tokens refill over time
   $arenaTokenInfo = ['qty' => 0, 'max' => 0, 'next' => 0];
+  $battleCardTokenInfo = $arenaTokenInfo;
   if ( isset($_SESSION["ManagerId"]) ){
-    $arenaTokenInfo = regenTokens($connect, $_SESSION["ManagerId"], 2, arenaTokenHours($connect));
+    $arenaTokenInfo = regenTokens($connect, $_SESSION["ManagerId"], TOKEN_ARENA, tokenRefillHours($connect, TOKEN_ARENA));
+    $battleCardTokenInfo = regenTokens($connect, $_SESSION["ManagerId"], TOKEN_BATTLECARD, tokenRefillHours($connect, TOKEN_BATTLECARD));
   }
 
   // Sent Survey /////////
@@ -745,9 +757,9 @@
       exit;
     }
 
-    // Spend 1 Arena token first (atomic: only succeeds while Qty > 0), no token = no battle
-    if ( !spendToken($connect, $managerId, 2) ){
-      $_SESSION["toast"] = "Not enough Arena tokens.";
+    // Spend 1 BattleCard token first (atomic: only succeeds while Qty > 0), no token = no battle
+    if ( !spendToken($connect, $managerId, TOKEN_BATTLECARD) ){
+      $_SESSION["toast"] = "Not enough BattleCard tokens.";
       header("Location: battle.php");
       exit;
     }

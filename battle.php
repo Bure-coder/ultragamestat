@@ -44,9 +44,9 @@
     return '<span class="statIcon icon-'.$name.'"'.($title ? ' title="'.$title.'"' : '').'>'.arenaIcons()[$name].'</span>';
   }
 
-  // Arena token counter: "Arena Tokens: 4 / 10 · next in 3h 12m"
-  function arenaTokenLine($info) {
-    $style = tokenTypeStyle(2);
+  // Refilling token counter: "Arena Tokens: 4 / 10 · next in 3h 12m" (Arena for Hero Battle, BattleCard tokens for BattleCard)
+  function arenaTokenLine($info, $tokenTypeId = TOKEN_ARENA) {
+    $style = tokenTypeStyle($tokenTypeId);
     $next = '';
     if ($info['next'] > 0) {
       $next = ' &middot; next in '.floor($info['next'] / 3600).'h '.str_pad(floor(($info['next'] % 3600) / 60), 2, '0', STR_PAD_LEFT).'m';
@@ -170,11 +170,11 @@
                                     WHERE sm.active = 1 AND sm.SpiritManager_ID != $managerId AND sm.galaxycard_ID != 0
                                     ORDER BY RAND()
                                     LIMIT 3");
-  $arenaTokens = (int)$arenaTokenInfo['qty'];
+  $arenaTokens = (int)$battleCardTokenInfo['qty'];
 ?>
   <div class="consolePanel arenaPanel">
     <h2>Select Opponent</h2>
-    <?= arenaTokenLine($arenaTokenInfo) ?>
+    <?= arenaTokenLine($battleCardTokenInfo, TOKEN_BATTLECARD) ?>
 
     <div class="taskList arenaList">
       <?php foreach ($opponents as $opponent) { ?>

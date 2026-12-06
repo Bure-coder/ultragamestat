@@ -856,6 +856,14 @@ a{ color:#000; text-decoration:none; }
   background: radial-gradient(circle, #f4c4ff 0%, #8a2be2 100%);
 }
 
+.tokenCtn.tRequest span:after{
+  background: radial-gradient(circle, #ffe0c2 0%, #e8590c 100%);
+}
+
+.tokenCtn.tBCard span:after{
+  background: radial-gradient(circle, #ffc9c9 0%, #c92a2a 100%);
+}
+
 
 /* Card List ------------------------------------------------- */
 
