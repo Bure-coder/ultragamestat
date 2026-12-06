@@ -2268,21 +2268,25 @@ a.heroHistoryRow{ color: inherit; text-decoration: none; }
 .codexEntry.tierLevel4::after{ background: #bf900c; }
 .codexEntry.tierLevel5::after{ background: #04dddd; }
 .codexEntry .codexArt{ aspect-ratio: 3 / 4; background: #000 top center / cover; width: 100%; }
-.codexEntryName{
+.codexEntryName{ /* full name on up to 2 lines, centered vertically so every tile has the same height */
+  align-items: center;
   background: linear-gradient(0deg, rgba(4,14,18,.95), rgba(4,14,18,.6));
   border-top: 1px solid rgba(127,220,238,.3);
-  font-size: 12px;
+  box-sizing: border-box;
+  display: flex;
+  font-size: 11px;
+  justify-content: center;
   letter-spacing: 1px;
-  overflow: hidden;
-  padding: 7px 10px 9px;
-  text-overflow: ellipsis;
+  line-height: 1.3;
+  min-height: calc(2.6em + 16px);
+  padding: 8px 10px;
+  text-align: center;
   text-transform: uppercase;
-  white-space: nowrap;
 }
 .codexEntryBadge{ background: rgba(4,14,18,.85); color: #ffc37a; font-size: 11px; padding: 2px 6px; position: absolute; right: 6px; top: 18px; }
 .codexEntry.locked .codexArt{ filter: grayscale(1) brightness(.35); }
 .codexEntry.locked .codexEntryName{ color: #6a9aa6; }
-.codexEntry.locked .codexEntryName::before{ content: '\1F512\FE0E  '; font-size: 10px; }
+.codexEntry.locked .codexEntryName::before{ content: '\1F512\FE0E'; flex: none; font-size: 9px; margin-right: 5px; }
 
 /* Placeholder art: planet for locations, icon for the other lore categories */
 .codexPlanet, .codexIconArt{
@@ -2363,4 +2367,4 @@ a.heroHistoryRow{ color: inherit; text-decoration: none; }
   .codexDetailArt{ align-self: center; flex: none; width: 200px; }
 }
 .codexEntry.codexBranch .codexIconArt svg{ height: 34%; width: 34%; }
-.codexEntry.codexBranch .codexEntryName{ color: #b9e6f0; font-size: 11px; }
+.codexEntry.codexBranch .codexEntryName{ color: #b9e6f0; }
