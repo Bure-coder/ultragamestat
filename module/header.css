@@ -2777,7 +2777,12 @@ body.lootDrawerOpen.subCompact #lootDrawerToggle{ top: 4px; }
 .feudCats{ display: grid; gap: 10px; grid-template-columns: repeat(3, 1fr); }
 .feudCats form{ margin: 0; }
 .feudCats .button1{ box-sizing: border-box; padding-left: 6px; padding-right: 6px; text-align: center; width: 100%; }
-@media (max-width: 480px){ .feudCats{ gap: 6px; } .feudCats .button1{ font-size: 12px; letter-spacing: 0; } }
+@media (max-width: 480px){
+  .feudCats{ grid-template-columns: 1fr; }
+  .feudChoice{ align-items: stretch; flex-direction: column; text-align: center; }
+  .feudChoice .taskInfo{ align-items: center; flex-basis: auto; }
+  .feudChoice .surveyForm{ width: 100%; }
+}
 .feudOver{ background: rgba(255,90,90,.08); border: 1px solid #ff5a5a; margin: 12px 0; padding: 10px 14px; }
 .feudPts{ flex: none; font-family: 'Courier New', monospace; font-size: 16px; font-weight: bold; min-width: 52px; text-align: right; }
 .feudPts.hit{ color: #2dff4d; }

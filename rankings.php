@@ -918,7 +918,7 @@ if ($filterSurveyCat == 8) {
             echo '<p class="taskDescr">Choose one of the 3 questions. Guess the most popular answer to get the most points.</p>';
             echo '<div class="taskList">';
             while($row = mysqli_fetch_array($resultSurvey)){
-              echo '<div class="taskRow surveyRow">
+              echo '<div class="taskRow surveyRow feudChoice">
                   <div class="taskInfo"><span class="taskTitle">'.htmlspecialchars($row['Question']).'</span></div>';
               if ($nbSurveyToken < 1){
                 echo '<div class="surveyAnswer muted">(Out of tokens)</div>';
