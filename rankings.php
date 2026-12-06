@@ -848,7 +848,7 @@ if ($filterSurveyCat == 8) {
       echo '<h2>Survey</h2>';
       echo '<span class="tokenCtn tRank '.$actTokenClass.'"><b>'.$actTokenName.':&nbsp;</b> '.$nbSurveyToken.'<span></span></span>';
       echo '<div class="surveyIntro"><b>'.$actTitle.'</b><br>'.$actDescr.'</div>';
-      echo '<div class="surveyProgressWrap">
+      if ($activityId != FEUD_ACTIVITY_ID) echo '<div class="surveyProgressWrap">
               <div class="surveyBar"><div class="surveyBarFill'.($surveyPct >= 100 ? ' full' : '').'" style="width:'.$surveyPct.'%"></div>'
               .($surveyTick ? '<div class="surveyBarTick" style="left:'.$surveyTick.'%" title="Minimum '.(int)$minProgress.'"></div>' : '').'</div>
               <span class="surveyBarText">'.(int)$surveyProgress.' / '.(int)$maxProgress.'</span>
@@ -889,113 +889,83 @@ if ($filterSurveyCat == 8) {
       }
 
       //Clan Feud
-      if ($activityId == 11) {
-        $getSurveyFeud = "SELECT s.survey_ID, s.Title, s.Question, sa.surveyanswer_ID, sa.textAnswer
-              FROM survey s
-              LEFT JOIN surveyanswer sa ON sa.survey_ID = s.survey_ID
-                    AND sa.SpiritManager_ID = '$managerId'
-              WHERE s.active = 1 AND s.surveyType_ID = 2 AND s.surveyCat_ID = 4 AND sa.surveyanswer_ID IS NOT NULL
-              ";
-        $resultSurveyFeud = mysqli_query($connect, $getSurveyFeud);
+      if ($activityId == FEUD_ACTIVITY_ID) {
+        $feudState = feudState($connect, $managerId, $activityStepId);
+        $feudCats = feudCategories();
 
-        //print_r($resultSurveyFeud);
+        echo '<div class="feudSummary">
+                <div class="feudStat"><span>Score</span><b>'.$feudState['score'].'</b></div>
+                <div class="feudStat"><span>Round</span><b>'.min($feudState['rounds'] + 1, FEUD_MAX_ROUNDS).' / '.FEUD_MAX_ROUNDS.'</b></div>
+                <div class="feudStat"><span>Misses</span><b class="feudPips">';
+        for ($i = 1; $i <= FEUD_MAX_MISSES; $i++) {
+          echo '<i class="'.($i <= $feudState['misses'] ? 'on' : '').'"></i>';
+        }
+        echo '</b></div></div>';
 
-        if (isset($resultSurveyFeud) && $resultSurveyFeud->num_rows > 0){
-          $countSurveyFeud = $resultSurveyFeud->num_rows;
+        if ($feudState['over'] !== '') {
+          echo '<div class="feudOver"><b>Game over</b><br>'
+              .($feudState['over'] == 'misses' ? 'You missed '.FEUD_MAX_MISSES.' times.' : 'You played all '.FEUD_MAX_ROUNDS.' rounds.')
+              .' Final score: <b>'.$feudState['score'].'</b></div>';
         } else {
-          $countSurveyFeud = 0;
+          $feudChoices = feudChoices($connect, $managerId, $activityStepId);
+
+          if (!empty($feudChoices['surveys'])) {
+            /* Step 2: pick one of the 3 surveys of the chosen category */
+            $idList = implode(',', array_map('intval', $feudChoices['surveys']));
+            $resultSurvey = mysqli_query($connect, "SELECT survey_ID, Question FROM survey WHERE survey_ID IN ($idList)");
+
+            echo '<h3>Round '.($feudState['rounds'] + 1).' &middot; '.htmlspecialchars($feudCats[$feudChoices['cat']] ?? '').'</h3>';
+            echo '<p class="taskDescr">Choose one of the 3 questions. Guess the most popular answer to get the most points.</p>';
+            echo '<div class="taskList">';
+            while($row = mysqli_fetch_array($resultSurvey)){
+              echo '<div class="taskRow surveyRow">
+                  <div class="taskInfo"><span class="taskTitle">'.htmlspecialchars($row['Question']).'</span></div>';
+              if ($nbSurveyToken < 1){
+                echo '<div class="surveyAnswer muted">(Out of tokens)</div>';
+              }else{
+                echo '<form id="surveyForm'.(int)$row['survey_ID'].'" method="post" action="" class="formStyle surveyForm">
+                        <input type="hidden" name="sentSurvey" value="'.(int)$row['survey_ID'].'">
+                        <input type="hidden" name="isFeud" value="1">
+                        <input type="text" name="surveyAnswer" value="" required>
+                        <button type="submit" class="button1 small">Send</button>
+                      </form>';
+              }
+              echo '</div>';
+            }
+            echo '</div>';
+          } elseif (!empty($feudChoices['cats'])) {
+            /* Step 1: pick one of 3 random categories */
+            echo '<h3>Round '.($feudState['rounds'] + 1).' &middot; Choose a category</h3>';
+            echo '<div class="feudCats">';
+            foreach ($feudChoices['cats'] as $catId) {
+              echo '<form method="post" action="" class="formStyle">
+                      <input type="hidden" name="feudPickCat" value="'.(int)$catId.'">
+                      <button type="submit" class="button1">'.htmlspecialchars($feudCats[$catId] ?? 'Category').'</button>
+                    </form>';
+            }
+            echo '</div>';
+          } else {
+            echo '<div class="taskRow"><div class="taskInfo"><span class="taskDescr">(There are currently no more surveys)</span></div></div>';
+          }
         }
 
-        $countSurveyFeud++;
+        /* History: only the score change of each round, the total is in the summary */
+        $resultHistory = mysqli_query($connect, "SELECT fr.roundNo, fr.textAnswer, fr.nbPoint, fr.isMiss, fr.surveyCat_ID, s.Question
+          FROM gfeudround fr
+          LEFT JOIN survey s ON s.survey_ID = fr.survey_ID
+          WHERE fr.spiritmanager_ID = '$managerId' AND fr.galaxyactivitystep_ID = $activityStepId
+          ORDER BY fr.roundNo DESC");
 
-        $getSurvey = "SELECT s.survey_ID, s.Title, s.Question, sa.surveyanswer_ID, sa.textAnswer
-              FROM survey s
-              LEFT JOIN surveyanswer sa ON sa.survey_ID = s.survey_ID
-                    AND sa.SpiritManager_ID = '$managerId' AND sa.isFeud = 1
-              WHERE s.active = 1 AND s.surveyType_ID = 2 AND s.surveyCat_ID = 4 AND sa.surveyanswer_ID IS NULL
-              ORDER BY RAND()
-              LIMIT 3
-              ";
-        $resultSurvey = mysqli_query($connect, $getSurvey);
-
-
-        echo '<h3>Round '.$countSurveyFeud.'</h3>';
-        echo '<div class="taskList">';
-
-        if ($resultSurvey->num_rows == 0){
-          echo '<div class="taskRow"><div class="taskInfo"><span class="taskDescr">(The are currently no more surveys)</span></div></div>';
+        echo '<h3>Clan Feud History</h3><div class="taskList">';
+        if (mysqli_num_rows($resultHistory) == 0) {
+          echo '<div class="taskRow"><div class="taskInfo"><span class="taskDescr">(No round played yet)</span></div></div>';
         }
-
-        while($row = mysqli_fetch_array($resultSurvey)){
+        while($row = mysqli_fetch_array($resultHistory)){
           echo '<div class="taskRow surveyRow">
-              <div class="taskInfo"><span class="taskTitle">'.$row['Question'].'</span></div>';
-
-          if ($row['surveyanswer_ID'] !=''){
-            echo '<div class="surveyAnswer">'.$row['textAnswer'].'</div>';
-          }else if ($nbSurveyToken < 1){
-            echo '<div class="surveyAnswer muted">(Out of tokens)</div>';
-          }else{
-            echo '<form id="surveyForm'.$row['survey_ID'].'" method="post" action="" class="formStyle surveyForm">
-                    <input type="hidden" name="sentSurvey" value="'.$row['survey_ID'].'">
-                    <input type="hidden" name="isFeud" value="1">
-                    <input type="text" name="surveyAnswer" id="surveyAnswer'.$row['survey_ID'].'" value="" required>
-                    <button type="submit" class="button1 small">Send</button>
-                  </form>';
-          }
-          echo '</div>';
-        }
-        echo '</div><br>';
-
-
-        /* T2 SurveyFeud History */
-        $getSurvey = "SELECT s.survey_ID, s.Title, s.Question, sa.surveyanswer_ID, sa.textAnswer, sa.DateCreated
-              FROM survey s
-              INNER JOIN surveyanswer sa ON sa.survey_ID = s.survey_ID
-                    AND sa.SpiritManager_ID = '$managerId' AND sa.isFeud = 1
-              
-              WHERE s.active = 1 AND surveyType_ID = 2 AND s.surveyCat_ID = 4 AND sa.surveyanswer_ID IS NOT NULL
-              ORDER BY sa.DateCreated
-              ";
-        $resultSurvey = mysqli_query($connect, $getSurvey);
-
-        echo '<h3>Clan Feud Survey History</h3>
-        <div class="taskList">';
-        
-        $pointTotal = 0;
-
-        while($row = mysqli_fetch_array($resultSurvey)){
-          $surveyId = $row['survey_ID'];
-          $textAnswer = $row['textAnswer'];
-          
-          $getSurveyChoice = "SELECT sc.survey_ID, sc.Title as choiceTitle, sc.nbPoint
-              FROM surveychoice sc
-              WHERE sc.survey_ID = $surveyId AND sc.Title LIKE '$textAnswer'
-              ";
-          $resultSurveyChoice = mysqli_query($connect, $getSurveyChoice);
-          $rowSurveyChoice = mysqli_fetch_array($resultSurveyChoice);
-          
-          if ( isset($rowSurveyChoice["nbPoint"]) ){
-            $pointEarned = $rowSurveyChoice["nbPoint"];
-            $pointTotal = $pointTotal+$rowSurveyChoice["nbPoint"];
-
-            $pointGameText = "$textAnswer is the $pointEarned points answer!";
-          }else{
-            $pointEarned = "X";
-            $pointGameText = "$textAnswer is not on the list. (X)";
-          }
-          
-          echo '<div class="taskRow surveyRow">
-              <div class="taskInfo"><span class="taskTitle">'.$row['Question'].'</span>';
-
-          if ($row['surveyanswer_ID'] !=''){
-            echo '<span class="taskDescr">'.$pointGameText.'</span>';
-          }
-          echo '</div>';
-          if ($row['surveyanswer_ID'] !=''){
-            echo '<div class="taskProgress surveyTotal">Total: '.$pointTotal.'</div>';
-          }
-          echo '</div>';
-
+              <div class="taskInfo"><span class="taskTitle">'.htmlspecialchars($row['Question']).'</span>
+                <span class="taskDescr">'.htmlspecialchars($feudCats[$row['surveyCat_ID']] ?? '').' &middot; '.htmlspecialchars($row['textAnswer']).($row['isMiss'] ? ' is not on the list.' : ' is a '.(int)$row['nbPoint'].' points answer!').'</span></div>
+              <div class="feudPts '.($row['isMiss'] ? 'miss' : 'hit').'">'.($row['isMiss'] ? 'Miss' : '+'.(int)$row['nbPoint']).'</div>
+            </div>';
         }
         echo '</div>';
       }
@@ -1010,7 +980,7 @@ if ($filterSurveyCat == 8) {
 
 
       /* Button */
-      if ($rowActivityInfo['complete'] == 0) {
+      if ($rowActivityInfo['complete'] == 0 && $activityId != FEUD_ACTIVITY_ID) {
         if ($surveyProgress == $maxProgress) {
           echo '<a href="javascript:;" class="button1 btCheckAct" rel="'.$activityStepId.'">Complete</a>';
 

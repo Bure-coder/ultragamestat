@@ -86,6 +86,14 @@
     $battleCardTokenInfo = regenTokens($connect, $_SESSION["ManagerId"], TOKEN_BATTLECARD, tokenRefillHours($connect, TOKEN_BATTLECARD));
   }
 
+  // Clan Feud: choose the category of the round /////////
+  if ( isset($_POST["feudPickCat"]) && isset($_GET["surveyAct"]) ){
+    $feudStepId = (int)$_GET["surveyAct"];
+    feudPickCategory($connect, $_SESSION["ManagerId"], $feudStepId, $_POST["feudPickCat"]);
+    header("Location: rankings.php?surveyAct=$feudStepId");
+    exit;
+  }
+
   // Sent Survey /////////
   if ( isset($_POST["sentSurvey"]) ){
     $surveyId = (int)$_POST["sentSurvey"];
@@ -108,7 +116,18 @@
       exit;
     }
 
-    
+    // Clan Feud: validated against the 3 surveys offered in the session, score saved in gfeudround
+    if ( $isFeud && isset($_GET["surveyAct"]) ){
+      $feudStepId = (int)$_GET["surveyAct"];
+      $feudMsg = feudSubmit($connect, $managerId, $feudStepId, $surveyId, $_POST["surveyAnswer"]);
+      if ($feudMsg !== ''){
+        addPlayerExp($managerId, 1, 1, $surveyTokenType, $connect);
+        $_SESSION["toast"] = $feudMsg;
+      }
+      header("Location: rankings.php?surveyAct=$feudStepId");
+      exit;
+    }
+
     $getSurveyInfo = "SELECT s.survey_ID, s.surveyCat_ID, s.surveyType_ID, s.tierLevel
           FROM survey s
           WHERE s.survey_ID = '$surveyId'

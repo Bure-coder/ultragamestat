@@ -735,3 +735,97 @@ function upgradeResultWindow($id, $label, $name, $sub, $imgUrl, $pipMax, $before
             </div>
           </div>';
 }
+
+// Clan Feud ///////////////////////
+// A game is a series of rounds. Each round: pick 1 of 3 random categories, pick 1 of 3 random ranking surveys in it,
+// then guess an answer: the matching surveychoice.nbPoint is the score, no match is a miss. 3 misses or
+// FEUD_MAX_ROUNDS rounds end the game. Rounds are stored in gfeudround; the 3 offered choices live in the session.
+const FEUD_MAX_MISSES = 3;
+const FEUD_MAX_ROUNDS = 10;
+const FEUD_ACTIVITY_ID = 11;
+
+function feudCategories() {
+  return [4 => 'Gaming', 6 => 'Music', 12 => 'Movie / TV', 7 => 'Battle Spirits'];
+}
+
+function feudState($connect, $managerId, $stepId) {
+  $result = mysqli_query($connect, "SELECT COUNT(*) AS rounds, COALESCE(SUM(nbPoint),0) AS score, COALESCE(SUM(isMiss),0) AS misses
+    FROM gfeudround WHERE spiritmanager_ID = ".(int)$managerId." AND galaxyactivitystep_ID = ".(int)$stepId);
+  $row = mysqli_fetch_array($result);
+  $rounds = (int)$row['rounds'];
+  $misses = (int)$row['misses'];
+  $over = ($misses >= FEUD_MAX_MISSES) ? 'misses' : (($rounds >= FEUD_MAX_ROUNDS) ? 'rounds' : '');
+
+  return ['rounds' => $rounds, 'score' => (int)$row['score'], 'misses' => $misses, 'over' => $over];
+}
+
+// Surveys the player can still be asked (never answered in a feud, at least one scoring answer), grouped by category
+function feudPool($connect, $managerId) {
+  $cats = implode(',', array_map('intval', array_keys(feudCategories())));
+  $result = mysqli_query($connect, "SELECT s.survey_ID, s.surveyCat_ID
+    FROM survey s
+    WHERE s.active = 1 AND s.surveyType_ID = 2 AND s.surveyCat_ID IN ($cats)
+      AND EXISTS (SELECT 1 FROM surveychoice sc WHERE sc.survey_ID = s.survey_ID AND sc.nbPoint > 0)
+      AND NOT EXISTS (SELECT 1 FROM surveyanswer sa WHERE sa.survey_ID = s.survey_ID AND sa.spiritmanager_ID = ".(int)$managerId." AND sa.isFeud = 1)");
+  $pool = [];
+  while ($row = mysqli_fetch_array($result)) {
+    $pool[(int)$row['surveyCat_ID']][] = (int)$row['survey_ID'];
+  }
+
+  return $pool;
+}
+
+// The choices offered for the current round, kept in the session so a refresh does not re-roll them.
+// ['cats' => [catId...]] while choosing a category, ['cat' => id, 'surveys' => [surveyId...]] once chosen.
+function feudChoices($connect, $managerId, $stepId) {
+  $stepId = (int)$stepId;
+  if (!isset($_SESSION['feud'][$stepId])) {
+    $cats = array_keys(feudPool($connect, $managerId));
+    shuffle($cats);
+    $_SESSION['feud'][$stepId] = ['cats' => array_slice($cats, 0, 3)];
+  }
+
+  return $_SESSION['feud'][$stepId];
+}
+
+function feudPickCategory($connect, $managerId, $stepId, $catId) {
+  $choices = feudChoices($connect, $managerId, $stepId);
+  $catId = (int)$catId;
+  if (!empty($choices['surveys']) || !in_array($catId, $choices['cats'] ?? [], true)) { return false; }
+  if (feudState($connect, $managerId, $stepId)['over'] !== '') { return false; }
+
+  $ids = feudPool($connect, $managerId)[$catId] ?? [];
+  if (!$ids) { unset($_SESSION['feud'][(int)$stepId]); return false; }
+  shuffle($ids);
+  $_SESSION['feud'][(int)$stepId] = ['cat' => $catId, 'surveys' => array_slice($ids, 0, 3)];
+
+  return true;
+}
+
+// Saves the answer and its score. Returns the toast text, or '' when the answer is not allowed.
+function feudSubmit($connect, $managerId, $stepId, $surveyId, $answer) {
+  $managerId = (int)$managerId; $stepId = (int)$stepId; $surveyId = (int)$surveyId;
+  $state = feudState($connect, $managerId, $stepId);
+  $offered = $_SESSION['feud'][$stepId]['surveys'] ?? [];
+  if ($state['over'] !== '' || !in_array($surveyId, $offered, true)) { return ''; }
+
+  $catId = (int)$_SESSION['feud'][$stepId]['cat'];
+  $textAnswer = mysqli_real_escape_string($connect, trim($answer));
+  mysqli_query($connect, "INSERT INTO surveyanswer (`survey_ID`, `spiritmanager_ID`, `textAnswer`, `isFeud`)
+    VALUES ('$surveyId', '$managerId', '$textAnswer', '1')");
+  $answerId = (int)mysqli_insert_id($connect);
+
+  $resultChoice = mysqli_query($connect, "SELECT nbPoint FROM surveychoice
+    WHERE survey_ID = $surveyId AND LOWER(TRIM(Title)) = LOWER('$textAnswer') ORDER BY nbPoint DESC LIMIT 1");
+  $rowChoice = mysqli_fetch_array($resultChoice);
+  $points = $rowChoice ? max(0, (int)$rowChoice['nbPoint']) : 0;
+  $isMiss = ($points > 0) ? 0 : 1;
+  $roundNo = $state['rounds'] + 1;
+
+  mysqli_query($connect, "INSERT INTO gfeudround (`spiritmanager_ID`, `galaxyactivitystep_ID`, `roundNo`, `surveyCat_ID`, `survey_ID`, `surveyanswer_ID`, `textAnswer`, `nbPoint`, `isMiss`)
+    VALUES ('$managerId', '$stepId', '$roundNo', '$catId', '$surveyId', '$answerId', '$textAnswer', '$points', '$isMiss')");
+
+  unset($_SESSION['feud'][$stepId]); // next round: new categories
+
+  return $isMiss ? 'Miss! Not on the list.' : '+'.$points.' points!';
+}
