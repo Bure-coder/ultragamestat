@@ -27,6 +27,7 @@
   define('HERO_DEFENDER_LEVEL_GAP', 2);      // defenders are 2 levels below the player's heroes
   define('HERO_XP_BASE', serialize(['my' => 10, 'draw' => 6, 'opp' => 4]));
   define('HERO_XP_KO', 2);
+  define('HERO_PLAYER_XP', serialize(['my' => 6, 'draw' => 4, 'opp' => 3]));   // player XP for finishing a hero battle
 
   function heroTableReady($connect) {
     static $ready = null;
@@ -370,6 +371,17 @@
 
           if ( mysqli_affected_rows($connect) > 0 ){
             $rewards = heroBattleRewards($connect, $heroManagerId, $myTeam, $oppTeam, $battle);
+
+            // player XP: kept for the popup on the result screen (shown once). A level up is shown there, not by the header popup.
+            $playerGain = unserialize(HERO_PLAYER_XP)[$battle['winner']];
+            $resultExp = mysqli_query($connect, "SELECT nbExp FROM spiritmanager WHERE SpiritManager_ID = $heroManagerId");
+            $rowExp = mysqli_fetch_assoc($resultExp);
+            if ( $rowExp ){
+              $expBefore = (int)$rowExp['nbExp'];
+              mysqli_query($connect, "UPDATE spiritmanager SET nbExp = nbExp + $playerGain, DateUpdated = NOW() WHERE SpiritManager_ID = $heroManagerId");
+              $_SESSION["battleXp"] = ['battleId' => $battleId, 'before' => $expBefore, 'gain' => $playerGain, 'result' => $result];
+              $_SESSION["levelSeen"][$heroManagerId] = playerLevelInfo($expBefore + $playerGain)['level'];
+            }
 
             if ( heroRewardsReady($connect) ){
               $rewardsSql = mysqli_real_escape_string($connect, json_encode($rewards));

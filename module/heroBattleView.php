@@ -79,6 +79,43 @@
     <div class="heroResultActions"><a href="battle.php?mode=hero" class="button1">Continue</a></div>
   </div>
 
+<?php
+      /* Player XP popup: shown once, right after the fight that gave it */
+      $battleXp = $_SESSION["battleXp"] ?? null;
+      if ($battleXp && (int)$battleXp['battleId'] === (int)$_GET['result']) {
+        unset($_SESSION["battleXp"]);
+        $lvBefore = playerLevelInfo($battleXp['before']);
+        $lvAfter = playerLevelInfo($battleXp['before'] + $battleXp['gain']);
+        $leveled = $lvAfter['level'] > $lvBefore['level'];
+        $mainCard = (int)($_SESSION["MainCardId"] ?? 0);
+        $xpHtml = '<div class="urXp">
+                     <div class="urXpBar" data-before="'.round(100 * $lvBefore['exp'] / $lvBefore['need']).'" data-after="'.round(100 * $lvAfter['exp'] / $lvAfter['need']).'" data-leveled="'.($leveled ? 1 : 0).'"><span></span></div>
+                     <div class="urXpTxt"><b>+'.(int)$battleXp['gain'].' XP</b><span>LV '.(int)$lvAfter['level'].' &middot; '.(int)$lvAfter['exp'].' / '.(int)$lvAfter['need'].'</span></div>
+                   </div>'.($leveled ? '<div class="urChange">Level up! LV '.(int)$lvBefore['level'].' <span class="urArrow">&rarr;</span> LV '.(int)$lvAfter['level'].'</div>' : '');
+        echo upgradeResultWindow('ctnBattleXp', $resultInfo[0], $_SESSION["PlayerName"] ?? '', 'Battle rewards',
+                                 $mainCard > 0 ? 'DATA/CARD/'.$mainCard.'_tn.jpg' : '', 0, 0, 0, 'tier', $xpHtml,
+                                 [['Total XP', number_format($battleXp['before'] + $battleXp['gain'])]],
+                                 '<a href="javascript:;" class="button1 small btCloseBattleXp">Continue</a>');
+?>
+  <script>
+    (function(){
+      var win = document.getElementById("ctnBattleXp"), bar = win.querySelector(".urXpBar"), fill = bar.firstElementChild;
+      var before = Number(bar.dataset.before), after = Number(bar.dataset.after), leveled = bar.dataset.leveled === "1";
+      fill.style.width = before + "%";
+      setTimeout(function(){
+        fill.style.width = (leveled ? 100 : after) + "%";
+        if (leveled) setTimeout(function(){
+          fill.style.transition = "none"; fill.style.width = "0%"; fill.offsetWidth; fill.style.transition = "";
+          fill.style.width = after + "%";
+        }, 1200);
+      }, 700);
+      function close(){ win.style.display = "none"; }
+      win.addEventListener("click", function(e){ if (e.target.closest(".close-btn") || e.target.closest(".btCloseBattleXp")) close(); });
+      document.addEventListener("keydown", function(e){ if (e.key === "Escape") close(); });
+    })();
+  </script>
+<?php } ?>
+
   <script>
     /* XP bars: blue = XP the hero had, white = XP just earned. A level up fills the bar, then it restarts at the new level. */
     $(".xpBar").each(function(i, el) {
