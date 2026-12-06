@@ -1252,7 +1252,7 @@ $resultGuildCheck = mysqli_query($connect, $getGuildCheck);
     </div>
     <div class="hudSeg hudEnergy" title="Energy">
       <span class="hudLbl">Energy</span>
-      <span class="hudRow"><svg class="hudIcon energyIcon <?= $energyClass; ?>" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13 2 4 14h7l-2 8 11-13h-7z"/></svg><span class="hudVal"><?= $energy; ?> <span class="dim">/ 100</span></span></span>
+      <span class="hudRow"><svg class="hudIcon energyIcon <?= $energyClass; ?>" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13 2 4 14h7l-2 8 11-13h-7z"/></svg><span class="hudVal"><?= $energy; ?><span class="dim"> / 100</span></span></span>
     </div>
     <div class="hudSeg hudXp" title="Exp <?= (int)$playerLv['exp']; ?> / <?= (int)$playerLv['need']; ?> to next level">
       <span class="hudLbl"><span class="playerLv" title="Player level">LV <b id="playerLvNum"><?= (int)$playerLv['level']; ?></b></span><span class="xpTxt"><?= (int)$playerLv['exp']; ?>/<?= (int)$playerLv['need']; ?> XP</span></span>
@@ -1299,6 +1299,29 @@ $resultGuildCheck = mysqli_query($connect, $getGuildCheck);
     <a href="javascript:;">Sign up</a>
   <?php } ?>
 </div>
+<?php
+  /* Level-up popup: shown once, on the first page after the level went up (the last level seen is kept in the session) */
+  if ($managerId > 0){
+    $levelSeen = $_SESSION["levelSeen"][$managerId] ?? null;
+    $_SESSION["levelSeen"][$managerId] = $playerLv['level'];
+    if ($levelSeen !== null && $playerLv['level'] > $levelSeen){
+      $mainCard = (int)($_SESSION["MainCardId"] ?? 0);
+      echo upgradeResultWindow('ctnLevelUp', 'Level up!', $loginUsername, 'You reached level '.$playerLv['level'],
+                               $mainCard > 0 ? 'DATA/CARD/'.$mainCard.'_tn.jpg' : '', 0, 0, 0, 'tier',
+                               'LV '.(int)$levelSeen.' <span class="urArrow">&rarr;</span> LV '.(int)$playerLv['level'],
+                               [['Total exp', number_format((int)$nbExp)], ['Next level', (int)$playerLv['need'].' exp']],
+                               '<a href="javascript:;" class="button1 small btCloseLevelUp">Continue</a>');
+      echo '<script>
+              (function(){
+                var win = document.getElementById("ctnLevelUp");
+                function close(){ win.style.display = "none"; }
+                win.addEventListener("click", function(e){ if (e.target.closest(".close-btn") || e.target.closest(".btCloseLevelUp")) close(); });
+                document.addEventListener("keydown", function(e){ if (e.key === "Escape") close(); });
+              })();
+            </script>';
+    }
+  }
+?>
 <script>
   /* Compact secondary menu once the page is scrolled */
   (function(){

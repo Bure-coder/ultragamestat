@@ -1064,7 +1064,7 @@ a{ color:#000; text-decoration:none; }
   left: 0;
   bottom: 0;
   right: 0;
-  z-index: 2;
+  z-index: 950;
 }
 
 .ctnFxdWindow.alert, .ctnFxdWindow.alertX{ display: block; }
@@ -2695,3 +2695,4 @@ body.lootDrawerOpen.subCompact #lootDrawerToggle{ top: 4px; }
   .hudName .hudNameInfo{ gap: 2px; }
   .hudSeg .hudPower{ margin-top: 3px; }
 }
+.ctnCardDetail.upgradeResult .urName{ font-size: 24px; }

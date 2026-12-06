@@ -33,32 +33,6 @@
   }
 
 
-  /* Upgrade result window (rank upgrade and NPC star upgrade): portrait, name, pips with the new one lighting up, stats.
-     $confirmHtml is the button (a form submit for the rank alert, a plain close for the star window). */
-  function upgradeResultWindow($id, $label, $name, $sub, $imgUrl, $pipMax, $before, $after, $pipClass, $changeText, $stats, $confirmHtml) {
-    $pips = '';
-    for ($i = 1; $i <= $pipMax; $i++) {
-      $pips .= '<span class="urPip '.($i <= $before ? 'on' : ($i <= $after ? 'on new' : '')).'"></span>';
-    }
-
-    $statHtml = '';
-    foreach ($stats as $stat) { $statHtml .= '<div><span>'.$stat[0].'</span><b>'.$stat[1].'</b></div>'; }
-
-    return '<div class="ctnFxdWindow alertX" id="'.$id.'">
-              <div class="ctnCardDetail upgradeResult">
-                <button class="close-btn">&times;</button>
-                <div class="urLabel">'.$label.'</div>
-                <div class="urPortrait" style="background-image: url(\''.htmlspecialchars($imgUrl, ENT_QUOTES).'\');"></div>
-                <div class="urName">'.htmlspecialchars($name).'</div>
-                <div class="urSub">'.htmlspecialchars($sub).'</div>
-                <div class="urPips '.$pipClass.'">'.$pips.'</div>
-                <div class="urChange">'.$changeText.'</div>
-                <div class="codexStats urStats">'.$statHtml.'</div>
-                '.$confirmHtml.'
-              </div>
-            </div>';
-  }
-
   $getUpgradeMsg = "SELECT gss.surveychoice_ID, gss.SpiritManager_ID, gss.supportNb, gss.tierLevel, gss.influenceNb, gss.DateEdit, 
                       sc.Title as choiceTitle, s.Title as surveyTitle, sc.galaxycard_ID, sc.externalImg, sc.npcImg_ID, gn.npcName
 

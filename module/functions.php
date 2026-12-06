@@ -699,3 +699,31 @@ function playerTotalPower($connect, $managerId) {
   }
   return $total;
 }
+
+/* Upgrade result window (rank upgrade and NPC star upgrade): portrait, name, pips with the new one lighting up, stats.
+   $confirmHtml is the button (a form submit for the rank alert, a plain close for the star window). */
+function upgradeResultWindow($id, $label, $name, $sub, $imgUrl, $pipMax, $before, $after, $pipClass, $changeText, $stats, $confirmHtml) {
+  $pips = '';
+  for ($i = 1; $i <= $pipMax; $i++) {
+    $pips .= '<span class="urPip '.($i <= $before ? 'on' : ($i <= $after ? 'on new' : '')).'"></span>';
+  }
+
+  $statHtml = '';
+  foreach ($stats as $stat) { $statHtml .= '<div><span>'.$stat[0].'</span><b>'.$stat[1].'</b></div>'; }
+
+  $portrait = ($imgUrl === '') ? '' : '<div class="urPortrait" style="background-image: url(\''.htmlspecialchars($imgUrl, ENT_QUOTES).'\');"></div>';
+
+  return '<div class="ctnFxdWindow alertX" id="'.$id.'">
+            <div class="ctnCardDetail upgradeResult">
+              <button class="close-btn">&times;</button>
+              <div class="urLabel">'.$label.'</div>
+              '.$portrait.'
+              <div class="urName">'.htmlspecialchars($name).'</div>
+              <div class="urSub">'.htmlspecialchars($sub).'</div>
+              <div class="urPips '.$pipClass.'">'.$pips.'</div>
+              <div class="urChange">'.$changeText.'</div>
+              <div class="codexStats urStats">'.$statHtml.'</div>
+              '.$confirmHtml.'
+            </div>
+          </div>';
+}
