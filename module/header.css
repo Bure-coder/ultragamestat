@@ -2774,9 +2774,10 @@ body.lootDrawerOpen.subCompact #lootDrawerToggle{ top: 4px; }
 .feudPips{ align-items: center; display: flex; gap: 6px; height: 28px; }
 .feudPips i{ border: 2px solid #ff5a5a; border-radius: 50%; height: 12px; width: 12px; }
 .feudPips i.on{ background: #ff5a5a; box-shadow: 0 0 8px #ff5a5a; }
-.feudCats{ display: flex; flex-wrap: wrap; gap: 10px; }
-.feudCats form{ flex: 1; margin: 0; min-width: 120px; }
-.feudCats .button1{ width: 100%; }
+.feudCats{ display: grid; gap: 10px; grid-template-columns: repeat(3, 1fr); }
+.feudCats form{ margin: 0; }
+.feudCats .button1{ box-sizing: border-box; padding-left: 6px; padding-right: 6px; text-align: center; width: 100%; }
+@media (max-width: 480px){ .feudCats{ gap: 6px; } .feudCats .button1{ font-size: 12px; letter-spacing: 0; } }
 .feudOver{ background: rgba(255,90,90,.08); border: 1px solid #ff5a5a; margin: 12px 0; padding: 10px 14px; }
 .feudPts{ flex: none; font-family: 'Courier New', monospace; font-size: 16px; font-weight: bold; min-width: 52px; text-align: right; }
 .feudPts.hit{ color: #2dff4d; }
