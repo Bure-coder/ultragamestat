@@ -53,7 +53,7 @@
   $arenaBattle = arenaBuildBattle($connect, (int)$fightBattle['galaxycardbattle_ID'], $managerId, (int)$fightBattle['spiritmanager_ID'],
                                   (int)$fightBattle['myCardId'], (int)$fightBattle['galaxycard_ID'], $fightBattle['DateCreated']);
 ?>
-  <div class="consolePanel arenaPanel">
+  <div class="consolePanel">
     <h2>Arena Battle</h2>
 
     <div class="taskList">
