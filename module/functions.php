@@ -313,7 +313,7 @@ function tokenTypeStyle($tokenTypeId) {
 
 // One-line label of a token type (the list on the profile)
 function tokenShortName($tokenTypeId, $fullName = '') {
-  $short = [2 => 'Arena', 5 => 'Summon', 3 => 'Survey', 6 => 'B-Spirit', 7 => 'C-Rank', 8 => 'Request', 9 => 'BattleCard'];
+  $short = [2 => 'Arena', 5 => 'Summon', 3 => 'Survey', 6 => 'Battle Spirits', 7 => 'C-Rank', 8 => 'Request', 9 => 'BattleCard'];
   if (isset($short[(int)$tokenTypeId])) { return $short[(int)$tokenTypeId]; }
   $name = trim(preg_replace('/\s+tokens?$/i', '', (string)$fullName));
   return $name !== '' ? $name : 'Tokens';

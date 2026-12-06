@@ -2730,7 +2730,7 @@ body.lootDrawerOpen.subCompact #lootDrawerToggle{ top: 4px; }
 .skillBar{ background: #0a1420; border: 1px solid #1d3550; display: block; height: 6px; overflow: hidden; }
 .skillBar span{ background: linear-gradient(90deg, #3db8ff, #7fe9ff); display: block; height: 100%; }
 .skillXp{ color: #c0dcf8; font-family: 'Courier New', monospace; font-size: 13px; text-align: right; }
-@media (max-width: 480px){ .profileHead .cardAvatar{ height: 64px; width: 64px; } .profileName{ font-size: 19px; } .skillRow{ grid-template-columns: 22px 1fr 84px; } .skillBar{ display: none; } }
+@media (max-width: 480px){ .profileHead .cardAvatar{ height: 64px; width: 64px; } .profileName{ font-size: 19px; } .skillRow{ gap: 8px; grid-template-columns: 18px minmax(60px, 1fr) 56px 66px; padding: 6px 8px; } .skillName{ font-size: 13px; letter-spacing: 0; } .skillXp{ font-size: 12px; } }
 
 /* compact special tokens: small tiles, several per row */
 .tokenTiles{ gap: 6px; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); }
@@ -2742,3 +2742,4 @@ body.lootDrawerOpen.subCompact #lootDrawerToggle{ top: 4px; }
 @media (max-width: 480px){ .tokenTiles{ grid-template-columns: repeat(2, 1fr); } }
 .tokenTileName{ overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tokenTileInfo{ min-width: 0; }
+.tokenTileName{ letter-spacing: .5px; }
