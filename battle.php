@@ -28,9 +28,10 @@
   }
 
   $managerId = (int)$managerId;
+  $battleMode = (isset($_GET['mode']) && $_GET['mode'] == 'hero') ? 'hero' : 'card';
   $power = '(SELECT SUM(Qty) FROM gshardjctmanager sjm WHERE sm.spiritmanager_ID = sjm.spiritmanager_ID)';
 
-  /* Open battles: status 1 = choose a fighter, status 2 = ready to fight */
+  /* Open battles: status 1 = choose a card, status 2 = ready to fight */
   $openBattles = arenaRows($connect, "SELECT gcb.galaxycardbattle_ID, gcb.battleStatus, gcb.spiritmanager_ID, gcb.galaxycard_ID AS myCardId, gcb.DateCreated,
                                              sm.ManagerName, sm.galaxycard_ID, $power AS ShardCount
                                       FROM galaxycardbattle gcb
@@ -48,13 +49,24 @@
 
 <h1>Battle Station - Battle</h1>
 
-<?php if ($fightBattle) {
+<div class="menuTab">
+  <a href="battle.php?mode=card" class="<?= ($battleMode == 'card') ? 'active' : '' ?>">BattleCard</a>
+  <a href="battle.php?mode=hero" class="<?= ($battleMode == 'hero') ? 'active' : '' ?>">Hero Battle</a>
+</div>
+
+<?php if ($battleMode == 'hero') { ?>
+  <div class="consolePanel arenaPanel">
+    <h2>Hero Battle</h2>
+    <p class="taskDescr">Choose a team of 3 heroes and fight. Coming soon.</p>
+  </div>
+
+<?php } else if ($fightBattle) {
   /* Fight: the whole battle is computed on the server (arenaBuildBattle), the page replays it turn by turn */
   $arenaBattle = arenaBuildBattle($connect, (int)$fightBattle['galaxycardbattle_ID'], $managerId, (int)$fightBattle['spiritmanager_ID'],
                                   (int)$fightBattle['myCardId'], (int)$fightBattle['galaxycard_ID'], $fightBattle['DateCreated']);
 ?>
   <div class="consolePanel">
-    <h2>Arena Battle</h2>
+    <h2>BattleCard</h2>
 
     <div class="taskList">
       <div class="taskRow">
@@ -82,7 +94,7 @@
   <script>var arenaBattle = <?= json_encode($arenaBattle) ?>;</script>
 
 <?php } else if (count($pendingBattles) > 0) {
-  /* Select fighter: one shared window lists the cards the player owns */
+  /* Select card: one shared window lists the cards the player owns */
   $myCards = arenaRows($connect, "SELECT gc.galaxycard_ID, gc.cardName, gc.tierLevel,
                                          (SELECT SUM(Qty) FROM gshardjctmanager sjm WHERE sjm.spiritmanager_ID = $managerId AND sjm.galaxyshard_ID = gc.galaxycard_ID) AS ShardCount
                                   FROM galaxycard gc
@@ -90,18 +102,18 @@
                                   ORDER BY ShardCount DESC, gc.galaxycard_ID");
 ?>
   <div class="consolePanel arenaPanel">
-    <h2>Select Fighter</h2>
+    <h2>Select Card</h2>
 
     <div class="taskList arenaList">
       <?php foreach ($pendingBattles as $battle) { $battleId = (int)$battle['galaxycardbattle_ID']; ?>
-        <div class="taskRow" id="fighterRow<?= $battleId ?>">
+        <div class="taskRow" id="cardRow<?= $battleId ?>">
           <?= arenaAvatar($battle['galaxycard_ID']) ?>
           <?= arenaPlayerInfo($battle) ?>
           <div class="cardItem cardAvatar btChooseCard" data-battle="<?= $battleId ?>" title="Choose a card"></div>
           <form method="post" action="" class="formStyle taskActions">
             <input type="hidden" name="sentArenaBattleStep2" value="<?= $battleId ?>">
             <input type="hidden" name="sentChar" class="sentChar" value="">
-            <button type="submit" class="button1 small disabled btSubmitFighter" disabled>Choose</button>
+            <button type="submit" class="button1 small disabled btSubmitCard" disabled>Choose</button>
           </form>
         </div>
       <?php } ?>
@@ -110,7 +122,7 @@
 
   <div id="cardPicker" class="pickerOverlay">
     <div class="pickerWindow consolePanel">
-      <div class="pickerHead"><h2>Choose your fighter</h2><a href="javascript:;" class="button1 small pickerClose">Close</a></div>
+      <div class="pickerHead"><h2>Choose your card</h2><a href="javascript:;" class="button1 small pickerClose">Close</a></div>
       <div class="pickerGrid">
         <?php foreach ($myCards as $card) { ?>
           <div class="cardItem pickerCard tierLevel<?= (int)$card['tierLevel'] ?>" data-card="<?= (int)$card['galaxycard_ID'] ?>"
@@ -158,7 +170,7 @@
   </div>
 <?php }
 
-  /* Arena history: the last 10 finished battles */
+  /* BattleCard history: the last 10 finished battles */
   $history = arenaRows($connect, "SELECT gcb.galaxycard_ID AS myCardId, gcb.winningManager_ID, gcb.DateEdit,
                                          sm.ManagerName, sm.galaxycard_ID, $power AS ShardCount
                                   FROM galaxycardbattle gcb
@@ -167,9 +179,9 @@
                                   ORDER BY gcb.DateEdit DESC
                                   LIMIT 10");
 
-  if (count($history) > 0) { ?>
+  if ($battleMode == 'card' && count($history) > 0) { ?>
   <div class="consolePanel arenaPanel">
-    <h2>Arena History</h2>
+    <h2>BattleCard History</h2>
     <div class="taskList arenaList">
       <?php foreach ($history as $battle) {
         if ($battle['winningManager_ID'] == 0) { $resultText = 'Draw'; $resultClass = 'draw'; }
@@ -191,7 +203,7 @@
 
 <script type='text/javascript'>
 
-  /* Choose a fighter (shared window) */
+  /* Choose a card (shared window) */
   var pickerBattleId = 0;
 
   function closePicker() { $("#cardPicker").removeClass("open"); }
@@ -203,11 +215,11 @@
 
   $(".pickerCard").click(function() {
     var cardId = $(this).attr('data-card');
-    var row = $("#fighterRow" + pickerBattleId);
+    var row = $("#cardRow" + pickerBattleId);
 
     row.find(".sentChar").val(cardId);
     row.find(".btChooseCard").css("background-image", "url(DATA/CARD/" + cardId + "_tn.jpg)").addClass("picked");
-    row.find(".btSubmitFighter").prop("disabled", false).removeClass("disabled");
+    row.find(".btSubmitCard").prop("disabled", false).removeClass("disabled");
     closePicker();
   });
 
@@ -217,7 +229,7 @@
 
   $(document).keydown(function(e) { if (e.key === "Escape") { closePicker(); } });
 
-  /* Arena Card Battle: replays the server-computed battle, one turn per click */
+  /* BattleCard: replays the server-computed battle, one turn per click */
   function arenaCard(id) {
     for (var i = 0; i < arenaBattle.cards.length; i++) { if (arenaBattle.cards[i].id == id) { return arenaBattle.cards[i]; } }
     return {name: '?', hp: 0, dmg: 0};
