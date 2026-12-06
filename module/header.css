@@ -2587,3 +2587,5 @@ body.subCompact #lootDrawerToggle{ top: 2px; height: 28px; }
 body.subCompact #lootDrawerToggle{ height: 24px; top: 4px; }
 body.subCompact #lootDrawerToggle .icoOpen{ gap: 3px; }
 body.subCompact #lootDrawerToggle .icoOpen i{ height: 2px; width: 16px; }
+.playerXpTxt{ color: #7fb4cc; font-family: 'Courier New', monospace; font-size: 11px; letter-spacing: 1px; white-space: nowrap; }
+@media (max-width: 640px){ .playerXpTxt{ display: none; } }

@@ -1266,6 +1266,7 @@ $resultGuildCheck = mysqli_query($connect, $getGuildCheck);
           <span class="playerXp" title="Exp <?= (int)$playerLv['exp']; ?> / <?= (int)$playerLv['need']; ?> to next level">
             <span class="playerXpFill" id="playerXpFill" style="width: <?= $playerLvPct; ?>%"></span>
           </span>
+          <span class="playerXpTxt"><?= (int)$playerLv['exp']; ?> / <?= (int)$playerLv['need']; ?> XP</span>
         </span>
       </div>
     </div>
