@@ -1902,19 +1902,59 @@ $resultGuildCheck = mysqli_query($connect, $getGuildCheck);
 </script>
 
 <!-- Secondary menu ------------- -->
-<div class="subMenu">
+<?php $playerLv = playerLevelInfo($nbExp); $playerLvPct = (int)round(100 * $playerLv['exp'] / max(1, $playerLv['need'])); ?>
+<div class="subMenu" id="subMenu">
   <?php if ($managerId > 0){ ?>
     <span class="subMenuUser">
       <?php if (!empty($_SESSION["MainCardId"]) && $_SESSION["MainCardId"] > 0){ ?>
         <div class="cardItem cardAvatar mini" style="background-image: url(DATA/CARD/<?= (int)$_SESSION["MainCardId"]; ?>_tn.jpg);"></div>
       <?php } ?>
-      <?= htmlspecialchars($loginUsername); ?>
+      <span class="playerName"><?= htmlspecialchars($loginUsername); ?></span>
+      <span class="playerLv" title="Player level">LV <b id="playerLvNum"><?= (int)$playerLv['level']; ?></b></span>
+      <span class="playerXp" title="Exp <?= (int)$playerLv['exp']; ?> / <?= (int)$playerLv['need']; ?> to next level">
+        <span class="playerXpFill" id="playerXpFill" style="width: <?= $playerLvPct; ?>%"></span>
+      </span>
     </span>
+    <script>
+      /* The XP bar starts where it was on the last page and slides to the current exp (full, then reset, on a level up) */
+      (function(){
+        var fill = document.getElementById("playerXpFill"), now = {lv: <?= (int)$playerLv['level']; ?>, pct: <?= $playerLvPct; ?>, id: <?= (int)$managerId; ?>}, old = null;
+        try { old = JSON.parse(localStorage.getItem("ugsXp")); } catch (e) {}
+        try { localStorage.setItem("ugsXp", JSON.stringify(now)); } catch (e) {}
+        if (!fill || !old || old.id !== now.id || (old.lv === now.lv && old.pct === now.pct) || old.lv > now.lv) return;
+        var levelUp = old.lv < now.lv;
+        fill.style.transition = "none";
+        fill.style.width = old.pct + "%";
+        fill.offsetWidth;
+        fill.style.transition = "";
+        setTimeout(function(){
+          fill.classList.add("gain");
+          fill.style.width = (levelUp ? 100 : now.pct) + "%";
+          if (levelUp) {
+            setTimeout(function(){
+              fill.style.transition = "none"; fill.style.width = "0%"; fill.offsetWidth; fill.style.transition = "";
+              fill.style.width = now.pct + "%";
+              document.getElementById("subMenu").classList.add("levelUp");
+              setTimeout(function(){ document.getElementById("subMenu").classList.remove("levelUp"); }, 1800);
+            }, 700);
+          }
+          setTimeout(function(){ fill.classList.remove("gain"); }, 1400);
+        }, 350);
+      })();
+    </script>
   <?php }else{ ?>
     <a href="javascript:;" id="btLogin">Log in</a>
     <a href="javascript:;">Sign up</a>
   <?php } ?>
 </div>
+<script>
+  /* Compact secondary menu once the page is scrolled */
+  (function(){
+    var bar = document.getElementById("subMenu");
+    function check(){ bar.classList.toggle("compact", window.scrollY > 40); }
+    window.addEventListener("scroll", check, {passive: true}); check();
+  })();
+</script>
 
 <?php if ($managerId <= 0){
   $loginError = $_SESSION["loginError"] ?? '';
