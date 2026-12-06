@@ -242,10 +242,11 @@ if ( isset($_POST["sentAdminSurvey"]) ){
       <?php 
         while($row = mysqli_fetch_array($resultTokenList)){
           $tokenStyle = tokenTypeStyle($row['galaxytokentype_ID']);
-          $tokenLabel = $row['tokenName'] ?: $tokenStyle[0];
+          $tokenFull = $row['tokenName'] ?: $tokenStyle[0];
+          $tokenLabel = tokenShortName($row['galaxytokentype_ID'], $tokenFull);
           echo '<div class="tokenTile">
                   <span class="tokenCtn tRank '.$tokenStyle[1].'"><span></span></span>
-                  <div class="tokenTileInfo"><span class="tokenTileName">'.htmlspecialchars($tokenLabel).'</span><b>'.number_format((int)$row['Qty']).'</b></div>
+                  <div class="tokenTileInfo"><span class="tokenTileName" title="'.htmlspecialchars($tokenFull).'">'.htmlspecialchars($tokenLabel).'</span><b>'.number_format((int)$row['Qty']).'</b></div>
                 </div>';
         }
       ?>

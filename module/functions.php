@@ -311,6 +311,14 @@ function tokenTypeStyle($tokenTypeId) {
   return $styles[(int)$tokenTypeId] ?? ['Tokens', ''];
 }
 
+// One-line label of a token type (the list on the profile)
+function tokenShortName($tokenTypeId, $fullName = '') {
+  $short = [2 => 'Arena', 5 => 'Summon', 3 => 'Survey', 6 => 'B-Spirit', 7 => 'C-Rank', 8 => 'Request', 9 => 'BattleCard'];
+  if (isset($short[(int)$tokenTypeId])) { return $short[(int)$tokenTypeId]; }
+  $name = trim(preg_replace('/\s+tokens?$/i', '', (string)$fullName));
+  return $name !== '' ? $name : 'Tokens';
+}
+
 // Token type an activity step is played with: galaxyactivity.galaxytokentype_ID (1 = general tokens).
 // Falls back to 1 when the column does not exist yet.
 function activityTokenType($connect, $activityStepId) {

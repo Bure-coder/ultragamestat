@@ -2740,3 +2740,5 @@ body.lootDrawerOpen.subCompact #lootDrawerToggle{ top: 4px; }
 .tokenTileName{ font-size: 9px; letter-spacing: 1px; line-height: 1.2; }
 .tokenTileInfo b{ font-size: 15px; line-height: 1.1; }
 @media (max-width: 480px){ .tokenTiles{ grid-template-columns: repeat(2, 1fr); } }
+.tokenTileName{ overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tokenTileInfo{ min-width: 0; }
