@@ -2011,3 +2011,54 @@ body.lootDrawerOpen #lootDrawerToggle { left: min(400px, 85vw); }
 .arenaPop.mine{ color: #ff5a5a; }
 .arenaPop.theirs{ color: #ffd45e; }
 .arenaCard.arenaHit{ box-shadow: 0 0 22px rgba(255,170,60,.95), inset 0 0 18px rgba(255,255,255,.55); }
+
+/* Battle page (list rows, fighter window) */
+.taskRow .cardAvatar{ flex: none; }
+.arenaVs{ color: #7fdcee; flex: none; font-weight: bold; }
+.arenaControls{ align-items: center; display: flex; gap: 10px; margin: 6px 0 0; }
+.taskProgress.won{ box-shadow: inset 0 0 0 2px #2dff4d; color: #2dff4d; }
+.taskProgress.lost{ box-shadow: inset 0 0 0 2px #ff5a5a; color: #ff5a5a; }
+.taskProgress.draw{ box-shadow: inset 0 0 0 2px #3df5ff; color: #3df5ff; }
+
+/* empty slot the player taps to open the window */
+.cardItem.cardAvatar.btChooseCard{
+  background-color: #0b1417;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 2px rgba(61,245,255,.45);
+  cursor: pointer;
+  transition: box-shadow .25s;
+}
+.cardItem.cardAvatar.btChooseCard:not(.picked):after{ color: #3df5ff; content: '+'; font-size: 28px; left: 0; line-height: 56px; position: absolute; text-align: center; width: 100%; }
+.cardItem.cardAvatar.btChooseCard:hover{ box-shadow: inset 0 0 0 2px #3df5ff, 0 0 12px rgba(61,245,255,.55); }
+
+/* fighter window */
+.pickerOverlay{
+  align-items: center;
+  background: rgba(0,0,0,.72);
+  bottom: 0;
+  display: none;
+  justify-content: center;
+  left: 0;
+  padding: 14px;
+  position: fixed;
+  right: 0;
+  top: 0;
+  z-index: 1000;
+}
+.pickerOverlay.open{ display: flex; }
+.pickerWindow{ margin: 0; max-height: 85vh; overflow-y: auto; width: 100%; max-width: 560px; }
+.pickerHead{ align-items: center; display: flex; gap: 12px; justify-content: space-between; margin-bottom: 14px; }
+.pickerHead h2{ margin: 0; }
+.pickerGrid{ display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
+.cardItem.pickerCard{
+  border-radius: 10px;
+  cursor: pointer;
+  height: 84px;
+  margin-bottom: 0;
+  min-width: 0;
+  transition: transform .2s, box-shadow .2s;
+  width: auto;
+}
+.cardItem.pickerCard:hover{ box-shadow: 0 0 14px rgba(61,245,255,.8); transform: translateY(-3px); }
+.pickerQty{ background: rgba(0,0,0,.75); border-radius: 8px; bottom: 4px; color: #fff; font-size: 11px; padding: 1px 6px; position: absolute; right: 4px; }
+.consolePanel .taskList + .arenaField{ margin-top: 20px; }
