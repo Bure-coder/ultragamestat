@@ -29,6 +29,87 @@
     return ($row['spiritmanager_ID'] > 0) ? $row['ManagerName'] : 'Station Defenders';
   }
 
+  /* Result screen: after a fight, or from the history ------------------- */
+  if (isset($_GET['result'])) {
+    $resultRows = arenaRows($connect, "SELECT hb.gherobattle_ID, hb.spiritmanager_ID, hb.result, hb.myTeam,
+                                              ".(heroRewardsReady($connect) ? "hb.rewards" : "NULL AS rewards").", sm.ManagerName
+                                       FROM gherobattle hb
+                                       LEFT JOIN spiritmanager sm ON sm.SpiritManager_ID = hb.spiritmanager_ID
+                                       WHERE hb.gherobattle_ID = ".(int)$_GET['result']." AND hb.challenger_ID = $managerId AND hb.battleStatus = 3");
+    $resultRow = $resultRows[0] ?? null;
+
+    if ($resultRow) {
+      $resultInfo = [1 => ['Victory', 'my'], 2 => ['Defeat', 'opp'], 3 => ['Draw', 'draw']][(int)$resultRow['result']] ?? ['Battle over', 'draw'];
+      $rewards = json_decode((string)$resultRow['rewards'], true);
+      if (!is_array($rewards) || !count($rewards)) { // battles saved before the XP rewards: portraits only
+        $rewards = array_map(function($u) { return ['name' => $u['name'], 'img' => (int)$u['img']]; }, json_decode($resultRow['myTeam'], true) ?: []);
+      }
+?>
+  <div class="consolePanel heroResultPanel">
+    <div class="logResult result<?= $resultInfo[1] ?> heroResultBanner"><?= $resultInfo[0] ?></div>
+    <p class="heroResultVs">vs <?= htmlspecialchars(heroOpponentName($resultRow)) ?></p>
+
+    <div class="heroResultTeam">
+      <?php foreach ($rewards as $r) {
+        $hasXp = isset($r['xp']);
+        $levelUp = $hasXp && $r['levelAfter'] > $r['levelBefore'];
+      ?>
+        <div class="heroResultHero">
+          <div class="heroResultPortrait" <?= $r['img'] ? 'style="background-image: url(DATA/CARD/'.(int)$r['img'].'.jpg);"' : '' ?>>
+            <?php if ($levelUp) { ?><span class="heroLevelUp">Level up!</span><?php } ?>
+          </div>
+          <div class="heroPickName"><?= htmlspecialchars($r['name']) ?></div>
+          <?php if ($hasXp) { ?>
+            <div class="heroResultLevel">Lv <span class="lvNow"><?= (int)$r['levelBefore'] ?></span></div>
+            <div class="xpBar" data-exp-before="<?= (int)$r['expBefore'] ?>" data-need-before="<?= (int)$r['needBefore'] ?>"
+                 data-exp-after="<?= (int)$r['expAfter'] ?>" data-need-after="<?= (int)$r['needAfter'] ?>"
+                 data-level-before="<?= (int)$r['levelBefore'] ?>" data-level-after="<?= (int)$r['levelAfter'] ?>">
+              <div class="xpOld"></div><div class="xpNew"></div>
+            </div>
+            <div class="xpText"><span class="xpGain">+<?= (int)$r['xp'] ?> XP</span><?= $r['ko'] ? ' <span class="kw kwKo">'.$r['ko'].' KO</span>' : '' ?>
+              <span class="xpCount"><?= (int)$r['expBefore'] ?> / <?= (int)$r['needBefore'] ?></span></div>
+          <?php } ?>
+        </div>
+      <?php } ?>
+    </div>
+
+    <div class="heroResultActions"><a href="battle.php?mode=hero" class="button1">Continue</a></div>
+  </div>
+
+  <script>
+    /* XP bars: blue = XP the hero had, white = XP just earned. A level up fills the bar, then it restarts at the new level. */
+    $(".xpBar").each(function(i, el) {
+      var bar = $(el), d = el.dataset;
+      var oldPct = d.expBefore / d.needBefore * 100;
+      var hero = bar.closest(".heroResultHero");
+      bar.find(".xpOld").css("width", oldPct + "%");
+
+      setTimeout(function() {
+        if (Number(d.levelAfter) > Number(d.levelBefore)) {
+          bar.find(".xpNew").css({left: oldPct + "%", width: (100 - oldPct) + "%"});
+          setTimeout(function() {
+            bar.addClass("noAnim");
+            bar.find(".xpOld").css("width", 0);
+            bar.find(".xpNew").css({left: 0, width: 0});
+            el.offsetWidth; // restart the transition from 0
+            bar.removeClass("noAnim");
+            hero.find(".lvNow").text(d.levelAfter);
+            hero.addClass("leveled");
+            bar.find(".xpNew").css("width", (d.expAfter / d.needAfter * 100) + "%");
+            hero.find(".xpCount").text(d.expAfter + " / " + d.needAfter);
+          }, 1000);
+        } else {
+          bar.find(".xpNew").css({left: oldPct + "%", width: ((d.expAfter - d.expBefore) / d.needBefore * 100) + "%"});
+          hero.find(".xpCount").text(d.expAfter + " / " + d.needAfter);
+        }
+      }, 400 + i * 250);
+    });
+  </script>
+<?php
+      return;
+    }
+  }
+
   $myHeroes = heroPlayerHeroes($connect, $managerId);
   $teamSize = min(HERO_TEAM_SIZE, count($myHeroes));
 
@@ -198,7 +279,7 @@
   }
 
   /* History: the last 10 hero battles ------------------------------------ */
-  $heroHistory = arenaRows($connect, "SELECT hb.spiritmanager_ID, hb.myTeam, hb.result, hb.DateEdit, sm.ManagerName
+  $heroHistory = arenaRows($connect, "SELECT hb.gherobattle_ID, hb.spiritmanager_ID, hb.myTeam, hb.result, hb.DateEdit, sm.ManagerName
                                       FROM gherobattle hb
                                       LEFT JOIN spiritmanager sm ON sm.SpiritManager_ID = hb.spiritmanager_ID
                                       WHERE hb.active = 1 AND hb.battleStatus = 3 AND hb.challenger_ID = $managerId
@@ -212,12 +293,12 @@
       <?php foreach ($heroHistory as $battle) {
         $resultInfo = [1 => ['Won', 'won'], 2 => ['Lost', 'lost'], 3 => ['Draw', 'draw']][(int)$battle['result']] ?? ['-', 'draw'];
       ?>
-        <div class="taskRow">
+        <a class="taskRow heroHistoryRow" href="battle.php?mode=hero&amp;result=<?= (int)$battle['gherobattle_ID'] ?>" title="See the result">
           <div class="taskInfo"><span class="taskTitle"><?= htmlspecialchars(heroOpponentName($battle)) ?></span>
             <span class="taskDescr"><?= date("Y-m-d - H:i", strtotime($battle['DateEdit'])) ?></span></div>
           <?= heroTeamAvatars(json_decode($battle['myTeam'], true) ?: []) ?>
           <div class="taskProgress <?= $resultInfo[1] ?>"><?= $resultInfo[0] ?></div>
-        </div>
+        </a>
       <?php } ?>
     </div>
   </div>

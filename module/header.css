@@ -2144,3 +2144,51 @@ body.lootDrawerOpen #lootDrawerToggle { left: min(400px, 85vw); }
 
 /* hero battle: defeated heroes leave the field (no discard pile) */
 .heroField .arenaDiscard{ display: none; }
+
+/* Hero battle result screen */
+.heroResultPanel{ max-width: 680px; text-align: center; }
+.heroResultBanner{ font-size: 26px; padding: 12px; }
+.heroResultVs{ color: #9bb; margin: 8px 0 18px; }
+.heroResultTeam{ display: flex; flex-wrap: wrap; gap: 18px; justify-content: center; }
+.heroResultHero{ width: 160px; }
+.heroResultPortrait{
+  background: #000 top center / cover;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 2px rgba(61,245,255,.35), 0 0 14px rgba(61,245,255,.2);
+  height: 210px;
+  position: relative;
+  transition: box-shadow .4s;
+}
+.heroResultHero.leveled .heroResultPortrait{ box-shadow: inset 0 0 0 2px #ffe45e, 0 0 20px rgba(255,228,94,.6); }
+.heroLevelUp{
+  background: #ffe45e;
+  border-radius: 8px;
+  color: #041418;
+  font-size: 12px;
+  font-weight: bold;
+  left: 50%;
+  letter-spacing: 1px;
+  opacity: 0;
+  padding: 2px 10px;
+  position: absolute;
+  text-transform: uppercase;
+  top: 10px;
+  transform: translate(-50%, -6px);
+  transition: opacity .4s, transform .4s;
+  white-space: nowrap;
+}
+.heroResultHero.leveled .heroLevelUp{ opacity: 1; transform: translate(-50%, 0); }
+.heroResultHero .heroPickName{ padding: 8px 0 0; }
+.heroResultLevel{ color: #7fdcee; font-size: 13px; font-weight: bold; margin-bottom: 4px; }
+.heroResultHero.leveled .heroResultLevel{ color: #ffe45e; }
+
+.xpBar{ background: #0b1417; border-radius: 6px; box-shadow: inset 0 0 0 1px rgba(61,245,255,.35); height: 12px; overflow: hidden; position: relative; }
+.xpBar .xpOld, .xpBar .xpNew{ height: 100%; left: 0; position: absolute; top: 0; }
+.xpBar .xpOld{ background: linear-gradient(90deg, #1b6fd8, #3d9bff); width: 0; }
+.xpBar .xpNew{ background: #fff; box-shadow: 0 0 8px rgba(255,255,255,.8); transition: width .9s ease-out; width: 0; }
+.xpBar.noAnim .xpOld, .xpBar.noAnim .xpNew{ transition: none; }
+.xpText{ align-items: center; display: flex; font-size: 12px; gap: 6px; justify-content: space-between; margin-top: 4px; }
+.xpGain{ color: #fff; font-weight: bold; }
+.xpCount{ color: #9bb; margin-left: auto; }
+.heroResultActions{ margin-top: 22px; }
+a.heroHistoryRow{ color: inherit; text-decoration: none; }

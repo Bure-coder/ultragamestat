@@ -8,6 +8,7 @@ CREATE TABLE IF NOT EXISTS `gherobattle` (
   `myTeam` text NULL,
   `oppTeam` text NULL,
   `result` int(11) NOT NULL DEFAULT 0,            -- 1 won, 2 lost, 3 draw (challenger's side)
+  `rewards` text NULL,                            -- XP given to each hero (result screen)
   `DateCreated` datetime NOT NULL DEFAULT current_timestamp(),
   `DateEdit` datetime NOT NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`gherobattle_ID`),

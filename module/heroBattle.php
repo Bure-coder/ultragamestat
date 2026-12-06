@@ -14,17 +14,34 @@
 
      Table: gherobattle (sql/hero_battle.sql). battleStatus 1 = choose your team, 2 = ready to fight, 3 = done.
      result: 1 won, 2 lost, 3 draw (from the challenger's side). spiritmanager_ID 0 = Station Defenders (NPC).
+
+     XP (heroBattleRewards): every hero of the team gets base XP (win 10, draw 6, loss 4) x a level multiplier
+     1 + 0.15 x (enemy team average level - hero level), kept between x0.25 and x2, plus 2 XP per enemy hero it
+     knocked out as front hero. Levels follow heroXpNeeded() (module/header.php). Stats don't change with levels.
   */
 
   define('HERO_TEAM_SIZE', 3);
   define('HERO_DEFENDER_RATIO', 0.7);        // NPC defenders: 70% of the average hero stats
   define('HERO_DEFENDER_DAMAGETYPE', 3);     // Bolt
   define('HERO_DEFENDER_NAME', 'Station Defender');
+  define('HERO_DEFENDER_LEVEL_GAP', 2);      // defenders are 2 levels below the player's heroes
+  define('HERO_XP_BASE', serialize(['my' => 10, 'draw' => 6, 'opp' => 4]));
+  define('HERO_XP_KO', 2);
 
   function heroTableReady($connect) {
     static $ready = null;
     if ($ready === null) {
       $result = mysqli_query($connect, "SHOW TABLES LIKE 'gherobattle'");
+      $ready = ($result && mysqli_num_rows($result) > 0);
+    }
+    return $ready;
+  }
+
+  // the rewards column was added after the table (sql/hero_battle_xp.sql)
+  function heroRewardsReady($connect) {
+    static $ready = null;
+    if ($ready === null) {
+      $result = mysqli_query($connect, "SHOW COLUMNS FROM gherobattle LIKE 'rewards'");
       $ready = ($result && mysqli_num_rows($result) > 0);
     }
     return $ready;
@@ -73,6 +90,8 @@
   function heroUnit($connect, $row) {
     $pierce = heroPierceRatios($connect);
     return [
+      'heroId'  => (int)$row['gherojctmanager_ID'],
+      'level'   => max(1, (int)$row['heroLevel']),
       'name'    => $row['heroName'],
       'img'     => (int)$row['galaxycard_ID'],
       'power'   => (int)$row['basePower'],
@@ -87,7 +106,7 @@
   }
 
   // NPC defender: lower than average stats, 2 melee hits, no ranged attack
-  function heroDefenderUnit($connect) {
+  function heroDefenderUnit($connect, $level = 1) {
     static $unit = null;
     if ($unit === null) {
       $result = mysqli_query($connect, "SELECT AVG(health) AS hp, AVG(armor) AS armor, AVG(damage) AS dmg, AVG(basePower) AS power
@@ -109,17 +128,67 @@
         'rPierce' => 0,
       ];
     }
-    return $unit;
+    return $unit + ['heroId' => 0, 'level' => max(1, (int)$level)];
   }
 
   // Opponent team: their strongest heroes, completed with defenders (0 = only defenders)
-  function heroOpponentTeam($connect, $opponentId) {
+  function heroOpponentTeam($connect, $opponentId, $defenderLevel = 1) {
     $team = [];
     if ($opponentId > 0) {
       foreach (array_slice(heroPlayerHeroes($connect, $opponentId), 0, HERO_TEAM_SIZE) as $row) { $team[] = heroUnit($connect, $row); }
     }
-    while (count($team) < HERO_TEAM_SIZE) { $team[] = heroDefenderUnit($connect); }
+    while (count($team) < HERO_TEAM_SIZE) { $team[] = heroDefenderUnit($connect, $defenderLevel); }
     return $team;
+  }
+
+  // Defender level for a player: average level of their best heroes, minus the gap
+  function heroDefenderLevel($connect, $managerId) {
+    $levels = [];
+    foreach (array_slice(heroPlayerHeroes($connect, $managerId), 0, HERO_TEAM_SIZE) as $row) { $levels[] = max(1, (int)$row['heroLevel']); }
+    return count($levels) ? max(1, (int)round(array_sum($levels) / count($levels)) - HERO_DEFENDER_LEVEL_GAP) : 1;
+  }
+
+  // XP of each hero of the challenger's team, applied to gherojctmanager (exp + level ups). Returns what the result screen shows.
+  function heroBattleRewards($connect, $managerId, $myTeam, $oppTeam, $battle) {
+    $managerId = (int)$managerId;
+    $base = unserialize(HERO_XP_BASE)[$battle['winner']];
+
+    $oppLevels = array_map(function($u) { return max(1, (int)($u['level'] ?? 1)); }, $oppTeam);
+    $enemyLevel = count($oppLevels) ? array_sum($oppLevels) / count($oppLevels) : 1;
+
+    // knock-outs: the front hero of the turn when the enemy front hero falls
+    $kos = [];
+    foreach ($battle['turns'] as $turn) {
+      if ($turn['opp']['defeated']) { $kos[$turn['my']['id']] = ($kos[$turn['my']['id']] ?? 0) + 1; }
+    }
+
+    $rewards = [];
+    foreach (array_values($myTeam) as $i => $unit) {
+      $heroId = (int)($unit['heroId'] ?? 0);
+      if ($heroId <= 0) { continue; }
+
+      $result = mysqli_query($connect, "SELECT exp, heroLevel FROM gherojctmanager WHERE gherojctmanager_ID = $heroId AND spiritmanager_ID = $managerId");
+      $row = mysqli_fetch_assoc($result);
+      if (!$row) { continue; }
+
+      $level = max(1, (int)$row['heroLevel']);
+      $exp = max(0, (int)$row['exp']);
+      $mult = max(0.25, min(2, 1 + 0.15 * ($enemyLevel - $level)));
+      $ko = $kos['my'.$i] ?? 0;
+      $xp = max(1, (int)round($base * $mult)) + HERO_XP_KO * $ko;
+
+      $reward = ['heroId' => $heroId, 'name' => $unit['name'], 'img' => (int)$unit['img'], 'xp' => $xp, 'ko' => $ko,
+                 'levelBefore' => $level, 'expBefore' => $exp, 'needBefore' => heroXpNeeded($level)];
+
+      $exp += $xp;
+      while ($exp >= heroXpNeeded($level)) { $exp -= heroXpNeeded($level); $level++; }
+
+      mysqli_query($connect, "UPDATE gherojctmanager SET exp = $exp, heroLevel = $level
+                              WHERE gherojctmanager_ID = $heroId AND spiritmanager_ID = $managerId");
+
+      $rewards[] = $reward + ['levelAfter' => $level, 'expAfter' => $exp, 'needAfter' => heroXpNeeded($level)];
+    }
+    return $rewards;
   }
 
   // Damage of one hit: max(damage - armor, damage x pierce %), at least 1
@@ -233,7 +302,7 @@
       } else if ( !spendToken($connect, $heroManagerId, 2) ){
         $_SESSION["toast"] = "Not enough Arena tokens.";
       } else {
-        $oppTeam = mysqli_real_escape_string($connect, json_encode(heroOpponentTeam($connect, $opponentId)));
+        $oppTeam = mysqli_real_escape_string($connect, json_encode(heroOpponentTeam($connect, $opponentId, heroDefenderLevel($connect, $heroManagerId))));
         mysqli_query($connect, "INSERT INTO gherobattle (challenger_ID, spiritmanager_ID, oppTeam, battleStatus)
                                 VALUES ($heroManagerId, $opponentId, '$oppTeam', 1)");
       }
@@ -276,16 +345,29 @@
       $rowBattle = mysqli_fetch_assoc($resultBattle);
 
       if ( $rowBattle ){
-        $battle = heroBuildBattle(json_decode($rowBattle['myTeam'], true) ?: [], json_decode($rowBattle['oppTeam'], true) ?: []);
+        $myTeam = json_decode($rowBattle['myTeam'], true) ?: [];
+        $oppTeam = json_decode($rowBattle['oppTeam'], true) ?: [];
+        $battle = heroBuildBattle($myTeam, $oppTeam);
 
         if ( $battle ){
           $result = ['my' => 1, 'opp' => 2, 'draw' => 3][$battle['winner']];
+
+          // close the battle first: only the request that closes it gives the XP (no double reward on a resubmit)
           mysqli_query($connect, "UPDATE gherobattle SET result = $result, battleStatus = 3, DateEdit = NOW()
                                   WHERE gherobattle_ID = $battleId AND challenger_ID = $heroManagerId AND battleStatus = 2");
+
+          if ( mysqli_affected_rows($connect) > 0 ){
+            $rewards = heroBattleRewards($connect, $heroManagerId, $myTeam, $oppTeam, $battle);
+
+            if ( heroRewardsReady($connect) ){
+              $rewardsSql = mysqli_real_escape_string($connect, json_encode($rewards));
+              mysqli_query($connect, "UPDATE gherobattle SET rewards = '$rewardsSql' WHERE gherobattle_ID = $battleId");
+            }
+          }
         }
       }
 
-      header("Location: battle.php?mode=hero");
+      header("Location: battle.php?mode=hero&result=$battleId");
       exit;
     }
   }

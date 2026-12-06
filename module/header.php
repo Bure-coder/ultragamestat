@@ -59,14 +59,14 @@
     1 => 'Common',
   ];
 
-  $HeroLvlExpArray = [
-    1 => '25',
-    2 => '40',
-    3 => '60',
-    4 => '80',
-    5 => '100',
-    6 => '120',
-  ];
+  // Hero XP needed to go from $level to $level + 1: easy at first, then longer and longer
+  function heroXpNeeded($level) {
+    $l = max(1, (int)$level) - 1;
+    return 25 + 15 * $l + 2 * $l * $l;   // 25, 42, 63, 88, 117 ... 322 (Lv 10) ... 1032 (Lv 20)
+  }
+
+  $HeroLvlExpArray = [];
+  for ($lvl = 1; $lvl <= 100; $lvl++) { $HeroLvlExpArray[$lvl] = heroXpNeeded($lvl); }
 
   $StarLvlArray = [
     0 => '',
