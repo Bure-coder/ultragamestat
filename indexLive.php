@@ -211,8 +211,8 @@ if ( isset($_POST["sentAdminSurvey"]) ){
       <td><?php $pl = playerLevelInfo($rowPlayerInfo["nbExp"]); echo $pl['level']; ?></td>
     </tr>
     <tr>
-      <td>Exp</td>
-      <td><?php echo $rowPlayerInfo["nbExp"].' ('.$pl['exp'].' / '.$pl['need'].' to next level)'; ?></td>
+      <td>XP</td>
+      <td><?php echo $rowPlayerInfo["nbExp"].' ('.$pl['exp'].' / '.$pl['need'].' XP to next level)'; ?></td>
     </tr>
     <tr>
       <td>Avatar</td>
@@ -282,7 +282,7 @@ if ( isset($_POST["sentAdminSurvey"]) ){
     <tr>
       <td></td>
       <td>Skills</td>
-      <td>Exp</td>
+      <td>XP</td>
     </tr>
 
     <?php 
@@ -1166,7 +1166,7 @@ if ( isset($_POST["sentAdminSurvey"]) ){
         }
         
         echo '<table>';
-        echo '<tr><td colspan="2">Players</td><td>Lv</td><td>Exp</td><td>Power</td><td>Tokens</td><td>Credits</td><td>Origin</td><td>Story</td><td></td></tr>';
+        echo '<tr><td colspan="2">Players</td><td>Lv</td><td>XP</td><td>Power</td><td>Tokens</td><td>Credits</td><td>Origin</td><td>Story</td><td></td></tr>';
         while($row = mysqli_fetch_array($resultUserRankList)){
           $rowCount++;
           echo '<tr><td>'.$rowCount.'</td>

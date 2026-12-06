@@ -1254,7 +1254,7 @@ $resultGuildCheck = mysqli_query($connect, $getGuildCheck);
       <span class="hudLbl">Energy</span>
       <span class="hudRow"><svg class="hudIcon energyIcon <?= $energyClass; ?>" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13 2 4 14h7l-2 8 11-13h-7z"/></svg><span class="hudVal"><?= $energy; ?><span class="dim"> / 100</span></span></span>
     </div>
-    <div class="hudSeg hudXp" title="Exp <?= (int)$playerLv['exp']; ?> / <?= (int)$playerLv['need']; ?> to next level">
+    <div class="hudSeg hudXp" title="<?= (int)$playerLv['exp']; ?> / <?= (int)$playerLv['need']; ?> XP to next level">
       <span class="hudLbl"><span class="playerLv" title="Player level">LV <b id="playerLvNum"><?= (int)$playerLv['level']; ?></b></span><span class="xpTxt"><?= (int)$playerLv['exp']; ?>/<?= (int)$playerLv['need']; ?> XP</span></span>
       <span class="hudBar playerXp"><span class="playerXpFill" id="playerXpFill" style="width: <?= $playerLvPct; ?>%"></span></span>
     </div>
@@ -1309,7 +1309,7 @@ $resultGuildCheck = mysqli_query($connect, $getGuildCheck);
       echo upgradeResultWindow('ctnLevelUp', 'Level up!', $loginUsername, 'You reached level '.$playerLv['level'],
                                $mainCard > 0 ? 'DATA/CARD/'.$mainCard.'_tn.jpg' : '', 0, 0, 0, 'tier',
                                'LV '.(int)$levelSeen.' <span class="urArrow">&rarr;</span> LV '.(int)$playerLv['level'],
-                               [['Total exp', number_format((int)$nbExp)], ['Next level', (int)$playerLv['need'].' exp']],
+                               [['Total XP', number_format((int)$nbExp)], ['Next level', (int)$playerLv['need'].' XP']],
                                '<a href="javascript:;" class="button1 small btCloseLevelUp">Continue</a>');
       echo '<script>
               (function(){
