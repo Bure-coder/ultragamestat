@@ -303,7 +303,7 @@ if ( isset($_POST["sentAdminSurvey"]) ){
 
 
     //admin
-    if ( isset($_SESSION["ManagerId"]) && ($_SESSION["ManagerId"] == 7) ){
+    if ( isSuperAdmin() ){
 
     /* Top supporters panel for the + button: opens on hover (desktop) and on tap (mobile) */
     function supporterPanel($resultSupporters) {
@@ -798,7 +798,7 @@ if ( isset($_POST["sentAdminSurvey"]) ){
 
 <?php 
   //admin only
-  if ( isset($_SESSION["ManagerId"]) && ($_SESSION["ManagerId"] == 7 || $_SESSION["ManagerId"] == 2) ){
+  if ( isAdmin() ){
 
   
 
@@ -809,7 +809,7 @@ if ( isset($_POST["sentAdminSurvey"]) ){
   <?php 
 
       /* T2 SurveyFeud -------------- */
-      if ( isset($_SESSION["ManagerId"]) && $_SESSION["ManagerId"] == 7 ){
+      if ( isSuperAdmin() ){
         echo '<h2>Clan Feud</h2>';
         
         $getSurvey = "SELECT s.survey_ID, s.Title, s.Question, sa.surveyanswer_ID, sa.textAnswer, 
@@ -904,7 +904,7 @@ if ( isset($_POST["sentAdminSurvey"]) ){
       
 
       /* Admin request processing */
-      if ( isset($_SESSION["ManagerId"]) && ($_SESSION["ManagerId"] == 7 || $_SESSION["ManagerId"] == 2) ){
+      if ( isAdmin() ){
 
         echo '<h2>Admin (beta)</h2>';
         
@@ -1057,7 +1057,7 @@ if ( isset($_POST["sentAdminSurvey"]) ){
   </script>
   
   <?php
-  	if ( isset($_SESSION["ManagerId"]) && $_SESSION["ManagerId"] == 7 ){
+  	if ( isSuperAdmin() ){
   ?>
   
   <h2>- Admin -</h2>
@@ -1135,7 +1135,7 @@ if ( isset($_POST["sentAdminSurvey"]) ){
   <?php ///////////////////////////////////////////////////////////////////////////////////////
     }
   
-      if ( isset($_SESSION["ManagerId"]) && $_SESSION["ManagerId"] == 7 ){
+      if ( isSuperAdmin() ){
 
         $getUserRankList = "SELECT sm.SpiritManager_ID, sm.ManagerName, sm.nbExp, sm.nbToken, sm.nbCredit, sm.uuid,
                                    go.Name as originName, gop.Name as originNameParent, sm.storyProgress

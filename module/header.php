@@ -49,6 +49,12 @@
     '1' => 60,
   ];
 
+  // Roles: players with special access to content are admins; id 7 is the super admin (and also an admin)
+  const SUPER_ADMIN_ID = 7;
+  const ADMIN_IDS = [1, 2, 3, SUPER_ADMIN_ID];
+  function isSuperAdmin() { return isset($_SESSION["ManagerId"]) && (int)$_SESSION["ManagerId"] === SUPER_ADMIN_ID; }
+  function isAdmin() { return isset($_SESSION["ManagerId"]) && in_array((int)$_SESSION["ManagerId"], ADMIN_IDS, true); }
+
   const STAT_FIELDS = ['surveyAnswerCount', 'RankingCount', 'surveyRankAnswerCount'];
 
   $RarityArray = [

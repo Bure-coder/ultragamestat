@@ -422,7 +422,7 @@ if ( isset($_POST["sentSupportJob"]) ){
 
   <?php 
 
-    if ( isset($_SESSION["ManagerId"]) && ($_SESSION["ManagerId"] == 7 || $_SESSION["ManagerId"] == 2 || $_SESSION["ManagerId"] == 3) ){
+    if ( isAdmin() ){
 
       echo '<div class="consolePanel">
               <h2>Jobs</h2>

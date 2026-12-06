@@ -168,7 +168,7 @@
         <a href="rankings.php?surveyCat=7" class="'.$menuBtClass7.'">Battle Spirits</a>
         <a href="rankings.php?surveyCat=2" class="'.$menuBtClass2.'">Requests</a>';
 
-      if ($managerId <= 3 || $managerId == 7) {
+      if (isAdmin()) {
         echo '<a href="rankings.php?surveyCat=8" class="'.$menuBtClass8.'">Classified</a>';
       }
 
@@ -736,7 +736,7 @@ if ($filterSurveyCat == 8) {
 
 
 
-    if ( isset($_SESSION["ManagerId"]) && $_SESSION["ManagerId"] == 7 ){
+    if ( isSuperAdmin() ){
       /* Recent rankings */
       $getStats = "SELECT gss.surveychoice_ID, gss.SpiritManager_ID, gss.supportNb, gss.DateEdit, 
                           sc.Title as choiceTitle, s.Title as surveyTitle, s2.Title as surveyTitle2, sa.textAnswer, sm.ManagerName
