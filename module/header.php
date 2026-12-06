@@ -1264,7 +1264,7 @@ $resultGuildCheck = mysqli_query($connect, $getGuildCheck);
       <?php } ?>
       <div class="hudNameInfo">
         <span class="playerName"><?= htmlspecialchars($loginUsername); ?></span>
-        <span class="hudPower" title="Total hero power level"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3z"/><path fill="#0d1425" transform="translate(6.2 5.6) scale(.52)" d="M12 1l2.5 7 7.5-1-5.5 5 5.5 5-7.5-1-2.5 7-2.5-7-7.5 1 5.5-5L2 7l7.5 1z"/></svg><?= number_format(playerTotalPower($connect, $managerId)); ?></span>
+        <span class="hudPower" title="Total hero power level"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><path d="M12 23.7l-1.9-5.5V8.3h3.8v9.9z"/><path d="M4.5 7.2l2.3-1.5h10.4l2.3 1.5-1.9 1.5H6.4z"/><rect x="11.1" y="1.2" width="1.8" height="4.7"/><rect x="10.4" y="0.3" width="3.2" height="1.5" rx=".5"/></g><path d="M12 9.8v8.5" stroke="#0d1425" stroke-width=".9"/><path d="M12 5.8l.8.9-.8.9-.8-.9z" fill="#0d1425"/></svg><?= number_format(playerTotalPower($connect, $managerId)); ?></span>
       </div>
     </div>
     <script>
