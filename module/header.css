@@ -2696,3 +2696,38 @@ body.lootDrawerOpen.subCompact #lootDrawerToggle{ top: 4px; }
   .hudSeg .hudPower{ margin-top: 3px; }
 }
 .ctnCardDetail.upgradeResult .urName{ font-size: 24px; }
+
+
+/* indexLive: character profile, special tokens, skills (Codex-style panels) */
+.profilePanel{ margin-top: 18px; max-width: 680px; }
+.profilePanel h2{ color: #3df5ff; font-size: 14px; letter-spacing: 4px; margin: 0 0 14px; text-transform: uppercase; }
+.profileHead{ align-items: center; display: flex; gap: 16px; }
+.profileHead .cardAvatar{ flex: none; height: 84px; width: 84px; }
+.profileWho{ display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.profileName{ color: #fff; font-size: 24px; letter-spacing: 2px; text-transform: uppercase; }
+.profileOrigin{ color: #6a9aa6; font-size: 13px; }
+.profileLevel{ align-items: center; display: flex; flex-wrap: wrap; gap: 8px; }
+.profileLevel .playerLv{ line-height: 1; padding: 4px 6px 3px; }
+.profileXpBar{ background: #0a1420; border: 1px solid #1d3550; display: block; height: 8px; overflow: hidden; width: 140px; }
+.profileXpBar span{ background: linear-gradient(90deg, #7fe9ff, #3db8ff 60%, #8ff4ff); display: block; height: 100%; }
+.profileXpTxt{ color: #7fb4cc; font-family: 'Courier New', monospace; font-size: 12px; }
+.profileStats{ margin: 18px 0 0; }
+.profileStats div{ flex: 1 1 110px; }
+.profilePanel .avatarForm{ margin-top: 4px; }
+
+.tokenTiles{ display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+.tokenTile{ align-items: center; background: linear-gradient(180deg, rgba(61,245,255,.08), rgba(61,245,255,.02)); border-left: 3px solid #3df5ff; display: flex; gap: 12px; padding: 10px 12px; }
+.tokenTile .tokenCtn{ float: none; margin: 0; }
+.tokenTile .tokenCtn > span{ height: 34px; margin: 0; width: 34px; }
+.tokenTileInfo{ display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.tokenTileName{ color: #8fb8c4; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; }
+.tokenTileInfo b{ color: #fff; font-family: 'Courier New', monospace; font-size: 20px; }
+
+.skillList{ display: flex; flex-direction: column; gap: 6px; }
+.skillRow{ align-items: center; background: rgba(61,245,255,.04); display: grid; gap: 10px; grid-template-columns: 26px minmax(90px, 1.2fr) minmax(60px, 2fr) 84px; padding: 8px 10px; }
+.skillRank{ color: #3df5ff; font-family: 'Courier New', monospace; font-size: 13px; }
+.skillName{ color: #e0f0ff; letter-spacing: 1px; }
+.skillBar{ background: #0a1420; border: 1px solid #1d3550; display: block; height: 6px; overflow: hidden; }
+.skillBar span{ background: linear-gradient(90deg, #3db8ff, #7fe9ff); display: block; height: 100%; }
+.skillXp{ color: #c0dcf8; font-family: 'Courier New', monospace; font-size: 13px; text-align: right; }
+@media (max-width: 480px){ .profileHead .cardAvatar{ height: 64px; width: 64px; } .profileName{ font-size: 19px; } .skillRow{ grid-template-columns: 22px 1fr 84px; } .skillBar{ display: none; } }

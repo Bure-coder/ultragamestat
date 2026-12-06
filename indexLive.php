@@ -185,121 +185,97 @@ if ( isset($_POST["sentAdminSurvey"]) ){
   <?php 
       if ( isset($_SESSION["ManagerId"]) ){
   ?>
-  <table border="0" cellpadding="0" cellspacing="0">
-    <tr>
-      <td>Name</td>
-      <td><?php echo $rowPlayerInfo["ManagerName"]; ?></td>
-    </tr>
-    <tr>
-      <td>Origin</td>
-      <td><?php echo $rowPlayerInfo["originNameParent"].' - '.$rowPlayerInfo["originName"]; ?></td>
-    </tr>
-    <tr>
-      <td>Credits</td>
-      <td><?php echo $rowPlayerInfo["nbCredit"]; ?></td>
-    </tr>
-    <tr>
-      <td>Energy</td>
-      <td><?php echo $rowPlayerInfo["nbEnergy"]; ?> / 100</td>
-    </tr>
-    <tr>
-      <td>Tokens</td>
-      <td><?php echo $rowPlayerInfo["nbToken"]; ?></td>
-    </tr>
-    <tr>
-      <td>Level</td>
-      <td><?php $pl = playerLevelInfo($rowPlayerInfo["nbExp"]); echo $pl['level']; ?></td>
-    </tr>
-    <tr>
-      <td>XP</td>
-      <td><?php echo $rowPlayerInfo["nbExp"].' ('.$pl['exp'].' / '.$pl['need'].' XP to next level)'; ?></td>
-    </tr>
-    <tr>
-      <td>Avatar</td>
-      <td>
-        <form action="" method="post" class="formStyle avatarForm">
-          <input type="hidden" name="sentMainCard" value="1">
-          <?php 
-            if ($_SESSION["MainCardId"] > 0){
-              echo '<div class="cardItem cardAvatar" style="background-image: url(DATA/CARD/'.$_SESSION["MainCardId"].'_tn.jpg);"></div>'; 
-            }
-          ?>
-          <select name="mainCard" id="mainCard" required>
-            <option value="">- Characters -</option>
-            <?php 
-              // characters the player owns shards for (same list the old "Select your main character" menu used)
-              $getMainCardList = "SELECT sjm.galaxyShard_ID, gc.cardName
-                FROM gshardjctmanager sjm
-                LEFT JOIN galaxycard gc ON gc.galaxycard_ID = sjm.galaxyshard_ID
-                WHERE sjm.SpiritManager_ID = ".(int)$_SESSION["ManagerId"]."
-                ORDER BY gc.cardName";
-              $resultMainCardList = mysqli_query($connect, $getMainCardList);
+  <?php $pl = playerLevelInfo($rowPlayerInfo["nbExp"]); $plPct = (int)round(100 * $pl['exp'] / max(1, $pl['need'])); ?>
+  <div class="consolePanel profilePanel">
+    <div class="profileHead">
+      <?php if ($_SESSION["MainCardId"] > 0){ ?>
+        <div class="cardItem cardAvatar" style="background-image: url(DATA/CARD/<?= (int)$_SESSION["MainCardId"]; ?>_tn.jpg);"></div>
+      <?php } ?>
+      <div class="profileWho">
+        <div class="profileName"><?= htmlspecialchars($rowPlayerInfo["ManagerName"]); ?></div>
+        <div class="profileOrigin"><?= htmlspecialchars($rowPlayerInfo["originNameParent"].' - '.$rowPlayerInfo["originName"]); ?></div>
+        <div class="profileLevel">
+          <span class="playerLv">LV <b><?= (int)$pl['level']; ?></b></span>
+          <span class="profileXpBar"><span style="width: <?= $plPct; ?>%"></span></span>
+          <span class="profileXpTxt"><?= (int)$pl['exp']; ?> / <?= (int)$pl['need']; ?> XP</span>
+        </div>
+      </div>
+    </div>
 
-              while($rowMainCard = mysqli_fetch_array($resultMainCardList)){
-                $selectedTxt = ($rowMainCard['galaxyShard_ID'] == $_SESSION["MainCardId"]) ? ' selected' : '';
-                echo '<option value="'.$rowMainCard['galaxyShard_ID'].'"'.$selectedTxt.'>'.$rowMainCard['cardName'].'</option>';
-              }
-            ?>
-          </select>
-          <button type="submit" class="button1 btSquare" title="Set as main character" aria-label="Set as main character">&#10003;</button>
-        </form>
-      </td>
-    </tr>
+    <div class="codexStats profileStats">
+      <div><span>Credits</span><b><?= number_format((int)$rowPlayerInfo["nbCredit"]); ?></b></div>
+      <div><span>Energy</span><b><?= (int)$rowPlayerInfo["nbEnergy"]; ?> / 100</b></div>
+      <div><span>Tokens</span><b><?= (int)$rowPlayerInfo["nbToken"]; ?></b></div>
+      <div><span>Total XP</span><b><?= number_format((int)$rowPlayerInfo["nbExp"]); ?> XP</b></div>
+    </div>
 
-  </table>
-  <br>
+    <h3>Main character</h3>
+    <form action="" method="post" class="formStyle avatarForm">
+      <input type="hidden" name="sentMainCard" value="1">
+      <select name="mainCard" id="mainCard" required>
+        <option value="">- Characters -</option>
+        <?php 
+          // characters the player owns shards for (same list the old "Select your main character" menu used)
+          $getMainCardList = "SELECT sjm.galaxyShard_ID, gc.cardName
+            FROM gshardjctmanager sjm
+            LEFT JOIN galaxycard gc ON gc.galaxycard_ID = sjm.galaxyshard_ID
+            WHERE sjm.SpiritManager_ID = ".(int)$_SESSION["ManagerId"]."
+            ORDER BY gc.cardName";
+          $resultMainCardList = mysqli_query($connect, $getMainCardList);
+
+          while($rowMainCard = mysqli_fetch_array($resultMainCardList)){
+            $selectedTxt = ($rowMainCard['galaxyShard_ID'] == $_SESSION["MainCardId"]) ? ' selected' : '';
+            echo '<option value="'.$rowMainCard['galaxyShard_ID'].'"'.$selectedTxt.'>'.$rowMainCard['cardName'].'</option>';
+          }
+        ?>
+      </select>
+      <button type="submit" class="button1 btSquare" title="Set as main character" aria-label="Set as main character">&#10003;</button>
+    </form>
+  </div>
 
   <?php 
     if ($resultTokenList->num_rows > 0) {
   ?>
-
-    <table border="0" cellpadding="0" cellspacing="0">
-      <tr>
-        <td><b>Special Tokens</b></td>
-        <td></td>
-      </tr>
-
+  <div class="consolePanel profilePanel">
+    <h2>Special Tokens</h2>
+    <div class="tokenTiles">
       <?php 
         while($row = mysqli_fetch_array($resultTokenList)){
-          echo '<td>'.$row['tokenName'].'</td>
-                <td>'.$row['Qty'].'</td>';
-          echo '</tr>';
+          $tokenStyle = tokenTypeStyle($row['galaxytokentype_ID']);
+          $tokenLabel = $row['tokenName'] ?: $tokenStyle[0];
+          echo '<div class="tokenTile">
+                  <span class="tokenCtn tRank '.$tokenStyle[1].'"><span></span></span>
+                  <div class="tokenTileInfo"><span class="tokenTileName">'.htmlspecialchars($tokenLabel).'</span><b>'.number_format((int)$row['Qty']).'</b></div>
+                </div>';
         }
       ?>
-
-    </table>
-    <br>
-
+    </div>
+  </div>
   <?php     
     }
   ?>
 
+  <div class="consolePanel profilePanel">
+    <h2>Skills</h2>
+    <div class="skillList">
+      <?php 
+        $skillRows = [];
+        while($row = mysqli_fetch_array($resultSkillList)){ $skillRows[] = $row; }
+        $skillMax = 1;
+        foreach ($skillRows as $skillRow){ $skillMax = max($skillMax, (int)$skillRow['nbExp']); }
 
-  
-
-
-  <table border="0" cellpadding="0" cellspacing="0">
-    <tr>
-      <td></td>
-      <td>Skills</td>
-      <td>XP</td>
-    </tr>
-
-    <?php 
-      $rowCount = 1;
-
-      while($row = mysqli_fetch_array($resultSkillList)){
-        echo '<tr><td>'.$rowCount.'</td>
-            <td>'.$row['skillName'].'</td>
-            <td>'.$row['nbExp'].'</td>';
-        echo '</tr>';
-
-        $rowCount ++;
-      }
-      
-    ?>
-
-  </table>
+        foreach ($skillRows as $i => $skillRow){
+          echo '<div class="skillRow">
+                  <span class="skillRank">'.($i + 1).'</span>
+                  <span class="skillName">'.htmlspecialchars($skillRow['skillName']).'</span>
+                  <span class="skillBar"><span style="width: '.round(100 * (int)$skillRow['nbExp'] / $skillMax).'%"></span></span>
+                  <span class="skillXp">'.number_format((int)$skillRow['nbExp']).' XP</span>
+                </div>';
+        }
+        if (!$skillRows){ echo '<p class="taskDescr">No skill yet. Playing the game trains your skills.</p>'; }
+      ?>
+    </div>
+  </div>
   <br>
   
 
