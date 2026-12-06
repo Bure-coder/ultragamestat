@@ -616,6 +616,37 @@
     }
   }
 
+  // NPC star upgrade: the shards pay the next star (CStarLvlShardArray), stats don't change.
+  // Returns ['error' => text] or ['name', 'before', 'after', 'shards'] for the result window.
+  define('NPC_STAR_MAX', 5);
+  function upgradeNpcStar($connect, $managerId, $npcId) {
+    global $CStarLvlShardArray;
+    $managerId = (int)$managerId;
+    $npcId = (int)$npcId;
+
+    $result = mysqli_query($connect, "SELECT njm.shardQty, njm.starLevel, gn.npcName
+                                      FROM gnpcjctmanager njm
+                                      LEFT JOIN galaxynpc gn ON gn.galaxynpc_ID = njm.galaxynpc_ID
+                                      WHERE njm.galaxynpc_ID = $npcId AND njm.spiritmanager_ID = $managerId");
+    $npc = mysqli_fetch_assoc($result);
+
+    if ( !$npc ){ return ['error' => "You don't have this character."]; }
+
+    $star = (int)$npc['starLevel'];
+    if ( $star >= NPC_STAR_MAX ){ return ['error' => "This character is already at the maximum stars."]; }
+
+    $cost = (int)$CStarLvlShardArray[$star];
+    if ( (int)$npc['shardQty'] < $cost ){ return ['error' => "Not enough shards."]; }
+
+    // only succeeds while the star level and the shards are still what we checked (a double click can't upgrade twice)
+    mysqli_query($connect, "UPDATE gnpcjctmanager SET shardQty = shardQty - $cost, starLevel = starLevel + 1
+                            WHERE galaxynpc_ID = $npcId AND spiritmanager_ID = $managerId
+                              AND starLevel = $star AND shardQty >= $cost");
+    if ( mysqli_affected_rows($connect) < 1 ){ return ['error' => "This character can't be upgraded."]; }
+
+    return ['name' => $npc['npcName'], 'before' => $star, 'after' => $star + 1, 'shards' => $cost];
+  }
+
   // Upgrades the player's support of a choice to the next tier. Everything is checked here, not in the page:
   // the choice must be supported by the player, at the tier just below, with enough support and credits.
   // Returns an error text, or '' when it worked.
@@ -798,6 +829,20 @@
   if ( isset($_POST["sentSurveyUpgrade"]) ){
     $upgradeError = upgradeRankChoice($connect, $_SESSION["ManagerId"], $_POST["surveyChoice"] ?? 0, $_POST["upgradeRank"] ?? 0);
     if ( $upgradeError != '' ){ $_SESSION["toast"] = $upgradeError; }
+
+    header("Location: rankings.php?surveyCat=$filterSurveyCat");
+    exit;
+  }
+
+  // NPC star upgrade: the result window is shown once on the next rankings page
+  if ( isset($_POST["sentUpgradeNpc"]) ){
+    $upgradeNpc = upgradeNpcStar($connect, $_SESSION["ManagerId"], $_POST["sentUpgradeNpc"]);
+
+    if ( isset($upgradeNpc['error']) ){
+      $_SESSION["toast"] = $upgradeNpc['error'];
+    }else{
+      $_SESSION["npcStarResult"] = $upgradeNpc + ['npcId' => (int)$_POST["sentUpgradeNpc"]];
+    }
 
     header("Location: rankings.php?surveyCat=$filterSurveyCat");
     exit;

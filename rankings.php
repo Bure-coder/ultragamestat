@@ -33,8 +33,34 @@
   }
 
 
+  /* Upgrade result window (rank upgrade and NPC star upgrade): portrait, name, pips with the new one lighting up, stats.
+     $confirmHtml is the button (a form submit for the rank alert, a plain close for the star window). */
+  function upgradeResultWindow($id, $label, $name, $sub, $imgUrl, $pipMax, $before, $after, $pipClass, $changeText, $stats, $confirmHtml) {
+    $pips = '';
+    for ($i = 1; $i <= $pipMax; $i++) {
+      $pips .= '<span class="urPip '.($i <= $before ? 'on' : ($i <= $after ? 'on new' : '')).'"></span>';
+    }
+
+    $statHtml = '';
+    foreach ($stats as $stat) { $statHtml .= '<div><span>'.$stat[0].'</span><b>'.$stat[1].'</b></div>'; }
+
+    return '<div class="ctnFxdWindow alertX" id="'.$id.'">
+              <div class="ctnCardDetail upgradeResult">
+                <button class="close-btn">&times;</button>
+                <div class="urLabel">'.$label.'</div>
+                <div class="urPortrait" style="background-image: url(\''.htmlspecialchars($imgUrl, ENT_QUOTES).'\');"></div>
+                <div class="urName">'.htmlspecialchars($name).'</div>
+                <div class="urSub">'.htmlspecialchars($sub).'</div>
+                <div class="urPips '.$pipClass.'">'.$pips.'</div>
+                <div class="urChange">'.$changeText.'</div>
+                <div class="codexStats urStats">'.$statHtml.'</div>
+                '.$confirmHtml.'
+              </div>
+            </div>';
+  }
+
   $getUpgradeMsg = "SELECT gss.surveychoice_ID, gss.SpiritManager_ID, gss.supportNb, gss.tierLevel, gss.influenceNb, gss.DateEdit, 
-                      sc.Title as choiceTitle, s.Title as surveyTitle, sc.npcImg_ID, gn.npcName
+                      sc.Title as choiceTitle, s.Title as surveyTitle, sc.galaxycard_ID, sc.externalImg, sc.npcImg_ID, gn.npcName
 
           FROM galaxysurveysupport gss
           LEFT JOIN surveychoice sc ON sc.surveyChoice_ID = gss.surveychoice_ID
@@ -62,29 +88,42 @@
       $rowSkillCheck = mysqli_fetch_array($resultSkillCheck);
 
       $itemId = $rowU['surveychoice_ID'];
-      $upgradeRankAlertTxt = "Rank upgraded!";
       $prevTierLevel = $rowU['tierLevel']-1;
       $prevExp = $rowSkillCheck['nbExp']-1;
 
+      // portrait of the choice: its card, its NPC (bigger picture from tier 3) or its external picture
+      $resultImg = '';
+      if ($rowU['galaxycard_ID'] > 0){ $resultImg = 'DATA/CARD/'.$rowU['galaxycard_ID'].'_tn.jpg'; }
+      if ($rowU['npcImg_ID'] > 0){ $resultImg = 'DATA/NPC/'.$rowU['npcImg_ID'].($rowU['tierLevel'] >= 3 ? '_mid.png' : '_tn.png'); }
+      if (!empty($rowU['externalImg'])){ $resultImg = $rowU['externalImg']; }
 
-      echo '<div class="ctnFxdWindow alertX" id="ctnFxd">
-              <div class="ctnCardDetail boxAlert">
-                <button class="close-btn">&times;</button>
-                <h3>'.$upgradeRankAlertTxt.'</h3>
-                <h4>'.$rowU['choiceTitle'].'<br>'.$prevTierLevel.' -> '.$rowU['tierLevel'].'<br>
-                    Ranking Exp<br>'.$prevExp.' -> '.$rowSkillCheck['nbExp'].'
-                    '.( $rowU['npcImg_ID'] > 0 ? '<br>+'.($rowU['tierLevel']-1).' '.htmlspecialchars($rowU['npcName']).' shard'.($rowU['tierLevel'] > 2 ? 's' : '') : '' ).'
-                </h4>
+      $resultStats = [
+        ['Ranking Exp', $prevExp.' &rarr; '.$rowSkillCheck['nbExp']],
+        ['Credits', '&minus;'.getLevelUpCost($prevTierLevel)],
+      ];
+      if ($rowU['npcImg_ID'] > 0){
+        $resultStats[] = [htmlspecialchars($rowU['npcName']).' shard'.($rowU['tierLevel'] > 2 ? 's' : ''), '+'.($rowU['tierLevel']-1)];
+      }
 
-                <a href="javascript:;" class="button1 small btUpradeConfirm">Confirm</a>
-
-                <form id="upradeConfirmForm" method="post" action="">
-                  <input type="hidden" name="sentUpradeConfirm" value="1">
-                  <input type="hidden" name="upradeConfirmId" id="upradeConfirmId" value="'.$itemId.'">
-                </form>
-              </div>
-            </div>';
+      echo upgradeResultWindow('ctnFxd', 'Rank upgraded', $rowU['choiceTitle'], $rowU['surveyTitle'], $resultImg,
+                               3, $prevTierLevel, $rowU['tierLevel'], 'tier', 'Tier '.$prevTierLevel.' &rarr; Tier '.$rowU['tierLevel'], $resultStats,
+                               '<a href="javascript:;" class="button1 small btUpradeConfirm">Confirm</a>
+                                <form id="upradeConfirmForm" method="post" action="">
+                                  <input type="hidden" name="sentUpradeConfirm" value="1">
+                                  <input type="hidden" name="upradeConfirmId" id="upradeConfirmId" value="'.$itemId.'">
+                                </form>');
     }
+  }
+
+  // NPC star upgrade result (set by the upgrade handler, shown once)
+  if ( !empty($_SESSION["npcStarResult"]) ){
+    $starResult = $_SESSION["npcStarResult"];
+    unset($_SESSION["npcStarResult"]);
+
+    echo upgradeResultWindow('ctnFxdStar', 'Star upgraded', $starResult['name'], 'Stats are unchanged for now', 'DATA/NPC/'.(int)$starResult['npcId'].'_mid.png',
+                             NPC_STAR_MAX, $starResult['before'], $starResult['after'], 'star', $StarLvlArray[$starResult['before']] != '' ? $StarLvlArray[$starResult['before']].' &rarr; '.$StarLvlArray[$starResult['after']] : 'New '.$StarLvlArray[$starResult['after']],
+                             [['Shards spent', '&minus;'.(int)$starResult['shards']]],
+                             '<a href="javascript:;" class="button1 small btCloseResult">Continue</a>');
   }
 
   
@@ -470,6 +509,12 @@ if ($filterSurveyCat == 8) {
       $starLvlTxt = $StarLvlArray[$row['starLevel']];
       $starLvlNextShard = $CStarLvlShardArray[$row['starLevel']];
 
+      // a character is upgraded with shards: each star costs more (stats do not change yet)
+      $npcStarMax = ($row['starLevel'] >= NPC_STAR_MAX);
+      $npcUpgradable = (!$npcStarMax && $row['shardQty'] >= $starLvlNextShard);
+      $classText = $npcUpgradable ? 'notif' : '';
+      $shardTxt = $npcStarMax ? 'MAX' : $row['shardQty'].' / '.$starLvlNextShard;
+
       $rarityName = $RarityArray[$row['tierLevel']];
 
       $imagePath = 'DATA/NPC/'.$row['galaxynpc_ID'].'_tn.png';
@@ -484,7 +529,7 @@ if ($filterSurveyCat == 8) {
       echo ' <div class="btCardItem cardItem cardSmall cardShard tierLevel'.$row['tierLevel'].' '.$classText.'" rel="'.$row['galaxynpc_ID'].'" style="background-image: url(DATA/NPC/'.$row['galaxynpc_ID'].'_tn.png);">
         <div class="starLvl"><span>'.$starLvlTxt.'</span></div>
         <div class="cardName">'.$row['npcName'].'</div>
-        <div class="cardPerk shardQty">'.$row['shardQty'].' / '.$starLvlNextShard.'</div>
+        <div class="cardPerk shardQty">'.$shardTxt.'</div>
       </div>';
 
       echo '<div class="ctnFxdWindow '.$classAlert.'" id="ctnFxd'.$row['galaxynpc_ID'].'">
@@ -502,7 +547,7 @@ if ($filterSurveyCat == 8) {
 
                   echo '<div class="cardName">'.$row['npcName'].'</div>';
 
-                  echo '<div class="shardQty"><div class="cardItem cardAvatar mini" style="background-image: url(DATA/NPC/'.$row['galaxynpc_ID'].'_tn.png);"></div> '.$row['shardQty'].' / '.$starLvlNextShard.'</div>';
+                  echo '<div class="shardQty"><div class="cardItem cardAvatar mini" style="background-image: url(DATA/NPC/'.$row['galaxynpc_ID'].'_tn.png);"></div> '.$shardTxt.'</div>';
 
                   $statWidth = $row['exp']/$heroLvlNextExp*100;
                   if ($statWidth > 100){ $statWidth = 100; }
@@ -522,6 +567,10 @@ if ($filterSurveyCat == 8) {
                     <div class="statItem">Stamina: '.$row['health'].'</div>
                   </div>';
 
+                  if ($npcUpgradable) {
+                    echo '<a href="javascript:;" class="button1 small btUpgradeNpc" rel="'.$row['galaxynpc_ID'].'">Upgrade to '.$StarLvlArray[$row['starLevel']+1].' ('.$starLvlNextShard.' shards)</a>';
+                  }
+
           // /cardInfo
           echo '</div>
 
@@ -530,8 +579,8 @@ if ($filterSurveyCat == 8) {
     }
 
 
-  echo '<form action="" method="post" id="formUpdradeHero">
-          <input type="hidden" id="sentUpdradeHero" name="sentUpdradeHero" value="">
+  echo '<form action="" method="post" id="formUpgradeNpc">
+          <input type="hidden" id="sentUpgradeNpc" name="sentUpgradeNpc" value="">
         </form>
 
   ';
@@ -1095,11 +1144,15 @@ if ($filterSurveyCat == 8) {
     if (e.key === "Escape") { $(".ctnFxdWindow").not(".alert, .alertX").hide(); }
   });
 
-  $(".btUpdradeHero").click(function() {
-    var itemId = $(this).attr('rel');
+  /* NPC star upgrade */
+  $(".btUpgradeNpc").click(function() {
+    $("#sentUpgradeNpc").val($(this).attr('rel'));
+    $("#formUpgradeNpc").submit();
+  });
 
-    $("#sentUpdradeHero").val(itemId);
-    $("#formUpdradeHero").submit();
+  /* Result window of the star upgrade */
+  $(".btCloseResult").click(function() {
+    $(".ctnFxdWindow").hide();
   });
 
 

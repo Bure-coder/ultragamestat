@@ -2445,3 +2445,52 @@ a.heroHistoryRow{ color: inherit; text-decoration: none; }
   .ctnCardDetail.choiceDetail{ align-items: center; flex-direction: column; }
   .ctnCardDetail.choiceDetail .cardInfo{ width: 100%; }
 }
+
+/* Upgrade result window (rankings: rank upgrade, NPC star upgrade) ----------------------------------- */
+.ctnCardDetail.upgradeResult{
+  align-items: center;
+  background: linear-gradient(180deg, rgba(10,30,40,.97), rgba(4,12,16,.98));
+  border: 0;
+  border-top: 2px solid #ff9f2e;
+  box-shadow: 0 0 0 1px rgba(127,220,238,.35), 0 20px 60px rgba(0,0,0,.6), 0 0 50px rgba(61,245,255,.12);
+  box-sizing: border-box;
+  max-height: 92vh;
+  overflow: auto;
+  padding: 26px 28px 24px;
+  text-align: center;
+  width: min(420px, calc(100% - 40px));
+}
+.ctnCardDetail.upgradeResult .close-btn{ right: 8px; top: 8px; }
+.upgradeResult > *{ animation: urFade .5s both; }
+.upgradeResult .urLabel{ animation-delay: 0s; color: #ff9f2e; font-size: 12px; letter-spacing: 5px; text-shadow: 0 0 12px rgba(255,159,46,.6); text-transform: uppercase; }
+.upgradeResult .urPortrait{
+  animation: urPortrait .7s .1s cubic-bezier(.2,1.4,.4,1) both;
+  background: #000 top center / cover;
+  box-shadow: inset 0 0 0 2px rgba(255,228,94,.85), 0 0 26px rgba(255,228,94,.35);
+  clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px));
+  height: 130px;
+  margin: 16px 0 12px;
+  width: 130px;
+}
+.upgradeResult .urName{ animation-delay: .25s; color: #fff; font-size: 22px; letter-spacing: 2px; text-transform: uppercase; }
+.upgradeResult .urSub{ animation-delay: .3s; color: #6a9aa6; font-size: 12px; margin: 2px 0 16px; }
+
+.upgradeResult .urPips{ animation-delay: .35s; display: flex; gap: 10px; justify-content: center; }
+.upgradeResult .urPip{ background: #0b1417; box-shadow: inset 0 0 0 2px rgba(127,220,238,.35); height: 18px; transition: background .3s; width: 18px; }
+.upgradeResult .urPips.tier .urPip{ clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); height: 22px; width: 22px; }
+.upgradeResult .urPips.star .urPip{ clip-path: polygon(50% 0, 62% 36%, 100% 36%, 69% 58%, 80% 94%, 50% 72%, 20% 94%, 31% 58%, 0 36%, 38% 36%); height: 24px; width: 24px; }
+.upgradeResult .urPip.on{ background: linear-gradient(180deg, #4ef0f8, #2594e3); box-shadow: none; }
+.upgradeResult .urPip.new{ animation: urPipNew 1s .9s both; }
+.upgradeResult .urChange{ animation-delay: .5s; color: #ffe45e; font-size: 14px; letter-spacing: 3px; margin: 10px 0 14px; text-transform: uppercase; }
+.upgradeResult .urStats{ animation-delay: .65s; justify-content: center; margin: 0 0 16px; }
+.upgradeResult .urStats div{ align-items: center; text-align: center; }
+.upgradeResult .button1{ animation-delay: .8s; }
+
+@keyframes urFade{ from{ opacity: 0; transform: translateY(8px); } to{ opacity: 1; transform: none; } }
+@keyframes urPortrait{ from{ opacity: 0; transform: scale(.6); } to{ opacity: 1; transform: none; } }
+@keyframes urPipNew{
+  0%{ background: #0b1417; box-shadow: inset 0 0 0 2px rgba(127,220,238,.35); transform: scale(1); }
+  45%{ background: #ffe45e; box-shadow: none; filter: drop-shadow(0 0 10px #ffe45e); transform: scale(1.7); }
+  100%{ background: linear-gradient(180deg, #ffe45e, #f2a62c); box-shadow: none; filter: drop-shadow(0 0 6px rgba(255,228,94,.7)); transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce){ .upgradeResult > *, .upgradeResult .urPip.new{ animation: none; } }
