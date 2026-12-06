@@ -1255,7 +1255,7 @@ $resultGuildCheck = mysqli_query($connect, $getGuildCheck);
       <span class="hudRow"><svg class="hudIcon energyIcon <?= $energyClass; ?>" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13 2 4 14h7l-2 8 11-13h-7z"/></svg><span class="hudVal"><?= $energy; ?> <span class="dim">/ 100</span></span></span>
     </div>
     <div class="hudSeg hudXp" title="Exp <?= (int)$playerLv['exp']; ?> / <?= (int)$playerLv['need']; ?> to next level">
-      <span class="hudLbl">LV <b id="playerLvNum"><?= (int)$playerLv['level']; ?></b><span class="xpTxt"> &middot; <?= (int)$playerLv['exp']; ?> / <?= (int)$playerLv['need']; ?> XP</span></span>
+      <span class="hudLbl"><span class="playerLv" title="Player level">LV <b id="playerLvNum"><?= (int)$playerLv['level']; ?></b></span><span class="xpTxt"> &middot; <?= (int)$playerLv['exp']; ?> / <?= (int)$playerLv['need']; ?> XP</span></span>
       <span class="hudBar playerXp"><span class="playerXpFill" id="playerXpFill" style="width: <?= $playerLvPct; ?>%"></span></span>
     </div>
     <div class="hudSeg hudName">

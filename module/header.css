@@ -2653,3 +2653,10 @@ body.lootDrawerOpen.subCompact #lootDrawerToggle{ top: 4px; }
 }
 .hudSeg{ flex-shrink: 0; }
 @media (max-width: 480px){ .hudName .cardAvatar.mini{ display: none; } }
+.hudXp .hudLbl{ align-items: center; display: flex; gap: 6px; }
+.hudXp .playerLv{ font-size: 11px; letter-spacing: 1px; line-height: 1; padding: 3px 6px; }
+.hudXp .xpTxt{ color: #7fb4cc; }
+@media (max-width: 760px){ .hudXp .hudLbl{ display: flex; } }
+.subMenu.compact .hudXp{ align-items: center; flex-direction: row; gap: 8px; }
+.subMenu.compact .hudXp .hudLbl{ margin-bottom: 0; }
+.subMenu.compact .hudXp .playerLv{ padding: 2px 5px; }
