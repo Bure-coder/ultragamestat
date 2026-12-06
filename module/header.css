@@ -2731,3 +2731,12 @@ body.lootDrawerOpen.subCompact #lootDrawerToggle{ top: 4px; }
 .skillBar span{ background: linear-gradient(90deg, #3db8ff, #7fe9ff); display: block; height: 100%; }
 .skillXp{ color: #c0dcf8; font-family: 'Courier New', monospace; font-size: 13px; text-align: right; }
 @media (max-width: 480px){ .profileHead .cardAvatar{ height: 64px; width: 64px; } .profileName{ font-size: 19px; } .skillRow{ grid-template-columns: 22px 1fr 84px; } .skillBar{ display: none; } }
+
+/* compact special tokens: small tiles, several per row */
+.tokenTiles{ gap: 6px; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); }
+.tokenTile{ gap: 8px; padding: 6px 8px; }
+.tokenTile .tokenCtn > span{ height: 24px; width: 24px; }
+.tokenTileInfo{ gap: 1px; }
+.tokenTileName{ font-size: 9px; letter-spacing: 1px; line-height: 1.2; }
+.tokenTileInfo b{ font-size: 15px; line-height: 1.1; }
+@media (max-width: 480px){ .tokenTiles{ grid-template-columns: repeat(2, 1fr); } }
