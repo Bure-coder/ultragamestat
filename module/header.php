@@ -1248,25 +1248,25 @@ $resultGuildCheck = mysqli_query($connect, $getGuildCheck);
   ?>
     <div class="hudSeg hudCredits" title="Credits">
       <span class="hudLbl">Credits</span>
-      <span class="hudVal credits"><?= number_format((int)$nbCredit); ?></span>
+      <span class="hudRow"><svg class="hudIcon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#ffd060"/><circle cx="12" cy="12" r="7" fill="none" stroke="#8a5a00" stroke-width="1.6"/><path d="M12 7.5l3 4.5-3 4.5-3-4.5z" fill="#8a5a00"/></svg><span class="hudVal credits"><?= number_format((int)$nbCredit); ?></span></span>
     </div>
     <div class="hudSeg hudEnergy" title="Energy">
       <span class="hudLbl">Energy</span>
-      <span class="hudVal"><?= $energy; ?> <span class="dim">/ 100</span></span>
+      <span class="hudRow"><svg class="hudIcon energyIcon <?= $energyClass; ?>" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13 2 4 14h7l-2 8 11-13h-7z"/></svg><span class="hudVal"><?= $energy; ?> <span class="dim">/ 100</span></span></span>
       <span class="hudBar"><span class="hudBarFill <?= $energyClass; ?>" style="width: <?= max(0, min(100, $energy)); ?>%"></span></span>
     </div>
-    <div class="hudSeg hudAvatar" title="Exp <?= (int)$playerLv['exp']; ?> / <?= (int)$playerLv['need']; ?> to next level">
+    <div class="hudSeg hudXp" title="Exp <?= (int)$playerLv['exp']; ?> / <?= (int)$playerLv['need']; ?> to next level">
+      <span class="hudLbl">LV <b id="playerLvNum"><?= (int)$playerLv['level']; ?></b><span class="xpTxt"> &middot; <?= (int)$playerLv['exp']; ?> / <?= (int)$playerLv['need']; ?> XP</span></span>
+      <span class="hudBar playerXp"><span class="playerXpFill" id="playerXpFill" style="width: <?= $playerLvPct; ?>%"></span></span>
+    </div>
+    <div class="hudSeg hudName">
       <?php if (!empty($_SESSION["MainCardId"]) && $_SESSION["MainCardId"] > 0){ ?>
         <div class="cardItem cardAvatar mini" style="background-image: url(DATA/CARD/<?= (int)$_SESSION["MainCardId"]; ?>_tn.jpg);"></div>
       <?php } ?>
-      <div class="hudXp">
-        <span class="hudLbl">LV <b id="playerLvNum"><?= (int)$playerLv['level']; ?></b> &middot; <?= (int)$playerLv['exp']; ?> / <?= (int)$playerLv['need']; ?> XP</span>
-        <span class="hudBar playerXp"><span class="playerXpFill" id="playerXpFill" style="width: <?= $playerLvPct; ?>%"></span></span>
+      <div class="hudNameInfo">
+        <span class="playerName"><?= htmlspecialchars($loginUsername); ?></span>
+        <span class="hudPower" title="Total hero power level"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><rect x="5" y="3" width="3.4" height="9" rx="1.4"/><rect x="8.8" y="2" width="3.4" height="10" rx="1.4"/><rect x="12.6" y="2" width="3.4" height="10" rx="1.4"/><rect x="16.4" y="3" width="3.4" height="9" rx="1.4"/><path d="M3 11.5c0-1.2 1-2 2-1.4l1.6 1v6.4h10.8V12h2v5.5c0 1-.6 1.8-1.5 2.2V21H7.2v-1.3C5.6 19.1 3 17 3 14.5z"/></g><path d="M8.6 12V4M12.4 12V3M16.2 12V4" stroke="#0d1425" stroke-width=".7"/></svg><?= number_format(playerTotalPower($connect, $managerId)); ?></span>
       </div>
-    </div>
-    <div class="hudSeg hudName">
-      <span class="playerName"><?= htmlspecialchars($loginUsername); ?></span>
-      <span class="hudPower" title="Total hero power level"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13 2 4 14h7l-2 8 11-13h-7z"/></svg><?= number_format(playerTotalPower($connect, $managerId)); ?></span>
     </div>
     <script>
       /* The XP bar starts where it was on the last page and slides to the current exp (full, then reset, on a level up) */

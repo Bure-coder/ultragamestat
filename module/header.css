@@ -2603,3 +2603,32 @@ body.subCompact #lootDrawerToggle .icoOpen i{ height: 2px; width: 16px; }
 .subMenu.compact .hudPower{ margin-top: 0; }
 .subMenu.compact .hudXp .hudLbl{ display: none; }
 .subMenu.compact .hudName{ align-items: center; }
+
+/* v3: icons for credits / energy / power, avatar with the name, labels only on wide screens */
+.hudRow{ align-items: center; display: flex; gap: 6px; }
+.hudIcon{ flex-shrink: 0; height: 15px; width: 15px; }
+.energyIcon{ color: #2a9fff; }
+.energyIcon.warn{ color: #f08a20; }
+.energyIcon.crit{ color: #e03030; }
+.hudXp{ align-items: flex-start; flex-direction: column; }
+.hudXp .hudLbl{ margin-bottom: 4px; white-space: nowrap; }
+.hudXp .hudLbl b{ color: #fff; }
+.hudName{ align-items: center; flex-direction: row; gap: 10px; }
+.hudNameInfo{ display: flex; flex-direction: column; gap: 3px; }
+.hudPower svg{ height: 14px; width: 14px; }
+@media (max-width: 760px){ .hudLbl .xpTxt{ display: none; } .hudSeg:not(.hudXp) .hudLbl{ display: none; } .hudBar.playerXp{ width: 70px; } .hudSeg{ padding: 0 8px; } }
+.subMenu.compact .hudXp .hudLbl{ display: block; margin-bottom: 3px; }
+.subMenu.compact .hudSeg:not(.hudXp) .hudLbl{ display: none; }
+.subMenu.compact .hudXp .xpTxt{ display: none; }
+.subMenu.compact .hudNameInfo{ align-items: center; flex-direction: row; gap: 8px; }
+@media (max-width: 760px){
+  .hudEnergy{ min-width: 0; }
+  .hudVal .dim{ display: none; }
+  .hudVal{ font-size: 13px; }
+  .hudBar.playerXp{ width: 54px; }
+  .hudName{ gap: 6px; }
+  .hudName .playerName{ font-size: 13px; max-width: 70px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hudPower{ font-size: 11px; }
+  .hudName .cardAvatar.mini{ flex-shrink: 0; }
+  .hudIcon{ height: 13px; width: 13px; }
+}
