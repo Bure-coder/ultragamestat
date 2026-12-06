@@ -2204,3 +2204,161 @@ body.lootDrawerOpen #lootDrawerToggle { left: min(400px, 85vw); }
 .xpCount{ color: #9bb; margin-left: auto; }
 .heroResultActions{ margin-top: 22px; }
 a.heroHistoryRow{ color: inherit; text-decoration: none; }
+
+/* Codex (codex.php): side menu + entry grid, Mass Effect style -------------------------------- */
+.codexPanel{ display: flex; gap: 22px; max-width: 1200px; }
+.codexNav{
+  border-right: 1px solid rgba(127,220,238,.25);
+  display: flex;
+  flex: 0 0 210px;
+  flex-direction: column;
+  gap: 4px;
+  padding-right: 18px;
+}
+.codexNavTitle{ border-bottom: 1px solid rgba(255,159,46,.6); color: #ff9f2e; font-size: 12px; letter-spacing: 4px; margin-bottom: 8px; padding-bottom: 8px; text-transform: uppercase; }
+.codexNavItem{
+  align-items: center;
+  border-left: 3px solid transparent;
+  color: #9fd8e6;
+  display: flex;
+  font-size: 13px;
+  justify-content: space-between;
+  letter-spacing: 2px;
+  padding: 9px 10px;
+  text-decoration: none;
+  text-transform: uppercase;
+  transition: background .2s, color .2s, border-color .2s;
+}
+.codexNavItem:hover{ background: rgba(127,220,238,.08); color: #fff; }
+.codexNavItem.active{ background: linear-gradient(90deg, rgba(255,159,46,.22), rgba(255,159,46,0)); border-left-color: #ff9f2e; color: #fff; }
+.codexNavCount{ color: #6a9aa6; font-size: 11px; letter-spacing: 0; }
+.codexNavItem.active .codexNavCount{ color: #ffc37a; }
+
+.codexMain{ flex: 1; min-width: 0; }
+.codexTitle{ border-bottom: 1px solid rgba(127,220,238,.25); font-size: 18px; letter-spacing: 4px; padding-bottom: 10px; text-transform: uppercase; }
+.codexEmpty{ color: #6a9aa6; }
+.codexGrid{ display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+
+.codexEntry{
+  background: #071216;
+  border: 0;
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+  color: #e6f7fb;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  font: inherit;
+  padding: 0;
+  position: relative;
+  text-align: left;
+  transition: transform .2s, filter .2s;
+}
+.codexEntry::after{ /* thin frame that follows the cut corners */
+  background: rgba(127,220,238,.35);
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px), 0 0, 1px 1px, 1px calc(100% - 14.4px), 14.4px calc(100% - 1px), calc(100% - 1px) calc(100% - 1px), calc(100% - 1px) 14.4px, calc(100% - 14.4px) 1px, 1px 1px);
+  content: '';
+  inset: 0;
+  pointer-events: none;
+  position: absolute;
+}
+.codexEntry:hover{ filter: brightness(1.15); transform: translateY(-2px); }
+.codexEntry:hover::after{ background: #ff9f2e; }
+.codexEntry.tierLevel2::after{ background: #a14e07; }
+.codexEntry.tierLevel3::after{ background: #bdc9db; }
+.codexEntry.tierLevel4::after{ background: #bf900c; }
+.codexEntry.tierLevel5::after{ background: #04dddd; }
+.codexEntry .codexArt{ aspect-ratio: 3 / 4; background: #000 top center / cover; width: 100%; }
+.codexEntryName{
+  background: linear-gradient(0deg, rgba(4,14,18,.95), rgba(4,14,18,.6));
+  border-top: 1px solid rgba(127,220,238,.3);
+  font-size: 12px;
+  letter-spacing: 1px;
+  overflow: hidden;
+  padding: 7px 10px 9px;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.codexEntryBadge{ background: rgba(4,14,18,.85); color: #ffc37a; font-size: 11px; padding: 2px 6px; position: absolute; right: 6px; top: 18px; }
+.codexEntry.locked .codexArt{ filter: grayscale(1) brightness(.35); }
+.codexEntry.locked .codexEntryName{ color: #6a9aa6; }
+.codexEntry.locked .codexEntryName::before{ content: '\1F512\FE0E  '; font-size: 10px; }
+
+/* Placeholder art: planet for locations, icon for the other lore categories */
+.codexPlanet, .codexIconArt{
+  align-items: center;
+  background: radial-gradient(circle at 30% 20%, hsla(var(--hue), 70%, 40%, .35), transparent 60%),
+              radial-gradient(1px 1px at 20% 30%, #fff, transparent), radial-gradient(1px 1px at 70% 15%, #cfefff, transparent),
+              radial-gradient(1px 1px at 85% 70%, #fff, transparent), radial-gradient(1px 1px at 40% 85%, #9fd8e6, transparent),
+              linear-gradient(180deg, #050b14, #0a1a26) !important;
+  display: flex;
+  justify-content: center;
+  overflow: hidden;
+  position: relative;
+}
+.planetBody{
+  aspect-ratio: 1;
+  background: radial-gradient(circle at 35% 30%, hsl(var(--hue), 70%, 72%), hsl(var(--hue), 55%, 38%) 45%, hsl(var(--hue), 60%, 10%) 75%);
+  border-radius: 50%;
+  box-shadow: 0 0 24px hsla(var(--hue), 80%, 60%, .45);
+  width: 54%;
+}
+.planetRing{
+  border: 2px solid hsla(calc(var(--hue) + 40), 80%, 75%, .6);
+  border-radius: 50%;
+  height: 16%;
+  position: absolute;
+  transform: rotate(-18deg);
+  width: 88%;
+}
+.codexIconArt svg{ fill: none; filter: drop-shadow(0 0 8px hsla(var(--hue), 90%, 65%, .6)); height: 46%; stroke: hsl(var(--hue), 85%, 72%); stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.3; width: 46%; }
+
+/* Detail window */
+.codexDetail{
+  background: linear-gradient(180deg, rgba(10,30,40,.97), rgba(4,12,16,.98));
+  border-top: 2px solid #ff9f2e;
+  box-shadow: 0 0 0 1px rgba(127,220,238,.35), 0 20px 60px rgba(0,0,0,.6);
+  box-sizing: border-box;
+  left: 50%;
+  max-height: 90vh;
+  max-width: 760px;
+  overflow: auto;
+  padding: 24px;
+  position: fixed;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: calc(100% - 40px);
+  z-index: 3;
+}
+.codexDetail .close-btn{ right: 8px; top: 8px; }
+.codexDetailBody{ display: flex; gap: 24px; }
+.codexDetailArt{ aspect-ratio: 3 / 4; background: #000 top center / cover; flex: 0 0 240px; }
+.codexDetailArt .codexArt{ height: 100%; width: 100%; }
+.codexDetail.locked .codexDetailArt{ filter: grayscale(1) brightness(.4); }
+.codexDetailInfo{ flex: 1; min-width: 0; }
+.codexDetailCat{ color: #ff9f2e; font-size: 11px; letter-spacing: 3px; text-transform: uppercase; }
+.codexDetailCat .rarityLvl.tierLevel2{ color: #e07a22; }
+.codexDetailCat .rarityLvl.tierLevel3{ color: #bdc9db; }
+.codexDetailCat .rarityLvl.tierLevel4{ color: #f2c230; }
+.codexDetailCat .rarityLvl.tierLevel5{ color: #04dddd; }
+.consolePanel .codexDetailTitle, .codexDetailTitle{ border-bottom: 1px solid rgba(127,220,238,.25); color: #fff; font-size: 22px; letter-spacing: 2px; margin: 6px 0 10px; padding: 0 40px 10px 0; text-transform: uppercase; }
+.codexDetailSub{ color: #9fd8e6; font-size: 13px; margin-bottom: 14px; }
+.codexDetailText{ color: #d6eef4; font-size: 14px; line-height: 1.6; }
+.codexPerk{ color: #ffc37a; }
+.codexLockedText{ color: #6a9aa6; font-style: italic; }
+.codexStats{ display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.codexStats div{ background: rgba(127,220,238,.07); border-left: 2px solid #3df5ff; display: flex; flex-direction: column; padding: 6px 12px; }
+.codexStats span{ color: #6a9aa6; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; }
+.codexStats b{ color: #fff; font-size: 18px; }
+
+@media (max-width: 700px){
+  .codexPanel{ flex-direction: column; }
+  .codexNav{ border-bottom: 1px solid rgba(127,220,238,.25); border-right: 0; flex: none; flex-flow: row wrap; padding: 0 0 10px; }
+  .codexNavTitle{ display: none; }
+  .codexNavItem{ border-bottom: 2px solid transparent; border-left: 0; padding: 7px 9px; }
+  .codexNavItem.active{ border-bottom-color: #ff9f2e; }
+  .codexNavCount{ margin-left: 6px; }
+  .codexGrid{ grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
+  .codexDetailBody{ flex-direction: column; }
+  .codexDetailArt{ align-self: center; flex: none; width: 200px; }
+}

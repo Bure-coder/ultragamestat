@@ -669,77 +669,7 @@ if ( isset($_POST["sentAdminSurvey"]) ){
 
 
 
-<?php 
-
-  if ( isset($_SESSION["ManagerId"]) && ($_SESSION["ManagerId"] == 7 || $_SESSION["ManagerId"] == 2 || $_SESSION["ManagerId"] == 3) ){
-
-    /* Codex List -------------------------------------------- */
-    echo '<h2>Codex</h2>';
-
-    $getCardList = "SELECT gc.galaxycard_ID, gc.cardName, gc.Cost, gc.Dmg, gc.perk, gc.tierLevel, gc.galaxyFaction_ID
-                    ,(SELECT SUM(Qty) FROM gsummon gs 
-                    WHERE gs.spiritmanager_ID = '$managerId' AND gs.galaxycard_ID = gc.galaxycard_ID) as CardCount
-
-          FROM galaxycard gc
-
-          WHERE 1=1
-          ORDER BY CardCount DESC, gc.galaxycard_ID
-          ";
-
-    $resultCardList = mysqli_query($connect, $getCardList);
-
-    echo '<div class="container cardList">';
-
-      while($row = mysqli_fetch_array($resultCardList)){
-
-       if ($row['CardCount'] > 0 ){
-        $classText = "";
-       }else{
-        $classText = "grayed";
-       }
-
-       echo ' <div class="cardItem cardSmall tierLevel'.$row['tierLevel'].' faction'.$row['galaxyFaction_ID'].' '.$classText.'" style="background-image: url(DATA/CARD/'.$row['galaxycard_ID'].'.jpg);">
-          <div class="cardCost">'.$row['Cost'].'</div>
-          <div class="cardDmg">'.$row['Dmg'].'</div>
-          <div class="cardName">'.$row['cardName'].'</div>
-          <div class="cardPerk">'.$row['CardCount'].'</div>
-        </div>';
-      }
-
-    echo '</div>';
-
-
-    echo '<h3>Galaxy Locations</h3>';
-
-    $getLoreList = "SELECT gl.galaxylore_ID, gl.galaxylorecat_ID, gl.Title, gl.Descr,
-                    (SELECT SUM(NbShard) FROM glorejctmanager gjm 
-                     WHERE gjm.spiritmanager_ID = '$managerId' AND gjm.galaxylore_ID = gl.galaxylore_ID
-                    ) as ShardCount
-
-          FROM galaxylore gl
-
-          WHERE gl.Active=1 AND gl.galaxylorecat_ID = 3
-          ORDER BY gl.galaxylore_ID
-          ";
-
-    $resultLoreList = mysqli_query($connect, $getLoreList);
-
-    echo '<div class="container cardList">';
-
-      if ( isset($resultLoreList) ){
-        while($row = mysqli_fetch_array($resultLoreList)){
-         echo ' <div class="cardItem cardMedium cardShard" title="'.$row['Descr'].'">
-            <div class="cardName">'.$row['Title'].'</div>
-            <div class="cardPerk shardQty">'.$row['ShardCount'].'</div>
-          </div>';
-        }
-      }
-
-    echo '</div>';
-
-  }
-?>
-<!-- /Codex List -------------------------------------------- -->
+<!-- Codex: moved to codex.php -->
 
 
 

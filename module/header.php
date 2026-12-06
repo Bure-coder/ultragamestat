@@ -1799,11 +1799,14 @@ $resultGuildCheck = mysqli_query($connect, $getGuildCheck);
     <a href="spiritGmap.php" class="button1 <?= ($currentPage == 'spiritGmap') ? 'active' : ''; ?>">Galaxy Map</a>
   <?php } ?>
 
+  <?php if ($storyProgress >= 1 && isset($_SESSION["ManagerId"]) && in_array((int)$_SESSION["ManagerId"], [7, 2, 3])){ // Codex: testers only for now ?>
+    <a href="codex.php" class="button1 <?= ($currentPage == 'codex') ? 'active' : ''; ?>">Codex</a>
+  <?php } ?>
+
   <?php if (isset($resultGuildCheck) && $resultGuildCheck->num_rows > 0){ ?>
     <a href="guild.php" class="button1 <?= ($currentPage == 'guild') ? 'active' : ''; ?>">Guild</a>
   <?php } ?>
-  <!--<a href="javascript:;" class="button1">Characters</a>
-  <a href="javascript:;" class="button1">Codex</a> -->
+  <!--<a href="javascript:;" class="button1">Characters</a> -->
 
   <div class="datetime-seg">
     <div class="dt-time" id="dtTime">00:00</div>
