@@ -92,7 +92,7 @@
   <div class="consolePanel">
     <h2>Select Fighter</h2>
 
-    <div class="taskList">
+    <div class="taskList arenaList">
       <?php foreach ($pendingBattles as $battle) { $battleId = (int)$battle['galaxycardbattle_ID']; ?>
         <div class="taskRow" id="fighterRow<?= $battleId ?>">
           <?= arenaAvatar($battle['galaxycard_ID']) ?>
@@ -136,7 +136,7 @@
     <h2>Select Opponent</h2>
     <span class="tokenCtn tRank <?= $arenaStyle[1] ?>"><b><?= $arenaStyle[0] ?>:&nbsp;</b> <?= $arenaTokens ?> (1 per fight)<span></span></span>
 
-    <div class="taskList">
+    <div class="taskList arenaList">
       <?php foreach ($opponents as $opponent) { ?>
         <div class="taskRow">
           <?= arenaAvatar($opponent['galaxycard_ID']) ?>
@@ -170,7 +170,7 @@
   if (count($history) > 0) { ?>
   <div class="consolePanel">
     <h2>Arena History</h2>
-    <div class="taskList">
+    <div class="taskList arenaList">
       <?php foreach ($history as $battle) {
         if ($battle['winningManager_ID'] == 0) { $resultText = 'Draw'; $resultClass = 'draw'; }
         else if ($battle['winningManager_ID'] == $managerId) { $resultText = 'Won'; $resultClass = 'won'; }
