@@ -98,7 +98,7 @@
       if (!empty($rowU['externalImg'])){ $resultImg = $rowU['externalImg']; }
 
       $resultStats = [
-        ['Ranking Exp', $prevExp.' &rarr; '.$rowSkillCheck['nbExp']],
+        ['Ranking Exp', $prevExp.' <span class="urArrow sm">&rarr;</span> '.$rowSkillCheck['nbExp']],
         ['Credits', '&minus;'.getLevelUpCost($prevTierLevel)],
       ];
       if ($rowU['npcImg_ID'] > 0){
