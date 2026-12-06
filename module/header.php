@@ -65,6 +65,18 @@
     return 25 + 15 * $l + 2 * $l * $l;   // 25, 42, 63, 88, 117 ... 322 (Lv 10) ... 1032 (Lv 20)
   }
 
+  // Hero power level: the base power plus what the main stats are worth, scaled by tier, star rank and rarity
+  //   stats  = health / 2 + armor x 2 + damage x 3
+  //   power  = (base + stats) x (1 + 0.10 per tier above 1) x (1 + 0.20 per star above 1) x rarity multiplier
+  const HERO_RARITY_POWER = [1 => 1.0, 2 => 1.1, 3 => 1.25, 4 => 1.5, 5 => 2.0];
+  function heroPowerLevel($basePower, $health, $armor, $damage, $tier, $star, $rarity) {
+    $stats = $health / 2 + $armor * 2 + $damage * 3;
+    $tierMult = 1 + 0.10 * (max(1, (int)$tier) - 1);
+    $starMult = 1 + 0.20 * (max(1, (int)$star) - 1);
+    $rarityMult = HERO_RARITY_POWER[max(1, min(5, (int)$rarity))];
+    return (int)round(((int)$basePower + $stats) * $tierMult * $starMult * $rarityMult);
+  }
+
   $HeroLvlExpArray = [];
   for ($lvl = 1; $lvl <= 100; $lvl++) { $HeroLvlExpArray[$lvl] = heroXpNeeded($lvl); }
 

@@ -1148,14 +1148,27 @@ if ( isset($_POST["sentAdminSurvey"]) ){
         ";
         $resultUserRankList = mysqli_query($connect, $getUserRankList);
         $rowCount = 0; 
+
+        // Total hero power of every player (see heroPowerLevel in header.php)
+        $playerPower = [];
+        $resultPower = mysqli_query($connect, "SELECT hjm.spiritmanager_ID, hjm.basePower, hjm.health, hjm.armor, hjm.damage,
+                                                      hjm.tierLevel, hjm.starLevel, gc.tierLevel AS rarity
+                                               FROM gherojctmanager hjm
+                                               LEFT JOIN galaxycard gc ON gc.galaxycard_ID = hjm.galaxycard_ID");
+        while($rowPower = mysqli_fetch_assoc($resultPower)){
+          $pid = (int)$rowPower['spiritmanager_ID'];
+          $playerPower[$pid] = ($playerPower[$pid] ?? 0) + heroPowerLevel($rowPower['basePower'], $rowPower['health'], $rowPower['armor'], $rowPower['damage'],
+                                                                         $rowPower['tierLevel'], $rowPower['starLevel'], $rowPower['rarity'] ?: 1);
+        }
         
         echo '<table>';
-        echo '<tr><td colspan="2">Players</td><td>Exp</td><td>Tokens</td><td>Credits</td><td>Origin</td><td>Story</td><td></td></tr>';
+        echo '<tr><td colspan="2">Players</td><td>Exp</td><td>Power</td><td>Tokens</td><td>Credits</td><td>Origin</td><td>Story</td><td></td></tr>';
         while($row = mysqli_fetch_array($resultUserRankList)){
           $rowCount++;
           echo '<tr><td>'.$rowCount.'</td>
                 <td>'.$row['ManagerName'].'</td>
                 <td>'.$row['nbExp'].'</td>
+                <td>'.($playerPower[(int)$row['SpiritManager_ID']] ?? 0).'</td>
                 <td>'.$row['nbToken'].'</td>
                 <td>'.$row['nbCredit'].'</td>
                 <td>'.$row['originNameParent'].' - '.$row['originName'].'</td>
