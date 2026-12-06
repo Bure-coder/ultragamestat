@@ -2671,3 +2671,7 @@ body.lootDrawerOpen.subCompact #lootDrawerToggle{ top: 4px; }
 .hudXp{ min-width: 96px; }
 .subMenu.compact .hudBar.playerXp{ width: 70px; }
 @media (max-width: 760px){ .hudBar.playerXp{ width: 100%; } .hudXp{ min-width: 0; } }
+.hudXp .playerLv{ align-items: center; display: inline-flex; line-height: 1; padding: 4px 6px 3px; }
+.hudXp .playerLv b{ line-height: 1; }
+.hudXp .xpTxt{ line-height: 1; }
+.hudXp .playerLv{ gap: 5px; }
