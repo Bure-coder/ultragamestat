@@ -53,7 +53,7 @@
   $arenaBattle = arenaBuildBattle($connect, (int)$fightBattle['galaxycardbattle_ID'], $managerId, (int)$fightBattle['spiritmanager_ID'],
                                   (int)$fightBattle['myCardId'], (int)$fightBattle['galaxycard_ID'], $fightBattle['DateCreated']);
 ?>
-  <div class="consolePanel">
+  <div class="consolePanel arenaPanel">
     <h2>Arena Battle</h2>
 
     <div class="taskList">
@@ -89,7 +89,7 @@
                                   HAVING ShardCount > 0
                                   ORDER BY ShardCount DESC, gc.galaxycard_ID");
 ?>
-  <div class="consolePanel">
+  <div class="consolePanel arenaPanel">
     <h2>Select Fighter</h2>
 
     <div class="taskList arenaList">
@@ -132,7 +132,7 @@
   $arenaTokens = getTokenQty($connect, $managerId, 2);
   $arenaStyle = tokenTypeStyle(2);
 ?>
-  <div class="consolePanel">
+  <div class="consolePanel arenaPanel">
     <h2>Select Opponent</h2>
     <span class="tokenCtn tRank <?= $arenaStyle[1] ?>"><b><?= $arenaStyle[0] ?>:&nbsp;</b> <?= $arenaTokens ?> (1 per fight)<span></span></span>
 
@@ -168,7 +168,7 @@
                                   LIMIT 10");
 
   if (count($history) > 0) { ?>
-  <div class="consolePanel">
+  <div class="consolePanel arenaPanel">
     <h2>Arena History</h2>
     <div class="taskList arenaList">
       <?php foreach ($history as $battle) {

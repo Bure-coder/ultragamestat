@@ -2071,3 +2071,6 @@ body.lootDrawerOpen #lootDrawerToggle { left: min(400px, 85vw); }
 .arenaList .taskInfo{ align-items: baseline; flex-direction: row; flex-wrap: wrap; gap: 2px 12px; }
 .arenaList .taskProgress{ padding: 2px 8px; }
 .consolePanel .tokenCtn.tRank{ margin-bottom: 8px; }
+
+/* Battle page: narrower panels on big screens */
+.consolePanel.arenaPanel{ max-width: 680px; }
