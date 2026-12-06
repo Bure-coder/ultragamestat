@@ -2787,3 +2787,85 @@ body.lootDrawerOpen.subCompact #lootDrawerToggle{ top: 4px; }
 .feudPts{ flex: none; font-family: 'Courier New', monospace; font-size: 16px; font-weight: bold; min-width: 52px; text-align: right; }
 .feudPts.hit{ color: #2dff4d; }
 .feudPts.miss{ color: #ff5a5a; }
+
+/* UnderStation dungeon */
+.underPanel{ max-width: 760px; }
+.underPanel .hidden, .uTip.hidden{ display: none; }
+.uFloors{ display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; }
+.uFloor small{ color: #c792ff; font-size: 10px; margin-left: 4px; }
+.uFloor.picked{ box-shadow: 0 0 0 2px #2dff4d, 0 0 12px rgba(45,255,77,.45); }
+.uSetupActions{ margin-top: 14px; text-align: center; }
+
+.uTop{ align-items: center; display: flex; gap: 16px; margin: 10px 0; }
+.uMap{ display: grid; gap: 3px; grid-template-columns: repeat(3, 26px); flex: none; }
+.uCell{ align-items: center; background: #050f12; border: 1px solid #0f2a30; color: #4d6a6e; display: flex; font-size: 12px; height: 26px; justify-content: center; width: 26px; }
+.uCell.uPath{ background: #0c2a30; border-color: #1f6f7a; }
+.uCell.uDone{ color: #2dff4d; }
+.uCell.uBossCell{ color: #ff5a5a; }
+.uCell.uHere{ background: #124a55; border-color: #3df5ff; box-shadow: 0 0 8px rgba(61,245,255,.6); color: #3df5ff; }
+.uStatus{ line-height: 1.5; }
+
+.uField{ background: rgba(0,0,0,.25); border: 1px solid #0f2a30; border-radius: 8px; padding: 8px 10px 12px; position: relative; }
+.uSideLabel{ color: #6a9aa6; font-size: 10px; letter-spacing: 2px; margin: 6px 0 4px; text-transform: uppercase; }
+.uRow{ align-items: flex-start; display: flex; gap: 10px; min-height: 160px; }
+
+.uUnit{ background: #0b1d22; border: 2px solid #1f6f7a; border-radius: 8px; flex: 1 1 0; max-width: 150px; min-width: 0; overflow: hidden; position: relative; transition: transform .3s, opacity .3s, filter .3s; }
+.uEnemy{ border-color: #7a2a2a; }
+.uEnemy.uBoss{ border-color: #ff5a5a; box-shadow: 0 0 14px rgba(255,90,90,.45); }
+.uPortrait{ background: #000 center / cover; height: 78px; }
+.uPortrait img{ display: block; height: 100%; object-fit: cover; object-position: top; width: 100%; }
+.uName{ font-size: 12px; font-weight: bold; overflow: hidden; padding: 3px 6px 0; text-overflow: ellipsis; white-space: nowrap; }
+.uBar{ background: #1a0f12; height: 8px; margin: 3px 6px 0; overflow: hidden; border-radius: 4px; }
+.uBar span{ background: linear-gradient(#5cff7a, #1fae3d); display: block; height: 100%; transition: width .35s ease-out; }
+.uEnemy .uBar span{ background: linear-gradient(#ff7a7a, #c42b2b); }
+.uBar.mid span{ background: linear-gradient(#ffd23d, #d69a00); }
+.uBar.low span{ background: linear-gradient(#ff7a7a, #c42b2b); }
+.uHp{ color: #bfe7ee; font-family: 'Courier New', monospace; font-size: 11px; padding: 1px 6px; text-align: center; }
+.uStats{ align-items: center; display: flex; flex-wrap: wrap; font-size: 11px; font-weight: bold; gap: 2px 8px; justify-content: center; padding: 0 4px 6px; }
+.uStats .statIcon{ height: 11px; margin-right: 2px; vertical-align: -1px; width: 11px; }
+.uArmor{ color: #9fb7ff; }
+
+.uUnit.uDown{ filter: grayscale(1) brightness(.6); flex-grow: .55; opacity: .5; transform: scale(.82); transform-origin: top center; }
+.uUnit.uActed{ filter: brightness(.7); }
+.uUnit.uActive{ animation: uGlow 1.3s ease-in-out infinite; cursor: pointer; }
+.uUnit.uSelected{ box-shadow: 0 0 0 3px #2dff4d, 0 0 18px rgba(45,255,77,.7); transform: translateY(-6px); }
+.uUnit.uTarget{ animation: uTarget .8s ease-in-out infinite; cursor: crosshair; }
+@keyframes uGlow{ 0%,100%{ box-shadow: 0 0 6px rgba(61,245,255,.5); border-color: #3df5ff; } 50%{ box-shadow: 0 0 18px rgba(61,245,255,.95); border-color: #aef9ff; } }
+@keyframes uTarget{ 0%,100%{ box-shadow: 0 0 6px rgba(255,90,90,.6); } 50%{ box-shadow: 0 0 20px rgba(255,210,61,.95); } }
+
+.uInfo{ background: rgba(127,220,238,.07); border-left: 2px solid #3df5ff; margin: 10px 0; min-height: 40px; padding: 8px 12px; }
+.uInfo small{ color: #8fb4bd; }
+.uError{ color: #ff7a7a; }
+.uControls{ display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 8px 0; }
+.uTip{ background: #061418; border: 1px solid #3df5ff; border-radius: 8px; box-shadow: 0 0 14px rgba(0,0,0,.7); font-size: 12px; max-width: 260px; padding: 8px 10px; pointer-events: none; position: absolute; transform: translateY(-100%); width: 260px; z-index: 900; }
+.uTip small{ color: #8fb4bd; }
+
+.uLog{ border-left: 2px solid #1f6f7a; font-size: 13px; line-height: 1.45; max-height: 158px; overflow-y: auto; padding-right: 4px; }
+.uLogLine{ border-bottom: 1px solid rgba(127,220,238,.08); padding: 4px 8px; }
+.uLogLine:first-child{ background: rgba(127,220,238,.08); }
+.uLogLine .logHead{ color: #7fdcee; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; }
+
+.uBurst{ height: 78px; pointer-events: none; position: absolute; width: 78px; z-index: 20; }
+.uBurst svg{ display: block; filter: drop-shadow(0 0 8px #fff); height: 100%; width: 100%; }
+.uRay{ background: #fff; border-radius: 2px; box-shadow: 0 0 6px #ffd23d; height: 3px; pointer-events: none; position: absolute; width: 14px; z-index: 20; }
+.uNum{ font-family: 'Courier New', monospace; font-size: 22px; font-weight: bold; pointer-events: none; position: absolute; text-shadow: 0 0 4px #000, 0 2px 0 #000; white-space: nowrap; z-index: 21; }
+.uNum.big{ font-size: 30px; }
+.uNumHero{ color: #ffd23d; }
+.uNumFoe{ color: #ff6a6a; }
+.uNum small{ color: #9fb7ff; display: block; font-size: 11px; text-align: center; }
+.uNum small .statIcon{ height: 10px; width: 10px; }
+
+.uRewards{ background: rgba(45,255,77,.06); border: 1px solid #1f6f3a; border-radius: 8px; margin: 10px 0; padding: 6px 14px 10px; }
+.uRewardRow{ align-items: center; display: flex; gap: 10px; justify-content: space-between; padding: 3px 0; }
+.uRewardRow b{ color: #2dff4d; font-family: 'Courier New', monospace; }
+.uRewardRow.uShard b{ color: #c792ff; }
+.uRewardRow.uUnlock{ color: #ffd23d; }
+.heroLevelUp.inline{ position: static; }
+
+@media (max-width: 480px){
+  .uRow{ gap: 6px; min-height: 160px; }
+  .uPortrait{ height: 62px; }
+  .uName{ font-size: 11px; }
+  .uStats{ font-size: 10px; }
+  .uTop{ gap: 10px; }
+}

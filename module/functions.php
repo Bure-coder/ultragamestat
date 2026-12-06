@@ -167,6 +167,7 @@ define('TOKEN_ARENA', 2);        // Hero Battle
 define('TOKEN_REQUEST', 8);      // Request ranking category
 
 define('TOKEN_BATTLECARD', 9);   // BattleCard battles, refills over time
+define('TOKEN_UNDERSTATION', 10); // UnderStation runs, refills over time (module/underDungeon.php)
 
 // Codex (codex.php) ////////
 define('CODEX_STORY_PROGRESS', 1);   // story progress that unlocks the Codex
@@ -307,13 +308,14 @@ function tokenTypeStyle($tokenTypeId) {
     7 => ['C-Tokens',             'tCRank'],
     8 => ['Request Tokens',       'tRequest'],
     9 => ['BattleCard Tokens',    'tBCard'],
+    10 => ['UnderStation Tokens', 'tArena'],
   ];
   return $styles[(int)$tokenTypeId] ?? ['Tokens', ''];
 }
 
 // One-line label of a token type (the list on the profile)
 function tokenShortName($tokenTypeId, $fullName = '') {
-  $short = [2 => 'Arena', 5 => 'Summon', 3 => 'Survey', 6 => 'Battle Spirits', 7 => 'C-Rank', 8 => 'Request', 9 => 'BattleCard'];
+  $short = [2 => 'Arena', 5 => 'Summon', 3 => 'Survey', 6 => 'Battle Spirits', 7 => 'C-Rank', 8 => 'Request', 9 => 'BattleCard', 10 => 'UnderStation'];
   if (isset($short[(int)$tokenTypeId])) { return $short[(int)$tokenTypeId]; }
   $name = trim(preg_replace('/\s+tokens?$/i', '', (string)$fullName));
   return $name !== '' ? $name : 'Tokens';
@@ -355,7 +357,7 @@ function arenaTokenHours($connect) { return tokenRefillHours($connect, TOKEN_ARE
 
 // Adds the tokens earned since the last refill (up to qtyMax) and returns ['qty', 'max', 'next' => seconds to the next token].
 // While the player is full the clock waits: it restarts when a token is spent (see spendToken()).
-function regenTokens($connect, $managerId, $tokenTypeId, $hours) {
+function regenTokens($connect, $managerId, $tokenTypeId, $hours, $startMax = 10) {
   $managerId = (int)$managerId;
   $tokenTypeId = (int)$tokenTypeId;
   $period = max(1, (int)$hours) * 3600;
@@ -367,8 +369,8 @@ function regenTokens($connect, $managerId, $tokenTypeId, $hours) {
 
   if (!$row) { // first time: start full
     mysqli_query($connect, "INSERT INTO gtokenjctmanager (galaxytokentype_ID, spiritmanager_ID, Qty, qtyMax, totalNb, DateLastClaim)
-                            VALUES ($tokenTypeId, $managerId, 10, 10, 0, NOW())");
-    return ['qty' => 10, 'max' => 10, 'next' => 0];
+                            VALUES ($tokenTypeId, $managerId, $startMax, $startMax, 0, NOW())");
+    return ['qty' => (int)$startMax, 'max' => (int)$startMax, 'next' => 0];
   }
 
   $qty = (int)$row['Qty'];

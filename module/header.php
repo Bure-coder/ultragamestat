@@ -384,6 +384,9 @@
   // Hero Battle (engine + handlers)
   require __DIR__.'/heroBattle.php';
 
+  // UnderStation dungeon (engine + JSON actions)
+  require __DIR__.'/underDungeon.php';
+
   // Summon /////////
   if ( isset($_POST["sentSummonCard"]) ){
     $managerId = $_SESSION["ManagerId"];

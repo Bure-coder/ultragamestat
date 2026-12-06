@@ -11,25 +11,6 @@
     return;
   }
 
-  /* UnderStation (understation.php sets $heroEncounterMode): same screens, but the opponent is an encounter */
-  $heroEnc = !empty($heroEncounterMode);
-
-  if ( $heroEnc && !underReady($connect) ) { ?>
-    <div class="consolePanel arenaPanel">
-      <h2>UnderStation</h2>
-      <p class="taskDescr">UnderStation is not set up yet: run sql/understation.sql on the database.</p>
-    </div>
-  <?php
-    return;
-  }
-
-  $heroBase = $heroEnc ? 'understation.php' : 'battle.php?mode=hero';
-  $heroLink = function($param) use ($heroBase) { return $heroBase.(strpos($heroBase, '?') === false ? '?' : '&amp;').$param; };
-  $encReady = underReady($connect);
-  $encFilter = $encReady ? ($heroEnc ? 'AND hb.encounter_ID > 0' : 'AND hb.encounter_ID = 0') : '';
-  $encJoin = $encReady ? 'LEFT JOIN gunderencounter ge ON ge.gunderencounter_ID = hb.encounter_ID' : '';
-  $encName = $encReady ? 'ge.name AS encounterName,' : "'' AS encounterName,";
-
   function heroTeamAvatars($team) {
     $html = '<div class="heroTeam">';
     foreach ($team as $unit) {
@@ -45,16 +26,14 @@
   }
 
   function heroOpponentName($row) {
-    if (!empty($row['encounterName'])) { return $row['encounterName']; }
     return ($row['spiritmanager_ID'] > 0) ? $row['ManagerName'] : 'Station Defenders';
   }
 
   /* Result screen: after a fight, or from the history ------------------- */
   if (isset($_GET['result'])) {
-    $resultRows = arenaRows($connect, "SELECT hb.gherobattle_ID, hb.spiritmanager_ID, hb.result, hb.myTeam, $encName
+    $resultRows = arenaRows($connect, "SELECT hb.gherobattle_ID, hb.spiritmanager_ID, hb.result, hb.myTeam,
                                               ".(heroRewardsReady($connect) ? "hb.rewards" : "NULL AS rewards").", sm.ManagerName
                                        FROM gherobattle hb
-                                       $encJoin
                                        LEFT JOIN spiritmanager sm ON sm.SpiritManager_ID = hb.spiritmanager_ID
                                        WHERE hb.gherobattle_ID = ".(int)$_GET['result']." AND hb.challenger_ID = $managerId AND hb.battleStatus = 3");
     $resultRow = $resultRows[0] ?? null;
@@ -97,7 +76,7 @@
       <?php } ?>
     </div>
 
-    <div class="heroResultActions"><a href="<?= $heroBase ?>" class="button1">Continue</a></div>
+    <div class="heroResultActions"><a href="battle.php?mode=hero" class="button1">Continue</a></div>
   </div>
 
 <?php
@@ -174,11 +153,10 @@
   $myHeroes = heroPlayerHeroes($connect, $managerId);
   $teamSize = min(HERO_TEAM_SIZE, count($myHeroes));
 
-  $openHero = arenaRows($connect, "SELECT hb.gherobattle_ID, hb.battleStatus, hb.spiritmanager_ID, hb.myTeam, hb.oppTeam, $encName sm.ManagerName
+  $openHero = arenaRows($connect, "SELECT hb.gherobattle_ID, hb.battleStatus, hb.spiritmanager_ID, hb.myTeam, hb.oppTeam, sm.ManagerName
                                    FROM gherobattle hb
-                                   $encJoin
                                    LEFT JOIN spiritmanager sm ON sm.SpiritManager_ID = hb.spiritmanager_ID
-                                   WHERE hb.active = 1 AND hb.battleStatus IN (1,2) AND hb.challenger_ID = $managerId $encFilter
+                                   WHERE hb.active = 1 AND hb.battleStatus IN (1,2) AND hb.challenger_ID = $managerId
                                    ORDER BY hb.DateCreated
                                    LIMIT 1");
   $open = $openHero[0] ?? null;
@@ -189,7 +167,7 @@
     $oppTeam = json_decode($open['oppTeam'], true) ?: [];
     $battle = heroBuildBattle($myTeam, $oppTeam);
 
-    arenaFightPanel($heroEnc ? 'UnderStation' : 'Hero Battle',
+    arenaFightPanel('Hero Battle',
                     '<div class="taskInfo"><span class="taskTitle">'.htmlspecialchars(heroOpponentName($open)).'</span>
                        <span class="taskDescr">Team power: '.heroTeamPower($oppTeam).'</span></div>'
                     .heroTeamAvatars($oppTeam).'<span class="arenaVs">VS</span>'.heroTeamAvatars($myTeam),
@@ -289,41 +267,6 @@
   </script>
 <?php
 
-  } else if ($heroEnc) {
-    /* Choose an encounter: enemy groups and raid bosses ------------------------------------------------ */
-    $encounters = underEncounters($connect);
-    $canFight = ($teamSize > 0 && $arenaTokenInfo['qty'] > 0);
-?>
-  <div class="consolePanel arenaPanel">
-    <h2>Select Encounter</h2>
-    <?= arenaTokenLine($arenaTokenInfo) ?>
-
-    <?php if ($teamSize == 0) { ?>
-      <p class="taskDescr">Unlock a hero in My Characters to enter the UnderStation.</p>
-    <?php } ?>
-
-    <div class="taskList arenaList">
-      <?php foreach ($encounters as $enc) { ?>
-        <div class="taskRow">
-          <div class="taskInfo"><span class="taskTitle"><?= htmlspecialchars($enc['name']) ?><?= $enc['isBoss'] ? ' <span class="adminBeta">boss</span>' : '' ?></span>
-            <span class="taskDescr"><?= htmlspecialchars($enc['descr']) ?> &middot; <?= count($enc['team']) ?> enem<?= count($enc['team']) > 1 ? 'ies' : 'y' ?> &middot; power <?= heroTeamPower($enc['team']) ?></span></div>
-          <?= heroTeamAvatars($enc['team']) ?>
-          <?php if ($canFight) { ?>
-            <form method="post" action="" class="formStyle taskActions">
-              <input type="hidden" name="sentUnderBattle" value="<?= (int)$enc['gunderencounter_ID'] ?>">
-              <button type="submit" class="button1 small">Fight</button>
-            </form>
-          <?php } else { ?>
-            <div class="taskActions"><a class="button1 small disabled">Fight</a></div>
-          <?php } ?>
-        </div>
-      <?php } ?>
-      <?php if (count($encounters) == 0) { ?>
-        <div class="taskRow"><div class="taskInfo"><span class="taskDescr">No encounter available yet.</span></div></div>
-      <?php } ?>
-    </div>
-  </div>
-<?php
   } else {
     /* Choose an opponent: Station Defenders always, plus up to 3 players who have heroes ----------- */
     $opponents = arenaRows($connect, "SELECT sm.SpiritManager_ID, sm.ManagerName, sm.galaxycard_ID,
@@ -377,22 +320,21 @@
   }
 
   /* History: the last 10 hero battles ------------------------------------ */
-  $heroHistory = arenaRows($connect, "SELECT hb.gherobattle_ID, hb.spiritmanager_ID, hb.myTeam, hb.result, hb.DateEdit, $encName sm.ManagerName
+  $heroHistory = arenaRows($connect, "SELECT hb.gherobattle_ID, hb.spiritmanager_ID, hb.myTeam, hb.result, hb.DateEdit, sm.ManagerName
                                       FROM gherobattle hb
-                                      $encJoin
                                       LEFT JOIN spiritmanager sm ON sm.SpiritManager_ID = hb.spiritmanager_ID
-                                      WHERE hb.active = 1 AND hb.battleStatus = 3 AND hb.challenger_ID = $managerId $encFilter
+                                      WHERE hb.active = 1 AND hb.battleStatus = 3 AND hb.challenger_ID = $managerId
                                       ORDER BY hb.DateEdit DESC
                                       LIMIT 10");
 
   if (count($heroHistory) > 0) { ?>
   <div class="consolePanel arenaPanel">
-    <h2><?= $heroEnc ? 'UnderStation History' : 'Hero Battle History' ?></h2>
+    <h2>Hero Battle History</h2>
     <div class="taskList arenaList">
       <?php foreach ($heroHistory as $battle) {
         $resultInfo = [1 => ['Won', 'won'], 2 => ['Lost', 'lost'], 3 => ['Draw', 'draw']][(int)$battle['result']] ?? ['-', 'draw'];
       ?>
-        <a class="taskRow heroHistoryRow" href="<?= $heroLink('result='.(int)$battle['gherobattle_ID']) ?>" title="See the result">
+        <a class="taskRow heroHistoryRow" href="battle.php?mode=hero&amp;result=<?= (int)$battle['gherobattle_ID'] ?>" title="See the result">
           <div class="taskInfo"><span class="taskTitle"><?= htmlspecialchars(heroOpponentName($battle)) ?></span>
             <span class="taskDescr"><?= date("Y-m-d - H:i", strtotime($battle['DateEdit'])) ?></span></div>
           <?= heroTeamAvatars(json_decode($battle['myTeam'], true) ?: []) ?>

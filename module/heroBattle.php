@@ -171,7 +171,7 @@
     foreach ($battle['turns'] as $turn) {
       if ($turn['opp']['defeated']) { $kos[$turn['my']['id']] = ($kos[$turn['my']['id']] ?? 0) + 1; }
       foreach ($turn['my']['attacks'] ?? [] as $attack) {
-        $dealt[$attack['id']] = ($dealt[$attack['id']] ?? 0) + ($attack['sum'] ?? $attack['hits'] * $attack['dmg']);
+        $dealt[$attack['id']] = ($dealt[$attack['id']] ?? 0) + $attack['hits'] * $attack['dmg'];
       }
     }
 
@@ -233,59 +233,48 @@
     for ($n = 1; $n <= 100; $n++) {
       $turn = ['n' => $n];
 
-      // attacks of each side (computed before any damage is applied: simultaneous). Hits go to the enemy front hero,
-      // except the melee hits of a "spread" unit (raid boss): one hit per enemy hero in line, front first, repeating.
-      $dmgTo = ['my' => [], 'opp' => []];
+      // attacks of each side on the enemy front hero (computed before any damage is applied: simultaneous)
+      $damage = ['my' => 0, 'opp' => 0];
       foreach (['my' => 'opp', 'opp' => 'my'] as $side => $enemy) {
-        $targets = $state[$enemy]['field'];
+        $target = $cards[$state[$enemy]['field'][0]['id']];
         $attacks = [];
         $total = 0;
 
         foreach ($state[$side]['field'] as $pos => $slot) {
           $unit = $cards[$slot['id']];
           if ($pos == 0) {
-            $kind = 'melee'; $hits = $unit['mHits']; $pierce = $unit['mPierce'];
+            $hit = heroHitDamage($unit['dmg'], $target['armor'], $unit['mPierce']);
+            $sum = $hit * $unit['mHits'];
+            $attacks[] = ['id' => $slot['id'], 'name' => $unit['name'], 'kind' => 'melee', 'hits' => $unit['mHits'], 'dmg' => $hit, 'pierce' => $unit['mPierce']];
           } else if ($unit['rHits'] > 0) {
-            $kind = 'ranged'; $hits = $unit['rHits']; $pierce = $unit['rPierce'];
+            $hit = heroHitDamage($unit['dmg'], $target['armor'], $unit['rPierce']);
+            $sum = $hit * $unit['rHits'];
+            $attacks[] = ['id' => $slot['id'], 'name' => $unit['name'], 'kind' => 'ranged', 'hits' => $unit['rHits'], 'dmg' => $hit, 'pierce' => $unit['rPierce']];
           } else {
             continue;
           }
-
-          $spread = ($pos == 0 && !empty($unit['spread']));
-          $sum = 0;
-          for ($h = 0; $h < $hits; $h++) {
-            $tpos = $spread ? $h % count($targets) : 0;
-            $hit = heroHitDamage($unit['dmg'], $cards[$targets[$tpos]['id']]['armor'], $pierce);
-            $dmgTo[$enemy][$tpos] = ($dmgTo[$enemy][$tpos] ?? 0) + $hit;
-            $sum += $hit;
-          }
-
-          $attack = ['id' => $slot['id'], 'name' => $unit['name'], 'kind' => $kind, 'hits' => $hits, 'dmg' => (int)round($sum / $hits), 'sum' => $sum, 'pierce' => $pierce];
-          if ($spread) { $attack['spread'] = 1; }
-          $attacks[] = $attack;
           $total += $sum;
         }
 
+        $damage[$enemy] = $total;
         $turn[$side]['attacks'] = $attacks;   // for the battle log
         $turn[$side]['total'] = $total;
       }
 
-      // apply the damage: the front hero is reported as before, other heroes hit by a spread attack go in "also"
       foreach (['my', 'opp'] as $side) {
-        $survivors = [];
-        $also = [];
-        foreach ($state[$side]['field'] as $pos => $slot) {
-          $hpAfter = $slot['hp'] - ($dmgTo[$side][$pos] ?? 0);
-          $info = ['id' => $slot['id'], 'hpBefore' => $slot['hp'], 'hpAfter' => max(0, $hpAfter), 'defeated' => ($hpAfter <= 0)];
+        $front = &$state[$side]['field'][0];
+        $turn[$side]['id'] = $front['id'];
+        $turn[$side]['hpBefore'] = $front['hp'];
+        $front['hp'] -= $damage[$side];
+        $turn[$side]['hpAfter'] = max(0, $front['hp']);
+        $turn[$side]['defeated'] = ($front['hp'] <= 0);
+        $turn[$side]['draw'] = 0;
+        unset($front);
 
-          if ($pos == 0) { $turn[$side] += $info + ['draw' => 0]; }
-          else if ($info['hpBefore'] != $info['hpAfter']) { $also[] = $info; }
-
-          if ($hpAfter <= 0) { $state[$side]['discard'][] = $slot['id']; }
-          else { $slot['hp'] = $hpAfter; $survivors[] = $slot; }
+        if ($turn[$side]['defeated']) {
+          $state[$side]['discard'][] = $state[$side]['field'][0]['id'];
+          array_shift($state[$side]['field']);
         }
-        $state[$side]['field'] = $survivors;
-        $turn[$side]['also'] = $also;
         $turn[$side]['after'] = ['field' => $state[$side]['field'], 'discard' => $state[$side]['discard']];
       }
       $turns[] = $turn;
@@ -302,104 +291,9 @@
   }
 
 
-
-  /* UnderStation: enemy groups and raid bosses fight with the same engine ------------------------------------------
-     Tables: gunderenemy (enemy types), gunderencounter (groups, enemyIds in line order), gherobattle.encounter_ID
-     (sql/understation.sql). An encounter battle is a normal gherobattle row whose opponent is the encounter. */
-  function underReady($connect) {
-    static $ready = null;
-    if ($ready === null) {
-      $ready = false;
-      if (heroTableReady($connect)) {
-        $a = mysqli_query($connect, "SHOW TABLES LIKE 'gunderencounter'");
-        $b = mysqli_query($connect, "SHOW COLUMNS FROM gherobattle LIKE 'encounter_ID'");
-        $ready = ($a && mysqli_num_rows($a) > 0 && $b && mysqli_num_rows($b) > 0);
-      }
-    }
-    return $ready;
-  }
-
-  function underEnemyUnit($connect, $enemy) {
-    $pierce = heroPierceRatios($connect);
-    return [
-      'heroId'  => 0,
-      'level'   => max(1, (int)$enemy['level']),
-      'name'    => $enemy['name'],
-      'img'     => 0,
-      'power'   => heroPowerLevel(100, $enemy['hp'], $enemy['armor'], $enemy['dmg'], 1, 1, 1),
-      'hp'      => max(1, (int)$enemy['hp']),
-      'armor'   => (int)$enemy['armor'],
-      'dmg'     => max(1, (int)$enemy['dmg']),
-      'mHits'   => max(1, (int)$enemy['m_hits']),
-      'mPierce' => $pierce[(int)$enemy['m_damagetype_ID']] ?? 0,
-      'rHits'   => (int)$enemy['r_hits'],
-      'rPierce' => $pierce[(int)$enemy['r_damagetype_ID']] ?? 0,
-      'spread'  => (int)$enemy['spread'],
-    ];
-  }
-
-  // Active encounters (or one by id), each with its team of enemy units
-  function underEncounters($connect, $encounterId = 0) {
-    $encounterId = (int)$encounterId;
-    $where = $encounterId > 0 ? "AND gunderencounter_ID = $encounterId" : '';
-    $result = mysqli_query($connect, "SELECT * FROM gunderencounter WHERE active = 1 $where ORDER BY listOrder, gunderencounter_ID");
-    $encounters = [];
-    while ($result && ($row = mysqli_fetch_assoc($result))) {
-      $team = [];
-      foreach (array_filter(array_map('intval', explode(',', $row['enemyIds']))) as $enemyId) {
-        $resultEnemy = mysqli_query($connect, "SELECT * FROM gunderenemy WHERE gunderenemy_ID = $enemyId AND active = 1");
-        $enemy = $resultEnemy ? mysqli_fetch_assoc($resultEnemy) : null;
-        if ($enemy) { $team[] = underEnemyUnit($connect, $enemy); }
-      }
-      if (count($team)) { $encounters[] = $row + ['team' => $team]; }
-    }
-    return $encounters;
-  }
-
-  // Page of a battle: encounter battles are played on understation.php
-  function heroPageUrl($connect, $battleId) {
-    if (underReady($connect)) {
-      $result = mysqli_query($connect, "SELECT encounter_ID FROM gherobattle WHERE gherobattle_ID = ".(int)$battleId);
-      $row = $result ? mysqli_fetch_assoc($result) : null;
-      if ($row && (int)$row['encounter_ID'] > 0) { return 'understation.php'; }
-    }
-    return 'battle.php?mode=hero';
-  }
-
-  function heroPageResultUrl($connect, $battleId) {
-    $url = heroPageUrl($connect, $battleId);
-    return $url.(strpos($url, '?') === false ? '?' : '&').'result='.(int)$battleId;
-  }
-
   /* Handlers ------------------------------------------------------------------------------------------ */
   if ( isset($_SESSION["ManagerId"]) && heroTableReady($connect) ){
     $heroManagerId = (int)$_SESSION["ManagerId"];
-
-    // 0. UnderStation: start a fight against an encounter (enemy group / raid boss): spends 1 Arena token
-    if ( isset($_POST["sentUnderBattle"]) ){
-      $encounterId = (int)$_POST["sentUnderBattle"];
-      $encounters = underReady($connect) ? underEncounters($connect, $encounterId) : [];
-
-      $resultOpen = mysqli_query($connect, "SELECT gherobattle_ID FROM gherobattle
-                                            WHERE active = 1 AND battleStatus IN (1,2) AND challenger_ID = $heroManagerId");
-
-      if ( mysqli_num_rows($resultOpen) > 0 ){
-        $_SESSION["toast"] = "Finish your current battle first.";
-      } else if ( count(heroPlayerHeroes($connect, $heroManagerId)) == 0 ){
-        $_SESSION["toast"] = "Unlock a hero in My Characters first.";
-      } else if ( count($encounters) == 0 ){
-        $_SESSION["toast"] = "This encounter is not available.";
-      } else if ( !spendToken($connect, $heroManagerId, TOKEN_ARENA) ){
-        $_SESSION["toast"] = "Not enough Arena tokens.";
-      } else {
-        $oppTeam = mysqli_real_escape_string($connect, json_encode($encounters[0]['team']));
-        mysqli_query($connect, "INSERT INTO gherobattle (challenger_ID, spiritmanager_ID, encounter_ID, oppTeam, battleStatus)
-                                VALUES ($heroManagerId, 0, $encounterId, '$oppTeam', 1)");
-      }
-
-      header("Location: understation.php");
-      exit;
-    }
 
     // 1. Pick an opponent (0 = Station Defenders): spends 1 Arena token, saves the opponent team
     if ( isset($_POST["sentHeroBattle"]) ){
@@ -451,7 +345,7 @@
         $_SESSION["toast"] = "Choose $teamSize heroes.";
       }
 
-      header("Location: ".heroPageUrl($connect, $battleId));
+      header("Location: battle.php?mode=hero");
       exit;
     }
 
@@ -497,7 +391,7 @@
         }
       }
 
-      header("Location: ".heroPageResultUrl($connect, $battleId));
+      header("Location: battle.php?mode=hero&result=$battleId");
       exit;
     }
   }
