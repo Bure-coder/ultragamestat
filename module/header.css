@@ -2074,3 +2074,26 @@ body.lootDrawerOpen #lootDrawerToggle { left: min(400px, 85vw); }
 
 /* Battle page: narrower panels on big screens */
 .consolePanel.arenaPanel{ max-width: 680px; }
+
+/* Hero Battle */
+.heroTeam{ display: flex; flex: none; gap: 4px; }
+.heroTeam .cardItem.cardAvatar.mini{ height: 30px; min-width: 30px; width: 30px; }
+.arenaList .heroTeam .cardItem.cardAvatar.btChooseCard{ border-radius: 10px; }
+.heroPickList{ display: flex; flex-direction: column; gap: 6px; }
+.heroPick{ cursor: pointer; gap: 10px; padding: 6px 10px; }
+.heroPick .cardItem.cardAvatar{ height: 38px; min-width: 38px; width: 38px; }
+.heroPick.picked{ box-shadow: inset 0 0 0 2px #2dff4d, 0 0 10px rgba(45,255,77,.35); }
+.heroPick .taskInfo{ gap: 2px; }
+.heroLevel{ color: #7fdcee; font-size: 12px; font-weight: normal; }
+.heroOrder{ color: #2dff4d; flex: none; font-weight: bold; min-width: 44px; text-align: right; }
+.arenaLogDetail{ color: #7fa; font-size: 12px; opacity: .8; }
+
+/* hero stats can be 3 digits: smaller badges on the field */
+.heroField .cardItem.cardSmall .cardCost, .heroField .cardItem.cardSmall .cardDmg{
+  border-radius: 14px;
+  font-size: 16px;
+  min-width: 30px;
+  padding: 0 4px;
+  width: auto;
+}
+.heroField .arenaCard.arenaBehind .cardCost, .heroField .arenaCard.arenaBehind .cardDmg{ font-size: 13px; min-width: 24px; }

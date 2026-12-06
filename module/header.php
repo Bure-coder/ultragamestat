@@ -333,6 +333,64 @@
     return ($rowType && (int)$rowType['galaxytokentype_ID'] > 0) ? (int)$rowType['galaxytokentype_ID'] : 1;
   }
 
+  // Arena tokens refill by themselves: 1 token every nbHour hours, read from the (hidden) Arena token loot box row
+  function arenaTokenHours($connect) {
+    static $hours = null;
+    if ($hours === null) {
+      $result = mysqli_query($connect, "SELECT nbHour FROM galaxylootbox WHERE galaxytokentype_ID = 2 ORDER BY hidden DESC, galaxylootbox_ID LIMIT 1");
+      $row = $result ? mysqli_fetch_assoc($result) : null;
+      $hours = ($row && (int)$row['nbHour'] > 0) ? (int)$row['nbHour'] : 6;
+    }
+    return $hours;
+  }
+
+  // Adds the tokens earned since the last refill (up to qtyMax) and returns ['qty', 'max', 'next' => seconds to the next token].
+  // While the player is full the clock waits: it restarts when a token is spent (see spendToken()).
+  function regenTokens($connect, $managerId, $tokenTypeId, $hours) {
+    $managerId = (int)$managerId;
+    $tokenTypeId = (int)$tokenTypeId;
+    $period = max(1, (int)$hours) * 3600;
+
+    $result = mysqli_query($connect, "SELECT Qty, qtyMax, TIMESTAMPDIFF(SECOND, DateLastClaim, NOW()) AS elapsed
+                                      FROM gtokenjctmanager
+                                      WHERE SpiritManager_ID = $managerId AND galaxytokentype_ID = $tokenTypeId LIMIT 1");
+    $row = $result ? mysqli_fetch_assoc($result) : null;
+
+    if (!$row) { // first time: start full
+      mysqli_query($connect, "INSERT INTO gtokenjctmanager (galaxytokentype_ID, spiritmanager_ID, Qty, qtyMax, totalNb, DateLastClaim)
+                              VALUES ($tokenTypeId, $managerId, 10, 10, 0, NOW())");
+      return ['qty' => 10, 'max' => 10, 'next' => 0];
+    }
+
+    $qty = (int)$row['Qty'];
+    $max = (int)$row['qtyMax'];
+    $elapsed = max(0, (int)$row['elapsed']);
+
+    if ($qty >= $max) {
+      return ['qty' => $qty, 'max' => $max, 'next' => 0];
+    }
+
+    $ticks = intdiv($elapsed, $period);
+    if ($ticks > 0) {
+      $newQty = min($max, $qty + $ticks);
+      $dateSql = ($newQty >= $max) ? "NOW()" : "DATE_ADD(DateLastClaim, INTERVAL ".($ticks * $period)." SECOND)";
+      mysqli_query($connect, "UPDATE gtokenjctmanager SET Qty = $newQty, totalNb = totalNb + ".($newQty - $qty).", DateLastClaim = $dateSql
+                              WHERE SpiritManager_ID = $managerId AND galaxytokentype_ID = $tokenTypeId");
+      $qty = $newQty;
+      $elapsed -= $ticks * $period;
+    }
+
+    return ['qty' => $qty, 'max' => $max, 'next' => ($qty >= $max) ? 0 : $period - $elapsed];
+  }
+
+  // Spends 1 special token in one query (only while Qty > 0). Spending from full restarts the refill clock.
+  function spendToken($connect, $managerId, $tokenTypeId) {
+    mysqli_query($connect, "UPDATE gtokenjctmanager
+                            SET DateLastClaim = IF(Qty >= qtyMax, NOW(), DateLastClaim), Qty = Qty - 1
+                            WHERE galaxytokentype_ID = ".(int)$tokenTypeId." AND SpiritManager_ID = ".(int)$managerId." AND Qty > 0");
+    return mysqli_affected_rows($connect) > 0;
+  }
+
   // How many tokens of this type the player owns (1 = general tokens kept on spiritmanager)
   function getTokenQty($connect, $managerId, $tokenTypeId) {
     $managerId = (int)$managerId;
@@ -503,6 +561,12 @@
 
 
 	// Rankings Action
+
+  // Arena tokens refill over time
+  $arenaTokenInfo = ['qty' => 0, 'max' => 0, 'next' => 0];
+  if ( isset($_SESSION["ManagerId"]) ){
+    $arenaTokenInfo = regenTokens($connect, $_SESSION["ManagerId"], 2, arenaTokenHours($connect));
+  }
 
   // Sent Survey /////////
   if ( isset($_POST["sentSurvey"]) ){
@@ -682,10 +746,7 @@
     }
 
     // Spend 1 Arena token first (atomic: only succeeds while Qty > 0), no token = no battle
-    mysqli_query($connect, "UPDATE gtokenjctmanager SET Qty = Qty - 1
-                            WHERE galaxytokentype_ID = 2 AND SpiritManager_ID = ".(int)$managerId." AND Qty > 0");
-
-    if ( mysqli_affected_rows($connect) < 1 ){
+    if ( !spendToken($connect, $managerId, 2) ){
       $_SESSION["toast"] = "Not enough Arena tokens.";
       header("Location: battle.php");
       exit;
@@ -780,6 +841,9 @@
     exit;
   }
 
+
+  // Hero Battle (engine + handlers)
+  require __DIR__.'/heroBattle.php';
 
   // Summon /////////
   if ( isset($_POST["sentSummonCard"]) ){

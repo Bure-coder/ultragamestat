@@ -27,6 +27,43 @@
               <span class="taskDescr">Power: '.(int)$row['ShardCount'].'</span></div>';
   }
 
+  // Arena token counter: "Arena Tokens: 4 / 10 · next in 3h 12m"
+  function arenaTokenLine($info) {
+    $style = tokenTypeStyle(2);
+    $next = '';
+    if ($info['next'] > 0) {
+      $next = ' &middot; next in '.floor($info['next'] / 3600).'h '.str_pad(floor(($info['next'] % 3600) / 60), 2, '0', STR_PAD_LEFT).'m';
+    }
+    return '<span class="tokenCtn tRank '.$style[1].'"><b>'.$style[0].':&nbsp;</b> '.(int)$info['qty'].' / '.(int)$info['max'].$next.'<span></span></span>';
+  }
+
+  // Fight panel (both modes): matchup row, field, Next / Skip / Confirm, battle log. The page replays $battle turn by turn.
+  function arenaFightPanel($title, $matchupHtml, $oppName, $postName, $battleId, $battle, $fieldClass = '') { ?>
+    <div class="consolePanel">
+      <h2><?= $title ?></h2>
+
+      <div class="taskList">
+        <div class="taskRow"><?= $matchupHtml ?></div>
+      </div>
+
+      <div class="arenaField <?= $fieldClass ?>">
+        <div class="arenaSide"><h4>You</h4><div id="arenaMy" class="arenaCards"></div><div id="arenaMyDiscard" class="arenaDiscard"></div></div>
+        <div class="arenaSide"><h4><?= htmlspecialchars($oppName) ?></h4><div id="arenaOpp" class="arenaCards"></div><div id="arenaOppDiscard" class="arenaDiscard"></div></div>
+      </div>
+
+      <form method="post" action="" class="formStyle arenaControls">
+        <input type="hidden" name="<?= $postName ?>" value="<?= (int)$battleId ?>">
+        <a href="javascript:;" class="button1 small btCardFight">Next</a>
+        <a href="javascript:;" class="button1 small btSkipFight">Skip</a>
+        <button type="submit" class="button1 small hidden btFightConfirm">Confirm</button>
+      </form>
+
+      <h3>Battle log</h3>
+      <div class="arenaLogs"></div>
+    </div>
+    <script>var arenaBattle = <?= json_encode($battle) ?>;</script>
+  <?php }
+
   $managerId = (int)$managerId;
   $battleMode = (isset($_GET['mode']) && $_GET['mode'] == 'hero') ? 'hero' : 'card';
   $power = '(SELECT SUM(Qty) FROM gshardjctmanager sjm WHERE sm.spiritmanager_ID = sjm.spiritmanager_ID)';
@@ -41,6 +78,7 @@
 
   $fightBattle = null;
   $pendingBattles = [];
+  if ($battleMode != 'card') { $openBattles = []; }
   foreach ($openBattles as $battle) {
     if ($battle['battleStatus'] == 2 && $fightBattle === null) { $fightBattle = $battle; }
     if ($battle['battleStatus'] == 1) { $pendingBattles[] = $battle; }
@@ -54,44 +92,18 @@
   <a href="battle.php?mode=hero" class="<?= ($battleMode == 'hero') ? 'active' : '' ?>">Hero Battle</a>
 </div>
 
-<?php if ($battleMode == 'hero') { ?>
-  <div class="consolePanel arenaPanel">
-    <h2>Hero Battle</h2>
-    <p class="taskDescr">Choose a team of 3 heroes and fight. Coming soon.</p>
-  </div>
+<?php if ($battleMode == 'hero') {
+  require __DIR__.'/module/heroBattleView.php';
 
-<?php } else if ($fightBattle) {
+} else if ($fightBattle) {
   /* Fight: the whole battle is computed on the server (arenaBuildBattle), the page replays it turn by turn */
   $arenaBattle = arenaBuildBattle($connect, (int)$fightBattle['galaxycardbattle_ID'], $managerId, (int)$fightBattle['spiritmanager_ID'],
                                   (int)$fightBattle['myCardId'], (int)$fightBattle['galaxycard_ID'], $fightBattle['DateCreated']);
+
+  arenaFightPanel('BattleCard',
+                  arenaAvatar($fightBattle['galaxycard_ID']).arenaPlayerInfo($fightBattle).'<span class="arenaVs">VS</span>'.arenaAvatar($fightBattle['myCardId']),
+                  $fightBattle['ManagerName'], 'sentArenaBattleStep3', $fightBattle['galaxycardbattle_ID'], $arenaBattle);
 ?>
-  <div class="consolePanel">
-    <h2>BattleCard</h2>
-
-    <div class="taskList">
-      <div class="taskRow">
-        <?= arenaAvatar($fightBattle['galaxycard_ID']) ?>
-        <?= arenaPlayerInfo($fightBattle) ?>
-        <span class="arenaVs">VS</span>
-        <?= arenaAvatar($fightBattle['myCardId']) ?>
-      </div>
-    </div>
-
-    <div class="arenaField">
-      <div class="arenaSide"><h4>You</h4><div id="arenaMy" class="arenaCards"></div><div id="arenaMyDiscard" class="arenaDiscard"></div></div>
-      <div class="arenaSide"><h4><?= htmlspecialchars($fightBattle['ManagerName']) ?></h4><div id="arenaOpp" class="arenaCards"></div><div id="arenaOppDiscard" class="arenaDiscard"></div></div>
-    </div>
-
-    <form method="post" action="" class="formStyle arenaControls">
-      <input type="hidden" name="sentArenaBattleStep3" value="<?= (int)$fightBattle['galaxycardbattle_ID'] ?>">
-      <a href="javascript:;" class="button1 small btCardFight">Next</a>
-      <button type="submit" class="button1 small hidden btFightConfirm">Confirm</button>
-    </form>
-
-    <h3>Battle log</h3>
-    <div class="arenaLogs"></div>
-  </div>
-  <script>var arenaBattle = <?= json_encode($arenaBattle) ?>;</script>
 
 <?php } else if (count($pendingBattles) > 0) {
   /* Select card: one shared window lists the cards the player owns */
@@ -141,12 +153,11 @@
                                     WHERE sm.active = 1 AND sm.SpiritManager_ID != $managerId AND sm.galaxycard_ID != 0
                                     ORDER BY RAND()
                                     LIMIT 3");
-  $arenaTokens = getTokenQty($connect, $managerId, 2);
-  $arenaStyle = tokenTypeStyle(2);
+  $arenaTokens = (int)$arenaTokenInfo['qty'];
 ?>
   <div class="consolePanel arenaPanel">
     <h2>Select Opponent</h2>
-    <span class="tokenCtn tRank <?= $arenaStyle[1] ?>"><b><?= $arenaStyle[0] ?>:&nbsp;</b> <?= $arenaTokens ?> (1 per fight)<span></span></span>
+    <?= arenaTokenLine($arenaTokenInfo) ?>
 
     <div class="taskList arenaList">
       <?php foreach ($opponents as $opponent) { ?>
@@ -235,12 +246,17 @@
     return {name: '?', hp: 0, dmg: 0};
   }
 
+  function arenaImg(c) {
+    var img = (c.img !== undefined) ? c.img : c.id;
+    return img ? 'background-image:url(DATA/CARD/' + img + '_tn.jpg);' : '';
+  }
+
   function arenaRenderSide(sel, discardSel, state, hpOverride, clashLabel) {
     var html = '';
     for (var i = 0; i < state.field.length; i++) {
       var c = arenaCard(state.field[i].id);
       var hp = (i == 0 && hpOverride !== null) ? hpOverride : state.field[i].hp;
-      html += '<div class="cardItem cardSmall arenaCard ' + (i == 0 ? 'arenaFront' : 'arenaBehind') + '" style="background-image:url(DATA/CARD/' + c.id + '_tn.jpg);">'
+      html += '<div class="cardItem cardSmall arenaCard ' + (i == 0 ? 'arenaFront' : 'arenaBehind') + '" style="' + arenaImg(c) + '">'
             + '<div class="cardCost' + (i == 0 && hpOverride !== null ? ' withDmg' : '') + '">' + hp + '</div><div class="cardDmg">' + c.dmg + '</div><div class="cardName">' + c.name + '</div></div>';
     }
     if (!state.field.length) { html = '<span class="arenaEmpty">No card left</span>'; }
@@ -352,44 +368,65 @@
     });
   }
 
-  $(".btCardFight").click(function() {
-    if (arenaAnimating || typeof arenaBattle === 'undefined' || !arenaBattle || arenaTurn >= arenaBattle.turns.length) { return; }
-
-    var t = arenaBattle.turns[arenaTurn];
+  function arenaTurnLog(t) {
     var log = "Turn " + t.n + ": " + arenaCard(t.my.id).name + " HP (" + t.my.hpBefore + " -> " + t.my.hpAfter + ")"
             + " - " + arenaCard(t.opp.id).name + " HP (" + t.opp.hpBefore + " -> " + t.opp.hpAfter + ")";
     if (t.my.defeated) { log += " | your " + arenaCard(t.my.id).name + " is defeated"; }
     if (t.opp.defeated) { log += " | opponent's " + arenaCard(t.opp.id).name + " is defeated"; }
     if (t.my.draw) { log += " | you draw " + arenaCard(t.my.draw).name; }
     if (t.opp.draw) { log += " | opponent draws " + arenaCard(t.opp.draw).name; }
-    log += "<br>";
+    if (t.my.detail) { log += "<br><span class=\"arenaLogDetail\">You: " + t.my.detail + " &middot; Opponent: " + t.opp.detail + "</span>"; }
+    return log + "<br>";
+  }
+
+  // end of the replay: result line, Next / Skip replaced by Confirm
+  function arenaFinish() {
+    var resultText = {my: "You win!", opp: "You lost.", draw: "Draw!"}[arenaBattle.winner];
+    $(".arenaLogs").append("Result: " + resultText);
+    $(".btCardFight, .btSkipFight").hide();
+    $(".btFightConfirm").removeClass("hidden");
+  }
+
+  $(".btCardFight").click(function() {
+    if (arenaAnimating || typeof arenaBattle === 'undefined' || !arenaBattle || arenaTurn >= arenaBattle.turns.length) { return; }
+
+    var t = arenaBattle.turns[arenaTurn];
+    var log = arenaTurnLog(t);
 
     arenaTurn++;
     var last = (arenaTurn >= arenaBattle.turns.length);
-    var self = this;
     arenaAnimating = true;
 
     arenaClash(t).then(function() {
       arenaRenderSide('#arenaMy', '#arenaMyDiscard', t.my.after, null);
       arenaRenderSide('#arenaOpp', '#arenaOppDiscard', t.opp.after, null);
 
-      // newly drawn cards drop in behind
-      $('#arenaMy .arenaCard, #arenaOpp .arenaCard').each(function(i, el) {
-        if (el.animate && !arenaReduceMotion && $(el).hasClass('arenaBehind')) {
+      // a newly drawn card drops in behind
+      [['#arenaMy', t.my.draw], ['#arenaOpp', t.opp.draw]].forEach(function(side) {
+        var el = $(side[0] + ' .arenaCard').last()[0];
+        if (side[1] && el && el.animate && !arenaReduceMotion) {
           el.animate([{opacity: 0, transform: 'translateY(-30px)'}, {opacity: 1, transform: 'translateY(0)'}], {duration: 350});
         }
       });
 
-      if (last) {
-        var resultText = {my: "You win!", opp: "You lost.", draw: "Draw!"}[arenaBattle.winner];
-        log += "Result: " + resultText;
-        $(self).hide();
-        $(".btFightConfirm").removeClass("hidden");
-      }
-
       $(".arenaLogs").append(log);
+      if (last) { arenaFinish(); }
       arenaAnimating = false;
     });
+  });
+
+  // Skip: show every remaining turn at once
+  $(".btSkipFight").click(function() {
+    if (arenaAnimating || typeof arenaBattle === 'undefined' || !arenaBattle) { return; }
+
+    while (arenaTurn < arenaBattle.turns.length) {
+      var t = arenaBattle.turns[arenaTurn];
+      $(".arenaLogs").append(arenaTurnLog(t));
+      arenaRenderSide('#arenaMy', '#arenaMyDiscard', t.my.after, null);
+      arenaRenderSide('#arenaOpp', '#arenaOppDiscard', t.opp.after, null);
+      arenaTurn++;
+    }
+    arenaFinish();
   });
 
 </script>
