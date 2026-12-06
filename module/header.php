@@ -1253,7 +1253,6 @@ $resultGuildCheck = mysqli_query($connect, $getGuildCheck);
     <div class="hudSeg hudEnergy" title="Energy">
       <span class="hudLbl">Energy</span>
       <span class="hudRow"><svg class="hudIcon energyIcon <?= $energyClass; ?>" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13 2 4 14h7l-2 8 11-13h-7z"/></svg><span class="hudVal"><?= $energy; ?> <span class="dim">/ 100</span></span></span>
-      <span class="hudBar"><span class="hudBarFill <?= $energyClass; ?>" style="width: <?= max(0, min(100, $energy)); ?>%"></span></span>
     </div>
     <div class="hudSeg hudXp" title="Exp <?= (int)$playerLv['exp']; ?> / <?= (int)$playerLv['need']; ?> to next level">
       <span class="hudLbl">LV <b id="playerLvNum"><?= (int)$playerLv['level']; ?></b><span class="xpTxt"> &middot; <?= (int)$playerLv['exp']; ?> / <?= (int)$playerLv['need']; ?> XP</span></span>
@@ -1265,7 +1264,7 @@ $resultGuildCheck = mysqli_query($connect, $getGuildCheck);
       <?php } ?>
       <div class="hudNameInfo">
         <span class="playerName"><?= htmlspecialchars($loginUsername); ?></span>
-        <span class="hudPower" title="Total hero power level"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><rect x="5" y="3" width="3.4" height="9" rx="1.4"/><rect x="8.8" y="2" width="3.4" height="10" rx="1.4"/><rect x="12.6" y="2" width="3.4" height="10" rx="1.4"/><rect x="16.4" y="3" width="3.4" height="9" rx="1.4"/><path d="M3 11.5c0-1.2 1-2 2-1.4l1.6 1v6.4h10.8V12h2v5.5c0 1-.6 1.8-1.5 2.2V21H7.2v-1.3C5.6 19.1 3 17 3 14.5z"/></g><path d="M8.6 12V4M12.4 12V3M16.2 12V4" stroke="#0d1425" stroke-width=".7"/></svg><?= number_format(playerTotalPower($connect, $managerId)); ?></span>
+        <span class="hudPower" title="Total hero power level"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M4 4l12 12M4 4h4M4 4v4M15 19l4-4M17 17l3 3M20 4L8 16M20 4h-4M20 4v4M9 19l-4-4M7 17l-3 3"/></svg><?= number_format(playerTotalPower($connect, $managerId)); ?></span>
       </div>
     </div>
     <script>
@@ -1378,6 +1377,13 @@ $resultGuildCheck = mysqli_query($connect, $getGuildCheck);
     })();
   }
 ?>
+<script>
+  /* The drawer button is part of the sticky menu: it sits at the left of the bar (and stays fixed beside the drawer while it is open) */
+  (function(){
+    var btn = document.getElementById("lootDrawerToggle"), bar = document.getElementById("subMenu");
+    if (btn && bar) bar.insertBefore(btn, bar.firstChild);
+  })();
+</script>
 
 <?php
   /* Small toast (e.g. skill exp gained): set $_SESSION["toast"] before a redirect, it is shown once on the next page */

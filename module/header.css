@@ -358,9 +358,9 @@ a{ color:#000; text-decoration:none; }
 
 /* Secondary menu (above main menu) */
 /* sticky bar over the page width (the body has 30px / 14px padding), compact once scrolled */
-.subMenu{ background: linear-gradient(180deg, #0f1a2c, #0b1322); border-bottom: 1px solid #2a3f5f; box-shadow: 0 4px 14px rgba(0,0,0,.35); box-sizing: border-box; display: flex; font-size: 14px; gap: 18px; height: 46px; justify-content: flex-end; align-items: stretch; margin: -30px -30px 20px; padding: 0 30px 0 60px; position: sticky; top: 0; transition: height .25s, box-shadow .25s; z-index: 900; }
+.subMenu{ background: linear-gradient(180deg, #0f1a2c, #0b1322); border-bottom: 1px solid #2a3f5f; box-shadow: 0 4px 14px rgba(0,0,0,.35); box-sizing: border-box; display: flex; font-size: 14px; gap: 18px; height: 46px; justify-content: flex-end; align-items: stretch; margin: -30px -30px 20px; padding: 0 30px 0 30px; position: sticky; top: 0; transition: height .25s, box-shadow .25s; z-index: 900; }
 .subMenu.compact{ height: 32px; }
-@media (max-width: 640px){ .subMenu{ margin: -14px -14px 16px; padding: 0 10px 0 52px; } .hudSeg{ padding: 0 8px; } .hudEnergy{ min-width: 0; } }
+@media (max-width: 640px){ .subMenu{ margin: -14px -14px 16px; padding: 0 10px 0 10px; } .hudSeg{ padding: 0 8px; } .hudEnergy{ min-width: 0; } }
 .subMenu .cardAvatar.mini{ transition: transform .25s; }
 .subMenu.compact .cardAvatar.mini{ transform: scale(.78); }
 .subMenuUser .playerName{ color: #e0f0ff; font-weight: bold; letter-spacing: 1px; }
@@ -2632,3 +2632,24 @@ body.subCompact #lootDrawerToggle .icoOpen i{ height: 2px; width: 16px; }
   .hudName .cardAvatar.mini{ flex-shrink: 0; }
   .hudIcon{ height: 13px; width: 13px; }
 }
+
+/* v4: no energy bar, one text style in the bar, drawer button inside the bar */
+.hudSeg .hudVal, .hudSeg .playerName, .hudSeg .hudPower{ color: #c0dcf8; font-family: 'Courier New', monospace; font-size: 14px; font-weight: normal; letter-spacing: 0; line-height: 1; }
+.hudSeg .hudVal.credits, .hudSeg .hudPower{ color: #ffd060; }
+.hudSeg .playerName{ color: #e0f0ff; }
+.hudSeg .hudPower{ margin-top: 5px; }
+.hudPower svg{ height: 14px; width: 14px; }
+.hudEnergy .hudRow{ min-height: 0; }
+.subMenu.compact .hudSeg .playerName, .subMenu.compact .hudSeg .hudPower{ font-size: 14px; margin-top: 0; }
+.subMenu #lootDrawerToggle{ align-self: center; flex-shrink: 0; left: auto; margin: 0 auto 0 -30px; position: static; top: auto; width: 44px; z-index: auto; }
+.subMenu.compact #lootDrawerToggle, body.subCompact .subMenu #lootDrawerToggle{ height: 24px; top: auto; }
+body.lootDrawerOpen #lootDrawerToggle{ left: min(400px, 85vw); margin: 0; position: fixed; top: 7px; z-index: 901; }
+body.lootDrawerOpen.subCompact #lootDrawerToggle{ top: 4px; }
+@media (max-width: 760px){
+  .subMenu #lootDrawerToggle{ margin-left: -10px; }
+  .hudSeg .hudVal, .hudSeg .playerName, .hudSeg .hudPower{ font-size: 13px; }
+  .hudName .playerName{ font-size: 13px; }
+  .hudPower{ font-size: 13px; }
+}
+.hudSeg{ flex-shrink: 0; }
+@media (max-width: 480px){ .hudName .cardAvatar.mini{ display: none; } }
