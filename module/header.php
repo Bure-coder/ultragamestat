@@ -602,6 +602,20 @@
     return ((int)$currentTier <= 1) ? 3 : 10;
   }
 
+  // NPC shards: adds them to the player's NPC (gnpcjctmanager), creating the NPC the first time
+  function giveNpcShards($connect, $managerId, $npc, $nbShard) {
+    $managerId = (int)$managerId;
+    $npcId = (int)$npc['galaxynpc_ID'];
+    $nbShard = (int)$nbShard;
+
+    mysqli_query($connect, "UPDATE gnpcjctmanager SET shardQty = shardQty + $nbShard
+                            WHERE galaxynpc_ID = $npcId AND spiritmanager_ID = $managerId");
+    if ( mysqli_affected_rows($connect) < 1 ){
+      mysqli_query($connect, "INSERT INTO gnpcjctmanager (`galaxynpc_ID`, `spiritmanager_ID`, `shardQty`, `tierLevel`, `damage`, `health`)
+                              VALUES ($npcId, $managerId, $nbShard, ".(int)$npc['tierLevel'].", ".(int)$npc['Dmg'].", ".(int)$npc['Stamina'].")");
+    }
+  }
+
   // Upgrades the player's support of a choice to the next tier. Everything is checked here, not in the page:
   // the choice must be supported by the player, at the tier just below, with enough support and credits.
   // Returns an error text, or '' when it worked.
@@ -640,6 +654,15 @@
     }
 
     addSkillExp($managerId, 14, "Ranking", $connect);
+
+    // A choice about an NPC gives that NPC's shards: 1 for the first upgrade (tier 2), 2 for the second (tier 3)
+    $resultNpc = mysqli_query($connect, "SELECT gn.galaxynpc_ID, gn.tierLevel, gn.Dmg, gn.Stamina
+                                         FROM surveychoice sc
+                                         INNER JOIN galaxynpc gn ON gn.galaxynpc_ID = sc.npcImg_ID
+                                         WHERE sc.surveyChoice_ID = $surveyChoiceId");
+    $npc = mysqli_fetch_assoc($resultNpc);
+    if ( $npc ){ giveNpcShards($connect, $managerId, $npc, $upgradeRank - 1); }
+
     return '';
   }
 

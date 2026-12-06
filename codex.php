@@ -203,8 +203,11 @@
 
               if ($entry['type'] == 'card') {
                 $tier = (int)$row['tierLevel'];
-                // the full card image (the _tn thumbnail is a square close-up of the face), shown in the tall card format
-                $art = '<div class="codexArt codexCardArt" style="background-image: url(DATA/CARD/'.(int)$row['galaxycard_ID'].'.jpg);"></div>';
+                // medium card image (_mid.jpg, tall card format); the _tn thumbnail is a square close-up of the face.
+                // Falls back to the full image when a card has no _mid yet.
+                $cardId = (int)$row['galaxycard_ID'];
+                $cardImg = is_file(__DIR__.'/DATA/CARD/'.$cardId.'_mid.jpg') ? $cardId.'_mid.jpg' : $cardId.'.jpg';
+                $art = '<div class="codexArt codexCardArt" style="background-image: url(DATA/CARD/'.$cardImg.');"></div>';
             ?>
               <button type="button" class="codexEntry tierLevel<?= $tier ?> <?= $locked ?>">
                 <?= $art ?>

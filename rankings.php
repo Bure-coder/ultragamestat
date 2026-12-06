@@ -34,10 +34,11 @@
 
 
   $getUpgradeMsg = "SELECT gss.surveychoice_ID, gss.SpiritManager_ID, gss.supportNb, gss.tierLevel, gss.influenceNb, gss.DateEdit, 
-                      sc.Title as choiceTitle, s.Title as surveyTitle
+                      sc.Title as choiceTitle, s.Title as surveyTitle, sc.npcImg_ID, gn.npcName
 
           FROM galaxysurveysupport gss
           LEFT JOIN surveychoice sc ON sc.surveyChoice_ID = gss.surveychoice_ID
+          LEFT JOIN galaxynpc gn ON gn.galaxynpc_ID = sc.npcImg_ID
           LEFT JOIN survey s ON s.survey_ID = sc.survey_ID
           LEFT JOIN spiritmanager sm ON sm.SpiritManager_ID = gss.SpiritManager_ID
 
@@ -72,6 +73,7 @@
                 <h3>'.$upgradeRankAlertTxt.'</h3>
                 <h4>'.$rowU['choiceTitle'].'<br>'.$prevTierLevel.' -> '.$rowU['tierLevel'].'<br>
                     Ranking Exp<br>'.$prevExp.' -> '.$rowSkillCheck['nbExp'].'
+                    '.( $rowU['npcImg_ID'] > 0 ? '<br>+'.($rowU['tierLevel']-1).' '.htmlspecialchars($rowU['npcName']).' shard'.($rowU['tierLevel'] > 2 ? 's' : '') : '' ).'
                 </h4>
 
                 <a href="javascript:;" class="button1 small btUpradeConfirm">Confirm</a>
