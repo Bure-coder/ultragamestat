@@ -155,7 +155,7 @@
       $damage = ['my' => 0, 'opp' => 0];
       foreach (['my' => 'opp', 'opp' => 'my'] as $side => $enemy) {
         $target = $cards[$state[$enemy]['field'][0]['id']];
-        $parts = [];
+        $attacks = [];
         $total = 0;
 
         foreach ($state[$side]['field'] as $pos => $slot) {
@@ -163,11 +163,11 @@
           if ($pos == 0) {
             $hit = heroHitDamage($unit['dmg'], $target['armor'], $unit['mPierce']);
             $sum = $hit * $unit['mHits'];
-            $parts[] = $unit['name'].' '.$unit['mHits'].'x'.$hit;
+            $attacks[] = ['name' => $unit['name'], 'kind' => 'melee', 'hits' => $unit['mHits'], 'dmg' => $hit, 'pierce' => $unit['mPierce']];
           } else if ($unit['rHits'] > 0) {
             $hit = heroHitDamage($unit['dmg'], $target['armor'], $unit['rPierce']);
             $sum = $hit * $unit['rHits'];
-            $parts[] = $unit['name'].' shoots '.$unit['rHits'].'x'.$hit;
+            $attacks[] = ['name' => $unit['name'], 'kind' => 'ranged', 'hits' => $unit['rHits'], 'dmg' => $hit, 'pierce' => $unit['rPierce']];
           } else {
             continue;
           }
@@ -175,7 +175,8 @@
         }
 
         $damage[$enemy] = $total;
-        $turn[$side]['detail'] = implode(', ', $parts);
+        $turn[$side]['attacks'] = $attacks;   // for the battle log
+        $turn[$side]['total'] = $total;
       }
 
       foreach (['my', 'opp'] as $side) {

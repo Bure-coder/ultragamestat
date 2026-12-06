@@ -86,14 +86,22 @@
   <div id="heroPicker" class="pickerOverlay">
     <div class="pickerWindow consolePanel">
       <div class="pickerHead"><h2>Choose <?= $teamSize ?> heroes</h2><a href="javascript:;" class="button1 small pickerClose">Done</a></div>
-      <div class="heroPickList">
+      <div class="heroGrid">
         <?php foreach ($myHeroes as $hero) { $unit = heroUnit($connect, $hero); ?>
-          <div class="taskRow heroPick" data-id="<?= (int)$hero['gherojctmanager_ID'] ?>" data-img="<?= (int)$unit['img'] ?>">
-            <?= arenaAvatar($unit['img']) ?>
-            <div class="taskInfo"><span class="taskTitle"><?= htmlspecialchars($unit['name']) ?> <span class="heroLevel">Lv <?= (int)$hero['heroLevel'] ?></span></span>
-              <span class="taskDescr">HP <?= $unit['hp'] ?> &middot; Armor <?= $unit['armor'] ?> &middot; Dmg <?= $unit['dmg'] ?>
-                &middot; Melee <?= $unit['mHits'] ?>x (<?= $unit['mPierce'] ?>%)<?= $unit['rHits'] > 0 ? ' &middot; Ranged '.$unit['rHits'].'x ('.$unit['rPierce'].'%)' : '' ?></span></div>
-            <span class="heroOrder"></span>
+          <div class="heroPick tierLevel<?= (int)$hero['tierLevel'] ?>" data-id="<?= (int)$hero['gherojctmanager_ID'] ?>" data-img="<?= (int)$unit['img'] ?>">
+            <div class="heroPickImg" <?= $unit['img'] ? 'style="background-image: url(DATA/CARD/'.$unit['img'].'_tn.jpg);"' : '' ?>>
+              <span class="heroOrder"></span>
+              <span class="heroLevel">Lv <?= (int)$hero['heroLevel'] ?></span>
+            </div>
+            <div class="heroPickName"><?= htmlspecialchars($unit['name']) ?></div>
+            <div class="heroStats">
+              <span class="statHp" title="Health"><?= arenaIcon('hp') ?> <?= $unit['hp'] ?></span>
+              <span class="statArm" title="Armor"><?= arenaIcon('armor') ?> <?= $unit['armor'] ?></span>
+              <span class="statDmg" title="Damage"><?= arenaIcon('dmg') ?> <?= $unit['dmg'] ?></span>
+              <span class="statPow" title="Power"><?= arenaIcon('power') ?> <?= $unit['power'] ?></span>
+              <span class="statAtk" title="Melee: hits (pierce)"><?= arenaIcon('melee') ?> <?= $unit['mHits'] ?>&times; <small><?= $unit['mPierce'] ?>%</small></span>
+              <span class="statAtk<?= $unit['rHits'] > 0 ? '' : ' none' ?>" title="Ranged: hits (pierce)"><?= arenaIcon('ranged') ?> <?= $unit['rHits'] > 0 ? $unit['rHits'].'&times; <small>'.$unit['rPierce'].'%</small>' : '&ndash;' ?></span>
+            </div>
           </div>
         <?php } ?>
       </div>

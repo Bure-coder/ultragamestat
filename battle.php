@@ -27,6 +27,23 @@
               <span class="taskDescr">Power: '.(int)$row['ShardCount'].'</span></div>';
   }
 
+  // Stat icons (inline SVG, colored with currentColor): used by the hero picker and the battle log
+  function arenaIcons() {
+    return [
+      'hp'     => '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.4.7-1.3 2.2-2.4 4.3-2.4 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg>',
+      'dmg'    => '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 1l2.5 7 7.5-1-5.5 5 5.5 5-7.5-1-2.5 7-2.5-7-7.5 1 5.5-5L2 7l7.5 1z"/></svg>',
+      'armor'  => '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3z"/></svg>',
+      'melee'  => '<svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M4 4l12 12M4 4h4M4 4v4M15 19l4-4M17 17l3 3M20 4L8 16M20 4h-4M20 4v4M9 19l-4-4M7 17l-3 3"/></svg>',
+      'ranged' => '<svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="7"/><path d="M12 1v6M12 17v6M1 12h6M17 12h6"/></g></svg>',
+      'pierce' => '<svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M3 21 21 3M12 3h9v9"/></svg>',
+      'power'  => '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M13 2 4 14h7l-2 8 11-13h-7z"/></svg>',
+    ];
+  }
+
+  function arenaIcon($name, $title = '') {
+    return '<span class="statIcon icon-'.$name.'"'.($title ? ' title="'.$title.'"' : '').'>'.arenaIcons()[$name].'</span>';
+  }
+
   // Arena token counter: "Arena Tokens: 4 / 10 · next in 3h 12m"
   function arenaTokenLine($info) {
     $style = tokenTypeStyle(2);
@@ -212,6 +229,7 @@
   </div>
 <?php } ?>
 
+<script>var arenaIcons = <?= json_encode(arenaIcons()) ?>;</script>
 <script type='text/javascript'>
 
   /* Choose a card (shared window) */
@@ -259,7 +277,7 @@
       html += '<div class="cardItem cardSmall arenaCard ' + (i == 0 ? 'arenaFront' : 'arenaBehind') + '" style="' + arenaImg(c) + '">'
             + '<div class="cardCost' + (i == 0 && hpOverride !== null ? ' withDmg' : '') + '">' + hp + '</div><div class="cardDmg">' + c.dmg + '</div><div class="cardName">' + c.name + '</div></div>';
     }
-    if (!state.field.length) { html = '<span class="arenaEmpty">No card left</span>'; }
+    if (!state.field.length) { html = '<span class="arenaEmpty">' + ($(sel).closest('.heroField').length ? 'No hero left' : 'No card left') + '</span>'; }
     $(sel).html(html);
 
     var dh = '';
@@ -368,21 +386,51 @@
     });
   }
 
+  /* Battle log: one block per turn, colored keywords + stat icons
+     ATK = number of hits (cyan), DMG = damage (orange), HP = health (red), KO = defeated */
+  function ico(name) { return '<span class="statIcon icon-' + name + '">' + (arenaIcons[name] || '') + '</span>'; }
+  function kw(cls, text) { return '<span class="kw kw' + cls + '">' + text + '</span>'; }
+
+  function arenaAttackLine(side, label, t, enemy) {
+    // hero battles describe every attack; a card simply hits once with its damage
+    var attacks = t[side].attacks || [{name: arenaCard(t[side].id).name, kind: 'melee', hits: 1, dmg: arenaCard(t[side].id).dmg}];
+    var parts = attacks.map(function(a) {
+      return ico(a.kind) + ' <b>' + a.name + '</b> ' + kw('Atk', a.hits + '&times;') + kw('Dmg', a.dmg)
+           + (a.pierce ? ' <span class="kwPierce">' + ico('pierce') + a.pierce + '%</span>' : '');
+    });
+    var total = (t[side].total !== undefined) ? t[side].total : t[enemy].hpBefore - t[enemy].hpAfter;
+    return '<div class="logLine log' + label + '"><span class="logSide">' + label + '</span>' + parts.join('<span class="logSep">+</span>')
+         + ' <span class="logArrow">&rarr;</span> ' + kw('Dmg', '&minus;' + total) + ' ' + arenaCard(t[enemy].id).name + '</div>';
+  }
+
+  function arenaHpPart(s) {
+    return ico('hp') + ' ' + arenaCard(s.id).name + ' ' + kw('Hp', s.hpBefore + ' &rarr; ' + s.hpAfter) + (s.defeated ? ' ' + kw('Ko', 'KO') : '');
+  }
+
   function arenaTurnLog(t) {
-    var log = "Turn " + t.n + ": " + arenaCard(t.my.id).name + " HP (" + t.my.hpBefore + " -> " + t.my.hpAfter + ")"
-            + " - " + arenaCard(t.opp.id).name + " HP (" + t.opp.hpBefore + " -> " + t.opp.hpAfter + ")";
-    if (t.my.defeated) { log += " | your " + arenaCard(t.my.id).name + " is defeated"; }
-    if (t.opp.defeated) { log += " | opponent's " + arenaCard(t.opp.id).name + " is defeated"; }
-    if (t.my.draw) { log += " | you draw " + arenaCard(t.my.draw).name; }
-    if (t.opp.draw) { log += " | opponent draws " + arenaCard(t.opp.draw).name; }
-    if (t.my.detail) { log += "<br><span class=\"arenaLogDetail\">You: " + t.my.detail + " &middot; Opponent: " + t.opp.detail + "</span>"; }
-    return log + "<br>";
+    var html = '<div class="logTurn"><div class="logHead">Turn ' + t.n + '</div>'
+             + arenaAttackLine('my', 'You', t, 'opp')
+             + arenaAttackLine('opp', 'Foe', t, 'my')
+             + '<div class="logLine logHp">' + arenaHpPart(t.my) + '<span class="logGap"></span>' + arenaHpPart(t.opp) + '</div>';
+    if (t.my.draw || t.opp.draw) {
+      html += '<div class="logLine logDraw">'
+            + (t.my.draw ? 'You draw <b>' + arenaCard(t.my.draw).name + '</b>' : '')
+            + (t.my.draw && t.opp.draw ? '<span class="logGap"></span>' : '')
+            + (t.opp.draw ? 'Foe draws <b>' + arenaCard(t.opp.draw).name + '</b>' : '') + '</div>';
+    }
+    return html + '</div>';
+  }
+
+  function arenaLogAppend(html) {
+    var logs = $(".arenaLogs");
+    logs.append(html);
+    logs.scrollTop(logs[0].scrollHeight);
   }
 
   // end of the replay: result line, Next / Skip replaced by Confirm
   function arenaFinish() {
     var resultText = {my: "You win!", opp: "You lost.", draw: "Draw!"}[arenaBattle.winner];
-    $(".arenaLogs").append("Result: " + resultText);
+    arenaLogAppend('<div class="logResult result' + arenaBattle.winner + '">' + resultText + '</div>');
     $(".btCardFight, .btSkipFight").hide();
     $(".btFightConfirm").removeClass("hidden");
   }
@@ -409,7 +457,7 @@
         }
       });
 
-      $(".arenaLogs").append(log);
+      arenaLogAppend(log);
       if (last) { arenaFinish(); }
       arenaAnimating = false;
     });
@@ -421,7 +469,7 @@
 
     while (arenaTurn < arenaBattle.turns.length) {
       var t = arenaBattle.turns[arenaTurn];
-      $(".arenaLogs").append(arenaTurnLog(t));
+      arenaLogAppend(arenaTurnLog(t));
       arenaRenderSide('#arenaMy', '#arenaMyDiscard', t.my.after, null);
       arenaRenderSide('#arenaOpp', '#arenaOppDiscard', t.opp.after, null);
       arenaTurn++;
