@@ -203,6 +203,32 @@
   define('TOKEN_REQUEST', 8);      // Request ranking category
   define('TOKEN_BATTLECARD', 9);   // BattleCard battles, refills over time
 
+  // Codex (codex.php) ////////
+  define('CODEX_STORY_PROGRESS', 1);   // story progress that unlocks the Codex
+
+  // Intel shards needed to unlock a lore entry: tier 1 = 1, tier 2 = 2, tier 3 = 4 ... (doubles each tier)
+  function loreShardsNeeded($tier) {
+    return 1 << (max(1, (int)$tier) - 1);
+  }
+
+  // Codex is open once the story unlocked it and the player has at least one entry: a card or an unlocked lore entry
+  function codexUnlocked($connect, $managerId, $storyProgress) {
+    $managerId = (int)$managerId;
+    if ($managerId <= 0 || (int)$storyProgress < CODEX_STORY_PROGRESS) { return false; }
+
+    $result = mysqli_query($connect, "SELECT 1 FROM gsummon WHERE spiritmanager_ID = $managerId AND Qty > 0 LIMIT 1");
+    if ($result && mysqli_num_rows($result) > 0) { return true; }
+
+    $result = mysqli_query($connect, "SELECT gl.galaxylore_ID
+                                      FROM glorejctmanager gjm
+                                      INNER JOIN galaxylore gl ON gl.galaxylore_ID = gjm.galaxylore_ID AND gl.Active = 1
+                                      WHERE gjm.spiritmanager_ID = $managerId
+                                      GROUP BY gl.galaxylore_ID
+                                      HAVING SUM(gjm.NbShard) >= POW(2, GREATEST(MAX(gl.Tier), 1) - 1)
+                                      LIMIT 1");
+    return ($result && mysqli_num_rows($result) > 0);
+  }
+
   // Ranking categories that use a special token instead of the general ones: surveyCat_ID => galaxytokentype_ID
   function rankingTokenType($surveyCatId) {
     $map = [7 => 6,  // Battle Spirits -> BattleSpirit token
@@ -1786,6 +1812,7 @@ $resultGuildCheck = mysqli_query($connect, $getGuildCheck);
 </script>
 <?php } ?>
 
+<?php $codexOpen = codexUnlocked($connect, $managerId ?? 0, $storyProgress); ?>
 <!-- Menu ------------- -->
 <div class="mainMenu">
   <?php if ($storyProgress >= 1){ ?>
@@ -1799,7 +1826,7 @@ $resultGuildCheck = mysqli_query($connect, $getGuildCheck);
     <a href="spiritGmap.php" class="button1 <?= ($currentPage == 'spiritGmap') ? 'active' : ''; ?>">Galaxy Map</a>
   <?php } ?>
 
-  <?php if ($storyProgress >= 1 && isset($_SESSION["ManagerId"]) && in_array((int)$_SESSION["ManagerId"], [7, 2, 3])){ // Codex: testers only for now ?>
+  <?php if ($codexOpen){ ?>
     <a href="codex.php" class="button1 <?= ($currentPage == 'codex') ? 'active' : ''; ?>">Codex</a>
   <?php } ?>
 

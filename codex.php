@@ -24,7 +24,7 @@
       1 => '<path d="M4 6h16v12H4z M4 10h16 M8 14h5" />',                                            // Intel: data pad
       2 => '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>',               // Characters
       4 => '<path d="M4 5c3-1 5-1 8 1 3-2 5-2 8-1v14c-3-1-5-1-8 1-3-2-5-2-8-1z M12 6v14"/>',           // Books
-      5 => '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z M12 8v8 M8 12h8"/>',                   // Factions
+      5 => '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z M8 9l4 3 4-3 M8 13l4 3 4-3"/>',                   // Factions
     ];
     if ($catId == 3) { // Locations: a planet with a ring
       return '<div class="codexArt codexPlanet" style="--hue: '.$hue.'"><span class="planetBody"></span><span class="planetRing"></span></div>';
@@ -32,14 +32,14 @@
     return '<div class="codexArt codexIconArt" style="--hue: '.$hue.'"><svg viewBox="0 0 24 24">'.($icons[$catId] ?? $icons[1]).'</svg></div>';
   }
 
-  $codexOpen = isset($_SESSION["ManagerId"]) && in_array((int)$_SESSION["ManagerId"], [7, 2, 3]); // same testers as the old Codex section of indexLive
+  // $codexOpen comes from module/header.php: codexUnlocked() (story progress + at least one entry unlocked)
 ?>
 
 <h1>Battle Station - Codex</h1>
 
 <?php
   if (!$codexOpen) {
-    echo '<div class="consolePanel"><p>The Codex is not available yet.</p></div>';
+    echo '<div class="consolePanel"><p>The Codex is still locked. Keep playing the story and collect a card or intel shards to unlock it.</p></div>';
   } else {
     $managerId = (int)$managerId;
 
@@ -57,21 +57,38 @@
       $categories[0]['entries'][] = ['type' => 'card', 'row' => $card, 'unlocked' => (int)$card['CardCount'] > 0];
     }
 
-    $loreCats = codexRows($connect, "SELECT galaxylorecat_ID, Title FROM galaxylorecat WHERE Active = 1 ORDER BY galaxylorecat_ID");
+    // Lore categories: Characters, Locations, Intel, then any other category that has entries. Factions are listed from galaxyfaction below.
+    $loreCats = codexRows($connect, "SELECT galaxylorecat_ID, Title FROM galaxylorecat WHERE Active = 1
+                                     ORDER BY FIELD(galaxylorecat_ID, 2, 3, 1) = 0, FIELD(galaxylorecat_ID, 2, 3, 1), galaxylorecat_ID");
     $lore = codexRows($connect, "SELECT gl.galaxylore_ID, gl.galaxylorecat_ID, gl.Tier, gl.Title, gl.Descr,
                                         (SELECT SUM(NbShard) FROM glorejctmanager gjm WHERE gjm.spiritmanager_ID = $managerId AND gjm.galaxylore_ID = gl.galaxylore_ID) AS ShardCount
                                  FROM galaxylore gl
                                  WHERE gl.Active = 1
                                  ORDER BY gl.galaxylore_ID");
+    $factionLore = [];
     foreach ($loreCats as $cat) {
       $entries = [];
       foreach ($lore as $row) {
         if ((int)$row['galaxylorecat_ID'] == (int)$cat['galaxylorecat_ID']) {
-          $entries[] = ['type' => 'lore', 'row' => $row, 'unlocked' => (int)$row['ShardCount'] > 0];
+          $row['ShardNeed'] = loreShardsNeeded($row['Tier']);
+          $entries[] = ['type' => 'lore', 'row' => $row, 'unlocked' => (int)$row['ShardCount'] >= $row['ShardNeed'], 'catId' => (int)$cat['galaxylorecat_ID']];
         }
       }
+      if ((int)$cat['galaxylorecat_ID'] == 5) { $factionLore = $entries; continue; } // faction lore goes with the factions
+      if (!count($entries)) { continue; }                                           // no empty categories (Books)
       $categories[] = ['key' => 'lore'.(int)$cat['galaxylorecat_ID'], 'title' => $cat['Title'], 'entries' => $entries, 'catId' => (int)$cat['galaxylorecat_ID']];
     }
+
+    // Factions: only the main factions for now (Parent_ID = 0), always known
+    $factions = codexRows($connect, "SELECT gf.galaxyfaction_ID, gf.Name, gf.Abrv, gf.tierRank,
+                                            (SELECT COUNT(*) FROM galaxyfaction sub WHERE sub.Parent_ID = gf.galaxyfaction_ID AND sub.Active = 1) AS subCount
+                                     FROM galaxyfaction gf
+                                     WHERE gf.Active = 1 AND gf.Parent_ID = 0
+                                     ORDER BY gf.galaxyfaction_ID");
+    $factionEntries = [];
+    foreach ($factions as $row) { $factionEntries[] = ['type' => 'faction', 'row' => $row, 'unlocked' => true]; }
+    $factionEntries = array_merge($factionEntries, $factionLore);
+    if (count($factionEntries)) { $categories[] = ['key' => 'factions', 'title' => 'Factions', 'entries' => $factionEntries, 'catId' => 5]; }
 
     $currentCat = $_GET['cat'] ?? 'cards';
     if (!in_array($currentCat, array_column($categories, 'key'))) { $currentCat = 'cards'; }
@@ -131,8 +148,30 @@
                   </div>
                 </template>
               </button>
+            <?php } else if ($entry['type'] == 'faction') {
+                $art = codexPlaceholder(5, $row['galaxyfaction_ID']);
+            ?>
+              <button type="button" class="codexEntry">
+                <?= $art ?>
+                <span class="codexEntryName"><?= htmlspecialchars($row['Name']) ?></span>
+                <span class="codexEntryBadge"><?= htmlspecialchars($row['Abrv']) ?></span>
+
+                <template class="codexDetailTpl">
+                  <div class="codexDetailArt"><?= $art ?></div>
+                  <div class="codexDetailInfo">
+                    <div class="codexDetailCat">Faction</div>
+                    <h3 class="codexDetailTitle"><?= htmlspecialchars($row['Name']) ?></h3>
+                    <div class="codexStats">
+                      <div><span>Symbol</span><b><?= htmlspecialchars($row['Abrv']) ?></b></div>
+                      <div><span>Rank</span><b><?= htmlspecialchars($row['tierRank']) ?></b></div>
+                      <div><span>Known branches</span><b><?= (int)$row['subCount'] ?></b></div>
+                    </div>
+                    <p class="codexLockedText">Further intel on this faction's branches is still classified.</p>
+                  </div>
+                </template>
+              </button>
             <?php } else {
-                $art = codexPlaceholder($cat['catId'], $row['galaxylore_ID']);
+                $art = codexPlaceholder($entry['catId'], $row['galaxylore_ID']);
             ?>
               <button type="button" class="codexEntry <?= $locked ?>">
                 <?= $art ?>
@@ -145,10 +184,13 @@
                     <h3 class="codexDetailTitle"><?= htmlspecialchars($row['Title']) ?></h3>
                     <?php if ($entry['unlocked']) { ?>
                       <p class="codexDetailText"><?= nl2br(htmlspecialchars($row['Descr'])) ?></p>
-                      <div class="codexStats"><div><span>Intel shards</span><b><?= (int)$row['ShardCount'] ?></b></div></div>
                     <?php } else { ?>
-                      <p class="codexLockedText">Data encrypted. Find intel shards to unlock this entry.</p>
+                      <p class="codexLockedText">Data encrypted. Find <?= (int)$row['ShardNeed'] ?> intel shard<?= $row['ShardNeed'] > 1 ? 's' : '' ?> to unlock this entry.</p>
                     <?php } ?>
+                    <div class="codexStats">
+                      <div><span>Tier</span><b><?= max(1, (int)$row['Tier']) ?></b></div>
+                      <div><span>Intel shards</span><b><?= (int)$row['ShardCount'] ?> / <?= (int)$row['ShardNeed'] ?></b></div>
+                    </div>
                   </div>
                 </template>
               </button>
