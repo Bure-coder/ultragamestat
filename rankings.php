@@ -106,7 +106,7 @@
       }
 
       echo upgradeResultWindow('ctnFxd', 'Rank upgraded', $rowU['choiceTitle'], $rowU['surveyTitle'], $resultImg,
-                               3, $prevTierLevel, $rowU['tierLevel'], 'tier', 'Tier '.$prevTierLevel.' &rarr; Tier '.$rowU['tierLevel'], $resultStats,
+                               3, $prevTierLevel, $rowU['tierLevel'], 'tier', 'Tier '.$prevTierLevel.' <span class="urArrow">&rarr;</span> Tier '.$rowU['tierLevel'], $resultStats,
                                '<a href="javascript:;" class="button1 small btUpradeConfirm">Confirm</a>
                                 <form id="upradeConfirmForm" method="post" action="">
                                   <input type="hidden" name="sentUpradeConfirm" value="1">
@@ -120,8 +120,8 @@
     $starResult = $_SESSION["npcStarResult"];
     unset($_SESSION["npcStarResult"]);
 
-    echo upgradeResultWindow('ctnFxdStar', 'Star upgraded', $starResult['name'], 'Stats are unchanged for now', 'DATA/NPC/'.(int)$starResult['npcId'].'_mid.png',
-                             NPC_STAR_MAX, $starResult['before'], $starResult['after'], 'star', $StarLvlArray[$starResult['before']] != '' ? $StarLvlArray[$starResult['before']].' &rarr; '.$StarLvlArray[$starResult['after']] : 'New '.$StarLvlArray[$starResult['after']],
+    echo upgradeResultWindow('ctnFxdStar', 'Star rank upgraded', $starResult['name'], 'Stats are unchanged for now', 'DATA/NPC/'.(int)$starResult['npcId'].'_mid.png',
+                             NPC_STAR_MAX, $starResult['before'], $starResult['after'], 'star', $StarLvlArray[$starResult['before']] != '' ? $StarLvlArray[$starResult['before']].' <span class="urArrow">&rarr;</span> '.$StarLvlArray[$starResult['after']] : 'New '.$StarLvlArray[$starResult['after']],
                              [['Shards spent', '&minus;'.(int)$starResult['shards']]],
                              '<a href="javascript:;" class="button1 small btCloseResult">Continue</a>');
   }

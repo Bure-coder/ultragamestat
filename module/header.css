@@ -2462,7 +2462,7 @@ a.heroHistoryRow{ color: inherit; text-decoration: none; }
 }
 .ctnCardDetail.upgradeResult .close-btn{ right: 8px; top: 8px; }
 .upgradeResult > *{ animation: urFade .5s both; }
-.upgradeResult .urLabel{ animation-delay: 0s; color: #ff9f2e; font-size: 12px; letter-spacing: 5px; text-shadow: 0 0 12px rgba(255,159,46,.6); text-transform: uppercase; }
+.upgradeResult .urLabel{ animation-delay: 0s; color: #ff9f2e; font-size: 19px; font-weight: bold; letter-spacing: 3px; padding: 0 26px; text-shadow: 0 0 12px rgba(255,159,46,.6); text-transform: uppercase; }
 .upgradeResult .urPortrait{
   animation: urPortrait .7s .1s cubic-bezier(.2,1.4,.4,1) both;
   background: #000 top center / cover;
@@ -2482,6 +2482,8 @@ a.heroHistoryRow{ color: inherit; text-decoration: none; }
 .upgradeResult .urPip.on{ background: linear-gradient(180deg, #4ef0f8, #2594e3); box-shadow: none; }
 .upgradeResult .urPip.new{ animation: urPipNew 1s .9s both; }
 .upgradeResult .urChange{ animation-delay: .5s; color: #ffe45e; font-size: 14px; letter-spacing: 3px; margin: 10px 0 14px; text-transform: uppercase; }
+.upgradeResult .urArrow{ display: inline-block; filter: drop-shadow(0 0 6px rgba(78,240,248,.8)); font-size: 0; margin: 0 12px; vertical-align: middle; }
+.upgradeResult .urArrow::after{ background: linear-gradient(90deg, #4ef0f8, #2594e3); clip-path: polygon(0 38%, 58% 38%, 58% 0, 100% 50%, 58% 100%, 58% 62%, 0 62%); content: ''; display: block; height: 22px; width: 40px; }
 .upgradeResult .urStats{ animation-delay: .65s; justify-content: center; margin: 0 0 16px; }
 .upgradeResult .urStats div{ align-items: center; text-align: center; }
 .upgradeResult .button1{ animation-delay: .8s; }
