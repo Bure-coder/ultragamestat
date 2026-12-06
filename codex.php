@@ -203,7 +203,7 @@
 
               if ($entry['type'] == 'card') {
                 $tier = (int)$row['tierLevel'];
-                $art = '<div class="codexArt codexCardArt" style="background-image: url(DATA/CARD/'.(int)$row['galaxycard_ID'].'_tn.jpg);"></div>';
+                $art = '<div class="codexArt" style="background-image: url(DATA/CARD/'.(int)$row['galaxycard_ID'].'_tn.jpg);"></div>';
             ?>
               <button type="button" class="codexEntry tierLevel<?= $tier ?> <?= $locked ?>">
                 <?= $art ?>
@@ -211,7 +211,7 @@
                 <?php if ($entry['unlocked']) { ?><span class="codexEntryBadge">x<?= (int)$row['CardCount'] ?></span><?php } ?>
 
                 <template class="codexDetailTpl">
-                  <div class="codexDetailArt codexSquare" style="background-image: url(DATA/CARD/<?= (int)$row['galaxycard_ID'] ?>.jpg);"></div>
+                  <div class="codexDetailArt" style="background-image: url(DATA/CARD/<?= (int)$row['galaxycard_ID'] ?>.jpg);"></div>
                   <div class="codexDetailInfo">
                     <div class="codexDetailCat">Card &middot; <span class="rarityLvl tierLevel<?= $tier ?>"><?= htmlspecialchars($RarityArray[$tier] ?? '') ?></span></div>
                     <h3 class="codexDetailTitle"><?= htmlspecialchars($row['cardName']) ?></h3>
@@ -263,12 +263,12 @@
             <?php } else {
                 $art = codexPlaceholder($entry['catId'], $row['galaxylore_ID']);
             ?>
-              <button type="button" class="codexEntry <?= $locked ?>">
+              <button type="button" class="codexEntry <?= $locked ?> <?= $entry['catId'] == 2 ? 'codexSquareTile' : '' ?>">
                 <?= $art ?>
                 <span class="codexEntryName"><?= htmlspecialchars($row['Title']) ?></span>
 
                 <template class="codexDetailTpl">
-                  <div class="codexDetailArt"><?= $art ?></div>
+                  <div class="codexDetailArt <?= $entry['catId'] == 2 ? 'codexSquare' : '' ?>"><?= $art ?></div>
                   <div class="codexDetailInfo">
                     <div class="codexDetailCat"><?= htmlspecialchars($cat['title']) ?></div>
                     <h3 class="codexDetailTitle"><?= htmlspecialchars($row['Title']) ?></h3>
