@@ -2288,6 +2288,7 @@ a.heroHistoryRow{ color: inherit; text-decoration: none; }
 .codexEntry.locked::after, .codexEntry.locked[class*=tierLevel]::after{ background: #4f5d63; }
 .codexEntry.locked:hover::after{ background: #8aa0a8; }
 .codexEntry.codexSquareTile .codexArt{ aspect-ratio: 1; }
+.codexEntry .codexCardArt{ aspect-ratio: 5 / 7; } /* same tall format as the card list on the home page (250 x 350) */
 .codexEntry.locked .codexEntryName{ color: #6a9aa6; }
 .codexEntry.locked .codexEntryName::before{ content: '\1F512\FE0E'; flex: none; font-size: 9px; margin-right: 5px; }
 
@@ -2339,7 +2340,7 @@ a.heroHistoryRow{ color: inherit; text-decoration: none; }
 }
 .codexDetail .close-btn{ right: 8px; top: 8px; }
 .codexDetailBody{ display: flex; gap: 24px; }
-.codexDetailArt{ aspect-ratio: 3 / 4; background: #000 top center / cover; flex: 0 0 240px; }
+.codexDetailArt{ aspect-ratio: 5 / 7; background: #000 top center / cover; flex: 0 0 240px; }
 .codexDetailArt .codexArt{ height: 100%; width: 100%; }
 .codexDetail.locked .codexDetailArt{ filter: grayscale(1) brightness(.6); }
 .codexDetailArt.codexSquare{ aspect-ratio: 1; flex-basis: 280px; }

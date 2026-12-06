@@ -203,7 +203,8 @@
 
               if ($entry['type'] == 'card') {
                 $tier = (int)$row['tierLevel'];
-                $art = '<div class="codexArt" style="background-image: url(DATA/CARD/'.(int)$row['galaxycard_ID'].'_tn.jpg);"></div>';
+                // the full card image (the _tn thumbnail is a square close-up of the face), shown in the tall card format
+                $art = '<div class="codexArt codexCardArt" style="background-image: url(DATA/CARD/'.(int)$row['galaxycard_ID'].'.jpg);"></div>';
             ?>
               <button type="button" class="codexEntry tierLevel<?= $tier ?> <?= $locked ?>">
                 <?= $art ?>
