@@ -2675,3 +2675,5 @@ body.lootDrawerOpen.subCompact #lootDrawerToggle{ top: 4px; }
 .hudXp .playerLv b{ line-height: 1; }
 .hudXp .xpTxt{ line-height: 1; }
 .hudXp .playerLv{ gap: 5px; }
+.hudXp .playerLv{ padding: 5.5px 6px 1.5px; }
+.subMenu.compact .hudXp .playerLv{ padding: 4px 5px 1px; }
