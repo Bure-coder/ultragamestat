@@ -2589,3 +2589,17 @@ body.subCompact #lootDrawerToggle .icoOpen{ gap: 3px; }
 body.subCompact #lootDrawerToggle .icoOpen i{ height: 2px; width: 16px; }
 .playerXpTxt{ color: #7fb4cc; font-family: 'Courier New', monospace; font-size: 11px; letter-spacing: 1px; white-space: nowrap; }
 @media (max-width: 640px){ .playerXpTxt{ display: none; } }
+
+/* header order (left to right): credits, energy, avatar + level / xp, name + power */
+.hudAvatar{ align-items: center; flex-direction: row; gap: 10px; }
+.hudXp{ display: flex; flex-direction: column; }
+.hudXp .hudLbl{ margin-bottom: 4px; white-space: nowrap; }
+.hudXp .hudLbl b{ color: #fff; }
+.hudBar.playerXp{ background: #0a1420; border: 0; height: 5px; margin-top: 0; width: 140px; }
+.hudName .playerName{ font-size: 15px; line-height: 1.1; }
+.hudPower{ align-items: center; color: #ffd060; display: flex; font-family: 'Courier New', monospace; font-size: 12px; gap: 4px; margin-top: 3px; }
+.hudPower svg{ height: 12px; width: 12px; }
+.subMenu.compact .hudName{ flex-direction: row; gap: 8px; }
+.subMenu.compact .hudPower{ margin-top: 0; }
+.subMenu.compact .hudXp .hudLbl{ display: none; }
+.subMenu.compact .hudName{ align-items: center; }

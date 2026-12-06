@@ -686,3 +686,16 @@ function diceRoller($id, $label = 'Roll D6', $button = true) {
   }
   return $html;
 }
+
+// Total power level of all the heroes of a player (heroPowerLevel above), for the header
+function playerTotalPower($connect, $managerId) {
+  $result = mysqli_query($connect, "SELECT hjm.basePower, hjm.health, hjm.armor, hjm.damage, hjm.tierLevel, hjm.starLevel, gc.tierLevel AS rarity
+                                    FROM gherojctmanager hjm
+                                    LEFT JOIN galaxycard gc ON gc.galaxycard_ID = hjm.galaxycard_ID
+                                    WHERE hjm.spiritmanager_ID = ".(int)$managerId);
+  $total = 0;
+  while ($result && ($row = mysqli_fetch_assoc($result))) {
+    $total += heroPowerLevel($row['basePower'], $row['health'], $row['armor'], $row['damage'], $row['tierLevel'], $row['starLevel'], $row['rarity'] ?: 1);
+  }
+  return $total;
+}
