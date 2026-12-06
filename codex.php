@@ -124,24 +124,33 @@
     $branches = [];
     foreach ($allFactions as $row) { if ((int)$row['Parent_ID'] > 0) { $branches[(int)$row['Parent_ID']][] = $row; } }
 
+    // Factions tab: the main factions. Each unlocked main faction with branches also gets a group (a sub menu item
+    // under Factions) showing the faction followed by its branches.
     $factionEntries = [];
+    $factionGroups = [];
     foreach ($allFactions as $row) {
       if ((int)$row['Parent_ID'] != 0) { continue; }
       $id = (int)$row['galaxyfaction_ID'];
       $intel = $factionIntel[$id] ?? null;
       $unlocked = $loreFactionLink ? ($intel && $intel['unlocked']) : true;
       $row['subCount'] = count($branches[$id] ?? []);
-      $factionEntries[] = ['type' => 'faction', 'row' => $row, 'unlocked' => $unlocked, 'intel' => $intel, 'main' => true, 'showBranches' => $loreFactionLink && $unlocked];
+      $main = ['type' => 'faction', 'row' => $row, 'unlocked' => $unlocked, 'intel' => $intel, 'main' => true, 'showBranches' => $loreFactionLink && $unlocked];
+      $factionEntries[] = $main;
 
-      if ($loreFactionLink && $unlocked) {
-        foreach ($branches[$id] ?? [] as $sub) {
+      if ($loreFactionLink && $unlocked && $row['subCount'] > 0) {
+        $group = [$main];
+        foreach ($branches[$id] as $sub) {
           $subIntel = $factionIntel[(int)$sub['galaxyfaction_ID']] ?? null;
-          $factionEntries[] = ['type' => 'faction', 'row' => $sub + ['parentName' => $row['Name']], 'unlocked' => true, 'intel' => $subIntel, 'main' => false];
+          $group[] = ['type' => 'faction', 'row' => $sub + ['parentName' => $row['Name']], 'unlocked' => true, 'intel' => $subIntel, 'main' => false];
         }
+        $factionGroups[] = ['key' => 'faction'.$id, 'title' => $row['Name'], 'entries' => $group, 'catId' => 5, 'sub' => 'factions'];
       }
     }
     $factionEntries = array_merge($factionEntries, $otherFactionLore);
-    if (count($factionEntries)) { $categories[] = ['key' => 'factions', 'title' => 'Factions', 'entries' => $factionEntries, 'catId' => 5]; }
+    if (count($factionEntries)) {
+      $categories[] = ['key' => 'factions', 'title' => 'Factions', 'entries' => $factionEntries, 'catId' => 5];
+      foreach ($factionGroups as $group) { $categories[] = $group; }
+    }
 
     $currentCat = $_GET['cat'] ?? 'cards';
     if (!in_array($currentCat, array_column($categories, 'key'))) { $currentCat = 'cards'; }
@@ -150,13 +159,31 @@
   <div class="consolePanel codexPanel">
     <nav class="codexNav">
       <div class="codexNavTitle">Codex</div>
-      <?php foreach ($categories as $cat) {
-        $unlocked = count(array_filter($cat['entries'], function($e) { return $e['unlocked']; }));
+      <?php
+        $currentSub = '';
+        foreach ($categories as $cat) { if ($cat['key'] == $currentCat && isset($cat['sub'])) { $currentSub = $cat['sub']; } }
+
+        foreach ($categories as $cat) {
+          if (isset($cat['sub'])) { continue; }
+          $unlocked = count(array_filter($cat['entries'], function($e) { return $e['unlocked']; }));
+          $subItems = array_filter($categories, function($c) use ($cat) { return ($c['sub'] ?? '') == $cat['key']; });
+          $subOpen = ($cat['key'] == $currentCat || $cat['key'] == $currentSub);
       ?>
         <a href="codex.php?cat=<?= $cat['key'] ?>" class="codexNavItem <?= $cat['key'] == $currentCat ? 'active' : '' ?>" data-cat="<?= $cat['key'] ?>">
           <span><?= htmlspecialchars($cat['title']) ?></span>
           <span class="codexNavCount"><?= $unlocked ?>/<?= count($cat['entries']) ?></span>
+          <?php if (count($subItems)) { ?><span class="codexNavToggle <?= $subOpen ? 'open' : '' ?>" title="Show branches">&#9662;</span><?php } ?>
         </a>
+        <?php if (count($subItems)) { ?>
+          <div class="codexSubNav" data-parent="<?= $cat['key'] ?>" <?= $subOpen ? '' : 'style="display: none;"' ?>>
+            <?php foreach ($subItems as $sub) { ?>
+              <a href="codex.php?cat=<?= $sub['key'] ?>" class="codexNavItem codexSubItem <?= $sub['key'] == $currentCat ? 'active' : '' ?>" data-cat="<?= $sub['key'] ?>" data-parent="<?= $cat['key'] ?>">
+                <span><?= htmlspecialchars($sub['title']) ?></span>
+                <span class="codexNavCount"><?= count($sub['entries']) - 1 ?></span>
+              </a>
+            <?php } ?>
+          </div>
+        <?php } ?>
       <?php } ?>
     </nav>
 
@@ -176,7 +203,7 @@
 
               if ($entry['type'] == 'card') {
                 $tier = (int)$row['tierLevel'];
-                $art = '<div class="codexArt" style="background-image: url(DATA/CARD/'.(int)$row['galaxycard_ID'].'_tn.jpg);"></div>';
+                $art = '<div class="codexArt codexCardArt" style="background-image: url(DATA/CARD/'.(int)$row['galaxycard_ID'].'_tn.jpg);"></div>';
             ?>
               <button type="button" class="codexEntry tierLevel<?= $tier ?> <?= $locked ?>">
                 <?= $art ?>
@@ -184,7 +211,7 @@
                 <?php if ($entry['unlocked']) { ?><span class="codexEntryBadge">x<?= (int)$row['CardCount'] ?></span><?php } ?>
 
                 <template class="codexDetailTpl">
-                  <div class="codexDetailArt" style="background-image: url(DATA/CARD/<?= (int)$row['galaxycard_ID'] ?>.jpg);"></div>
+                  <div class="codexDetailArt codexSquare" style="background-image: url(DATA/CARD/<?= (int)$row['galaxycard_ID'] ?>.jpg);"></div>
                   <div class="codexDetailInfo">
                     <div class="codexDetailCat">Card &middot; <span class="rarityLvl tierLevel<?= $tier ?>"><?= htmlspecialchars($RarityArray[$tier] ?? '') ?></span></div>
                     <h3 class="codexDetailTitle"><?= htmlspecialchars($row['cardName']) ?></h3>
@@ -282,11 +309,24 @@
       // side menu: switch category without reloading, keep it in the URL
       $(".codexNavItem").click(function(e) {
         e.preventDefault();
-        var cat = $(this).data("cat");
+        var cat = $(this).data("cat"), parent = $(this).data("parent") || cat;
         $(".codexNavItem").removeClass("active");
         $(this).addClass("active");
+
+        // the sub menu of the chosen category (or of the parent of a sub item) slides open
+        $(".codexSubNav").not("[data-parent='" + parent + "']").slideUp(200).end().filter("[data-parent='" + parent + "']").slideDown(200);
+        $(".codexNavToggle").removeClass("open").filter(function() { return $(this).closest(".codexNavItem").data("cat") == parent; }).addClass("open");
         $(".codexSection").addClass("hidden").filter("[data-cat='" + cat + "']").removeClass("hidden");
         history.replaceState(null, "", "?cat=" + cat);
+      });
+
+      // arrow: slide the sub menu open / closed without changing the page
+      $(".codexNavToggle").click(function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var cat = $(this).closest(".codexNavItem").data("cat");
+        $(this).toggleClass("open");
+        $(".codexSubNav[data-parent='" + cat + "']").slideToggle(200);
       });
 
       // entry detail

@@ -492,10 +492,11 @@ if ($filterSurveyCat == 8) {
                 <div class="cardImg '.$imageClass.'" style="background-image: url('.$imagePath.');"></div>
 
                 <div class="cardInfo tierLevel'.$row['tierLevel'].'">
-                  <div class="infoBlock rarityLvl tierLevel'.$row['tierLevel'].'">'.$rarityName.'</div>';
-
-                  echo '<div class="starLvl"><span class="rarityStar">'.$starLvlTxt.'</span></div>';
-                  echo '<div class="infoBlock powerLvl" title="Power Level">P: '.$row['basePower'].'</div>';
+                  <div class="detailBadges">
+                    <div class="infoBlock rarityLvl tierLevel'.$row['tierLevel'].'">'.$rarityName.'</div>
+                    <div class="starLvl"><span class="rarityStar">'.$starLvlTxt.'</span></div>
+                    <div class="infoBlock powerLvl" title="Power Level">P: '.$row['basePower'].'</div>
+                  </div>';
 
                   echo '<div class="cardName">'.$row['npcName'].'</div>';
 
@@ -1082,6 +1083,14 @@ if ($filterSurveyCat == 8) {
 
   $(".close-btn").click(function() {
     $(".ctnFxdWindow").hide();
+  });
+
+  /* Detail windows also close with a click outside or Esc (not the alert windows: they need their button) */
+  $(".ctnFxdWindow").not(".alert, .alertX").on("click", function(e) {
+    if (e.target === this) { $(this).hide(); }
+  });
+  $(document).on("keydown", function(e) {
+    if (e.key === "Escape") { $(".ctnFxdWindow").not(".alert, .alertX").hide(); }
   });
 
   $(".btUpdradeHero").click(function() {

@@ -1836,7 +1836,7 @@ body.lootDrawerOpen #lootDrawerToggle { left: min(400px, 85vw); }
 .consolePanel h3{ color: #7fdcee; font-size: 12px; letter-spacing: 3px; margin: 22px 0 10px; text-transform: uppercase; }
 
 /* Buttons inside the panels: same look as the tabs */
-.storyLayout .button1:not(.btSelectChoice), .consolePanel .button1{
+.storyLayout .button1:not(.btSelectChoice), .consolePanel .button1, .ctnCardDetail.choiceDetail .button1{
   align-items: center;
   background: linear-gradient(180deg, rgba(61,245,255,.10), rgba(61,245,255,.02)), #0b1417;
   border: 0;
@@ -1857,12 +1857,12 @@ body.lootDrawerOpen #lootDrawerToggle { left: min(400px, 85vw); }
   text-transform: uppercase;
   transition: background-color .25s, color .25s, box-shadow .25s;
 }
-.storyLayout .button1:not(.btSelectChoice):hover, .consolePanel .button1:hover{
+.storyLayout .button1:not(.btSelectChoice):hover, .consolePanel .button1:hover, .ctnCardDetail.choiceDetail .button1:hover{
   background: #3df5ff;
   box-shadow: inset 0 0 0 2px #3df5ff, 0 0 12px rgba(61,245,255,.55);
   color: #041418;
 }
-.storyLayout .button1.disabled, .consolePanel .button1.disabled{
+.storyLayout .button1.disabled, .consolePanel .button1.disabled, .ctnCardDetail.choiceDetail .button1.disabled{
   background: #0b1417;
   box-shadow: inset 0 0 0 2px rgba(61,245,255,.15);
   color: #4d6a6e;
@@ -2284,7 +2284,10 @@ a.heroHistoryRow{ color: inherit; text-decoration: none; }
   text-transform: uppercase;
 }
 .codexEntryBadge{ background: rgba(4,14,18,.85); color: #ffc37a; font-size: 11px; padding: 2px 6px; position: absolute; right: 6px; top: 18px; }
-.codexEntry.locked .codexArt{ filter: grayscale(1) brightness(.35); }
+.codexEntry.locked .codexArt{ filter: grayscale(1) brightness(.6); }
+.codexEntry.locked::after, .codexEntry.locked[class*=tierLevel]::after{ background: #4f5d63; }
+.codexEntry.locked:hover::after{ background: #8aa0a8; }
+.codexEntry .codexCardArt{ aspect-ratio: 1; background-position: center; }
 .codexEntry.locked .codexEntryName{ color: #6a9aa6; }
 .codexEntry.locked .codexEntryName::before{ content: '\1F512\FE0E'; flex: none; font-size: 9px; margin-right: 5px; }
 
@@ -2338,7 +2341,8 @@ a.heroHistoryRow{ color: inherit; text-decoration: none; }
 .codexDetailBody{ display: flex; gap: 24px; }
 .codexDetailArt{ aspect-ratio: 3 / 4; background: #000 top center / cover; flex: 0 0 240px; }
 .codexDetailArt .codexArt{ height: 100%; width: 100%; }
-.codexDetail.locked .codexDetailArt{ filter: grayscale(1) brightness(.4); }
+.codexDetail.locked .codexDetailArt{ filter: grayscale(1) brightness(.6); }
+.codexDetailArt.codexSquare{ aspect-ratio: 1; background-position: center; flex-basis: 280px; }
 .codexDetailInfo{ flex: 1; min-width: 0; }
 .codexDetailCat{ color: #ff9f2e; font-size: 11px; letter-spacing: 3px; text-transform: uppercase; }
 .codexDetailCat .rarityLvl.tierLevel2{ color: #e07a22; }
@@ -2370,3 +2374,73 @@ a.heroHistoryRow{ color: inherit; text-decoration: none; }
 .codexEntry.codexBranch .codexEntryName{ color: #b9e6f0; }
 .codexTierNext{ border-top: 1px dashed rgba(127,220,238,.3); margin-top: 14px; padding-top: 12px; }
 .codexTierHead{ color: #ff9f2e; font-size: 11px; letter-spacing: 3px; text-transform: uppercase; }
+
+/* Codex sub menu (factions): slides open under its parent item */
+.codexNavToggle{ color: #6a9aa6; display: inline-block; font-size: 12px; margin-left: 8px; padding: 0 4px; transition: transform .2s, color .2s; }
+.codexNavToggle:hover{ color: #ff9f2e; }
+.codexNavToggle.open{ transform: rotate(180deg); }
+.codexSubNav{ border-left: 1px solid rgba(127,220,238,.2); margin: 2px 0 6px 12px; }
+.codexSubItem{ font-size: 11px; letter-spacing: 1px; padding: 7px 10px; }
+.codexNavItem > span:first-child{ flex: 1; }
+@media (max-width: 700px){
+  .codexSubNav{ border-left: 0; flex-basis: 100%; margin: 0; }
+}
+
+/* Rankings detail window: same look as the Codex detail window ---------------------------------- */
+.ctnCardDetail.choiceDetail{
+  align-items: flex-start;
+  background: linear-gradient(180deg, rgba(10,30,40,.97), rgba(4,12,16,.98));
+  border: 0;
+  border-top: 2px solid #ff9f2e;
+  box-shadow: 0 0 0 1px rgba(127,220,238,.35), 0 20px 60px rgba(0,0,0,.6);
+  box-sizing: border-box;
+  flex-direction: row;
+  gap: 24px;
+  max-height: 90vh;
+  max-width: 760px;
+  overflow: auto;
+  padding: 24px;
+  width: calc(100% - 40px);
+}
+.ctnCardDetail.choiceDetail .close-btn{ right: 8px; top: 8px; }
+.ctnCardDetail.choiceDetail .cardImg{ box-shadow: 0 0 0 1px rgba(127,220,238,.3); flex: none; max-width: 100%; }
+.ctnCardDetail.choiceDetail .cardInfo{ border: 0; flex: 1; min-width: 0; padding: 0; text-align: left; width: auto; }
+
+.ctnCardDetail.choiceDetail .detailBadges{ align-items: center; padding-right: 44px; display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 4px; }
+.ctnCardDetail.choiceDetail .infoBlock{ background: none; border: 0; color: #ff9f2e; font-size: 11px; letter-spacing: 3px; padding: 0; position: static; text-transform: uppercase; }
+.ctnCardDetail.choiceDetail .infoBlock.rarityLvl{ left: auto; }
+.ctnCardDetail.choiceDetail .infoBlock.powerLvl{ color: #7fdcee; margin-left: auto; right: auto; }
+.ctnCardDetail.choiceDetail .rarityLvl.tierLevel2{ color: #e07a22; }
+.ctnCardDetail.choiceDetail .rarityLvl.tierLevel3{ color: #bdc9db; }
+.ctnCardDetail.choiceDetail .rarityLvl.tierLevel4{ color: #f2c230; }
+.ctnCardDetail.choiceDetail .rarityLvl.tierLevel5{ color: #04dddd; }
+.ctnCardDetail.choiceDetail .starLvl{ font-size: 16px; left: auto; position: static; text-shadow: none; top: auto; transform: none; }
+
+.ctnCardDetail.choiceDetail .cardName{
+  background: none;
+  border-bottom: 1px solid rgba(127,220,238,.25);
+  border-radius: 0;
+  color: #fff;
+  font-size: 22px;
+  letter-spacing: 2px;
+  margin: 6px 0 14px;
+  padding: 0 40px 10px 0;
+  text-align: left;
+  text-transform: uppercase;
+}
+.ctnCardDetail.choiceDetail .shardQty{ justify-content: flex-start; padding: 0 0 12px; }
+.ctnCardDetail.choiceDetail .cardInfo > br{ display: none; }
+
+.ctnCardDetail.choiceDetail .cardExp{ align-items: stretch; margin: 0 0 12px; }
+.ctnCardDetail.choiceDetail .cardExp .levelNb{ align-items: center; background: rgba(127,220,238,.07); border-left: 2px solid #3df5ff; color: #fff; display: flex; font-weight: bold; margin-right: 8px; padding: 0 10px; }
+.ctnCardDetail.choiceDetail .expBar{ background: #0b1417; border: 0; box-shadow: inset 0 0 0 1px rgba(61,245,255,.35); overflow: hidden; }
+.ctnCardDetail.choiceDetail .expBarTxt{ font-size: 12px; padding-left: 8px; }
+
+.ctnCardDetail.choiceDetail .cardStats{ gap: 8px; margin: 12px 0; max-width: none; }
+.ctnCardDetail.choiceDetail .cardStats div{ background: rgba(127,220,238,.07); border: 0; border-left: 2px solid #3df5ff; color: #fff; font-size: 14px; justify-content: flex-start; margin: 0; padding: 8px 12px; width: auto; }
+.ctnCardDetail.choiceDetail .button1{ margin-top: 6px; }
+
+@media (max-width: 700px){
+  .ctnCardDetail.choiceDetail{ align-items: center; flex-direction: column; }
+  .ctnCardDetail.choiceDetail .cardInfo{ width: 100%; }
+}
