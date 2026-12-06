@@ -887,8 +887,12 @@ if ( isset($_POST["sentAdminSurvey"]) ){
       /* Admin request processing */
       if ( isAdmin() ){
 
-        echo '<h2>Admin (beta)</h2>';
-        
+        echo '<div class="consolePanel adminPanel">
+                <h2>Admin <span class="adminBeta">beta</span></h2>
+                <h3>Request processing</h3>
+                <p class="taskDescr">Choose one of the 3 requests below. Spend a token to approve the request as an admin.</p>
+                <div class="taskList adminList">';
+
         $getSurvey = "SELECT s.survey_ID, s.Title, s.Question, sa.surveyanswer_ID, sa.textAnswer, sm.ManagerName,
                       (SELECT SUM(supportNb) FROM galaxysurveysupport gss WHERE gss.surveyanswer_ID = sa.surveyanswer_ID) as SupportCount
               FROM survey s
@@ -902,38 +906,24 @@ if ( isset($_POST["sentAdminSurvey"]) ){
               ";
         $resultSurvey = mysqli_query($connect, $getSurvey);
 
-        echo '<table>
-        <tr><td colspan="5"><b>Request processing</b><br>
-        Choose one of the 3 requests below<br>
-        Spend a token to approve the request as an admin
-        </td></tr>';
-
-        echo '<tr>
-              <td>Type</td>
-              <td>Request</td>
-              <td>Requester</td>
-              <td>Support Points</td>
-              <td></td>
-              </tr>';
-
+        $adminRows = 0;
         while($row = mysqli_fetch_array($resultSurvey)){
-          
-          echo '<tr>
-              <td width="375">'.$row['Question'].'</td>
-              <td>'.$row['textAnswer'].'</td>
-              <td>'.$row['ManagerName'].'</td>
-              <td>'.$row['SupportCount'].'</td>
-              ';
-
-          
-          echo '<td> <form id="adminPForm'.$row['survey_ID'].'" method="post" action="">
-                  <input type="hidden" name="sentAdminSurvey" value="'.$row['surveyanswer_ID'].'">
-                  <button type="submit" class="button1 small">Approve</button>
-                </form></td>';
-          
-
+          $adminRows++;
+          echo '<div class="taskRow adminRow">
+                  <div class="taskInfo">
+                    <span class="taskTitle">'.htmlspecialchars($row['textAnswer']).'</span>
+                    <span class="taskDescr">'.htmlspecialchars($row['Question']).' &middot; by '.htmlspecialchars($row['ManagerName']).'</span>
+                  </div>
+                  <div class="adminSupport" title="Support points"><span>Support</span><b>'.(int)$row['SupportCount'].'</b></div>
+                  <form id="adminPForm'.(int)$row['survey_ID'].'" method="post" action="" class="taskActions">
+                    <input type="hidden" name="sentAdminSurvey" value="'.(int)$row['surveyanswer_ID'].'">
+                    <button type="submit" class="button1 small">Approve</button>
+                  </form>
+                </div>';
         }
-        echo '</table><br><br>';
+        if (!$adminRows){ echo '<p class="taskDescr">No request to process right now.</p>'; }
+        echo '  </div>
+              </div>';
         
 
       }

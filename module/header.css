@@ -2753,3 +2753,14 @@ body.lootDrawerOpen.subCompact #lootDrawerToggle{ top: 4px; }
 .urXpTxt b{ color: #ffe45e; font-family: 'Courier New', monospace; font-size: 18px; }
 .urXpTxt span{ color: #7fb4cc; font-family: 'Courier New', monospace; font-size: 12px; }
 .urXpTxt{ gap: 12px; } .urXpTxt b{ font-size: 16px; letter-spacing: 0; }
+
+/* admin (beta) panel */
+.adminPanel{ margin-top: 18px; max-width: 760px; }
+.adminPanel h2{ color: #3df5ff; font-size: 14px; letter-spacing: 4px; margin: 0 0 6px; text-transform: uppercase; }
+.adminBeta{ background: #2a1500; border: 1px solid #ff9f2e; color: #ff9f2e; font-size: 10px; letter-spacing: 2px; margin-left: 8px; padding: 2px 6px; vertical-align: middle; }
+.adminPanel h3{ margin: 14px 0 4px; }
+.adminPanel > .taskDescr{ margin: 0 0 12px; }
+.adminSupport{ align-items: center; background: rgba(127,220,238,.07); border-left: 2px solid #3df5ff; display: flex; flex: none; flex-direction: column; min-width: 64px; padding: 4px 10px; }
+.adminSupport span{ color: #6a9aa6; font-size: 9px; letter-spacing: 2px; text-transform: uppercase; }
+.adminSupport b{ color: #fff; font-family: 'Courier New', monospace; font-size: 16px; }
+@media (max-width: 640px){ .adminRow .adminSupport{ margin-right: auto; } }
