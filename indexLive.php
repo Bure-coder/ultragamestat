@@ -207,8 +207,12 @@ if ( isset($_POST["sentAdminSurvey"]) ){
       <td><?php echo $rowPlayerInfo["nbToken"]; ?></td>
     </tr>
     <tr>
+      <td>Level</td>
+      <td><?php $pl = playerLevelInfo($rowPlayerInfo["nbExp"]); echo $pl['level']; ?></td>
+    </tr>
+    <tr>
       <td>Exp</td>
-      <td><?php echo $rowPlayerInfo["nbExp"]; ?></td>
+      <td><?php echo $rowPlayerInfo["nbExp"].' ('.$pl['exp'].' / '.$pl['need'].' to next level)'; ?></td>
     </tr>
     <tr>
       <td>Avatar</td>
@@ -730,7 +734,7 @@ if ( isset($_POST["sentAdminSurvey"]) ){
 
                   if ($unlocked) {
                     echo '<div class="starLvl"><span class="rarityStar">'.$starLvlTxt.'</span></div>';
-                    echo '<div class="infoBlock powerLvl" title="Power Level">P: '.$row['basePower'].'</div>';
+                    echo '<div class="infoBlock powerLvl" title="Power Level">P: '.heroPowerLevel($row['basePower'], $row['health'], $row['armor'], $row['damage'], $row['currentTier'], $row['starLevel'], $row['tierLevel']).'</div>';
                   }
                   if ($upgradable) {
                     echo '<button class="btUpdradeHero button1 small" rel="'.$row['galaxyShard_ID'].'">'.$btUpgradeTxt.'</button>';
@@ -1162,11 +1166,12 @@ if ( isset($_POST["sentAdminSurvey"]) ){
         }
         
         echo '<table>';
-        echo '<tr><td colspan="2">Players</td><td>Exp</td><td>Power</td><td>Tokens</td><td>Credits</td><td>Origin</td><td>Story</td><td></td></tr>';
+        echo '<tr><td colspan="2">Players</td><td>Lv</td><td>Exp</td><td>Power</td><td>Tokens</td><td>Credits</td><td>Origin</td><td>Story</td><td></td></tr>';
         while($row = mysqli_fetch_array($resultUserRankList)){
           $rowCount++;
           echo '<tr><td>'.$rowCount.'</td>
                 <td>'.$row['ManagerName'].'</td>
+                <td>'.playerLevelInfo($row['nbExp'])['level'].'</td>
                 <td>'.$row['nbExp'].'</td>
                 <td>'.($playerPower[(int)$row['SpiritManager_ID']] ?? 0).'</td>
                 <td>'.$row['nbToken'].'</td>

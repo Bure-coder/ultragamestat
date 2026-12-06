@@ -58,6 +58,11 @@
     return $ratios;
   }
 
+  // Power level of a hero row (see heroPowerLevel in header.php)
+  function heroRowPower($row) {
+    return heroPowerLevel($row['basePower'], $row['health'], $row['armor'], $row['damage'], $row['heroTier'] ?? 1, $row['starLevel'] ?? 1, ($row['rarity'] ?? 1) ?: 1);
+  }
+
   // A player's unlocked heroes, strongest first (or only $ids, in that order)
   function heroPlayerHeroes($connect, $managerId, $ids = null) {
     $managerId = (int)$managerId;
@@ -68,6 +73,7 @@
     }
 
     $result = mysqli_query($connect, "SELECT hjm.gherojctmanager_ID, hjm.galaxycard_ID, hjm.heroLevel, hjm.basePower, hjm.health, hjm.armor, hjm.damage,
+                                             hjm.starLevel, hjm.tierLevel AS heroTier, gc.tierLevel AS rarity,
                                              COALESCE(NULLIF(gh.name, ''), gc.cardName, gh.note) AS heroName,
                                              gh.m_hits, gh.m_damagetype_ID, gh.r_hits, gh.r_damagetype_ID
                                       FROM gherojctmanager hjm
@@ -76,7 +82,8 @@
                                       WHERE hjm.spiritmanager_ID = $managerId $filter
                                       ORDER BY hjm.basePower DESC, hjm.gherojctmanager_ID");
     $heroes = [];
-    while ($result && ($row = mysqli_fetch_assoc($result))) { $heroes[(int)$row['gherojctmanager_ID']] = $row; }
+    while ($result && ($row = mysqli_fetch_assoc($result))) { $row['power'] = heroRowPower($row); $heroes[(int)$row['gherojctmanager_ID']] = $row; }
+    uasort($heroes, function($a, $b) { return $b['power'] <=> $a['power']; });   // strongest first
 
     if (is_array($ids)) { // keep the order the player chose
       $ordered = [];
@@ -94,7 +101,7 @@
       'level'   => max(1, (int)$row['heroLevel']),
       'name'    => $row['heroName'],
       'img'     => (int)$row['galaxycard_ID'],
-      'power'   => (int)$row['basePower'],
+      'power'   => heroRowPower($row),
       'hp'      => max(1, (int)$row['health']),
       'armor'   => (int)$row['armor'],
       'dmg'     => (int)$row['damage'],
@@ -118,7 +125,7 @@
       $unit = [
         'name'    => HERO_DEFENDER_NAME,
         'img'     => 0,
-        'power'   => (int)round(($avg['power'] ?? 100) * $r),
+        'power'   => heroPowerLevel(($avg['power'] ?? 100) * $r, ($avg['hp'] ?? 100) * $r, ($avg['armor'] ?? 20) * $r, ($avg['dmg'] ?? 30) * $r, 1, 1, 1),
         'hp'      => max(1, (int)round(($avg['hp'] ?? 100) * $r)),
         'armor'   => (int)round(($avg['armor'] ?? 20) * $r),
         'dmg'     => max(1, (int)round(($avg['dmg'] ?? 30) * $r)),

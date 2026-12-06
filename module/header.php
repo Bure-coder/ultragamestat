@@ -71,6 +71,20 @@
     return 25 + 15 * $l + 2 * $l * $l;   // 25, 42, 63, 88, 117 ... 322 (Lv 10) ... 1032 (Lv 20)
   }
 
+  // Player level from nbExp: Lv 1 at 0 exp, each level needs a bit more than the one before
+  //   exp for Lv n -> n + 1 = 10 + 5 x (n - 1) + (n - 1)^2   (10, 16, 24, 34, 46 ...)
+  function playerXpNeeded($level) {
+    $l = max(1, (int)$level) - 1;
+    return 10 + 5 * $l + $l * $l;
+  }
+  // Returns ['level' => n, 'exp' => exp into the level, 'need' => exp needed for the next level]
+  function playerLevelInfo($totalExp) {
+    $level = 1;
+    $exp = max(0, (int)$totalExp);
+    while ($exp >= playerXpNeeded($level)) { $exp -= playerXpNeeded($level); $level++; }
+    return ['level' => $level, 'exp' => $exp, 'need' => playerXpNeeded($level)];
+  }
+
   // Hero power level: the base power plus what the main stats are worth, scaled by tier, star rank and rarity
   //   stats  = health / 2 + armor x 2 + damage x 3
   //   power  = (base + stats) x (1 + 0.10 per tier above 1) x (1 + 0.20 per star above 1) x rarity multiplier

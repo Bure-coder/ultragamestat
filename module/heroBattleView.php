@@ -233,7 +233,7 @@
   } else {
     /* Choose an opponent: Station Defenders always, plus up to 3 players who have heroes ----------- */
     $opponents = arenaRows($connect, "SELECT sm.SpiritManager_ID, sm.ManagerName, sm.galaxycard_ID,
-                                             COUNT(hjm.gherojctmanager_ID) AS heroCount, SUM(hjm.basePower) AS heroPower
+                                             COUNT(hjm.gherojctmanager_ID) AS heroCount
                                       FROM spiritmanager sm
                                       INNER JOIN gherojctmanager hjm ON hjm.spiritmanager_ID = sm.SpiritManager_ID
                                       WHERE sm.Active = 1 AND sm.SpiritManager_ID != $managerId
@@ -268,11 +268,12 @@
       </div>
 
       <?php foreach ($opponents as $opponent) {
-        $missing = max(0, HERO_TEAM_SIZE - (int)$opponent['heroCount']); ?>
+        $missing = max(0, HERO_TEAM_SIZE - (int)$opponent['heroCount']);
+        $opponentPower = heroTeamPower(heroOpponentTeam($connect, $opponent['SpiritManager_ID'])); ?>
         <div class="taskRow">
           <?= arenaAvatar($opponent['galaxycard_ID']) ?>
           <div class="taskInfo"><span class="taskTitle"><?= htmlspecialchars($opponent['ManagerName']) ?></span>
-            <span class="taskDescr"><?php $shown = min(HERO_TEAM_SIZE, (int)$opponent['heroCount']); ?><?= $shown ?> hero<?= $shown > 1 ? 'es' : '' ?><?= $missing ? ' + '.$missing.' defender'.($missing > 1 ? 's' : '') : '' ?></span></div>
+            <span class="taskDescr"><?php $shown = min(HERO_TEAM_SIZE, (int)$opponent['heroCount']); ?><?= $shown ?> hero<?= $shown > 1 ? 'es' : '' ?><?= $missing ? ' + '.$missing.' defender'.($missing > 1 ? 's' : '') : '' ?> &middot; power <?= $opponentPower ?></span></div>
           <?= heroFightButton($opponent['SpiritManager_ID'], $canFight) ?>
         </div>
       <?php } ?>
