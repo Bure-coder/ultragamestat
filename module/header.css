@@ -2368,3 +2368,5 @@ a.heroHistoryRow{ color: inherit; text-decoration: none; }
 }
 .codexEntry.codexBranch .codexIconArt svg{ height: 34%; width: 34%; }
 .codexEntry.codexBranch .codexEntryName{ color: #b9e6f0; }
+.codexTierNext{ border-top: 1px dashed rgba(127,220,238,.3); margin-top: 14px; padding-top: 12px; }
+.codexTierHead{ color: #ff9f2e; font-size: 11px; letter-spacing: 3px; text-transform: uppercase; }

@@ -64,19 +64,42 @@
     $resultCol = mysqli_query($connect, "SHOW COLUMNS FROM galaxylore LIKE 'galaxyfaction_ID'");
     $loreFactionLink = ($resultCol && mysqli_num_rows($resultCol) > 0);
 
+    // galaxylore.parentLore_ID (sql/codex_lore_tiers.sql): a higher tier text of the same subject, shown in the first entry's window
+    $resultCol = mysqli_query($connect, "SHOW COLUMNS FROM galaxylore LIKE 'parentLore_ID'");
+    $loreTierLink = ($resultCol && mysqli_num_rows($resultCol) > 0);
+
     $lore = codexRows($connect, "SELECT gl.galaxylore_ID, gl.galaxylorecat_ID, gl.Tier, gl.Title, gl.Descr,
                                         ".($loreFactionLink ? "gl.galaxyfaction_ID" : "0 AS galaxyfaction_ID").",
+                                        ".($loreTierLink ? "gl.parentLore_ID" : "0 AS parentLore_ID").",
                                         (SELECT SUM(NbShard) FROM glorejctmanager gjm WHERE gjm.spiritmanager_ID = $managerId AND gjm.galaxylore_ID = gl.galaxylore_ID) AS ShardCount
                                  FROM galaxylore gl
                                  WHERE gl.Active = 1
                                  ORDER BY gl.galaxylore_ID");
+    // Entries with a parent are not tiles: they are the next tier texts of their first entry (chain ordered by tier)
+    foreach ($lore as $i => $row) {
+      $lore[$i]['ShardNeed'] = loreShardsNeeded($row['Tier']);
+      $lore[$i]['unlocked'] = (int)$row['ShardCount'] >= $lore[$i]['ShardNeed'];
+    }
+    $loreById = array_column($lore, null, 'galaxylore_ID');
+    $loreChain = [];   // root id => next tier entries
+    $loreTiles = [];
+    foreach ($lore as $row) {
+      $root = $row;
+      for ($guard = 0; (int)$root['parentLore_ID'] > 0 && isset($loreById[(int)$root['parentLore_ID']]) && $guard < 10; $guard++) {
+        $root = $loreById[(int)$root['parentLore_ID']];
+      }
+      if ($root['galaxylore_ID'] == $row['galaxylore_ID']) { $loreTiles[] = $row; }
+      else { $loreChain[$root['galaxylore_ID']][] = $row; }
+    }
+    foreach ($loreChain as $id => $chain) { usort($loreChain[$id], function($a, $b) { return [$a['Tier'], $a['galaxylore_ID']] <=> [$b['Tier'], $b['galaxylore_ID']]; }); }
+    $lore = $loreTiles;
+
     $factionLore = [];
     foreach ($loreCats as $cat) {
       $entries = [];
       foreach ($lore as $row) {
         if ((int)$row['galaxylorecat_ID'] == (int)$cat['galaxylorecat_ID']) {
-          $row['ShardNeed'] = loreShardsNeeded($row['Tier']);
-          $entries[] = ['type' => 'lore', 'row' => $row, 'unlocked' => (int)$row['ShardCount'] >= $row['ShardNeed'], 'catId' => (int)$cat['galaxylorecat_ID']];
+          $entries[] = ['type' => 'lore', 'row' => $row, 'unlocked' => $row['unlocked'], 'next' => $loreChain[$row['galaxylore_ID']] ?? [], 'catId' => (int)$cat['galaxylorecat_ID']];
         }
       }
       if ((int)$cat['galaxylorecat_ID'] == 5) { $factionLore = $entries; continue; } // faction lore goes with the factions
@@ -222,15 +245,20 @@
                   <div class="codexDetailInfo">
                     <div class="codexDetailCat"><?= htmlspecialchars($cat['title']) ?></div>
                     <h3 class="codexDetailTitle"><?= htmlspecialchars($row['Title']) ?></h3>
-                    <?php if ($entry['unlocked']) { ?>
-                      <p class="codexDetailText"><?= nl2br(htmlspecialchars($row['Descr'])) ?></p>
-                    <?php } else { ?>
-                      <p class="codexLockedText">Data encrypted. Find <?= (int)$row['ShardNeed'] ?> intel shard<?= $row['ShardNeed'] > 1 ? 's' : '' ?> to unlock this entry.</p>
+                    <?php foreach (array_merge([$row], $entry['next']) as $n => $part) { ?>
+                      <div class="codexTierBlock <?= $n > 0 ? 'codexTierNext' : '' ?>">
+                        <?php if ($n > 0) { ?><div class="codexTierHead">Tier <?= max(1, (int)$part['Tier']) ?><?= $part['Title'] != $row['Title'] ? ' &middot; '.htmlspecialchars($part['Title']) : '' ?></div><?php } ?>
+                        <?php if ($part['unlocked']) { ?>
+                          <p class="codexDetailText"><?= nl2br(htmlspecialchars($part['Descr'])) ?></p>
+                        <?php } else { ?>
+                          <p class="codexLockedText">Data encrypted. Find <?= (int)$part['ShardNeed'] ?> intel shard<?= $part['ShardNeed'] > 1 ? 's' : '' ?> to unlock <?= $n > 0 ? 'this tier' : 'this entry' ?>.</p>
+                        <?php } ?>
+                        <div class="codexStats">
+                          <?php if ($n == 0) { ?><div><span>Tier</span><b><?= max(1, (int)$part['Tier']) ?></b></div><?php } ?>
+                          <div><span>Intel shards</span><b><?= (int)$part['ShardCount'] ?> / <?= (int)$part['ShardNeed'] ?></b></div>
+                        </div>
+                      </div>
                     <?php } ?>
-                    <div class="codexStats">
-                      <div><span>Tier</span><b><?= max(1, (int)$row['Tier']) ?></b></div>
-                      <div><span>Intel shards</span><b><?= (int)$row['ShardCount'] ?> / <?= (int)$row['ShardNeed'] ?></b></div>
-                    </div>
                   </div>
                 </template>
               </button>
