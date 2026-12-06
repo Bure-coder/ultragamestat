@@ -40,146 +40,9 @@
 
   $connect = new mysqli($host_name, $user_name, $password, $database);
 
+  // Functions, constants and lookup tables (rarity, stars, tokens, levels, power, upgrades ...)
+  require_once __DIR__.'/functions.php';
 
-  const RARITY_WEIGHTS = [
-    '5' => 1,
-    '4' => 5,
-    '3' => 11,
-    '2' => 23,
-    '1' => 60,
-  ];
-
-  // Roles: players with special access to content are admins; id 7 is the super admin (and also an admin)
-  const SUPER_ADMIN_ID = 7;
-  const ADMIN_IDS = [1, 2, 3, SUPER_ADMIN_ID];
-  function isSuperAdmin() { return isset($_SESSION["ManagerId"]) && (int)$_SESSION["ManagerId"] === SUPER_ADMIN_ID; }
-  function isAdmin() { return isset($_SESSION["ManagerId"]) && in_array((int)$_SESSION["ManagerId"], ADMIN_IDS, true); }
-
-  const STAT_FIELDS = ['surveyAnswerCount', 'RankingCount', 'surveyRankAnswerCount'];
-
-  $RarityArray = [
-    5 => 'Legendary',
-    4 => 'Epic',
-    3 => 'Rare',
-    2 => 'Uncommon',
-    1 => 'Common',
-  ];
-
-  // Hero XP needed to go from $level to $level + 1: easy at first, then longer and longer
-  function heroXpNeeded($level) {
-    $l = max(1, (int)$level) - 1;
-    return 25 + 15 * $l + 2 * $l * $l;   // 25, 42, 63, 88, 117 ... 322 (Lv 10) ... 1032 (Lv 20)
-  }
-
-  // Player level from nbExp: Lv 1 at 0 exp, each level needs a bit more than the one before
-  //   exp for Lv n -> n + 1 = 10 + 5 x (n - 1) + (n - 1)^2   (10, 16, 24, 34, 46 ...)
-  function playerXpNeeded($level) {
-    $l = max(1, (int)$level) - 1;
-    return 10 + 5 * $l + $l * $l;
-  }
-  // Returns ['level' => n, 'exp' => exp into the level, 'need' => exp needed for the next level]
-  function playerLevelInfo($totalExp) {
-    $level = 1;
-    $exp = max(0, (int)$totalExp);
-    while ($exp >= playerXpNeeded($level)) { $exp -= playerXpNeeded($level); $level++; }
-    return ['level' => $level, 'exp' => $exp, 'need' => playerXpNeeded($level)];
-  }
-
-  // Hero power level: the base power plus what the main stats are worth, scaled by tier, star rank and rarity
-  //   stats  = health / 2 + armor x 2 + damage x 3
-  //   power  = (base + stats) x (1 + 0.10 per tier above 1) x (1 + 0.20 per star above 1) x rarity multiplier
-  const HERO_RARITY_POWER = [1 => 1.0, 2 => 1.1, 3 => 1.25, 4 => 1.5, 5 => 2.0];
-  function heroPowerLevel($basePower, $health, $armor, $damage, $tier, $star, $rarity) {
-    $stats = $health / 2 + $armor * 2 + $damage * 3;
-    $tierMult = 1 + 0.10 * (max(1, (int)$tier) - 1);
-    $starMult = 1 + 0.20 * (max(1, (int)$star) - 1);
-    $rarityMult = HERO_RARITY_POWER[max(1, min(5, (int)$rarity))];
-    return (int)round(((int)$basePower + $stats) * $tierMult * $starMult * $rarityMult);
-  }
-
-  $HeroLvlExpArray = [];
-  for ($lvl = 1; $lvl <= 100; $lvl++) { $HeroLvlExpArray[$lvl] = heroXpNeeded($lvl); }
-
-  $StarLvlArray = [
-    0 => '',
-    1 => '★',
-    2 => '★★',
-    3 => '★★★',
-    4 => '★★★★',
-    5 => '★★★★★',
-  ];
-
-  $StarLvlNextShardArray = [
-    0 => '10',
-    1 => '15',
-    2 => '15',
-    3 => '15',
-    4 => '15',
-    5 => '20',
-    6 => '30',
-    7 => '40',
-    8 => '50',
-    9 => '65',
-    10 => '85',
-    11 => '100',
-    12 => '150',
-    13 => '250',
-    14 => '500',
-  ];
-
-  $TierUnlockShardArray = [
-    1 => '10',
-    2 => '50',
-    3 => '120',
-    4 => '250',
-    5 => '500',
-  ];
-
-
-  $CStarLvlShardArray = [
-    0 => '3',
-    1 => '9',
-    2 => '27',
-    3 => '81',
-    4 => '243',
-    5 => '729',
-    6 => '2187',
-    7 => '6561',
-    8 => '19683',
-    9 => '59049',
-    10 => '177147',
-  ];
-
-
-
-  /* Login by unique id: from the login popup (POST) or the old ?uuid= link (GET) */
-  function loginWithUuid($connect, $uuid) {
-    $uuid = mysqli_real_escape_string($connect, trim((string)$uuid));
-    if ($uuid === '') { return false; }
-
-    $getUsername = "SELECT sm.SpiritManager_ID, sm.ManagerName, sm.droneDir, sm.uuid, sm.galaxycard_ID
-          FROM spiritmanager sm
-          WHERE sm.uuid = '$uuid'
-          ";
-    $resultUsername = mysqli_query($connect, $getUsername);
-    $rowUsername = mysqli_fetch_array($resultUsername);
-
-    if (!$rowUsername) { return false; } // unknown id: change nothing
-
-    if (session_status() === PHP_SESSION_ACTIVE) { session_regenerate_id(true); }
-
-    $_SESSION["ManagerId"] = $rowUsername["SpiritManager_ID"];
-    $_SESSION["ManagerUuid"] = $rowUsername["uuid"];
-    $_SESSION["PlayerName"] = $rowUsername["ManagerName"];
-    $_SESSION["ExploreDir"] = $rowUsername["droneDir"];
-    $_SESSION["MainCardId"] = $rowUsername["galaxycard_ID"];
-
-    $managerId = (int)$rowUsername["SpiritManager_ID"];
-    $queryUpdateLogin = "UPDATE spiritmanager SET DateLogin = now() WHERE SpiritManager_ID = $managerId;";
-    mysqli_query($connect, $queryUpdateLogin);
-
-    return true;
-  }
 
   if ( isset($_GET["uuid"]) ){
     if ( loginWithUuid($connect, $_GET["uuid"]) ){
@@ -212,522 +75,6 @@
     $_POST = array_intersect_key($_POST, ["sentLogin" => 1, "loginUuid" => 1]);
   }
 
-
-
-  function pickRarity(): string {
-    $total = array_sum(RARITY_WEIGHTS);
-    $roll  = mt_rand(1, $total);
-    $cumulative = 0;
-
-    foreach (RARITY_WEIGHTS as $rarity => $weight) {
-      $cumulative += $weight;
-      if ($roll <= $cumulative) {
-        return $rarity;
-      }
-    }
-    return 1; // fallback
-  }
-
-
-  // Functions ///////////////////////
-  // Special token types added by sql/special_tokens.sql (galaxytokentype_ID)
-  define('TOKEN_ARENA', 2);        // Hero Battle
-  define('TOKEN_REQUEST', 8);      // Request ranking category
-  define('TOKEN_BATTLECARD', 9);   // BattleCard battles, refills over time
-
-  // Codex (codex.php) ////////
-  define('CODEX_STORY_PROGRESS', 1);   // story progress that unlocks the Codex
-
-  // Intel shards needed to unlock a lore entry: tier 1 = 1, tier 2 = 2, tier 3 = 4 ... (doubles each tier)
-  function loreShardsNeeded($tier) {
-    return 1 << (max(1, (int)$tier) - 1);
-  }
-
-  // Codex is open once the story unlocked it and the player has at least one entry: a card or an unlocked lore entry
-  function codexUnlocked($connect, $managerId, $storyProgress) {
-    $managerId = (int)$managerId;
-    if ($managerId <= 0 || (int)$storyProgress < CODEX_STORY_PROGRESS) { return false; }
-
-    $result = mysqli_query($connect, "SELECT 1 FROM gsummon WHERE spiritmanager_ID = $managerId AND Qty > 0 LIMIT 1");
-    if ($result && mysqli_num_rows($result) > 0) { return true; }
-
-    $result = mysqli_query($connect, "SELECT gl.galaxylore_ID
-                                      FROM glorejctmanager gjm
-                                      INNER JOIN galaxylore gl ON gl.galaxylore_ID = gjm.galaxylore_ID AND gl.Active = 1
-                                      WHERE gjm.spiritmanager_ID = $managerId
-                                      GROUP BY gl.galaxylore_ID
-                                      HAVING SUM(gjm.NbShard) >= POW(2, GREATEST(MAX(gl.Tier), 1) - 1)
-                                      LIMIT 1");
-    return ($result && mysqli_num_rows($result) > 0);
-  }
-
-  // Ranking categories that use a special token instead of the general ones: surveyCat_ID => galaxytokentype_ID
-  function rankingTokenType($surveyCatId) {
-    $map = [7 => 6,  // Battle Spirits -> BattleSpirit token
-            8 => 7,  // Classified    -> C-Token
-            2 => TOKEN_REQUEST]; // Request -> Request token
-    return $map[(int)$surveyCatId] ?? 1;
-  }
-
-
-  // Arena battle ///////////////////////
-  // Each side opens with one card, then draws one random owned card after turn 1 and one after turn 2 (3 cards max).
-  // Only the front card of each side fights: both hit at once (Cost = HP, Dmg = damage), no damage carries over to the
-  // card behind. A destroyed front card goes to the discard pile and the next card moves up. A side whose 3 cards
-  // are all defeated loses. The draws are deterministic (derived from the battle), so the page replay and the
-  // result saved by the server always come from this same function.
-  function arenaOwnedCardIds($connect, $managerId) {
-    $result = mysqli_query($connect, "SELECT galaxyshard_ID FROM gshardjctmanager
-                                      WHERE spiritmanager_ID = ".(int)$managerId."
-                                      GROUP BY galaxyshard_ID HAVING SUM(Qty) > 0");
-    $ids = [];
-    while ($row = mysqli_fetch_assoc($result)) { $ids[] = (int)$row['galaxyshard_ID']; }
-    return $ids;
-  }
-
-  function arenaBuildBattle($connect, $battleId, $myId, $oppId, $myFirstCard, $oppFirstCard, $dateCreated) {
-    $seed = $battleId.'|'.$myId.'|'.$oppId.'|'.$dateCreated;
-
-    // draws: owned cards (not the opening one), ordered by a hash of the battle seed
-    $draws = [];
-    foreach (['my' => [$myId, $myFirstCard], 'opp' => [$oppId, $oppFirstCard]] as $side => $info) {
-      $pool = array_values(array_diff(arenaOwnedCardIds($connect, $info[0]), [(int)$info[1]]));
-      usort($pool, function($a, $b) use ($seed, $side) {
-        return crc32("$seed|$side|$a") <=> crc32("$seed|$side|$b");
-      });
-      $draws[$side] = array_slice($pool, 0, 2);
-    }
-
-    // card stats
-    $wanted = array_merge([(int)$myFirstCard, (int)$oppFirstCard], $draws['my'], $draws['opp']);
-    $resultCards = mysqli_query($connect, "SELECT galaxycard_ID, cardName, Cost, Dmg FROM galaxycard
-                                           WHERE galaxycard_ID IN (".implode(',', array_map('intval', $wanted)).")");
-    $cards = [];
-    while ($row = mysqli_fetch_assoc($resultCards)) {
-      $cards[(int)$row['galaxycard_ID']] = ['id' => (int)$row['galaxycard_ID'], 'name' => $row['cardName'],
-                                           'hp' => (int)$row['Cost'], 'dmg' => (int)$row['Dmg']];
-    }
-
-    if (!isset($cards[(int)$myFirstCard]) || !isset($cards[(int)$oppFirstCard])) { return null; }
-
-    $draws['my'] = array_values(array_filter($draws['my'], function($id) use ($cards) { return isset($cards[$id]); }));
-    $draws['opp'] = array_values(array_filter($draws['opp'], function($id) use ($cards) { return isset($cards[$id]); }));
-
-    $state = [
-      'my'  => ['field' => [['id' => (int)$myFirstCard,  'hp' => $cards[(int)$myFirstCard]['hp']]],  'discard' => []],
-      'opp' => ['field' => [['id' => (int)$oppFirstCard, 'hp' => $cards[(int)$oppFirstCard]['hp']]], 'discard' => []],
-    ];
-    $snap = function($st) { return ['field' => $st['field'], 'discard' => $st['discard']]; };
-
-    $turns = [];
-    $winner = 'draw';
-
-    for ($n = 1; $n <= 50; $n++) {
-      $fm = &$state['my']['field'][0];
-      $fo = &$state['opp']['field'][0];
-      $turn = ['n' => $n,
-               'my'  => ['id' => $fm['id'], 'hpBefore' => $fm['hp']],
-               'opp' => ['id' => $fo['id'], 'hpBefore' => $fo['hp']]];
-
-      $fm['hp'] -= $cards[$fo['id']]['dmg'];
-      $fo['hp'] -= $cards[$fm['id']]['dmg'];
-      $turn['my']['hpAfter']  = max(0, $fm['hp']);
-      $turn['opp']['hpAfter'] = max(0, $fo['hp']);
-      $turn['my']['defeated']  = ($fm['hp'] <= 0);
-      $turn['opp']['defeated'] = ($fo['hp'] <= 0);
-      unset($fm, $fo);
-
-      foreach (['my', 'opp'] as $side) {
-        if ($turn[$side]['defeated']) {
-          $state[$side]['discard'][] = $state[$side]['field'][0]['id'];
-          array_shift($state[$side]['field']);
-        }
-        $turn[$side]['draw'] = 0;
-        if ($n <= 2 && isset($draws[$side][$n - 1])) {   // draw after turn 1 and after turn 2
-          $drawId = $draws[$side][$n - 1];
-          $state[$side]['field'][] = ['id' => $drawId, 'hp' => $cards[$drawId]['hp']];
-          $turn[$side]['draw'] = $drawId;
-        }
-        $turn[$side]['after'] = $snap($state[$side]);
-      }
-      $turns[] = $turn;
-
-      $myOut = (count($state['my']['field']) == 0);
-      $oppOut = (count($state['opp']['field']) == 0);
-      if ($myOut || $oppOut) {
-        $winner = ($myOut && $oppOut) ? 'draw' : ($myOut ? 'opp' : 'my');
-        break;
-      }
-    }
-
-    return ['cards' => array_values($cards), 'start' => ['my' => $snap(['field' => [['id' => (int)$myFirstCard, 'hp' => $cards[(int)$myFirstCard]['hp']]], 'discard' => []]),
-                                                        'opp' => $snap(['field' => [['id' => (int)$oppFirstCard, 'hp' => $cards[(int)$oppFirstCard]['hp']]], 'discard' => []])],
-            'turns' => $turns, 'winner' => $winner];
-  }
-
-  // Label and CSS class of the token counter for a token type (add a line here for each new special token)
-  function tokenTypeStyle($tokenTypeId) {
-    $styles = [
-      2 => ['Arena Tokens',         'tArena'],
-      5 => ['Card Summon Tokens',   'tSummon'],
-      3 => ['Survey Tokens',        'tSurvey'],
-      6 => ['Battle Spirit Tokens', 'tBSpirit'],
-      7 => ['C-Tokens',             'tCRank'],
-      8 => ['Request Tokens',       'tRequest'],
-      9 => ['BattleCard Tokens',    'tBCard'],
-    ];
-    return $styles[(int)$tokenTypeId] ?? ['Tokens', ''];
-  }
-
-  // Token type an activity step is played with: galaxyactivity.galaxytokentype_ID (1 = general tokens).
-  // Falls back to 1 when the column does not exist yet.
-  function activityTokenType($connect, $activityStepId) {
-    static $hasColumn = null;
-
-    if ($hasColumn === null) {
-      $resultCol = mysqli_query($connect, "SHOW COLUMNS FROM galaxyactivity LIKE 'galaxytokentype_ID'");
-      $hasColumn = ($resultCol && mysqli_num_rows($resultCol) > 0);
-    }
-    if (!$hasColumn) { return 1; }
-
-    $resultType = mysqli_query($connect, "SELECT ga.galaxytokentype_ID
-      FROM galaxyactivitystep gas
-      LEFT JOIN galaxyactivity ga ON ga.galaxyactivity_ID = gas.galaxyactivity_ID
-      WHERE gas.galaxyactivitystep_ID = ".(int)$activityStepId);
-    $rowType = mysqli_fetch_array($resultType);
-
-    return ($rowType && (int)$rowType['galaxytokentype_ID'] > 0) ? (int)$rowType['galaxytokentype_ID'] : 1;
-  }
-
-  // Tokens that refill by themselves (Arena, BattleCard): 1 token every nbHour hours, read from the token's (hidden) loot box row
-  function tokenRefillHours($connect, $tokenTypeId) {
-    static $hours = [];
-    $tokenTypeId = (int)$tokenTypeId;
-    if (!isset($hours[$tokenTypeId])) {
-      $result = mysqli_query($connect, "SELECT nbHour FROM galaxylootbox WHERE galaxytokentype_ID = $tokenTypeId ORDER BY hidden DESC, galaxylootbox_ID LIMIT 1");
-      $row = $result ? mysqli_fetch_assoc($result) : null;
-      $hours[$tokenTypeId] = ($row && (int)$row['nbHour'] > 0) ? (int)$row['nbHour'] : 6;
-    }
-    return $hours[$tokenTypeId];
-  }
-  function arenaTokenHours($connect) { return tokenRefillHours($connect, TOKEN_ARENA); }
-
-  // Adds the tokens earned since the last refill (up to qtyMax) and returns ['qty', 'max', 'next' => seconds to the next token].
-  // While the player is full the clock waits: it restarts when a token is spent (see spendToken()).
-  function regenTokens($connect, $managerId, $tokenTypeId, $hours) {
-    $managerId = (int)$managerId;
-    $tokenTypeId = (int)$tokenTypeId;
-    $period = max(1, (int)$hours) * 3600;
-
-    $result = mysqli_query($connect, "SELECT Qty, qtyMax, TIMESTAMPDIFF(SECOND, DateLastClaim, NOW()) AS elapsed
-                                      FROM gtokenjctmanager
-                                      WHERE SpiritManager_ID = $managerId AND galaxytokentype_ID = $tokenTypeId LIMIT 1");
-    $row = $result ? mysqli_fetch_assoc($result) : null;
-
-    if (!$row) { // first time: start full
-      mysqli_query($connect, "INSERT INTO gtokenjctmanager (galaxytokentype_ID, spiritmanager_ID, Qty, qtyMax, totalNb, DateLastClaim)
-                              VALUES ($tokenTypeId, $managerId, 10, 10, 0, NOW())");
-      return ['qty' => 10, 'max' => 10, 'next' => 0];
-    }
-
-    $qty = (int)$row['Qty'];
-    $max = (int)$row['qtyMax'];
-    $elapsed = max(0, (int)$row['elapsed']);
-
-    if ($qty >= $max) {
-      return ['qty' => $qty, 'max' => $max, 'next' => 0];
-    }
-
-    $ticks = intdiv($elapsed, $period);
-    if ($ticks > 0) {
-      $newQty = min($max, $qty + $ticks);
-      $dateSql = ($newQty >= $max) ? "NOW()" : "DATE_ADD(DateLastClaim, INTERVAL ".($ticks * $period)." SECOND)";
-      mysqli_query($connect, "UPDATE gtokenjctmanager SET Qty = $newQty, totalNb = totalNb + ".($newQty - $qty).", DateLastClaim = $dateSql
-                              WHERE SpiritManager_ID = $managerId AND galaxytokentype_ID = $tokenTypeId");
-      $qty = $newQty;
-      $elapsed -= $ticks * $period;
-    }
-
-    return ['qty' => $qty, 'max' => $max, 'next' => ($qty >= $max) ? 0 : $period - $elapsed];
-  }
-
-  // Spends 1 special token in one query (only while Qty > 0). Spending from full restarts the refill clock.
-  function spendToken($connect, $managerId, $tokenTypeId) {
-    mysqli_query($connect, "UPDATE gtokenjctmanager
-                            SET DateLastClaim = IF(Qty >= qtyMax, NOW(), DateLastClaim), Qty = Qty - 1
-                            WHERE galaxytokentype_ID = ".(int)$tokenTypeId." AND SpiritManager_ID = ".(int)$managerId." AND Qty > 0");
-    return mysqli_affected_rows($connect) > 0;
-  }
-
-  // How many tokens of this type the player owns (1 = general tokens kept on spiritmanager)
-  function getTokenQty($connect, $managerId, $tokenTypeId) {
-    $managerId = (int)$managerId;
-    $tokenTypeId = (int)$tokenTypeId;
-
-    if ($tokenTypeId == 1) {
-      $result = mysqli_query($connect, "SELECT nbToken AS qty FROM spiritmanager WHERE SpiritManager_ID = $managerId");
-    } else {
-      $result = mysqli_query($connect, "SELECT Qty AS qty FROM gtokenjctmanager WHERE SpiritManager_ID = $managerId AND galaxytokentype_ID = $tokenTypeId");
-    }
-    $row = mysqli_fetch_array($result);
-
-    return $row ? (int)$row['qty'] : 0;
-  }
-
-  function addPlayerExp($managerId, $addAmount, $tokenAmount, $tokenType, $connect) {
-	  $getUserExp = "SELECT sm.SpiritManager_ID, sm.nbExp, sm.nbToken
-	        FROM spiritmanager sm
-	        WHERE sm.SpiritManager_ID = '$managerId'
-	        ";
-	  $resultUserExp = mysqli_query($connect, $getUserExp);
-	  $rowUserExp = mysqli_fetch_array($resultUserExp);
-
-	  $newExp = $rowUserExp["nbExp"]+$addAmount;
-    $newToken = $rowUserExp["nbToken"];
-
-    if ($tokenType == 1) {
-      $newToken = $rowUserExp["nbToken"]-$tokenAmount;
-    } else { // CRank
-      $tokenTypeId = $tokenType;
-
-      //Use special tokens
-      $getTokenCheck = "SELECT gtokenjctmanager_ID, Qty
-        FROM gtokenjctmanager
-        WHERE SpiritManager_ID = $managerId AND galaxytokentype_ID = $tokenTypeId";
-      $resultTokenCheck = mysqli_query($connect, $getTokenCheck);
-      $rowTokenCheck = mysqli_fetch_array($resultTokenCheck);
-
-      $newSToken = $rowTokenCheck['Qty']-$tokenAmount;
-
-
-      $queryUpdateToken = "UPDATE gtokenjctmanager SET Qty = $newSToken
-                           WHERE galaxytokentype_ID = $tokenTypeId AND SpiritManager_ID = $managerId;";
-      $resultUpdateToken = mysqli_query($connect, $queryUpdateToken);
-    }
-	  
-	  
-	  $queryUpdateUser = "UPDATE spiritmanager 
-	              				SET DateUpdated = now() 
-	                          ,nbExp = $newExp
-	                          ,nbToken = $newToken
-	                      WHERE SpiritManager_ID = $managerId;";
-	  $resultUpdateUser = mysqli_query($connect, $queryUpdateUser);
-
-
-	  $expResult = "You earned $managerId Exp";
-
-	  return $expResult;
-	}
-
-  function updateCredit($managerId, $creditAmount, $connect) {
-    $getUserCredit = "SELECT sm.SpiritManager_ID, sm.nbCredit
-          FROM spiritmanager sm
-          WHERE sm.SpiritManager_ID = '$managerId'
-          ";
-    $resultUserCredit = mysqli_query($connect, $getUserCredit);
-    $rowUserCredit = mysqli_fetch_array($resultUserCredit);
-
-    $newCredit = $rowUserCredit["nbCredit"]-$creditAmount;
-    
-    $queryUpdateUser = "UPDATE spiritmanager 
-                        SET DateUpdated = now() 
-                            ,nbCredit = $newCredit
-                        WHERE SpiritManager_ID = $managerId;";
-    $resultUpdateUser = mysqli_query($connect, $queryUpdateUser);
-
-
-    $creditResult = "You spent $creditAmount Credits";
-
-    return $creditResult;
-  }
-
-
-  function addSkillExp($managerId, $skillId, $skillName, $connect) {
-
-    $getSkillCheck = "SELECT galaxyskill_ID, nbExp
-      FROM gskilljctmanager
-      WHERE galaxyskill_ID = $skillId AND SpiritManager_ID = $managerId";
-    $resultSkillCheck = mysqli_query($connect, $getSkillCheck);
-    $rowSkillCheck = mysqli_fetch_array($resultSkillCheck);
-
-    if ( isset($rowSkillCheck["galaxyskill_ID"]) == 0 ){
-
-      $queryAddSkill = "INSERT INTO gskilljctmanager (`galaxyskill_ID`, `spiritmanager_ID`, `nbExp`) 
-                VALUES ('$skillId', '$managerId', '1');";
-      $resultAddSkill = mysqli_query($connect, $queryAddSkill);
-
-      $skillResult = "$skillName skill unlocked! +1 Exp";
-    }else{
-
-      $NbExp = $rowSkillCheck['nbExp']+1;
-
-      $queryUpdateSkill = "UPDATE gskilljctmanager SET nbExp = $NbExp 
-                          WHERE galaxyskill_ID = $skillId AND SpiritManager_ID = $managerId;";
-      $resultUpdateSkill = mysqli_query($connect, $queryUpdateSkill);
-
-      $skillResult = "$skillName skill +1 Exp";
-    }
-
-    return $skillResult;
-
-  }
-
-  // The player's current story step (handlers run before the page variables are loaded)
-  function currentStoryProgress($connect, $managerId) {
-    $result = mysqli_query($connect, "SELECT storyProgress FROM spiritmanager WHERE SpiritManager_ID = ".(int)$managerId);
-    $row = mysqli_fetch_assoc($result);
-    return (int)($row['storyProgress'] ?? 0);
-  }
-
-  // Give a card to the player (same bookkeeping as the summons: first copy = new row, then Qty + 1, shown in the drawer popup)
-  function grantStoryCard($connect, $managerId, $cardId) {
-    $managerId = (int)$managerId;
-    $cardId = (int)$cardId;
-
-    $resultCheck = mysqli_query($connect, "SELECT Qty, totalClaim FROM gsummon WHERE spiritmanager_ID = $managerId AND galaxycard_ID = $cardId");
-    $rowCheck = mysqli_fetch_assoc($resultCheck);
-
-    if ($rowCheck) {
-      mysqli_query($connect, "UPDATE gsummon SET Qty = Qty + 1, totalClaim = totalClaim + 1, pending = 1, DateLastClaim = NOW()
-                              WHERE spiritmanager_ID = $managerId AND galaxycard_ID = $cardId");
-    } else {
-      $resultAll = mysqli_query($connect, "SELECT SUM(totalClaim) AS allTotalClaim FROM gsummon WHERE galaxycard_ID = $cardId");
-      $rowAll = mysqli_fetch_assoc($resultAll);
-      $nbSummoned = (int)($rowAll['allTotalClaim'] ?? 0) + 1;
-
-      mysqli_query($connect, "INSERT INTO gsummon (`galaxycard_ID`, `spiritmanager_ID`, `Qty`, `totalClaim`, `nbSummoned`)
-                              VALUES ($cardId, $managerId, 1, 1, $nbSummoned)");
-    }
-  }
-
-  function timeAgo($date) {
-    $timestamp = strtotime($date);
-    $diff = time() - $timestamp;
-    
-    if ($diff < 60) return "just now";
-    
-    $units = [
-        " year"   => 31536000,
-        " month"  => 2592000,
-        "d"    => 86400,
-        "h"   => 3600,
-        "m" => 60
-    ];
-
-    foreach ($units as $label => $value) {
-        if ($diff >= $value) {
-            $count = round($diff / $value);
-            return $count . $label . ($count > 1 && ($label == " month" || $label == " year") ? "s" : "") . " ago";
-        }
-    }
-  }
-
-
-  function getLevelUpCost($targetLevel) {
-    return 25 * (4 ** ($targetLevel - 1)); //base cost 25
-  }
-
-
-  // Ranking choice upgrade: a choice goes from tier 1 to 3. Tier 1 -> 2 needs 3 support, tier 2 -> 3 needs 10 (same numbers as the rankings page).
-  define('RANK_TIER_MAX', 3);
-  function rankUpgradeSupportNeeded($currentTier) {
-    return ((int)$currentTier <= 1) ? 3 : 10;
-  }
-
-  // NPC shards: adds them to the player's NPC (gnpcjctmanager), creating the NPC the first time
-  function giveNpcShards($connect, $managerId, $npc, $nbShard) {
-    $managerId = (int)$managerId;
-    $npcId = (int)$npc['galaxynpc_ID'];
-    $nbShard = (int)$nbShard;
-
-    mysqli_query($connect, "UPDATE gnpcjctmanager SET shardQty = shardQty + $nbShard
-                            WHERE galaxynpc_ID = $npcId AND spiritmanager_ID = $managerId");
-    if ( mysqli_affected_rows($connect) < 1 ){
-      mysqli_query($connect, "INSERT INTO gnpcjctmanager (`galaxynpc_ID`, `spiritmanager_ID`, `shardQty`, `tierLevel`, `damage`, `health`)
-                              VALUES ($npcId, $managerId, $nbShard, ".(int)$npc['tierLevel'].", ".(int)$npc['Dmg'].", ".(int)$npc['Stamina'].")");
-    }
-  }
-
-  // NPC star upgrade: the shards pay the next star (CStarLvlShardArray), stats don't change.
-  // Returns ['error' => text] or ['name', 'before', 'after', 'shards'] for the result window.
-  define('NPC_STAR_MAX', 5);
-  function upgradeNpcStar($connect, $managerId, $npcId) {
-    global $CStarLvlShardArray;
-    $managerId = (int)$managerId;
-    $npcId = (int)$npcId;
-
-    $result = mysqli_query($connect, "SELECT njm.shardQty, njm.starLevel, gn.npcName
-                                      FROM gnpcjctmanager njm
-                                      LEFT JOIN galaxynpc gn ON gn.galaxynpc_ID = njm.galaxynpc_ID
-                                      WHERE njm.galaxynpc_ID = $npcId AND njm.spiritmanager_ID = $managerId");
-    $npc = mysqli_fetch_assoc($result);
-
-    if ( !$npc ){ return ['error' => "You don't have this character."]; }
-
-    $star = (int)$npc['starLevel'];
-    if ( $star >= NPC_STAR_MAX ){ return ['error' => "This character is already at the maximum stars."]; }
-
-    $cost = (int)$CStarLvlShardArray[$star];
-    if ( (int)$npc['shardQty'] < $cost ){ return ['error' => "Not enough shards."]; }
-
-    // only succeeds while the star level and the shards are still what we checked (a double click can't upgrade twice)
-    mysqli_query($connect, "UPDATE gnpcjctmanager SET shardQty = shardQty - $cost, starLevel = starLevel + 1
-                            WHERE galaxynpc_ID = $npcId AND spiritmanager_ID = $managerId
-                              AND starLevel = $star AND shardQty >= $cost");
-    if ( mysqli_affected_rows($connect) < 1 ){ return ['error' => "This character can't be upgraded."]; }
-
-    return ['name' => $npc['npcName'], 'before' => $star, 'after' => $star + 1, 'shards' => $cost];
-  }
-
-  // Upgrades the player's support of a choice to the next tier. Everything is checked here, not in the page:
-  // the choice must be supported by the player, at the tier just below, with enough support and credits.
-  // Returns an error text, or '' when it worked.
-  function upgradeRankChoice($connect, $managerId, $surveyChoiceId, $upgradeRank) {
-    $managerId = (int)$managerId;
-    $surveyChoiceId = (int)$surveyChoiceId;
-    $upgradeRank = (int)$upgradeRank;
-
-    $result = mysqli_query($connect, "SELECT supportNb, tierLevel FROM galaxysurveysupport
-                                      WHERE surveychoice_ID = $surveyChoiceId AND SpiritManager_ID = $managerId");
-    $support = mysqli_fetch_assoc($result);
-
-    if ( !$support ){ return "Support this choice first."; }
-
-    $currentTier = (int)$support['tierLevel'];
-    $supportNeeded = rankUpgradeSupportNeeded($currentTier);
-
-    if ( $currentTier >= RANK_TIER_MAX || $upgradeRank != $currentTier + 1 ){ return "This choice can't be upgraded to that tier."; }
-    if ( (int)$support['supportNb'] < $supportNeeded ){ return "You need $supportNeeded support on this choice to upgrade it."; }
-
-    $upgradeCost = getLevelUpCost($currentTier);
-
-    // 1. move the tier up: only succeeds if the tier is still the one we checked (a double click can't upgrade twice)
-    mysqli_query($connect, "UPDATE galaxysurveysupport SET tierLevel = $upgradeRank, alertMsg = 1, DateEdit = NOW()
-                            WHERE surveychoice_ID = $surveyChoiceId AND SpiritManager_ID = $managerId
-                              AND tierLevel = $currentTier AND supportNb >= $supportNeeded");
-    if ( mysqli_affected_rows($connect) < 1 ){ return "This choice can't be upgraded to that tier."; }
-
-    // 2. pay: only succeeds while the player has the credits, otherwise the tier goes back
-    mysqli_query($connect, "UPDATE spiritmanager SET nbCredit = nbCredit - $upgradeCost, DateUpdated = NOW()
-                            WHERE SpiritManager_ID = $managerId AND nbCredit >= $upgradeCost");
-    if ( mysqli_affected_rows($connect) < 1 ){
-      mysqli_query($connect, "UPDATE galaxysurveysupport SET tierLevel = $currentTier, alertMsg = 0
-                              WHERE surveychoice_ID = $surveyChoiceId AND SpiritManager_ID = $managerId AND tierLevel = $upgradeRank");
-      return "Not enough credits.";
-    }
-
-    addSkillExp($managerId, 14, "Ranking", $connect);
-
-    // A choice about an NPC gives that NPC's shards: 1 for the first upgrade (tier 2), 2 for the second (tier 3)
-    $resultNpc = mysqli_query($connect, "SELECT gn.galaxynpc_ID, gn.tierLevel, gn.Dmg, gn.Stamina
-                                         FROM surveychoice sc
-                                         INNER JOIN galaxynpc gn ON gn.galaxynpc_ID = sc.npcImg_ID
-                                         WHERE sc.surveyChoice_ID = $surveyChoiceId");
-    $npc = mysqli_fetch_assoc($resultNpc);
-    if ( $npc ){ giveNpcShards($connect, $managerId, $npc, $upgradeRank - 1); }
-
-    return '';
-  }
 
 	// Rankings Action
 
@@ -891,7 +238,6 @@
 
     header("Location: rankings.php?surveyCat=$filterSurveyCat");
   }
-
 
 
   // Add ArenaBattle /////////
@@ -1405,7 +751,6 @@
       }
 
 
-
     }
 
     $_SESSION["lootPopup"] = $lootPopup;
@@ -1538,7 +883,6 @@
   }
 
 
-
   // Activity /////////
   if ( isset($_POST["sentActivityStep"]) ){
     $managerId = $_SESSION["ManagerId"];
@@ -1629,8 +973,6 @@
   }
 
 
-
-
   /* Updrade Hero: unlock a character (first time) or raise its star level (already unlocked) */
   if ( isset($_POST["sentUpdradeHero"]) ){
     $managerId = $_SESSION["ManagerId"];
@@ -1718,9 +1060,6 @@
   }
 
 
-
-
-
   /* Guild ------------------------------ */
   /* Guild activities Join ------------------------------ */
   if ( isset($_POST["sentAddGuildAct"]) ){
@@ -1781,7 +1120,6 @@
 
     header("Location: gameLobby.php?roomId=".$itemId);
   }
-
 
 
   /* Probe launch */
@@ -1904,17 +1242,33 @@ $resultGuildCheck = mysqli_query($connect, $getGuildCheck);
 <!-- Secondary menu ------------- -->
 <?php $playerLv = playerLevelInfo($nbExp); $playerLvPct = (int)round(100 * $playerLv['exp'] / max(1, $playerLv['need'])); ?>
 <div class="subMenu" id="subMenu">
-  <?php if ($managerId > 0){ ?>
-    <span class="subMenuUser">
+  <?php if ($managerId > 0){
+    $energy = (int)($rowPlayerInfo['nbEnergy'] ?? 0);
+    $energyClass = ($energy <= 20) ? 'crit' : (($energy <= 50) ? 'warn' : '');
+  ?>
+    <div class="hudSeg hudPlayer">
       <?php if (!empty($_SESSION["MainCardId"]) && $_SESSION["MainCardId"] > 0){ ?>
         <div class="cardItem cardAvatar mini" style="background-image: url(DATA/CARD/<?= (int)$_SESSION["MainCardId"]; ?>_tn.jpg);"></div>
       <?php } ?>
-      <span class="playerName"><?= htmlspecialchars($loginUsername); ?></span>
-      <span class="playerLv" title="Player level">LV <b id="playerLvNum"><?= (int)$playerLv['level']; ?></b></span>
-      <span class="playerXp" title="Exp <?= (int)$playerLv['exp']; ?> / <?= (int)$playerLv['need']; ?> to next level">
-        <span class="playerXpFill" id="playerXpFill" style="width: <?= $playerLvPct; ?>%"></span>
-      </span>
-    </span>
+      <div class="hudPlayerInfo">
+        <span class="playerName"><?= htmlspecialchars($loginUsername); ?></span>
+        <span class="playerXpRow">
+          <span class="playerLv" title="Player level">LV <b id="playerLvNum"><?= (int)$playerLv['level']; ?></b></span>
+          <span class="playerXp" title="Exp <?= (int)$playerLv['exp']; ?> / <?= (int)$playerLv['need']; ?> to next level">
+            <span class="playerXpFill" id="playerXpFill" style="width: <?= $playerLvPct; ?>%"></span>
+          </span>
+        </span>
+      </div>
+    </div>
+    <div class="hudSeg hudEnergy" title="Energy">
+      <span class="hudLbl">Energy</span>
+      <span class="hudVal"><?= $energy; ?> <span class="dim">/ 100</span></span>
+      <span class="hudBar"><span class="hudBarFill <?= $energyClass; ?>" style="width: <?= max(0, min(100, $energy)); ?>%"></span></span>
+    </div>
+    <div class="hudSeg hudCredits" title="Credits">
+      <span class="hudLbl">Credits</span>
+      <span class="hudVal credits"><?= number_format((int)$nbCredit); ?></span>
+    </div>
     <script>
       /* The XP bar starts where it was on the last page and slides to the current exp (full, then reset, on a level up) */
       (function(){
@@ -1951,7 +1305,7 @@ $resultGuildCheck = mysqli_query($connect, $getGuildCheck);
   /* Compact secondary menu once the page is scrolled */
   (function(){
     var bar = document.getElementById("subMenu");
-    function check(){ bar.classList.toggle("compact", window.scrollY > 40); }
+    function check(){ var c = window.scrollY > 40; bar.classList.toggle("compact", c); document.body.classList.toggle("subCompact", c); }
     window.addEventListener("scroll", check, {passive: true}); check();
   })();
 </script>

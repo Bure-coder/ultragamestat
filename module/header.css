@@ -358,9 +358,9 @@ a{ color:#000; text-decoration:none; }
 
 /* Secondary menu (above main menu) */
 /* sticky bar over the page width (the body has 30px / 14px padding), compact once scrolled */
-.subMenu{ background: linear-gradient(180deg, #0f1a2c, #0b1322); border-bottom: 1px solid #2a3f5f; box-shadow: 0 4px 14px rgba(0,0,0,.35); box-sizing: border-box; display: flex; font-size: 14px; gap: 18px; height: 46px; justify-content: flex-start; align-items: center; margin: -30px -30px 20px; padding: 0 30px; position: sticky; top: 0; transition: height .25s, box-shadow .25s; z-index: 900; }
+.subMenu{ background: linear-gradient(180deg, #0f1a2c, #0b1322); border-bottom: 1px solid #2a3f5f; box-shadow: 0 4px 14px rgba(0,0,0,.35); box-sizing: border-box; display: flex; font-size: 14px; gap: 18px; height: 46px; justify-content: flex-end; align-items: stretch; margin: -30px -30px 20px; padding: 0 30px 0 60px; position: sticky; top: 0; transition: height .25s, box-shadow .25s; z-index: 900; }
 .subMenu.compact{ height: 32px; }
-@media (max-width: 640px){ .subMenu{ margin: -14px -14px 16px; padding: 0 14px; } }
+@media (max-width: 640px){ .subMenu{ margin: -14px -14px 16px; padding: 0 10px 0 52px; } .hudSeg{ padding: 0 8px; } .hudEnergy{ min-width: 0; } }
 .subMenu .cardAvatar.mini{ transition: transform .25s; }
 .subMenu.compact .cardAvatar.mini{ transform: scale(.78); }
 .subMenuUser .playerName{ color: #e0f0ff; font-weight: bold; letter-spacing: 1px; }
@@ -2524,3 +2524,60 @@ a.heroHistoryRow{ color: inherit; text-decoration: none; }
   100%{ background: linear-gradient(180deg, #ffe45e, #f2a62c); box-shadow: none; filter: drop-shadow(0 0 6px rgba(255,228,94,.7)); transform: scale(1); }
 }
 @media (prefers-reduced-motion: reduce){ .upgradeResult > *, .upgradeResult .urPip.new{ animation: none; } }
+
+
+/* 3D dice (module/dice.js, diceRoller() in module/functions.php) */
+.diceWrap{ align-items: center; display: inline-flex; gap: 10px; }
+.diceBtn{ align-items: center; background: #1a1038; border: 1px solid #5030a0; color: #b070ff; cursor: pointer; display: flex; font-family: 'Courier New', monospace; font-size: 12px; gap: 10px; letter-spacing: 2px; padding: 7px 14px; text-transform: uppercase; transition: all .15s; white-space: nowrap; }
+.diceBtn:hover{ background: #22144a; border-color: #7850d0; color: #d090ff; }
+.diceBtn:disabled{ cursor: not-allowed; opacity: .5; }
+.diceScene{ display: inline-block; flex-shrink: 0; height: 28px; perspective: 120px; width: 28px; }
+.diceCube{ display: block; height: 100%; position: relative; transform: rotateX(-20deg) rotateY(30deg); transform-style: preserve-3d; width: 100%; }
+.diceCube.roll3d{ animation: diceRoll .7s cubic-bezier(.4,0,.2,1) forwards; }
+@keyframes diceRoll{
+  0%{ transform: rotateX(-20deg) rotateY(30deg) rotateZ(0deg); }
+  20%{ transform: rotateX(200deg) rotateY(160deg) rotateZ(90deg); }
+  45%{ transform: rotateX(380deg) rotateY(300deg) rotateZ(200deg); }
+  65%{ transform: rotateX(520deg) rotateY(430deg) rotateZ(310deg); }
+  80%{ transform: rotateX(620deg) rotateY(510deg) rotateZ(380deg); }
+  92%{ transform: rotateX(680deg) rotateY(558deg) rotateZ(412deg); }
+  100%{ transform: rotateX(720deg) rotateY(600deg) rotateZ(432deg); }
+}
+.diceCube .face{ align-items: center; backface-visibility: hidden; background: #120c22; border: 1px solid #5030a0; box-sizing: border-box; display: flex; height: 28px; justify-content: center; position: absolute; width: 28px; }
+.diceCube .f1{ transform: translateZ(14px); }
+.diceCube .f2{ transform: rotateY(180deg) translateZ(14px); }
+.diceCube .f3{ transform: rotateY(90deg) translateZ(14px); }
+.diceCube .f4{ transform: rotateY(-90deg) translateZ(14px); }
+.diceCube .f5{ transform: rotateX(90deg) translateZ(14px); }
+.diceCube .f6{ transform: rotateX(-90deg) translateZ(14px); }
+.diceCube .pipGrid{ display: grid; gap: 2px; grid-template: repeat(3, 1fr) / repeat(3, 1fr); height: 20px; width: 20px; }
+.diceCube .pip{ background: #a060ff; border-radius: 50%; height: 4px; margin: auto; width: 4px; }
+.diceCube .pip.off{ opacity: 0; }
+.diceResult{ color: #5a3a90; font-family: 'Courier New', monospace; font-size: 12px; letter-spacing: 1.5px; white-space: nowrap; }
+.diceResult.rolled{ color: #c080ff; }
+
+
+/* Secondary menu segments: thin lines between the player, energy and credits (like the HUD mock-up) */
+.hudSeg{ align-items: flex-start; border-left: 1px solid #2a3f5f; display: flex; flex-direction: column; justify-content: center; padding: 0 16px; }
+.hudSeg:first-child{ border-left: 0; }
+.hudPlayer{ align-items: center; flex-direction: row; gap: 10px; }
+.hudPlayerInfo{ display: flex; flex-direction: column; gap: 3px; }
+.playerXpRow{ align-items: center; display: flex; gap: 8px; }
+.hudLbl{ color: #4a7090; font-family: 'Courier New', monospace; font-size: 9px; letter-spacing: 2px; line-height: 1; margin-bottom: 3px; text-transform: uppercase; }
+.hudVal{ color: #c0dcf8; font-family: 'Courier New', monospace; font-size: 14px; line-height: 1; white-space: nowrap; }
+.hudVal .dim{ color: #46688a; font-size: 11px; }
+.hudVal.credits{ color: #ffd060; }
+.hudBar{ background: #1a2d45; display: block; height: 3px; margin-top: 4px; overflow: hidden; width: 100%; }
+.hudBarFill{ background: #2a9fff; display: block; height: 100%; transition: width .5s; }
+.hudBarFill.warn{ background: #f08a20; }
+.hudBarFill.crit{ background: #e03030; }
+.hudEnergy{ min-width: 110px; }
+.subMenu.compact .hudLbl{ display: none; }
+.subMenu.compact .hudBar{ margin-top: 3px; }
+.subMenu.compact .hudSeg:not(.hudPlayer){ justify-content: center; }
+.subMenu.compact .playerName{ font-size: 12px; }
+body.subCompact #lootDrawerToggle{ top: 2px; height: 28px; }
+#lootDrawerToggle{ top: 5px; }
+.subMenu > a{ align-self: center; }
+#lootDrawerToggle{ transition: left .3s ease, background .2s, top .25s, height .25s; }
+.subMenu.compact .hudPlayerInfo{ align-items: center; flex-direction: row; gap: 10px; }
