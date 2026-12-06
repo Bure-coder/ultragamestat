@@ -596,6 +596,53 @@
   }
 
 
+  // Ranking choice upgrade: a choice goes from tier 1 to 3. Tier 1 -> 2 needs 3 support, tier 2 -> 3 needs 10 (same numbers as the rankings page).
+  define('RANK_TIER_MAX', 3);
+  function rankUpgradeSupportNeeded($currentTier) {
+    return ((int)$currentTier <= 1) ? 3 : 10;
+  }
+
+  // Upgrades the player's support of a choice to the next tier. Everything is checked here, not in the page:
+  // the choice must be supported by the player, at the tier just below, with enough support and credits.
+  // Returns an error text, or '' when it worked.
+  function upgradeRankChoice($connect, $managerId, $surveyChoiceId, $upgradeRank) {
+    $managerId = (int)$managerId;
+    $surveyChoiceId = (int)$surveyChoiceId;
+    $upgradeRank = (int)$upgradeRank;
+
+    $result = mysqli_query($connect, "SELECT supportNb, tierLevel FROM galaxysurveysupport
+                                      WHERE surveychoice_ID = $surveyChoiceId AND SpiritManager_ID = $managerId");
+    $support = mysqli_fetch_assoc($result);
+
+    if ( !$support ){ return "Support this choice first."; }
+
+    $currentTier = (int)$support['tierLevel'];
+    $supportNeeded = rankUpgradeSupportNeeded($currentTier);
+
+    if ( $currentTier >= RANK_TIER_MAX || $upgradeRank != $currentTier + 1 ){ return "This choice can't be upgraded to that tier."; }
+    if ( (int)$support['supportNb'] < $supportNeeded ){ return "You need $supportNeeded support on this choice to upgrade it."; }
+
+    $upgradeCost = getLevelUpCost($currentTier);
+
+    // 1. move the tier up: only succeeds if the tier is still the one we checked (a double click can't upgrade twice)
+    mysqli_query($connect, "UPDATE galaxysurveysupport SET tierLevel = $upgradeRank, alertMsg = 1, DateEdit = NOW()
+                            WHERE surveychoice_ID = $surveyChoiceId AND SpiritManager_ID = $managerId
+                              AND tierLevel = $currentTier AND supportNb >= $supportNeeded");
+    if ( mysqli_affected_rows($connect) < 1 ){ return "This choice can't be upgraded to that tier."; }
+
+    // 2. pay: only succeeds while the player has the credits, otherwise the tier goes back
+    mysqli_query($connect, "UPDATE spiritmanager SET nbCredit = nbCredit - $upgradeCost, DateUpdated = NOW()
+                            WHERE SpiritManager_ID = $managerId AND nbCredit >= $upgradeCost");
+    if ( mysqli_affected_rows($connect) < 1 ){
+      mysqli_query($connect, "UPDATE galaxysurveysupport SET tierLevel = $currentTier, alertMsg = 0
+                              WHERE surveychoice_ID = $surveyChoiceId AND SpiritManager_ID = $managerId AND tierLevel = $upgradeRank");
+      return "Not enough credits.";
+    }
+
+    addSkillExp($managerId, 14, "Ranking", $connect);
+    return '';
+  }
+
 	// Rankings Action
 
   // Arena tokens (Hero Battle) and BattleCard tokens refill over time
@@ -726,22 +773,11 @@
 
 
   if ( isset($_POST["sentSurveyUpgrade"]) ){
-    $surveyChoiceId = (int)$_POST["surveyChoice"];
-    $upgradeRank = (int)$_POST["upgradeRank"];
-    $managerId = $_SESSION["ManagerId"];
-
-    $upgradeCost = getLevelUpCost($upgradeRank-1);
-
-
-    $queryUpdateSupport = "UPDATE galaxysurveysupport SET tierLevel = $upgradeRank, alertMsg = 1, DateEdit = NOW()
-                          WHERE surveychoice_ID = $surveyChoiceId AND SpiritManager_ID = $managerId;";
-    $resultUpdateSupport = mysqli_query($connect, $queryUpdateSupport);
-
-    $updateCreditResult = updateCredit($managerId, $upgradeCost, $connect);
-
-    $skillResult = addSkillExp($managerId, 14, "Ranking", $connect);
+    $upgradeError = upgradeRankChoice($connect, $_SESSION["ManagerId"], $_POST["surveyChoice"] ?? 0, $_POST["upgradeRank"] ?? 0);
+    if ( $upgradeError != '' ){ $_SESSION["toast"] = $upgradeError; }
 
     header("Location: rankings.php?surveyCat=$filterSurveyCat");
+    exit;
   }
 
   // Confirm

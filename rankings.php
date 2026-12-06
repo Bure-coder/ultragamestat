@@ -464,7 +464,7 @@ if ($filterSurveyCat == 8) {
       $classAlert = "";
       $classText = "";
 
-      $heroLvlNextExp = $HeroLvlExpArray[1];
+      $heroLvlNextExp = $HeroLvlExpArray[max(1, (int)$row['heroLevel'])];
       $starLvlTxt = $StarLvlArray[$row['starLevel']];
       $starLvlNextShard = $CStarLvlShardArray[$row['starLevel']];
 
