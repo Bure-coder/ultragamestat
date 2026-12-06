@@ -2677,3 +2677,21 @@ body.lootDrawerOpen.subCompact #lootDrawerToggle{ top: 4px; }
 .hudXp .playerLv{ gap: 5px; }
 .hudXp .playerLv{ padding: 5.5px 6px 1.5px; }
 .subMenu.compact .hudXp .playerLv{ padding: 4px 5px 1px; }
+
+/* compact header on phones */
+@media (max-width: 480px){
+  .subMenu{ gap: 0; height: 40px; margin-bottom: 14px; padding-right: 0; }
+  .subMenu.compact{ height: 30px; }
+  .subMenu #lootDrawerToggle{ height: 28px; margin-right: auto; width: 36px; }
+  body.subCompact .subMenu #lootDrawerToggle{ height: 22px; }
+  .subMenu #lootDrawerToggle .icoOpen i{ width: 16px; }
+  .hudSeg{ padding: 0 7px; }
+  .hudSeg .hudVal, .hudSeg .playerName, .hudSeg .hudPower{ font-size: 12px; }
+  .hudRow{ gap: 4px; }
+  .hudIcon, .hudPower svg{ height: 12px; width: 12px; }
+  .hudXp .playerLv{ font-size: 10px; padding: 4px 5px 1px; }
+  .hudBar.playerXp{ height: 4px; }
+  .hudName .playerName{ max-width: 64px; }
+  .hudName .hudNameInfo{ gap: 2px; }
+  .hudSeg .hudPower{ margin-top: 3px; }
+}
