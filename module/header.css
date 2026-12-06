@@ -2660,3 +2660,14 @@ body.lootDrawerOpen.subCompact #lootDrawerToggle{ top: 4px; }
 .subMenu.compact .hudXp{ align-items: center; flex-direction: row; gap: 8px; }
 .subMenu.compact .hudXp .hudLbl{ margin-bottom: 0; }
 .subMenu.compact .hudXp .playerLv{ padding: 2px 5px; }
+/* tighter XP section */
+.hudXp .hudLbl{ gap: 5px; letter-spacing: 0; }
+.hudXp .xpTxt{ font-size: 11px; letter-spacing: 0; }
+.hudXp .playerLv{ letter-spacing: 0; }
+.hudBar.playerXp{ width: 100px; }
+.hudXp{ padding: 0 12px; }
+@media (max-width: 760px){ .hudBar.playerXp{ width: 54px; } }
+.hudBar.playerXp{ width: 100%; }
+.hudXp{ min-width: 96px; }
+.subMenu.compact .hudBar.playerXp{ width: 70px; }
+@media (max-width: 760px){ .hudBar.playerXp{ width: 100%; } .hudXp{ min-width: 0; } }
