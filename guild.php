@@ -38,10 +38,7 @@
     $rowCount = 0;
 
 
-    echo '<table>
-    <tr><td colspan="5"><b>Guild Members</b>';
-
-    echo '</td></tr>';
+    echo '<div class="consolePanel compactPanel"><h2>Guild Members</h2><div class="cList">';
 
     while($row = mysqli_fetch_array($resultGuildMember)){
       $rowCount++;
@@ -52,38 +49,26 @@
       }else{
         $guildMemberLst = $guildMemberLst.",".$row["spiritmanager_ID"];
       }
-      
 
-      echo '<tr>';
+      echo '<div class="cRow cMember">';
 
       if ($row["galaxycard_ID"] > 0){
-        echo '<td><div class="cardItem cardAvatar" style="background-image: url(DATA/CARD/'.$row["galaxycard_ID"].'_tn.jpg);"></div></td>';
+        echo '<div class="cardItem cardAvatar mini" style="background-image: url(DATA/CARD/'.(int)$row["galaxycard_ID"].'_tn.jpg);"></div>';
       }else{
-        echo '<td><div class="cardItem cardAvatar cardAvatarDefault" style="background:#000;"></div></td>'; 
+        echo '<div class="cardItem cardAvatar mini cardAvatarDefault" style="background:#000;"></div>';
       }
 
-      echo '<td>'.$row['ManagerName'].'</td>
-            <td>Shards: '.$row['ShardCount'].'
-                <br>Cards: '.$row['CardCount'].'</td>
-            <td>Survey: '.$row['SurveyCount'].'
-                <br>Rankings: '.$row['RankingCount'].'</td>
-          ';
-      
-      echo '<td>'; 
+      echo '<span class="cMain"><b>'.htmlspecialchars($row['ManagerName']).'</b>'
+            .($row["guildrole"] == 1 ? '<span class="cCat">Leader</span>' : '')
+            .'<span class="cSub">Shards '.(int)$row['ShardCount'].' &middot; Cards '.(int)$row['CardCount']
+            .' &middot; Survey '.(int)$row['SurveyCount'].' &middot; Rankings '.(int)$row['RankingCount'].'</span></span>';
 
-      if ($row["guildrole"] == 1) {
-        echo 'Guild Leader'; 
-      }else{
-        echo 'Member'; 
-      }
-      echo '<br><span title="'.$formatted_date.'">Active: '. timeAgo($row['DateLogin']); 
+      echo '<span class="cDate" title="'.$formatted_date.'">'.timeAgo($row['DateLogin']).'</span>';
 
-      echo '</span></td>'; 
-
-      echo '</tr>';
+      echo '</div>';
     }
-      
-    echo '</table><br><br>';
+
+    echo '</div></div><br>';
 
 
     // Guild acts list ------------- -->
@@ -397,10 +382,7 @@
     $resultSurveyStatCat = mysqli_query($connect, $getSurveyStatCat);
 
 
-    echo '<table>
-      <tr><td colspan="6"><b>Survey Categories</b></td></tr>';
-
-      echo '<tr><td></td><td>Survey</td><td>Support</td></tr>';
+    echo '<div class="consolePanel compactPanel"><h2>Survey Categories</h2><div class="cList">';
 
       $rowCount = 0;
 
@@ -408,26 +390,22 @@
         if (isset($row['SupportCount'])) {
           $rowCount++;
           $supportCount = $row['SupportCount'];
-          
+
           if ($rowCount == 1) {
-            if ($supportCount > 0) {
-              $maxStatValue = $supportCount;
-            }else{
-              $maxStatValue = 1;
-            }
+            $maxStatValue = ($supportCount > 0) ? $supportCount : 1;
           }
 
           $statWidth = $supportCount/$maxStatValue*100;
 
-          echo '<tr>
-              <td>'.$rowCount.'</td>
-              <td><strong>'.$row['Title'].'</strong></td>
-              <td class="colStatBar"><span class="statBar" style="width:'.$statWidth.'%">'.$supportCount.'</span></td>';
-          echo '</tr>';
+          echo '<div class="cRow">
+              <span class="cRank">'.$rowCount.'</span>
+              <span class="cMain"><b>'.htmlspecialchars($row['Title']).'</b></span>
+              <span class="cBar"><span class="statBar" style="width:'.$statWidth.'%">'.(int)$supportCount.'</span></span>
+              </div>';
         }
       }
 
-    echo '</table><br><br>';
+    echo '</div></div><br>';
 
 
 
@@ -454,10 +432,7 @@
     //echo mysqli_errno($connect) . ": " . mysqli_error($connect). "\n <br/>";
 
 
-    echo '<table>
-      <tr><td colspan="6"><b>Popular Choices</b></td></tr>';
-
-      echo '<tr><td></td><td>Survey</td><td>Choice</td><td>Support</td><td></td></tr>';
+    echo '<div class="consolePanel compactPanel"><h2>Popular Choices</h2><div class="cList">';
 
       $rowCount = 0;
 
@@ -480,44 +455,34 @@
               LIMIT 5
               ";
           $resultTopSupport = mysqli_query($connect, $getTopSupport);
-          
 
           if ($rowCount == 1) {
-            if ($nbAnswer > 0) {
-              $maxStatValue = $nbAnswer;
-            }else{
-              $maxStatValue = 1;
-            }
+            $maxStatValue = ($nbAnswer > 0) ? $nbAnswer : 1;
           }
 
           $statWidth = $nbAnswer/$maxStatValue*100;
 
-          echo '<tr>
-              <td>'.$rowCount.'</td>
-              <td><strong>'.$row['surveyTitle'].'</strong></td>
-              <td>'.$row['choiceTitle'].'</td>
-              <td class="colStatBar"><span class="statBar" style="width:'.$statWidth.'%">'.$nbAnswer.'</span></td>
-              <td>';
-
-
-          echo '<div class="btIconCtn">
+          echo '<div class="cRow">
+              <span class="cRank">'.$rowCount.'</span>
+              <span class="cMain"><b>'.htmlspecialchars($row['surveyTitle']).'</b><span class="cSub">'.htmlspecialchars($row['choiceTitle']).'</span></span>
+              <span class="cBar"><span class="statBar" style="width:'.$statWidth.'%">'.(int)$nbAnswer.'</span></span>
+              <span class="cAct">
+                <div class="btIconCtn">
                   <a href="javascript:;" class="button1 small btIcon">+</a>
-                  <div class="btSubmenu">';
-                    echo '<ul class="listSupporter">';
-                      while($row2 = mysqli_fetch_array($resultTopSupport)){
-                        echo '<li>'.$row2['ManagerName'].' - '.$row2['supportNb'].'</li>';
-                      }
-                    echo '</ul>';
-                  
-          echo '</div>
+                  <div class="btSubmenu">
+                    <ul class="listSupporter">';
+          while($row2 = mysqli_fetch_array($resultTopSupport)){
+            echo '<li>'.htmlspecialchars($row2['ManagerName']).' - '.(int)$row2['supportNb'].'</li>';
+          }
+          echo '    </ul>
+                  </div>
+                </div>
+              </span>
               </div>';
-
-
-          echo '</td></tr>';
         }
       }
 
-    echo '</table><br><br>';
+    echo '</div></div>';
 
 
   }// if guildCheck

@@ -601,10 +601,7 @@ if ($filterSurveyCat == 8) {
     $resultStats = mysqli_query($connect, $getStats);
 
 
-    echo '<table>
-      <tr><td colspan="5"><b>Popular Surveys</b></td></tr>';
-
-      echo '<tr><td></td><td>Name</td><td>Support</td><td>My Support</td><td>Players</td></tr>';
+    echo '<div class="consolePanel compactPanel"><h2>Popular Surveys</h2><div class="cList">';
 
       $rowCount = 0;
 
@@ -614,25 +611,19 @@ if ($filterSurveyCat == 8) {
         $nbAnswer = $row['SupportCount'];
 
         if ($rowCount == 1) {
-          if ($nbAnswer > 0) {
-            $maxStatValue = $nbAnswer;
-          }else{
-            $maxStatValue = 1;
-          }
+          $maxStatValue = ($nbAnswer > 0) ? $nbAnswer : 1;
         }
 
         $statWidth = $nbAnswer/$maxStatValue*100;
 
-        echo '<tr>
-            <td>'.$rowCount.'</td>
-            <td><strong>'.$row['Question'].'</strong></td>
-            <td class="colStatBar"><span class="statBar" style="width:'.$statWidth.'%">'.$nbAnswer.'</span></td>
-            <td>'.$row['MySupportCount'].'</td>
-            <td>'.$row['PlayerCount'].'</td>
-            </tr>';
+        echo '<div class="cRow">
+            <span class="cRank">'.$rowCount.'</span>
+            <span class="cMain"><b>'.htmlspecialchars($row['Question']).'</b><span class="cSub">You '.(int)$row['MySupportCount'].' &middot; '.(int)$row['PlayerCount'].' player'.($row['PlayerCount'] == 1 ? '' : 's').'</span></span>
+            <span class="cBar"><span class="statBar" style="width:'.$statWidth.'%">'.(int)$nbAnswer.'</span></span>
+            </div>';
       }
 
-    echo '</table><br><br>';
+    echo '</div></div>';
 
     /* My Favorites */
     $getStatsFav = "SELECT gss.surveychoice_ID, gss.SpiritManager_ID, gss.surveychoice_ID, gss.supportNb, gss.tierLevel,

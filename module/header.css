@@ -3019,3 +3019,6 @@ body.lootDrawerOpen.subCompact #lootDrawerToggle{ top: 4px; }
 /* UnderStation keeps its camel case inside uppercase text (<span class="camel">) */
 .camel{ text-transform: none; }
 .rulesPanel .codexSubItem{ font-size: 12px; padding-left: 22px; }
+.cMember .cardAvatar.mini{ flex: none; }
+.cMember .cDate{ width: auto; }
+@media (max-width: 560px){ .cRow.cMember .cMain{ flex: 1 1 0 !important; } .cMember .cSub{ white-space: normal; } .cMember .cDate{ flex-basis: 100%; margin-left: 44px; text-align: left; width: auto; } }
