@@ -40,7 +40,7 @@
 
   <!-- Setup: floor + team -->
   <div id="uSetup" class="hidden">
-    <p class="taskDescr">Walk 3 squares forward: an enemy, a group, then the boss. Each floor makes the enemies twice as strong as the floor before. A run costs 1 UnderStation token.</p>
+    <p class="taskDescr">Walk through 3 rooms: an enemy, a group, then the boss. Each floor makes the enemies twice as strong as the floor before. A run costs 1 UnderStation token.</p>
     <h3>Floor</h3>
     <div class="uFloors" id="uFloors"></div>
     <h3>Your team <span class="taskDescr">(front hero first)</span></h3>
@@ -99,8 +99,8 @@
     teamSize: <?= (int)$teamSize ?>,
     tokens: <?= (int)$tokenInfo['qty'] ?>,
     heroes: <?= json_encode($heroCards) ?>,
-    names: <?= json_encode(UNDER_SQUARE_NAMES) ?>,
-    cells: [7, 4, 1],         // map cell (3x3, 0 = top left) of each square: bottom middle, middle, top middle
+    names: <?= json_encode(UNDER_ROOM_NAMES) ?>,
+    cells: [7, 4, 1],         // map cell (3x3, 0 = top left) of each room: bottom middle, middle, top middle
     selected: null, busy: false, picks: [], floor: 1
   };
 
@@ -155,7 +155,7 @@
     return '<div class="' + cls + '" data-key="' + u.key + '">'
          + '<div class="uPortrait">' + (img ? '<img src="' + img + '" alt="" onerror="this.style.visibility=\'hidden\'">' : '') + '</div>'
          + '<div class="uName">' + esc(u.name) + '</div>'
-         + '<div class="uBar' + barClass(u) + '"><span style="width:' + Math.max(0, 100 * u.hp / u.maxHp) + '%"></span></div>'
+         + '<div class="uBar' + barClass(u) + '"><span style="width:' + Math.max(0, 100 * u.hp / u.maxHp) + '%"></span><i class="uBarPrev"></i></div>'
          + '<div class="uHp">' + u.hp + ' / ' + u.maxHp + '</div>'
          + '<div class="uStats"><span class="uArmor" title="Armor: reduces each hit (pierce lets a part through)">' + ico('armor') + u.armor + '</span>'
          + '<span title="Damage per hit">' + ico('dmg') + u.dmg + '</span>' + atk + '</div></div>';
@@ -198,11 +198,11 @@
     var ctr = '';
     if (st.phase === 'player') {
       ctr = '<a href="javascript:;" class="button1 small btEnd">End turn</a><a href="javascript:;" class="button1 small btLeave">Abandon run</a>';
-      $('#uInfo').html(U.selected ? preview(st, st.heroes.filter(function(h) { return h.key === U.selected; })[0]) + '<br><small>Click the glowing enemy to attack.</small>'
-                                  : 'Choose a glowing hero to attack with.');
+      $('#uInfo').html(U.selected ? preview(st, st.heroes.filter(function(h) { return h.key === U.selected; })[0]) + '<br><small>Click the targeted enemy to attack.</small>'
+                                  : 'Choose an active hero to attack with.');
     } else if (st.phase === 'cleared') {
       ctr = '<a href="javascript:;" class="button1 btForward">Move forward &rarr;</a>';
-      $('#uInfo').html('Square cleared! Your heroes recover some HP when you move forward.');
+      $('#uInfo').html('Room cleared! Your heroes keep their current HP in the next room.');
     } else if (st.phase === 'won') {
       ctr = '<a href="javascript:;" class="button1 btLeave">Leave the dungeon</a>';
       $('#uInfo').html('<b>Boss defeated!</b>');
@@ -292,7 +292,7 @@
 
   function setBar(tEl, hp, maxHp) {
     var bar = tEl.querySelector('.uBar');
-    bar.firstElementChild.style.width = Math.max(0, 100 * hp / maxHp) + '%';
+    bar.querySelector('span').style.width = Math.max(0, 100 * hp / maxHp) + '%';
     bar.className = 'uBar' + barClass({hp: hp, maxHp: maxHp});
     tEl.querySelector('.uHp').textContent = hp + ' / ' + maxHp;
   }
@@ -417,6 +417,27 @@
   $('#uControls').on('click', '.btForward', function() { act('forward'); });
   $('#uControls').on('click', '.btLeave', function() {
     if (U.state && (U.state.phase === 'won' || U.state.phase === 'lost' || confirm('Abandon this run? The token is not refunded.'))) { act('leave'); }
+  });
+
+  // after selecting a hero, hovering the target shows the damage it would take as a white part of its life bar
+  function previewDamage(st, h) {
+    var target = living(st.enemies)[0], kind = heroKind(st, h);
+    if (!target || !kind) { return null; }
+    var hits = kind === 'melee' ? h.mHits : h.rHits, pierce = kind === 'melee' ? h.mPierce : h.rPierce;
+    return {target: target, total: Math.min(target.hp, hits * hitDamage(h.dmg, target.armor, pierce))};
+  }
+  $('#uEnemies').on('mouseenter', '.uTarget', function() {
+    var st = U.state, hero = st && U.selected && st.heroes.filter(function(h) { return h.key === U.selected; })[0];
+    var pv = hero && previewDamage(st, hero);
+    if (!pv) { return; }
+    var prev = this.querySelector('.uBarPrev');
+    prev.style.left = (100 * (pv.target.hp - pv.total) / pv.target.maxHp) + '%';
+    prev.style.width = (100 * pv.total / pv.target.maxHp) + '%';
+    this.querySelector('.uHp').innerHTML = (pv.target.hp - pv.total) + ' / ' + pv.target.maxHp + ' <span class="uHpPrev">(&minus;' + pv.total + ')</span>';
+  }).on('mouseleave', '.uTarget', function() {
+    var st = U.state, t = st && living(st.enemies)[0];
+    this.querySelector('.uBarPrev').style.width = '0';
+    if (t) { this.querySelector('.uHp').textContent = t.hp + ' / ' + t.maxHp; }
   });
 
   // hover preview of a hero's attack

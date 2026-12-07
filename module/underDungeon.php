@@ -1,7 +1,7 @@
 <?php
   /* UnderStation dungeon (included by module/header.php after heroBattle.php, whose heroUnit / heroHitDamage it reuses).
 
-     A run walks a 3 square column of a 3x3 map, always forward: 0 entrance (1 enemy), 1 guard room (3 enemies),
+     A run walks a column of 3 rooms of a 3x3 map, always forward: 0 entrance (1 enemy), 1 guard room (3 enemies),
      2 boss chamber (the raid boss). Enemies come from the galaxyraid table (UNDER_LAYOUT lists the ids, front first)
      and are multiplied by 2^(floor - 1) in HP and damage. Beating the boss opens the next floor.
 
@@ -13,9 +13,8 @@
      The server plays every action (the page only posts "hero X attacks") and answers with the events to animate and the
      new state. Everything is saved in gunderrun.state, so a reload never changes the result (sql/understation.sql). */
 
-  const UNDER_LAYOUT = [[3], [4, 4, 3], [6]];          // galaxyraid ids per square, front enemy first
-  const UNDER_SQUARE_NAMES = ['Entrance', 'Guard room', 'Boss chamber'];
-  const UNDER_HEAL = 0.5;            // living heroes recover this part of their max HP when they move forward
+  const UNDER_LAYOUT = [[3], [4, 4, 3], [6]];          // galaxyraid ids per room, front enemy first
+  const UNDER_ROOM_NAMES = ['Entrance', 'Guard room', 'Boss chamber'];
   const UNDER_TOKEN_HOURS = 10;      // 1 UnderStation token every 10 hours...
   const UNDER_TOKEN_MAX = 3;         // ...up to 3
   const UNDER_BOSS_SHARDS = 2;       // shards of a random hero for the boss
@@ -44,7 +43,7 @@
     return $row ? max(1, (int)$row['maxFloor']) : 1;
   }
 
-  // Enemies of a square, stats multiplied for the floor (HP and damage x2 per floor: x1, x2, x4...)
+  // Enemies of a room, stats multiplied for the floor (HP and damage x2 per floor: x1, x2, x4...)
   function underEnemies($connect, $step, $floor) {
     $mult = 2 ** (max(1, (int)$floor) - 1);
     $pierce = heroPierceRatios($connect);
@@ -169,7 +168,7 @@
     return ['levelBefore' => $before, 'levelAfter' => $level];
   }
 
-  // A square is cleared: XP for the heroes and the player, and for the boss the shards and the next floor. Runs once
+  // A room is cleared: XP for the heroes and the player, and for the boss the shards and the next floor. Runs once
   // (only the request that saved the "cleared" state gets here).
   function underClearRewards($connect, $managerId, &$st) {
     $managerId = (int)$managerId;
@@ -289,10 +288,6 @@
       if ( $st['phase'] != 'cleared' || $st['step'] >= count(UNDER_LAYOUT) - 1 ) { underReply(['ok' => false, 'error' => 'You cannot move forward.']); }
       $st['step']++;
       $st['enemies'] = underEnemies($connect, $st['step'], $st['floor']);
-      foreach ($st['heroes'] as &$hero) {
-        if ($hero['hp'] > 0) { $hero['hp'] = min($hero['maxHp'], $hero['hp'] + (int)round($hero['maxHp'] * UNDER_HEAL)); }
-      }
-      unset($hero);
       $st['turn'] = 1; $st['acted'] = []; $st['phase'] = 'player'; $st['rewards'] = null;
     } else {
       underReply(['ok' => false, 'error' => 'Unknown action.']);

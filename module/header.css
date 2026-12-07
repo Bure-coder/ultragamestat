@@ -2815,7 +2815,7 @@ body.lootDrawerOpen.subCompact #lootDrawerToggle{ top: 4px; }
 .uPortrait{ background: #000 center / cover; height: 78px; }
 .uPortrait img{ display: block; height: 100%; object-fit: cover; object-position: top; width: 100%; }
 .uName{ font-size: 12px; font-weight: bold; overflow: hidden; padding: 3px 6px 0; text-overflow: ellipsis; white-space: nowrap; }
-.uBar{ background: #1a0f12; height: 8px; margin: 3px 6px 0; overflow: hidden; border-radius: 4px; }
+.uBar{ background: #1a0f12; position: relative; height: 8px; margin: 3px 6px 0; overflow: hidden; border-radius: 4px; }
 .uBar span{ background: linear-gradient(#5cff7a, #1fae3d); display: block; height: 100%; transition: width .35s ease-out; }
 .uEnemy .uBar span{ background: linear-gradient(#ff7a7a, #c42b2b); }
 .uBar.mid span{ background: linear-gradient(#ffd23d, #d69a00); }
@@ -2869,3 +2869,6 @@ body.lootDrawerOpen.subCompact #lootDrawerToggle{ top: 4px; }
   .uStats{ font-size: 10px; }
   .uTop{ gap: 10px; }
 }
+
+.uBarPrev{ background: #fff; box-shadow: 0 0 6px #fff; height: 100%; left: 0; position: absolute; top: 0; width: 0; }
+.uHpPrev{ color: #fff; }
