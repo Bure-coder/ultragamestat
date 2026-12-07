@@ -2872,3 +2872,14 @@ body.lootDrawerOpen.subCompact #lootDrawerToggle{ top: 4px; }
 
 .uBarPrev{ background: #fff; box-shadow: 0 0 6px #fff; height: 100%; left: 0; position: absolute; top: 0; width: 0; }
 .uHpPrev{ color: #fff; }
+
+/* admin content forms (indexLive): labeled fields in a wrapping grid */
+.adminForms h3{ margin-top: 20px; }
+.adminForms h3:first-of-type{ margin-top: 10px; }
+.adminForm{ align-items: flex-end; display: flex; flex-wrap: wrap; gap: 10px 12px; margin: 6px 0 4px; }
+.afField{ color: #6a9aa6; display: flex; flex: 1 1 130px; flex-direction: column; font-size: 11px; gap: 4px; letter-spacing: 1px; min-width: 0; text-transform: uppercase; }
+.afField.afWide{ flex: 2 1 240px; }
+.afField input, .afField select{ background: #04131a; border: 1px solid #1f6f7a; border-radius: 6px; box-sizing: border-box; color: #d4f4f7; font-size: 14px; height: 34px; letter-spacing: 0; padding: 0 10px; text-transform: none; width: 100%; }
+.afField input:focus, .afField select:focus{ border-color: #3df5ff; box-shadow: 0 0 0 1px #3df5ff; outline: 0; }
+.adminForm .button1{ flex: none; }
+@media (max-width: 480px){ .afField, .afField.afWide{ flex-basis: 100%; } .adminForm .button1{ width: 100%; } }

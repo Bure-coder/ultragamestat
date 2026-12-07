@@ -9,44 +9,64 @@
 
 
 // Super Admin Insert /////////
-if ( isset($_POST["sentAddQuestion"]) ){
-  $questionCat = $_POST["questionCat"];
-  $addTitle = $_POST["addTitle"];
-  $addQuestion = $_POST["addQuestion"];
-  $surveyType = $_POST["surveyType"];
-  $tierLevel = $_POST["tierLevel"];
-  
-  $queryAddSurvey = "INSERT INTO survey (`surveyCat_ID`, `surveyType_ID`, `tierLevel`, `Title`, `Question`) 
-          VALUES ('$questionCat', '$surveyType', '$tierLevel', '$addTitle', '$addQuestion');";
-  $resultAddSurvey = mysqli_query($connect, $queryAddSurvey);
-  
-  //echo "New Survey: $addQuestion <br/>";
-  
-  header("Location: ".$indexPage);
+// Each form redirects to its own anchor so the page stays on the form that was just used
+if ( isSuperAdmin() && isset($_POST["sentAddSurveyCat"]) ){
+  $catTitle = mysqli_real_escape_string($connect, trim($_POST["catTitle"]));
+  $catTier = max(1, (int)$_POST["catTier"]);
+
+  if ( $catTitle !== '' ){
+    mysqli_query($connect, "INSERT INTO surveycat (`active`, `tierLevel`, `Title`) VALUES (1, $catTier, '$catTitle')");
+    $_SESSION["toast"] = "Category added.";
+  }
+
+  header("Location: ".$indexPage."#newCategory");
+  exit;
 }
 
-if ( isset($_POST["sentAddChoice"]) ){
-  $surveyId = $_POST["surveyId"];
-  $addChoice = $_POST["addChoice"];
-  $nbPoint = $_POST["nbPoint"];
-  $rank = $_POST["rank"];
-  
-  $queryAddSurvey = "INSERT INTO surveychoice (`survey_ID`, `Title`, `nbPoint`, `rank`) 
-          VALUES ('$surveyId', '$addChoice', '$nbPoint', '$rank');";
-  $resultAddSurvey = mysqli_query($connect, $queryAddSurvey);
-  
-  header("Location: ".$indexPage);
+if ( isSuperAdmin() && isset($_POST["sentAddQuestion"]) ){
+  $questionCat = (int)$_POST["questionCat"];
+  $addTitle = mysqli_real_escape_string($connect, trim($_POST["addTitle"]));
+  $addQuestion = mysqli_real_escape_string($connect, trim($_POST["addQuestion"]));
+  $surveyType = (int)$_POST["surveyType"];
+  $tierLevel = max(1, (int)$_POST["tierLevel"]);
+
+  if ( $questionCat > 0 && $addQuestion !== '' ){
+    mysqli_query($connect, "INSERT INTO survey (`surveyCat_ID`, `surveyType_ID`, `tierLevel`, `Title`, `Question`)
+            VALUES ('$questionCat', '$surveyType', '$tierLevel', '$addTitle', '$addQuestion')");
+    $_SESSION["toast"] = "Question added.";
+  }
+
+  header("Location: ".$indexPage."#newQuestion");
+  exit;
 }
 
-if ( isset($_POST["sentAddPlayer"]) ){
-  $addPlayer = $_POST["addPlayer"];
+if ( isSuperAdmin() && isset($_POST["sentAddChoice"]) ){
+  $surveyId = (int)$_POST["surveyId"];
+  $addChoice = mysqli_real_escape_string($connect, trim($_POST["addChoice"]));
+  $nbPoint = (int)$_POST["nbPoint"];
+  $rank = (int)$_POST["rank"];
+
+  if ( $surveyId > 0 && $addChoice !== '' ){
+    mysqli_query($connect, "INSERT INTO surveychoice (`survey_ID`, `Title`, `nbPoint`, `rank`)
+            VALUES ('$surveyId', '$addChoice', '$nbPoint', '$rank')");
+    $_SESSION["toast"] = "Choice added.";
+  }
+
+  header("Location: ".$indexPage."#newChoice");
+  exit;
+}
+
+if ( isSuperAdmin() && isset($_POST["sentAddPlayer"]) ){
+  $addPlayer = mysqli_real_escape_string($connect, trim($_POST["addPlayer"]));
   $addUuid = bin2hex(random_bytes(8));
-  
-  $queryAddPlayer = "INSERT INTO spiritmanager (`ManagerName`, `uuid`) 
-          VALUES ('$addPlayer', '$addUuid');";
-  $resultAddPlayer = mysqli_query($connect, $queryAddPlayer);
-  
-  header("Location: ".$indexPage);
+
+  if ( $addPlayer !== '' ){
+    mysqli_query($connect, "INSERT INTO spiritmanager (`ManagerName`, `uuid`) VALUES ('$addPlayer', '$addUuid')");
+    $_SESSION["toast"] = "Player added.";
+  }
+
+  header("Location: ".$indexPage."#newPlayer");
+  exit;
 }
 
 
@@ -1032,7 +1052,7 @@ if ( isset($_POST["sentAdminSurvey"]) ){
   ?>
   
   <h2>- Admin -</h2>
-  
+
   <?php ///////////////////////////////////////////////////////////////////////////////////////
   	$getSurveyCatList = "SELECT surveyCat_ID, Title
                 FROM surveycat
@@ -1049,58 +1069,70 @@ if ( isset($_POST["sentAdminSurvey"]) ){
   
   ?>
   
-  <h2 id="adminB">New Question</h2>
-  
-  <form action="" method="post" class="formStyle">
-    <input type="hidden" name="sentAddQuestion" value="1">
-    
-    <select name="questionCat" id="questionCat" required>
-      <option value="">- Category -</option>
-      <?php 
-      	while($rowCatList = mysqli_fetch_array($resultSurveyCatList)){
-          echo '<option value="'.$rowCatList['surveyCat_ID'].'">'.$rowCatList['Title'].'</option>';
-        }
-	  ?>
-    </select>
-    <input type="text" name="addTitle" id="addTitle" placeholder="Title" value="">
-    <input type="text" name="addQuestion" id="addQuestion" placeholder="Question" value="" size="40" required>
-    <input type="text" name="surveyType" id="surveyType" value="2" size="5" required>
-    <input type="text" name="tierLevel" id="tierLevel" value="1" size="5" required>
-    
-    <button type="submit" id="btAddQuestion" class="button1">Confirm</button><br>
-  </form>
-  
-  
-  <h2 id="adminB">New Question choice</h2>
-  
-  <form action="" method="post" class="formStyle">
-    <input type="hidden" name="sentAddChoice" value="1">
-    
-    <select name="surveyId" id="surveyId" required>
-      <option value="">- Survey -</option>
-      <?php 
-      	while($rowQuestionList = mysqli_fetch_array($resultQuestionList)){
-          echo '<option value="'.$rowQuestionList['survey_ID'].'">'.$rowQuestionList['Title'].'</option>';
-        }
-	  ?>
-    </select>
-    <input type="text" name="addChoice" id="addChoice" placeholder="Question choice" value="" size="40" required>
-    <input type="text" name="nbPoint" id="nbPoint" placeholder="Points" value="" size="5" required>
-    <input type="text" name="rank" id="rank" value="0" size="5" required>
-    
-    <button type="submit" id="btAddChoice" class="button1">Confirm</button><br>
-  </form>
+  <div class="consolePanel adminPanel adminForms">
+    <h2>Content tools</h2>
+    <p class="taskDescr">Super admin only. After a submit the page comes back to the form you used.</p>
 
+    <h3 id="newCategory">New survey category</h3>
+    <form action="" method="post" class="adminForm">
+      <input type="hidden" name="sentAddSurveyCat" value="1">
+      <label class="afField afWide">Category name<input type="text" name="catTitle" placeholder="e.g. Movie / TV Ranking" required></label>
+      <label class="afField">Tier level<input type="number" name="catTier" value="1" min="1" required></label>
+      <button type="submit" class="button1 small">Add category</button>
+    </form>
 
-  <h2 id="adminB">New Player</h2>
-  
-  <form action="" method="post">
-    <input type="hidden" name="sentAddPlayer" value="1">
-    
-    <input type="text" name="addPlayer" id="addPlayer" placeholder="Player" value="" size="40" required>
-    
-    <button type="submit" id="btAddPlayer" class="button1">Confirm</button><br>
-  </form>
+    <h3 id="newQuestion">New question</h3>
+    <form action="" method="post" class="adminForm">
+      <input type="hidden" name="sentAddQuestion" value="1">
+      <label class="afField">Survey category
+        <select name="questionCat" required>
+          <option value="">- Choose -</option>
+          <?php
+            mysqli_data_seek($resultSurveyCatList, 0);
+            while($rowCatList = mysqli_fetch_array($resultSurveyCatList)){
+              echo '<option value="'.(int)$rowCatList['surveyCat_ID'].'">'.htmlspecialchars($rowCatList['Title']).'</option>';
+            }
+          ?>
+        </select>
+      </label>
+      <label class="afField">Type
+        <select name="surveyType" required>
+          <option value="2">Ranking</option>
+          <option value="1">Open</option>
+        </select>
+      </label>
+      <label class="afField">Tier level<input type="number" name="tierLevel" value="1" min="1" required></label>
+      <label class="afField afWide">Title<input type="text" name="addTitle" placeholder="Short name shown in lists"></label>
+      <label class="afField afWide">Question<input type="text" name="addQuestion" placeholder="What players are asked" required></label>
+      <button type="submit" class="button1 small">Add question</button>
+    </form>
+
+    <h3 id="newChoice">New question choice</h3>
+    <form action="" method="post" class="adminForm">
+      <input type="hidden" name="sentAddChoice" value="1">
+      <label class="afField afWide">Ranking question
+        <select name="surveyId" required>
+          <option value="">- Choose -</option>
+          <?php
+            while($rowQuestionList = mysqli_fetch_array($resultQuestionList)){
+              echo '<option value="'.(int)$rowQuestionList['survey_ID'].'">'.htmlspecialchars($rowQuestionList['Title']).'</option>';
+            }
+          ?>
+        </select>
+      </label>
+      <label class="afField afWide">Choice<input type="text" name="addChoice" placeholder="Answer players can pick" required></label>
+      <label class="afField">Points<input type="number" name="nbPoint" placeholder="e.g. 50" required></label>
+      <label class="afField">Rank<input type="number" name="rank" value="0" required></label>
+      <button type="submit" class="button1 small">Add choice</button>
+    </form>
+
+    <h3 id="newPlayer">New player</h3>
+    <form action="" method="post" class="adminForm">
+      <input type="hidden" name="sentAddPlayer" value="1">
+      <label class="afField afWide">Player name<input type="text" name="addPlayer" placeholder="Name" required></label>
+      <button type="submit" class="button1 small">Add player</button>
+    </form>
+  </div>
 
   
   <?php ///////////////////////////////////////////////////////////////////////////////////////
