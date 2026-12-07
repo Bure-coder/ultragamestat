@@ -752,6 +752,26 @@ function guildJoin($connect, $managerId, $guildId) {
   return $guild['Name'];
 }
 
+// Leaves the guild. A leader who leaves hands the guild to the member who joined first.
+function guildLeave($connect, $managerId) {
+  $managerId = (int)$managerId;
+  $result = mysqli_query($connect, "SELECT gjm.guild_ID, gjm.guildrole, g.Name FROM guildjctmanager gjm
+                                    LEFT JOIN guild g ON g.guild_ID = gjm.guild_ID WHERE gjm.spiritmanager_ID = $managerId LIMIT 1");
+  $row = $result ? mysqli_fetch_assoc($result) : null;
+  if (!$row) { return ['error' => 'You are not in a guild.']; }
+
+  $guildId = (int)$row['guild_ID'];
+  mysqli_query($connect, "DELETE FROM guildjctmanager WHERE spiritmanager_ID = $managerId AND guild_ID = $guildId");
+  if (mysqli_affected_rows($connect) < 1) { return ['error' => 'You are not in a guild.']; }
+
+  if ((int)$row['guildrole'] == 1) {
+    mysqli_query($connect, "UPDATE guildjctmanager SET guildrole = 1 WHERE guild_ID = $guildId
+                            AND NOT EXISTS (SELECT 1 FROM (SELECT guildjctmanager_ID FROM guildjctmanager WHERE guild_ID = $guildId AND guildrole = 1) x)
+                            ORDER BY guildjctmanager_ID LIMIT 1");
+  }
+  return $row['Name'];
+}
+
 // Player energy ///////////////////////////////////////////////////////////////
 // Energy refills 1 point every 5 minutes until full (spiritmanager.energyUpdated, sql/energy_regen.sql). It is only
 // worked out when needed: regenEnergy() adds the points earned since the timer started and moves the timer forward by

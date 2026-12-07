@@ -66,8 +66,8 @@
               <span class="cStats">
                 <span class="cStat cStatLv"><span>Lv</span><b>'.(int)$memberLv.'</b></span>
                 <span class="cStat cStatPower"><span>Power</span><b>'.number_format($memberPower).'</b></span>
-                <span class="cStat"><span>Shards</span><b>'.(int)$row['ShardCount'].'</b></span>
                 <span class="cStat"><span>Cards</span><b>'.(int)$row['CardCount'].'</b></span>
+                <span class="cStat"><span>Shards</span><b>'.(int)$row['ShardCount'].'</b></span>
                 <span class="cStat"><span>Survey</span><b>'.(int)$row['SurveyCount'].'</b></span>
                 <span class="cStat"><span>Rankings</span><b>'.(int)$row['RankingCount'].'</b></span>
               </span>
@@ -78,7 +78,12 @@
       echo '</div>';
     }
 
-    echo '</div></div><br>';
+    echo '</div>
+          <form method="post" action="" class="guildLeave" onsubmit="return confirm(\'Leave '.htmlspecialchars(addslashes($guildName), ENT_QUOTES).'?\');">
+            <input type="hidden" name="sentLeaveGuild" value="1">
+            <button type="submit" class="button1 small btDanger">Leave guild</button>
+          </form>
+        </div><br>';
 
 
     // Guild acts list ------------- -->
@@ -91,7 +96,7 @@
           </form>';
 
           // rooms waiting for players first, then the started ones, newest first
-          $getPgameList = "SELECT gpg.gplayergame_ID, gpg.title, gpg.gameStatus_ID, sm.ManagerName
+          $getPgameList = "SELECT gpg.gplayergame_ID, gpg.title, gpg.gameStatus_ID, gpg.DateCreated, sm.ManagerName
                            ,(SELECT COUNT(spiritmanager_ID) FROM gplayerjctmanager pjm WHERE gpg.gplayergame_ID = pjm.gplayergame_ID) as PlayerCount
                            ,(SELECT COUNT(spiritmanager_ID) FROM gplayerjctmanager pjm WHERE gpg.gplayergame_ID = pjm.gplayergame_ID AND pjm.spiritmanager_ID = $managerId) as isJoined
             FROM gplayergame gpg
@@ -109,6 +114,7 @@
 
             echo '<div class="cRow cActivity">
                     <span class="cMain"><b>'.htmlspecialchars($row['title']).'</b><span class="cSub">by '.htmlspecialchars($row['ManagerName']).'</span></span>
+                    <span class="cDate" title="'.date("Y-m-d - H:i", strtotime($row['DateCreated'])).'">'.date("M j, Y", strtotime($row['DateCreated'])).'</span>
                     <span class="cStatus '.($waiting ? 'waiting' : 'started').'">'.($waiting ? 'Waiting for players' : 'Game started').'</span>
                     <span class="cPts" title="Players">'.(int)$row['PlayerCount'].' player'.($row['PlayerCount'] == 1 ? '' : 's').'</span>
                     <span class="cAct">';
@@ -129,228 +135,154 @@
     echo '</div></div>';
 
 
-    // Raid list ------------- -->
-    echo '<div class="container">
+    // Guild raid ------------- -->
+    $raidOk = raidReady($connect);
+    echo '<div class="consolePanel compactPanel raidPanel">
           <h2>Guild Raid</h2>
-          <p>Fight against raid bosses and defeat them along with your guildmates.</p>
+          <p class="taskDescr">Defeat the raid boss with your guildmates. Everyone who damaged it is rewarded when it falls, more for more damage, and players who threw a bomb in the last 24 hours get a base reward too.</p>
 
           <form id="addRaidForm" method="post" action="">
             <input type="hidden" name="sentAddRaid" value="1">
             <input type="hidden" name="addRaidId" id="addRaidId" value="0">
           </form>';
 
-      if ( isset($_POST["sentAddRaid"]) ){
-        $itemId = $_POST["addRaidId"];
-        $errorCheck = 0;
-        $skillResult = "";
+    if (!$raidOk) {
+      echo '<p class="taskDescr">The guild raid is not set up yet: run sql/guild_raid.sql on the database.</p>';
+    } else {
+      $myHeroes = heroTableReady($connect) ? heroPlayerHeroes($connect, $managerId) : [];
+      $raidHeroCards = [];
+      foreach ($myHeroes as $hero) { $raidHeroCards[] = heroUnit($connect, $hero); }
+      $raidTeamSize = min(HERO_TEAM_SIZE, count($raidHeroCards));
+      $fightHtml = '';
 
-        $getRaidCheck = "SELECT lbjm.gRaidJctManager_ID, lbjm.totalDamage, lbjm.totalClaim, lbjm.DateNextClaim, gr.tierLevel, gr.Name
-          FROM graidjctmanager lbjm
-          LEFT JOIN galaxyraid gr ON gr.galaxyraid_ID = lbjm.galaxyraid_ID
-          WHERE lbjm.SpiritManager_ID = $managerId AND lbjm.galaxyraid_ID = $itemId";
-        $resultRaidCheck = mysqli_query($connect, $getRaidCheck);
-        $rowRaidCheck = mysqli_fetch_array($resultRaidCheck);
+      $resultRaid = mysqli_query($connect, "SELECT gr.galaxyraid_ID, gr.Name, gr.tierLevel, gr.maxHP, gjr.currentHP,
+                                                   COALESCE(m.totalDamage, 0) AS myDamage,
+                                                   GREATEST(0, TIMESTAMPDIFF(SECOND, NOW(), m.DateNextClaim)) AS bombRemain,
+                                                   GREATEST(0, TIMESTAMPDIFF(SECOND, NOW(), m.DateNextFight)) AS fightRemain
+                                            FROM galaxyraid gr
+                                            INNER JOIN guildjctraid gjr ON gjr.galaxyraid_ID = gr.galaxyraid_ID AND gjr.guild_ID = $guildId
+                                            LEFT JOIN graidjctmanager m ON m.galaxyraid_ID = gr.galaxyraid_ID AND m.spiritmanager_ID = $managerId
+                                            WHERE gr.Active = 1
+                                            ORDER BY gr.galaxyraid_ID");
 
+      if ($resultRaid && mysqli_num_rows($resultRaid) > 0) {
+        while ($row = mysqli_fetch_assoc($resultRaid)) {
+          $raidId = (int)$row['galaxyraid_ID'];
+          $hp = max(0, (int)$row['currentHP']);
+          $maxHp = max(1, (int)$row['maxHP']);
+          $pct = min(100, round($hp / $maxHp * 100, 1));
+          $defeated = ($hp <= 0);
+          $pic = file_exists(__DIR__.'/DATA/RAID/'.$raidId.'.png') ? $raidId : 1;
 
-        $getRaidInfo = "SELECT gr.tierLevel, gr.Name, gr.maxHP, gjr.currentHP
-          FROM galaxyraid gr
-          INNER JOIN guildjctraid gjr ON gjr.galaxyraid_ID = gr.galaxyraid_ID
-          WHERE gr.galaxyraid_ID = $itemId AND gjr.guild_ID = $guildId";
-        $resultRaidInfo = mysqli_query($connect, $getRaidInfo);
-        $rowRaidInfo = mysqli_fetch_array($resultRaidInfo);
+          // damage ranking of the guild against this boss
+          $resultRank = mysqli_query($connect, "SELECT m.spiritmanager_ID, m.totalDamage, m.totalClaim, m.totalFights, sm.ManagerName, sm.galaxycard_ID
+                                                FROM graidjctmanager m
+                                                INNER JOIN spiritmanager sm ON sm.SpiritManager_ID = m.spiritmanager_ID
+                                                INNER JOIN guildjctmanager gjm ON gjm.spiritmanager_ID = m.spiritmanager_ID AND gjm.guild_ID = $guildId
+                                                WHERE m.galaxyraid_ID = $raidId AND m.totalDamage > 0
+                                                ORDER BY m.totalDamage DESC, sm.ManagerName");
+          $ranks = [];
+          $sumDamage = 0;
+          while ($resultRank && ($r = mysqli_fetch_assoc($resultRank))) { $ranks[] = $r; $sumDamage += (int)$r['totalDamage']; }
+          $topDamage = count($ranks) ? max(1, (int)$ranks[0]['totalDamage']) : 1;
 
-        $boxName = $rowRaidInfo['Name'];
-        $boxTier = $rowRaidInfo['tierLevel'];
-        $currentHP = $rowRaidInfo['currentHP'];
-        $maxHP = $rowRaidInfo['maxHP'];
-        $galaxyActivityId = 16;
+          $resultLog = mysqli_query($connect, "SELECT ga.galaxyactivity_ID, ga.totalDamage, ga.DateCreated, sm.ManagerName, sm.galaxycard_ID
+                                               FROM guildactivity ga
+                                               INNER JOIN spiritmanager sm ON sm.SpiritManager_ID = ga.spiritmanager_ID
+                                               WHERE ga.guild_ID = $guildId AND ga.galaxyactivity_ID IN (16, 17) AND ga.activityItem_ID = $raidId
+                                               ORDER BY ga.DateCreated DESC LIMIT 25");
 
-        $attackDmgRand = rand(3, 5);
+          echo '<div class="raidBoss'.($defeated ? ' defeated' : '').'" data-raid="'.$raidId.'">
+                  <div class="raidPic" style="background-image: url(DATA/RAID/'.$pic.'.png);"></div>
+                  <div class="raidInfo">
+                    <div class="raidName"><b>'.htmlspecialchars($row['Name']).'</b><span class="cCat">Tier '.(int)$row['tierLevel'].'</span>'.($defeated ? '<span class="cStatus defeated">Defeated</span>' : '').'</div>
+                    <div class="raidHp"><span class="raidHpBar"><span class="raidHpFill" style="width:'.$pct.'%;"></span></span><span class="raidHpNum">'.number_format($hp).' / '.number_format($maxHp).' HP</span></div>
+                    <div class="raidMine">Your damage <b>'.number_format((int)$row['myDamage']).'</b>'.($sumDamage > 0 && $row['myDamage'] > 0 ? '<span>'.round($row['myDamage'] / $sumDamage * 100).'% of the guild</span>' : '').'</div>';
 
-        $newCurrentHP = $currentHP-$attackDmgRand;
-        $NbHourNextClain = 12*$boxTier;
-
-        
-        if ( isset($rowRaidCheck["gRaidJctManager_ID"]) == 0 ){
-          $queryAddRaid = "INSERT INTO graidjctmanager (`galaxyraid_ID`, `spiritmanager_ID`, `guild_ID`, `DateNextClaim`, `totalClaim`, `totalDamage`) 
-                      VALUES ('$itemId', '$managerId', '$guildId', DATE_ADD(NOW(), INTERVAL $NbHourNextClain HOUR), '1', '$attackDmgRand');";
-          $resultAddRaid = mysqli_query($connect, $queryAddRaid);
-
-          $resultAddText = "You attacked for $attackDmgRand damage!";
-
-        }else{
-          $NbDamage = $rowRaidCheck['totalDamage']+$attackDmgRand;
-          $NbItemTotal = $rowRaidCheck['totalClaim']+1;
-
-          $remClaim = strtotime($rowRaidCheck['DateNextClaim']) - time();
-
-          if($remClaim <= 0){
-            $queryUpdateRaid = "UPDATE graidjctmanager 
-                                SET totalClaim = $NbItemTotal, totalDamage = $NbDamage,  
-                                    DateLastClaim = NOW(), DateNextClaim = DATE_ADD(NOW(), INTERVAL $NbHourNextClain HOUR)
-                                WHERE galaxyraid_ID = $itemId AND SpiritManager_ID = $managerId;";
-            $resultUpdateRaid = mysqli_query($connect, $queryUpdateRaid);
-
-            $resultAddText = "You attacked for $attackDmgRand damage!";
-          }else{
-            $errorCheck = 1;
-            $resultAddText = "You can't do this right now.";
+          if ($defeated) {
+            echo '<div class="raidDone">The guild defeated this boss. The rewards were shared between everyone who damaged it.</div>';
+          } else {
+            $fightDisabled = ($raidTeamSize == 0);
+            echo '<div class="raidBtns">
+                    <a href="javascript:;" class="button1 small raidBtn btAddRaid" data-kind="bomb" data-remain="'.(int)$row['bombRemain'].'" rel="'.$raidId.'" title="3-5 damage"><span class="raidBtnTxt">Bomb</span></a>
+                    <a href="javascript:;" class="button1 small raidBtn btFight'.($fightDisabled ? ' disabled' : '').'" data-kind="fight" data-remain="'.(int)$row['fightRemain'].'" rel="'.$raidId.'" title="'.($fightDisabled ? 'You need a hero to fight' : 'Send 3 heroes into a 3 turn battle').'"><span class="raidBtnTxt">Fight</span></a>
+                  </div>';
           }
-
-        }
-
-        if ( $errorCheck == 0 ){
-          $queryUpdateGuildRaid = "UPDATE guildjctraid SET currentHP = $newCurrentHP, DateEdit = NOW()
-                               WHERE galaxyraid_ID = $itemId AND guild_ID = $guildId ;";
-          $resultUpdateGuildRaid = mysqli_query($connect, $queryUpdateGuildRaid);
-
-          $skillResult = addSkillExp($managerId, 13, "Raid", $connect);
-
-          $queryAddActivity = "INSERT INTO guildactivity (`galaxyactivity_ID`, `activityItem_ID`, `spiritmanager_ID`, `guild_ID`, `totalDamage`) 
-                      VALUES ('$galaxyActivityId', '$itemId', '$managerId', '$guildId', '$attackDmgRand');";
-          $resultAddActivity = mysqli_query($connect, $queryAddActivity);
-        }
-
-
-        //echo '<h3>'.$resultAddText.'<br>'.$skillResult.'</h3>';
-        echo '<h3>'.$resultAddText.'</h3>';
-
-      }
-
-
-      $getRaid = "SELECT gr.galaxyraid_ID, gr.Name, gr.tierLevel, gr.maxHP, gjr.currentHP
-          FROM galaxyraid gr
-          LEFT JOIN guildjctraid gjr ON gjr.galaxyraid_ID = gr.galaxyraid_ID
-          WHERE gr.Active = 1 AND gjr.guild_ID = $guildId
-          ORDER BY gr.galaxyraid_ID
-        ";
-      $resultRaid = mysqli_query($connect, $getRaid);
-
-
-      if (isset($resultRaid) && $resultRaid->num_rows > 0){
-        while($row = mysqli_fetch_array($resultRaid)){
-          $itemId = $row['galaxyraid_ID'];
-
-          if ($row['currentHP'] > 0) {
-            $currentHP = $row['currentHP'];
-            $remainingHP = ($row['currentHP']/$row['maxHP'])*100;
-          }else{
-            $currentHP = 0;
-            $remainingHP = 0;
-          }
-          
-
-          $getRaidCheckNb = "SELECT gRaidJctManager_ID, DateLastClaim, DateNextClaim
-            FROM graidjctmanager
-            WHERE SpiritManager_ID = $managerId AND galaxyraid_ID = $itemId";
-          $resultRaidCheckNb = mysqli_query($connect, $getRaidCheckNb);
-          $rowRaidCheckNb = mysqli_fetch_array($resultRaidCheckNb);
-
-          //echo mysqli_errno($connect) . ": " . mysqli_error($connect). "\n <br/>";
-
-          if ( isset($rowRaidCheckNb["gRaidJctManager_ID"]) == 0 ){
-            $itemCheckDate = 0;
-          }else{
-            $itemCheckDate = 1;
-          }
-
-          echo '<div class="cardItem cardSmall tierLevel1 faction0 " style="background-image: url(DATA/RAID/1.png);">
-                  <div class="cardName">'.$row['Name'].'</div>
+          echo '  </div>
                 </div>';
 
-          //<div class="lootBoxName">'.$row['Name'].'</div>
-          echo '<div class="boxListItem" rel="'.$itemId.'">
-              
-              <div class="hpBlock">
-                <span class="hpBar"><span class="hpBarInt" style="width:'.$remainingHP.'%;"></span></span>
-                '.$currentHP.' / '.$row['maxHP'].' HP
-              </div>';
+          // tabs
+          echo '<div class="raidTabs" data-raid="'.$raidId.'">
+                  <a href="javascript:;" class="raidTab active" data-pane="log'.$raidId.'">Recent activity</a>
+                  <a href="javascript:;" class="raidTab" data-pane="rank'.$raidId.'">Damage rankings</a>
+                </div>';
 
-          $btBombText = "Bomb<span>3-5 dmg</span>";
-
-          if ($row['currentHP'] > 0) {
-            if ( $itemCheckDate == 1 ){
-              $rem = strtotime($rowRaidCheckNb['DateNextClaim']) - time();
-              $day = floor($rem / 86400);
-              $hr  = floor(($rem % 86400) / 3600);
-              $min = floor(($rem % 3600) / 60);
-              $sec = ($rem % 60);
-
-              if($rem > 0){
-                echo '<div class=""><a href="javascript:;" class="btAttack disabled">'.$btBombText.'</a></div>';
-
-                if($day) echo $day."d ";
-                if($hr) echo $hr."h ";
-                if($min) echo $min."m ";
-                if($sec) echo $sec."s";
-              }else{
-                echo '<div class=""><a href="javascript:;" class="btAttack btAddRaid" rel="'.$itemId.'">'.$btBombText.'</a></div>';
-              }
-
-              
-            }else{
-              echo '<div class=""><a href="javascript:;" class="btAttack btAddRaid" rel="'.$itemId.'">'.$btBombText.'</a></div>';
-            }
+          echo '<div class="cList raidPane" id="log'.$raidId.'">';
+          $nbLog = 0;
+          while ($resultLog && ($l = mysqli_fetch_assoc($resultLog))) {
+            $nbLog++;
+            echo '<div class="cRow cLog">';
+            echo $l['galaxycard_ID'] > 0
+              ? '<div class="cardItem cardAvatar mini" style="background-image: url(DATA/CARD/'.(int)$l['galaxycard_ID'].'_tn.jpg);"></div>'
+              : '<div class="cardItem cardAvatar mini cardAvatarDefault" style="background:#000;"></div>';
+            echo '<span class="cMain"><b>'.htmlspecialchars($l['ManagerName']).'</b><span class="cSub">'.($l['galaxyactivity_ID'] == 17 ? 'fought' : 'threw a bomb at').' '.htmlspecialchars($row['Name']).'</span></span>
+                  <span class="cPts">+'.(int)$l['totalDamage'].' DMG</span>
+                  <span class="cDate" title="'.date("Y-m-d - H:i", strtotime($l['DateCreated'])).'">'.timeAgo($l['DateCreated']).'</span>
+                </div>';
           }
+          if (!$nbLog) { echo '<div class="cRow"><span class="cMain"><span class="cSub">No attacks yet. Be the first to hit this boss.</span></span></div>'; }
+          echo '</div>';
 
+          echo '<div class="cList raidPane hidden" id="rank'.$raidId.'">';
+          foreach ($ranks as $i => $r) {
+            $w = max(6, round($r['totalDamage'] / $topDamage * 100));
+            echo '<div class="cRow cLog">
+                    <span class="cRank">'.($i + 1).'</span>';
+            echo $r['galaxycard_ID'] > 0
+              ? '<div class="cardItem cardAvatar mini" style="background-image: url(DATA/CARD/'.(int)$r['galaxycard_ID'].'_tn.jpg);"></div>'
+              : '<div class="cardItem cardAvatar mini cardAvatarDefault" style="background:#000;"></div>';
+            echo '  <span class="cMain"><b>'.htmlspecialchars($r['ManagerName']).'</b><span class="cSub">'.(int)$r['totalClaim'].' bomb'.($r['totalClaim'] == 1 ? '' : 's').' &middot; '.(int)$r['totalFights'].' fight'.($r['totalFights'] == 1 ? '' : 's').'</span></span>
+                    <span class="cBar"><span class="statBar" style="width:'.$w.'%">'.number_format((int)$r['totalDamage']).'</span></span>
+                    <span class="cDate">'.round($r['totalDamage'] / max(1, $sumDamage) * 100).'%</span>
+                  </div>';
+          }
+          if (!count($ranks)) { echo '<div class="cRow"><span class="cMain"><span class="cSub">Nobody has damaged this boss yet.</span></span></div>'; }
           echo '</div>';
         }
-      }else{
-        echo '<p>No raids available</p>';
+      } else {
+        echo '<p class="taskDescr">No raids available.</p>';
       }
 
-
-
-
-    /* Recent activity */
-    $getGuildActivity = "SELECT ga.guild_ID, ga.galaxyactivity_ID, ga.spiritmanager_ID, ga.totalDamage, ga.DateCreated, 
-                         sm.ManagerName, sm.galaxycard_ID, gr.Name as raidName
-        FROM guildactivity ga
-        INNER JOIN spiritmanager sm ON sm.SpiritManager_ID = ga.spiritmanager_ID
-        LEFT JOIN galaxyraid gr ON gr.galaxyraid_ID = ga.activityItem_ID
-        WHERE ga.guild_ID = $guildId AND ga.galaxyactivity_ID = 16
-        ORDER BY ga.DateCreated DESC
-        LIMIT 25
-      ";
-    $resultGuildActivity = mysqli_query($connect, $getGuildActivity);
-
-
-    if (isset($resultGuildActivity) && $resultGuildActivity->num_rows > 0){
-
-      echo '<h3>Recent activity</h3>';
-
-      echo '<div class="ctnActivityLog">';
-        while($row = mysqli_fetch_array($resultGuildActivity)){
-          $formatted_date = date("Y-m-d - H:i", strtotime($row['DateCreated']));
-
-          echo '<div class="activityLogItem">';
-
-            echo '<div class="logItemInt">';
-              if ($row["galaxycard_ID"] > 0){
-                echo '<div class="cardItem cardAvatar mini" style="background-image: url(DATA/CARD/'.$row["galaxycard_ID"].'_tn.jpg);"></div>';
-              }else{
-                echo '<div class="cardItem cardAvatar mini cardAvatarDefault" style="background:#000;"></div>'; 
-              }
-
-              echo '<div class="logText">'.$row['ManagerName'].' threw a bomb at '.$row['raidName'].'!</div>';
-
-              echo '<div>+'.$row['totalDamage'].' DMG</div>';
-
-              echo '<div title="'.$formatted_date.'">'.timeAgo($row['DateCreated']).'</div>';
-
-            echo '</div>';
-
-          echo '</div>';
+      // Fight popup (pick 3 heroes, then the replay of the 3 turns; it has no close button)
+      if (isset($raidHeroCards) && $raidTeamSize > 0) {
+        require_once __DIR__.'/module/arenaHelpers.php';
+        echo '<div class="raidFight" id="raidFight"><div class="raidFightBox">
+                <h2 id="rfTitle">Fight</h2>
+                <div id="rfPick">
+                  <p class="taskDescr">Choose '.$raidTeamSize.' hero'.($raidTeamSize == 1 ? '' : 'es').' (front hero first). The boss retreats after '.RAID_FIGHT_TURNS.' turns: you earn XP and credits for your level, and your damage counts against its HP.</p>
+                  <div class="heroGrid" id="rfGrid">';
+        foreach ($raidHeroCards as $unit) {
+          echo '<div class="heroPick" data-id="'.(int)$unit['heroId'].'">
+                  <div class="heroPickImg" '.($unit['img'] ? 'style="background-image: url(DATA/CARD/'.(int)$unit['img'].'_tn.jpg);"' : '').'><span class="heroOrder"></span><span class="heroLevel">Lv '.(int)$unit['level'].'</span></div>
+                  <div class="heroPickName">'.htmlspecialchars($unit['name']).'</div>
+                  <div class="heroStats"><span class="statHp">'.arenaIcon('hp').' '.(int)$unit['hp'].'</span><span class="statArm">'.arenaIcon('armor').' '.(int)$unit['armor'].'</span><span class="statDmg">'.arenaIcon('dmg').' '.(int)$unit['dmg'].'</span></div>
+                </div>';
         }
-      echo '</div>';
-
+        echo '    </div>
+                  <div class="rfActions"><a href="javascript:;" class="button1" id="rfStart" data-size="'.$raidTeamSize.'">Fight</a> <a href="javascript:;" class="rfCancel" id="rfCancel">Cancel</a></div>
+                </div>
+                <div id="rfStage" class="hidden">
+                  <div class="rfTop"><span id="rfTurn">Turn 1 / '.RAID_FIGHT_TURNS.'</span><span id="rfDealt">Damage dealt: 0</span></div>
+                  <div class="rfBoss"><b id="rfBossName"></b></div>
+                  <div class="rfHeroes" id="rfHeroes"></div>
+                  <div class="rfLog" id="rfLog"></div>
+                  <div class="rfResult hidden" id="rfResult"></div>
+                </div>
+              </div></div>';
+      }
     }
 
-
-
-
     echo '</div>';
-
 
 
 
@@ -525,19 +457,105 @@
 
 <script type='text/javascript'>
 
-  $(".btAddRaid").click(function() {
-    var itemId = $(this).attr('rel');
-
-    $("#addRaidId").val(itemId);
-    $("#addRaidForm").submit();
-  });
-
   $(".btJoin").click(function() {
     var itemId = $(this).attr('rel');
 
     $("#addGuildActId").val(itemId);
     $("#addGuildActForm").submit();
   });
+
+
+  /* Guild raid: live timers on Bomb / Fight, tabs, fight popup */
+  (function(){
+    function fmt(sec){ var h=Math.floor(sec/3600), m=Math.floor(sec%3600/60), s=sec%60; return (h?h+'h ':'')+(h||m?(h?('0'+m).slice(-2):m)+'m ':'')+(h?'':('0'+s).slice(-2)+'s'); }
+    var $btns = $(".raidBtn");
+    function render(){
+      $btns.each(function(){
+        var $b = $(this), left = parseInt($b.data("remain"), 10) || 0, label = $b.data("kind") == "bomb" ? "Bomb" : "Fight";
+        if ($b.hasClass("noHero")) { return; }
+        if (left > 0) { $b.addClass("cooling").find(".raidBtnTxt").html(label+' <span class="raidTimer">'+fmt(left)+'</span>'); }
+        else { $b.removeClass("cooling").find(".raidBtnTxt").text(label); }
+      });
+    }
+    render();
+    setInterval(function(){ $btns.each(function(){ var l = parseInt($(this).data("remain"), 10) || 0; if (l > 0) { $(this).data("remain", l - 1); } }); render(); }, 1000);
+
+    $(".raidBtn").off("click").on("click", function(e){
+      e.stopImmediatePropagation();
+      var $b = $(this);
+      if ($b.hasClass("cooling") || $b.hasClass("disabled")) { return; }
+      if ($b.data("kind") == "bomb") { $("#addRaidId").val($b.attr("rel")); $("#addRaidForm").submit(); }
+      else { openFight($b.attr("rel")); }
+    });
+
+    $(".raidTab").click(function(){
+      var $t = $(this), $tabs = $t.closest(".raidTabs");
+      $tabs.find(".raidTab").removeClass("active"); $t.addClass("active");
+      $tabs.nextAll(".raidPane").addClass("hidden"); $("#"+$t.data("pane")).removeClass("hidden");
+    });
+
+    /* Fight popup */
+    var fightRaid = 0, picked = [], running = false;
+    function openFight(raidId){
+      fightRaid = raidId; picked = [];
+      $("#rfGrid .heroPick").removeClass("picked").find(".heroOrder").text("");
+      $("#rfStart").addClass("disabled"); $("#rfPick").removeClass("hidden"); $("#rfStage").addClass("hidden");
+      $("#raidFight").addClass("open");
+    }
+    $("#rfCancel").click(function(){ if (!running) { $("#raidFight").removeClass("open"); } });
+    $("#rfGrid .heroPick").click(function(){
+      var id = $(this).data("id"), i = picked.indexOf(id), size = parseInt($("#rfStart").data("size"), 10);
+      if (i >= 0) { picked.splice(i, 1); } else if (picked.length < size) { picked.push(id); }
+      $("#rfGrid .heroPick").each(function(){ var k = picked.indexOf($(this).data("id")); $(this).toggleClass("picked", k >= 0).find(".heroOrder").text(k >= 0 ? k + 1 : ""); });
+      $("#rfStart").toggleClass("disabled", picked.length != size);
+    });
+    $("#rfStart").click(function(){
+      if ($(this).hasClass("disabled") || running) { return; }
+      running = true; $("#rfStart").addClass("disabled"); $("#rfCancel").hide();
+      $.post("guild.php", { raidAction: "fight", raidId: fightRaid, heroIds: picked.join(",") }, function(d){
+        if (!d || !d.ok) { running = false; $("#rfCancel").show(); $("#rfStart").removeClass("disabled"); alert((d && d.error) || "Something went wrong."); if (d && d.error) { location.reload(); } return; }
+        play(d);
+      }, "json").fail(function(){ running = false; $("#rfCancel").show(); $("#rfStart").removeClass("disabled"); alert("Connection problem, try again."); });
+    });
+
+    function esc(t){ return $("<div>").text(t).html(); }
+    function play(d){
+      var hp = {}, max = {}, dealt = 0, queue = [];
+      $("#rfPick").addClass("hidden"); $("#rfStage").removeClass("hidden"); $("#rfLog").empty(); $("#rfResult").addClass("hidden").empty();
+      $("#rfBossName").text(d.boss.name); $("#rfDealt").text("Damage dealt: 0");
+      var $heroes = $("#rfHeroes").empty();
+      d.heroes.forEach(function(h){
+        hp[h.key] = h.hp; max[h.key] = h.maxHp;
+        $heroes.append('<div class="rfHero" id="rf_'+h.key+'"><div class="heroPickImg" style="'+(h.img ? 'background-image:url(DATA/CARD/'+h.img+'_tn.jpg)' : '')+'"><span class="heroLevel">Lv '+h.level+'</span></div><div class="heroPickName">'+esc(h.name)+'</div><div class="rfBar"><span style="width:100%"></span></div><div class="rfHp">'+h.hp+' / '+h.maxHp+'</div></div>');
+      });
+      function bar(k){ var $h = $("#rf_"+k); $h.find(".rfBar span").css("width", Math.max(0, hp[k] / max[k] * 100)+"%"); $h.find(".rfHp").text(Math.max(0, hp[k])+" / "+max[k]); $h.toggleClass("ko", hp[k] <= 0); }
+      function log(t, cls){ var $l = $("#rfLog"); $l.append('<div class="'+(cls||"")+'">'+t+'</div>'); $l.scrollTop($l[0].scrollHeight); }
+      d.turns.forEach(function(t){
+        queue.push(function(){ $("#rfTurn").text("Turn "+t.turn+" / "+d.turns.length); log("Turn "+t.turn, "rfTurnLine"); });
+        t.events.forEach(function(ev){
+          queue.push(function(){
+            ev.targets.forEach(function(tg){
+              var text, sum = tg.dmg;
+              if (ev.side == "hero") { dealt += sum; $("#rfDealt").text("Damage dealt: "+dealt); text = esc(ev.name)+" hits "+esc(tg.name)+" ("+ev.kind+") for <b>"+sum+"</b>"; }
+              else { hp[tg.key] = tg.hpAfter; bar(tg.key); text = esc(ev.name)+" hits "+esc(tg.name)+" for <b>"+sum+"</b>"+(tg.ko ? " &ndash; knocked out!" : ""); }
+              log(text, ev.side);
+            });
+          });
+        });
+      });
+      queue.push(function(){
+        var r = d.rewards, h = '<h3>'+esc(d.boss.name)+' retreats!</h3><p>'+(d.defeated ? "Your attack finished the boss!" : "You removed <b>"+d.removed+"</b> HP from the boss.")+'</p>'
+          + '<p>+<b>'+r.credits+'</b> credits &middot; +<b>'+r.playerXp+'</b> XP</p>';
+        r.heroes.forEach(function(x){ h += '<p class="rfHeroXp">'+esc(x.name)+' +'+x.xp+' XP'+(x.levelAfter > x.levelBefore ? ' &ndash; level '+x.levelAfter+'!' : '')+'</p>'; });
+        h += '<a href="javascript:;" class="button1" id="rfDone">Done</a>';
+        $("#rfResult").removeClass("hidden").html(h);
+        running = false;
+        $("#rfDone").click(function(){ location.href = "guild.php"; });
+      });
+      var i = 0; (function next(){ if (i < queue.length) { queue[i++](); setTimeout(next, i == 1 ? 600 : 750); } })();
+    }
+    window.addEventListener("beforeunload", function(e){ if (running) { e.preventDefault(); e.returnValue = ""; } });
+  })();
 
 </script>
 

@@ -1,0 +1,30 @@
+-- Guild raid: defeat rewards, fight cooldown and the reward notices.
+-- Run once on the database.
+
+ALTER TABLE `guildjctraid`
+  ADD COLUMN `rewarded` tinyint(1) NOT NULL DEFAULT 0 COMMENT '1 once the defeat rewards were handed out',
+  ADD COLUMN `DateDefeated` timestamp NULL DEFAULT NULL;
+
+-- a boss that is already at 0 HP does not pay out again
+UPDATE `guildjctraid` SET `rewarded` = 1 WHERE `currentHP` <= 0;
+
+ALTER TABLE `graidjctmanager`
+  ADD COLUMN `DateNextFight` timestamp NULL DEFAULT NULL,
+  ADD COLUMN `totalFights` int(11) NOT NULL DEFAULT 0,
+  ADD UNIQUE KEY `uq_raid_manager` (`galaxyraid_ID`, `spiritmanager_ID`);   -- fails if a player has 2 rows for one boss: merge them first
+
+-- One row per player and boss defeat; `seen` = 0 until the player has been told about it (toast on the guild page)
+CREATE TABLE IF NOT EXISTS `guildraidreward` (
+  `guildraidreward_ID` int(11) NOT NULL AUTO_INCREMENT,
+  `guild_ID` int(11) NOT NULL,
+  `galaxyraid_ID` int(11) NOT NULL,
+  `spiritmanager_ID` int(11) NOT NULL,
+  `damage` int(11) NOT NULL DEFAULT 0,
+  `credits` int(11) NOT NULL DEFAULT 0,
+  `exp` int(11) NOT NULL DEFAULT 0,
+  `activeBonus` tinyint(1) NOT NULL DEFAULT 0 COMMENT '1 = threw a bomb in the 24 hours before the defeat',
+  `seen` tinyint(1) NOT NULL DEFAULT 0,
+  `DateCreated` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`guildraidreward_ID`),
+  KEY `idx_manager_seen` (`spiritmanager_ID`, `seen`)
+) ENGINE=InnoDB DEFAULT CHARSET=latin1;

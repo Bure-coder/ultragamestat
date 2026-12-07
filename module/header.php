@@ -387,6 +387,9 @@
   // UnderStation dungeon (engine + JSON actions)
   require __DIR__.'/underDungeon.php';
 
+  // Guild raid (bomb + fight actions)
+  require __DIR__.'/guildRaid.php';
+
   // Probe Launcher (JSON action)
   require __DIR__.'/probe.php';
 
@@ -1093,6 +1096,14 @@
   if ( isset($_POST["sentJoinGuild"]) && isset($_SESSION["ManagerId"]) ){
     $joined = guildJoin($connect, (int)$_SESSION["ManagerId"], (int)$_POST["sentJoinGuild"]);
     $_SESSION["toast"] = is_array($joined) ? $joined['error'] : "You joined ".$joined.".";
+    header("Location: guild.php");
+    exit;
+  }
+
+  /* Leave the guild (button of guild.php) ------------------------------ */
+  if ( isset($_POST["sentLeaveGuild"]) && isset($_SESSION["ManagerId"]) ){
+    $left = guildLeave($connect, (int)$_SESSION["ManagerId"]);
+    $_SESSION["toast"] = is_array($left) ? $left['error'] : "You left ".$left.".";
     header("Location: guild.php");
     exit;
   }

@@ -3049,3 +3049,95 @@ body.lootDrawerOpen.subCompact #lootDrawerToggle{ top: 4px; }
 .cGuild .cMain{ flex-wrap: wrap; }
 .cGuild .cSub{ white-space: normal; }
 @media (max-width: 560px){ .cGuild .cMain{ flex-basis: 100%; } .cGuild .cAct{ margin-left: auto; } }
+
+/* Guild members stats: 3 columns x 2 rows (Level / Power, Cards / Shards, Survey / Rankings) */
+.cStats{ display: grid; grid-auto-flow: column; grid-template-columns: repeat(3, max-content); grid-template-rows: repeat(2, auto); row-gap: 4px; }
+.cStat{ border-left: 1px solid rgba(127,220,238,.35); padding: 0 16px; }
+.cStat:nth-child(-n+2){ border-left: 0; padding-left: 0; }
+.cStat:nth-child(odd){ justify-content: flex-start; }
+@media (max-width: 560px){
+  .cStats{ display: grid; grid-auto-flow: column; grid-template-columns: repeat(3, max-content); grid-template-rows: repeat(2, auto); row-gap: 6px; }
+  .cStat{ border-left: 1px solid rgba(127,220,238,.35); gap: 4px; padding: 0 10px; }
+  .cStat:nth-child(-n+2){ border-left: 0; padding-left: 0; }
+}
+
+/* Guild activities: created date, more room for the tag and the button on mobile */
+.cActivity .cDate{ width: 86px; }
+@media (max-width: 560px){
+  .cActivity{ gap: 8px 12px; padding: 8px 4px; }
+  .cActivity .cMain{ flex-basis: 100%; }
+  .cActivity .cDate{ margin-right: auto; text-align: left; width: auto; }
+  .cActivity .cStatus{ padding: 2px 8px; }
+  .cActivity .cAct{ margin-left: auto; }
+  .cActivity .cAct .button1.small{ padding: 7px 16px; }
+}
+
+/* Leave guild */
+.guildLeave{ margin: 10px 4px 0; text-align: right; }
+.button1.small.btDanger{ background: #6e1d1d; border-color: #a02a2a; color: #f3caca; }
+.button1.small.btDanger:hover, .button1.small.btDanger:active{ background: #8a2525; border-color: #c43a3a; color: #fff; box-shadow: none; }
+
+/* Guild raid */
+.raidBoss{ align-items: stretch; display: flex; gap: 16px; margin: 8px 0 12px; }
+.raidPic{ background: #000 center / cover no-repeat; border: 1px solid #1f6f7a; border-radius: 8px; flex: none; height: 150px; width: 150px; }
+.raidInfo{ display: flex; flex: 1 1 0; flex-direction: column; gap: 8px; justify-content: center; min-width: 0; }
+.raidName{ align-items: center; display: flex; flex-wrap: wrap; gap: 8px; }
+.raidName b{ color: #fff; font-size: 18px; }
+.raidHp{ max-width: 380px; }
+.raidHpBar{ background: #1a0b0b; border: 1px solid #000; border-radius: 4px; display: block; height: 12px; overflow: hidden; }
+.raidHpFill{ background: linear-gradient(#e24a4a, #a01818); display: block; height: 100%; transition: width .4s; }
+.raidHpNum{ color: #c9ecf5; display: block; font-family: 'Courier New', monospace; font-size: 12px; margin-top: 3px; }
+.raidMine{ color: #9bb; font-size: 13px; }
+.raidMine b{ color: #ffd060; font-family: 'Courier New', monospace; margin: 0 6px 0 4px; }
+.raidMine span{ color: #6a9aa6; font-size: 11px; }
+.raidBtns{ display: flex; flex-wrap: wrap; gap: 8px; }
+.raidBtn{ margin: 0; min-width: 96px; text-align: center; }
+.raidBtn.cooling, .raidBtn.disabled{ cursor: default; filter: grayscale(.7); opacity: .6; pointer-events: auto; }
+.raidTimer{ font-family: 'Courier New', monospace; margin-left: 4px; }
+.raidDone{ color: #9bb; font-size: 13px; }
+.cStatus.defeated{ background: rgba(255,80,80,.08); border-color: #a02a2a; color: #ff6b6b; }
+.raidBoss.defeated .raidPic{ filter: grayscale(1) brightness(.6); }
+.raidTabs{ border-bottom: 1px solid rgba(127,220,238,.25); display: flex; gap: 4px; margin-top: 4px; }
+.raidTab{ border-bottom: 2px solid transparent; color: #9bb; cursor: pointer; font-size: 13px; letter-spacing: 1px; padding: 6px 14px; text-decoration: none; text-transform: uppercase; }
+.raidTab.active{ border-bottom-color: #3df5ff; color: #fff; }
+.raidPane.hidden{ display: none; }
+.cLog .cMain{ align-items: baseline; }
+@media (max-width: 560px){
+  .raidBoss{ flex-direction: column; }
+  .raidPic{ height: 170px; width: 100%; }
+  .cLog .cMain{ flex-wrap: wrap; }
+  .cLog .cDate{ width: auto; }
+}
+
+/* Fight popup (no close button) */
+.raidFight{ align-items: center; background: rgba(0,0,0,.82); bottom: 0; display: none; justify-content: center; left: 0; padding: 12px; position: fixed; right: 0; top: 0; z-index: 1100; }
+.raidFight.open{ display: flex; }
+.raidFightBox{ background: #0b1417; border: 1px solid #1f6f7a; border-radius: 10px; box-shadow: 0 0 30px rgba(61,245,255,.25); box-sizing: border-box; max-height: 94vh; max-width: 900px; overflow-y: auto; padding: 16px 20px; width: 100%; }
+.rfActions{ align-items: center; display: flex; gap: 16px; margin-top: 14px; }
+.rfCancel{ color: #9bb; cursor: pointer; font-size: 13px; text-decoration: underline; }
+.rfTop{ color: #c9ecf5; display: flex; justify-content: space-between; margin-bottom: 8px; }
+#rfDealt{ color: #ffd060; font-family: 'Courier New', monospace; }
+.rfBoss{ background: #1a0b0b; border: 1px solid #6e1d1d; border-radius: 8px; color: #fff; margin-bottom: 10px; padding: 8px 12px; text-align: center; }
+.rfHeroes{ display: grid; gap: 10px; grid-template-columns: repeat(3, 1fr); margin-bottom: 10px; }
+.rfHero{ background: #0f1d22; border: 1px solid #1f6f7a; border-radius: 8px; overflow: hidden; }
+.rfHero.ko{ filter: grayscale(1); opacity: .55; }
+.rfBar{ background: #1a0b0b; height: 8px; margin: 2px 8px; }
+.rfBar span{ background: #2dff4d; display: block; height: 100%; transition: width .4s; }
+.rfHp{ color: #c9ecf5; font-family: 'Courier New', monospace; font-size: 11px; padding: 0 8px 6px; text-align: center; }
+.rfLog{ background: #070d10; border: 1px solid rgba(127,220,238,.2); border-radius: 6px; font-size: 13px; height: 170px; overflow-y: auto; padding: 6px 10px; }
+.rfLog .hero{ color: #7fdcee; }
+.rfLog .enemy{ color: #ff9a9a; }
+.rfLog .rfTurnLine{ border-top: 1px solid rgba(127,220,238,.25); color: #ffd060; letter-spacing: 1px; margin-top: 4px; text-transform: uppercase; }
+.rfLog b{ color: #fff; }
+.rfResult{ margin-top: 12px; text-align: center; }
+.rfResult.hidden, #rfPick.hidden, #rfStage.hidden{ display: none; }
+.rfHeroXp{ color: #9bb; margin: 2px 0; }
+.cStats{ grid-template-columns: repeat(3, 120px); }
+@media (max-width: 560px){
+  .cStats{ grid-template-columns: repeat(3, max-content); }
+  .raidPic{ height: 120px; }
+  .raidTab{ font-size: 12px; letter-spacing: 0; padding: 6px 10px; white-space: nowrap; }
+  .cLog .cMain{ flex-direction: column; flex-wrap: nowrap; gap: 1px; }
+  .cLog .cMain b{ max-width: 100%; }
+  .cLog .cDate{ text-align: right; }
+}
