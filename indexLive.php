@@ -655,7 +655,10 @@ if ( isset($_POST["sentAdminSurvey"]) ){
       $('#probeLine').text('Rolling the dice…');
       await sleep(500);
       await new Promise(function(done) { UgsDice.roll('probeDie', r.dice, done); });
-      var boost = '+' + r.bonus + ' space' + (r.bonus > 1 ? 's' : '') + (r.saved > 0 ? ' · recharge −' + r.saved + 'h' : '');
+      var parts = [];
+      if (r.bonus > 0) { parts.push('+' + r.bonus + ' space' + (r.bonus > 1 ? 's' : '')); }
+      if (r.saved > 0) { parts.push('recharge −' + r.saved + 'h'); }
+      var boost = parts.length ? parts.join(' · ') : 'no boost this time';
       $('#probeLine').html('Rolled <b class="probeGold">' + r.dice + '</b>: ' + boost);
       await sleep(2000);
       $('#probeDiceBox').addClass('hidden');

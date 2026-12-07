@@ -1,6 +1,6 @@
 -- Probe Launcher (module/probe.php): one row per launched probe. The row also keeps the recharge:
 -- the basic probe is free once a day (recharges at midnight), a sponsored probe recharges per sponsor (12 hours),
--- a lucky probe recharges after `rechargeHours` (48 hours minus what the die saved).
+-- a lucky probe recharges after `rechargeHours` (24 hours minus what the die saved).
 CREATE TABLE IF NOT EXISTS `gprobelaunch` (
   `gprobelaunch_ID` int(11) NOT NULL AUTO_INCREMENT,
   `spiritmanager_ID` int(11) NOT NULL,

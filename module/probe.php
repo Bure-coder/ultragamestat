@@ -9,15 +9,15 @@
                         player). A Tier 2 sponsor lets it scan 2 spaces, Tier 3 scans 3. Each sponsor can launch one probe
                         every 12 hours.
        Lucky probe:     no sponsor, scans 1 space and rolls a die (server side, played in the popup) that boosts it:
-                        1-2 +1 space, 3-4 +1 space and 6h faster recharge, 5 +1 space and 12h, 6 +2 spaces and 12h.
-                        Base recharge is 48 hours, kept per launch in `rechargeHours`.
+                        1 nothing, 2 recharge -3h, 3 +1 space, 4 +1 space and -6h, 5 +1 space and -12h,
+                        6 +2 spaces and -12h. Base recharge is 24 hours, kept per launch in `rechargeHours`.
      The server rolls everything and saves the launch in gprobelaunch (sql/probe_launcher.sql), the page only plays it. */
 
   const PROBE_ROCK_CHANCE = 25;       // % per scanned space
   const PROBE_ROCK_MIN = 5;           // credits of a space rock
   const PROBE_ROCK_MAX = 25;
   const PROBE_SPONSOR_HOURS = 12;     // recharge of a sponsored probe, per sponsor
-  const PROBE_LUCKY_HOURS = 48;       // base recharge of a lucky probe
+  const PROBE_LUCKY_HOURS = 24;       // base recharge of a lucky probe
   const PROBE_MAX_RANGE = 3;
   const PROBE_INTEL_TITLE = 'Deep Space Intel';
 
@@ -39,7 +39,7 @@
 
   // Dice boost of a lucky probe: [extra spaces, hours of recharge saved]
   function probeLuckyBoost($die) {
-    $boosts = [1 => [1, 0], 2 => [1, 0], 3 => [1, 6], 4 => [1, 6], 5 => [1, 12], 6 => [2, 12]];
+    $boosts = [1 => [0, 0], 2 => [0, 3], 3 => [1, 0], 4 => [1, 6], 5 => [1, 12], 6 => [2, 12]];
     return $boosts[max(1, min(6, (int)$die))];
   }
 
