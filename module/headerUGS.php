@@ -63,6 +63,7 @@ if ( isset($_GET["uuid"]) ){
 
 if ( isset($_SESSION["ManagerId"]) ){
   $managerId = $_SESSION["ManagerId"];
+  regenEnergy($connect, $managerId);   // energy refills 1 point every 5 minutes
 
   $getPlayerInfo = "SELECT sm.SpiritManager_ID, sm.ManagerName, sm.nbCredit, sm.nbEnergy, 
                 sm.nbCredit, sm.nbEnergy, sm.nbToken, sm.nbExp,

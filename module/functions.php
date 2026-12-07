@@ -697,6 +697,74 @@ function diceRoller($id, $label = 'Roll D6', $button = true) {
   return $html;
 }
 
+// Player energy ///////////////////////////////////////////////////////////////
+// Energy refills 1 point every 5 minutes until full (spiritmanager.energyUpdated, sql/energy_regen.sql). It is only
+// worked out when needed: regenEnergy() adds the points earned since the timer started and moves the timer forward by
+// whole 5 minute steps. Call it before reading nbEnergy; spendEnergy() is the way to pay energy.
+const ENERGY_MAX = 100;
+const ENERGY_REGEN_SECONDS = 300;
+
+function energyReady($connect) {
+  static $ready = null;
+  if ($ready === null) {
+    $result = mysqli_query($connect, "SHOW COLUMNS FROM spiritmanager LIKE 'energyUpdated'");
+    $ready = ($result && mysqli_num_rows($result) > 0);
+  }
+  return $ready;
+}
+
+// Brings the energy up to date. Returns ['energy' => points now, 'next' => seconds until the next point (0 when full)]
+function regenEnergy($connect, $managerId) {
+  $managerId = (int)$managerId;
+  $result = mysqli_query($connect, "SELECT nbEnergy, energyUpdated, TIMESTAMPDIFF(SECOND, energyUpdated, NOW()) AS elapsed
+                                    FROM spiritmanager WHERE SpiritManager_ID = $managerId");
+  $row = $result ? mysqli_fetch_assoc($result) : null;
+  if (!$row) { return ['energy' => 0, 'next' => 0]; }
+  $energy = (int)$row['nbEnergy'];
+  if (!energyReady($connect)) { return ['energy' => $energy, 'next' => 0]; }
+
+  if ($energy >= ENERGY_MAX) {
+    // full: the timer stays parked at "now" so that it starts clean when energy is spent
+    if ($row['energyUpdated'] === null || (int)$row['elapsed'] > ENERGY_REGEN_SECONDS) {
+      mysqli_query($connect, "UPDATE spiritmanager SET energyUpdated = NOW() WHERE SpiritManager_ID = $managerId");
+    }
+    return ['energy' => $energy, 'next' => 0];
+  }
+
+  if ($row['energyUpdated'] === null) {   // first time: the timer starts now
+    mysqli_query($connect, "UPDATE spiritmanager SET energyUpdated = NOW() WHERE SpiritManager_ID = $managerId AND energyUpdated IS NULL");
+    return ['energy' => $energy, 'next' => ENERGY_REGEN_SECONDS];
+  }
+
+  $elapsed = max(0, (int)$row['elapsed']);
+  $points = intdiv($elapsed, ENERGY_REGEN_SECONDS);
+  if ($points > 0) {
+    $gain = min($points, ENERGY_MAX - $energy);
+    $full = ($energy + $gain >= ENERGY_MAX);
+    $timer = $full ? "NOW()" : "DATE_ADD(energyUpdated, INTERVAL ".($gain * ENERGY_REGEN_SECONDS)." SECOND)";
+    // only applies if nobody changed the energy meanwhile (two pages loading at once cannot add the points twice)
+    mysqli_query($connect, "UPDATE spiritmanager SET energyUpdated = $timer, nbEnergy = nbEnergy + $gain
+                            WHERE SpiritManager_ID = $managerId AND nbEnergy = $energy AND energyUpdated = '".mysqli_real_escape_string($connect, $row['energyUpdated'])."'");
+    if (mysqli_affected_rows($connect) < 1) { return regenEnergy($connect, $managerId); }
+    $energy += $gain;
+    $elapsed -= $gain * ENERGY_REGEN_SECONDS;
+    if ($energy >= ENERGY_MAX) { return ['energy' => $energy, 'next' => 0]; }
+  }
+  return ['energy' => $energy, 'next' => ENERGY_REGEN_SECONDS - ($elapsed % ENERGY_REGEN_SECONDS)];
+}
+
+// Pays energy. Returns true when the player had enough (the energy is up to date first, and the refill timer starts
+// when the energy was full), false otherwise.
+function spendEnergy($connect, $managerId, $cost) {
+  $managerId = (int)$managerId;
+  $cost = max(0, (int)$cost);
+  regenEnergy($connect, $managerId);
+  $timer = energyReady($connect) ? "energyUpdated = IF(nbEnergy >= ".ENERGY_MAX.", NOW(), energyUpdated), " : "";   // listed first: it sees the energy before the payment
+  mysqli_query($connect, "UPDATE spiritmanager SET $timer nbEnergy = nbEnergy - $cost
+                          WHERE SpiritManager_ID = $managerId AND nbEnergy >= $cost");
+  return (mysqli_affected_rows($connect) > 0);
+}
+
 // Total power level of all the heroes of a player (heroPowerLevel above), for the header
 function playerTotalPower($connect, $managerId) {
   $result = mysqli_query($connect, "SELECT hjm.basePower, hjm.health, hjm.armor, hjm.damage, hjm.tierLevel, hjm.starLevel, gc.tierLevel AS rarity

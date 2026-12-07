@@ -1173,6 +1173,7 @@
 
 if ( isset($_SESSION["ManagerId"]) ){
 	$managerId = $_SESSION["ManagerId"];
+  $energyInfo = regenEnergy($connect, $managerId);   // energy refills 1 point every 5 minutes
 
   $getPlayerInfo = "SELECT sm.SpiritManager_ID, sm.ManagerName, sm.nbCredit, sm.nbEnergy, 
       		      sm.nbCredit, sm.nbEnergy, sm.nbToken, sm.nbExp,
@@ -1266,7 +1267,7 @@ $resultGuildCheck = mysqli_query($connect, $getGuildCheck);
       <span class="hudLbl">Credits</span>
       <span class="hudRow"><svg class="hudIcon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#ffd060"/><circle cx="12" cy="12" r="7" fill="none" stroke="#8a5a00" stroke-width="1.6"/><path d="M12 7.5l3 4.5-3 4.5-3-4.5z" fill="#8a5a00"/></svg><span class="hudVal credits"><?= number_format((int)$nbCredit); ?></span></span>
     </div>
-    <div class="hudSeg hudEnergy" title="Energy">
+    <div class="hudSeg hudEnergy" title="Energy<?= !empty($energyInfo['next']) ? ' · +1 in '.probeTimeText($energyInfo['next']) : ''; ?>">
       <span class="hudLbl">Energy</span>
       <span class="hudRow"><svg class="hudIcon energyIcon <?= $energyClass; ?>" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13 2 4 14h7l-2 8 11-13h-7z"/></svg><span class="hudVal"><?= $energy; ?><span class="dim"> / 100</span></span></span>
     </div>
