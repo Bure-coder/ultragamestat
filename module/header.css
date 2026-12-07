@@ -2978,3 +2978,5 @@ body.lootDrawerOpen.subCompact #lootDrawerToggle{ top: 4px; }
 .codexTradeQty b{ color: #c9a0ff; }
 .codexTradeMsg{ color: #ff7b6b; font-size: 13px; margin-top: 6px; min-height: 18px; }
 .codexTradeMsg.ok{ color: #4dff6a; }
+.pCell.pAnomaly{ border-color: #c792ff; box-shadow: 0 0 10px rgba(199,146,255,.55); }
+.pCell.pAnomaly:not(.pRock){ background: #1c1030; }

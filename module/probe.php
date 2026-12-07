@@ -3,7 +3,8 @@
 
      The player picks a direction (1 left, 2 up, 3 right) and a probe. The probe travels in that direction from the
      middle of a grid and scans the spaces on its way: every scanned space has a 25% chance to hold a space rock (5-25
-     credits) and always gives 1 intel shard (the generic lore entry "Deep Space Intel" of the Codex).
+     credits) and always gives 1 intel shard. The 3rd space is richer: 50% rock, 25% to hold a spatial anomaly (1 shard
+     of the Codex entry "Spatial Anomaly") and 2 Deep Space Intel shards (the generic lore entry "Deep Space Intel" of the Codex).
        Basic probe:     free, once a day (recharges at midnight, server time), scans 1 space.
        Sponsored probe: spends nothing but needs one of the player's Tier 2+ survey choices as sponsor (chosen by the
                         player). A Tier 2 sponsor lets it scan 2 spaces, Tier 3 scans 3. Each sponsor can launch one probe
@@ -25,6 +26,11 @@
   const PROBE_LUCKY_HOURS = 24;       // base recharge of a lucky probe
   const PROBE_MAX_RANGE = 3;
   const PROBE_INTEL_TITLE = 'Deep Space Intel';
+  const PROBE_ANOMALY_TITLE = 'Spatial Anomaly';
+  const PROBE_FAR_SPACE = 3;          // the space this far from the probe has better loot
+  const PROBE_FAR_ROCK_CHANCE = 50;   // %
+  const PROBE_FAR_ANOMALY_CHANCE = 25;
+  const PROBE_FAR_INTEL = 2;          // intel shards of that space
   const PROBE_TRADE_COST = 2;         // Deep Space Intel shards for 1 location intel shard
   const PROBE_TRADE_LOCATIONS = ['Battle Station Alpha', '(O)mega Station'];   // galaxylore titles (category Locations)
 
@@ -54,16 +60,25 @@
     return $boosts[max(1, min(6, (int)$die))];
   }
 
-  // The generic intel entry of the Codex (created the first time it is needed)
-  function probeIntelLoreId($connect) {
-    $title = mysqli_real_escape_string($connect, PROBE_INTEL_TITLE);
+  // An intel entry of the Codex (category Intel, tier 1) found by title, created the first time it is needed
+  function probeLoreIdByTitle($connect, $title, $descr) {
+    $title = mysqli_real_escape_string($connect, $title);
     $result = mysqli_query($connect, "SELECT galaxylore_ID FROM galaxylore WHERE Title = '$title' LIMIT 1");
     $row = $result ? mysqli_fetch_assoc($result) : null;
     if ($row) { return (int)$row['galaxylore_ID']; }
 
-    $descr = mysqli_real_escape_string($connect, 'Scans of the void between the stars, gathered by probes. Every scan adds a little to what we know about deep space.');
+    $descr = mysqli_real_escape_string($connect, $descr);
     mysqli_query($connect, "INSERT INTO galaxylore (`Active`, `galaxylorecat_ID`, `Tier`, `Title`, `Descr`) VALUES (1, 1, 1, '$title', '$descr')");
     return (int)mysqli_insert_id($connect);
+  }
+
+  // The generic intel entry of the Codex
+  function probeIntelLoreId($connect) {
+    return probeLoreIdByTitle($connect, PROBE_INTEL_TITLE, 'Scans of the void between the stars, gathered by probes. Every scan adds a little to what we know about deep space.');
+  }
+
+  function probeAnomalyLoreId($connect) {
+    return probeLoreIdByTitle($connect, PROBE_ANOMALY_TITLE, 'A reading that does not match anything charted: a bend in the dark where the instruments disagree. Probes keep finding them far from the stations.');
   }
 
   // A lore entry followed by its higher tier texts (galaxylore.parentLore_ID, sql/codex_lore_tiers.sql): [[id, tier], ...]
@@ -209,14 +224,19 @@
     $mid = intdiv($size, 2);
     $spaces = [];
     $credits = 0;
+    $intel = 0;        // Deep Space Intel: 1 shard per scanned space, empty or not (2 on the far space)
+    $anomalies = 0;
     for ($i = 1; $i <= $range; $i++) {
-      $rock = (random_int(1, 100) <= PROBE_ROCK_CHANCE) ? random_int(PROBE_ROCK_MIN, PROBE_ROCK_MAX) : 0;
+      $far = ($i >= PROBE_FAR_SPACE);
+      $rock = (random_int(1, 100) <= ($far ? PROBE_FAR_ROCK_CHANCE : PROBE_ROCK_CHANCE)) ? random_int(PROBE_ROCK_MIN, PROBE_ROCK_MAX) : 0;
+      $anomaly = ($far && random_int(1, 100) <= PROBE_FAR_ANOMALY_CHANCE);
       $credits += $rock;
-      $spaces[] = ['x' => $mid + $vec[0] * $i, 'y' => $mid + $vec[1] * $i, 'credits' => $rock];
+      $intel += $far ? PROBE_FAR_INTEL : 1;
+      $anomalies += $anomaly ? 1 : 0;
+      $spaces[] = ['x' => $mid + $vec[0] * $i, 'y' => $mid + $vec[1] * $i, 'credits' => $rock, 'anomaly' => $anomaly];
     }
-    $intel = $range;   // 1 intel shard per scanned space, empty or not
     $result = ['type' => $type, 'dir' => $dir, 'range' => $range, 'size' => $size, 'center' => $mid, 'sponsor' => $sponsorName,
-               'spaces' => $spaces, 'credits' => $credits, 'intel' => $intel,
+               'spaces' => $spaces, 'credits' => $credits, 'intel' => $intel, 'anomalies' => $anomalies,
                'dice' => $die, 'bonus' => $bonus, 'saved' => $saved, 'rechargeHours' => $rechargeHours];
 
     // Saved only if the recharge allows it right now (one query: a double click or a second tab cannot launch twice)
@@ -234,6 +254,7 @@
       mysqli_query($connect, "UPDATE spiritmanager SET nbCredit = nbCredit + $credits, DateUpdated = NOW() WHERE SpiritManager_ID = $managerId");
     }
     probeGrantShards($connect, $managerId, probeIntelLoreId($connect), $intel);
+    if ($anomalies > 0) { probeGrantShards($connect, $managerId, probeAnomalyLoreId($connect), $anomalies); }
 
     return $result;
   }

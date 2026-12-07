@@ -609,6 +609,8 @@ if ( isset($_POST["sentAdminSurvey"]) ){
   var ARROWS = {1: 'M20 12H5M11 6l-6 6 6 6', 2: 'M12 20V5M6 11l6-6 6 6', 3: 'M4 12h15M13 6l6 6-6 6'};
   var ROCK = '<svg viewBox="0 0 24 24"><path d="M4 16l2-7 5-4 6 2 3 6-3 5-8 1z" fill="#c9a36a" stroke="#6a4a1f" stroke-width="1.4" stroke-linejoin="round"/><path d="M9 9l3 3 5-2M12 12l-1 6" fill="none" stroke="#6a4a1f" stroke-width="1.2"/></svg>';
 
+  var ANOMALY = '<svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5M12 11a1 1 0 1 0 1 1" fill="none" stroke="#c792ff" stroke-width="1.8" stroke-linecap="round"/></svg>';
+
   function sleep(ms) { return new Promise(function(r) { setTimeout(r, ms); }); }
   function refresh() {
     $('.probeGo').each(function() {
@@ -675,10 +677,14 @@ if ( isset($_POST["sentAdminSurvey"]) ){
       cell.classList.add('pScan');
       await sleep(3000);
       cell.classList.remove('pScan');
-      if (s.credits > 0) {
-        cell.classList.add('pRock');
-        cell.innerHTML = ROCK + '<b>+' + s.credits + '</b>';
-        $('#probeLine').html('Space rock found! <b class="probeGold">+' + s.credits + ' credits</b>');
+      if (s.credits > 0 || s.anomaly) {
+        var found = [];
+        cell.classList.add(s.credits > 0 ? 'pRock' : 'pAnomaly');
+        if (s.anomaly) { cell.classList.add('pAnomaly'); }
+        cell.innerHTML = (s.credits > 0 ? ROCK + '<b>+' + s.credits + '</b>' : '') + (s.anomaly ? ANOMALY : '');
+        if (s.credits > 0) { found.push('Space rock found! <b class="probeGold">+' + s.credits + ' credits</b>'); }
+        if (s.anomaly) { found.push('Spatial anomaly detected!'); }
+        $('#probeLine').html(found.join('<br>'));
       } else {
         cell.classList.add('pEmpty');
         cell.innerHTML = '<span>empty</span>';
@@ -691,7 +697,8 @@ if ( isset($_POST["sentAdminSurvey"]) ){
     $('#probeRewards').html('<h3>Rewards</h3>'
       + '<div class="probeRewardRow"><span>Credits</span><b class="probeGold">+' + r.credits + '</b></div>'
       + (r.type == 3 ? '<div class="probeRewardRow"><span>Next lucky probe</span><b>in ' + r.rechargeHours + 'h</b></div>' : '')
-      + '<div class="probeRewardRow"><span>Deep Space Intel</span><b class="probeIntel">+' + r.intel + ' shard' + (r.intel > 1 ? 's' : '') + '</b></div>');
+      + '<div class="probeRewardRow"><span>Deep Space Intel</span><b class="probeIntel">+' + r.intel + ' shard' + (r.intel > 1 ? 's' : '') + '</b></div>'
+      + (r.anomalies > 0 ? '<div class="probeRewardRow"><span>Spatial Anomaly</span><b class="probeIntel">+' + r.anomalies + ' shard' + (r.anomalies > 1 ? 's' : '') + '</b></div>' : ''));
     $('#probeConfirm').removeClass('hidden');
   }
 
