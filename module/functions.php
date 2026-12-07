@@ -697,6 +697,25 @@ function diceRoller($id, $label = 'Roll D6', $button = true) {
   return $html;
 }
 
+// Site menu and footer ///////////////////////////////////////////////////////
+const GAME_VERSION = 'Alpha 0.5';
+
+// The main menu links, shared by the menu bar and the footer (module/header.php, module/footer.php): each link is
+// [key, href, label, page names that make it the current page]. Only the links the player can use are returned.
+function mainMenuLinks($storyProgress, $codexOpen, $hasGuild, $liveSetting) {
+  $links = [];
+  if ((int)$storyProgress >= 1) { $links[] = ['home', ($liveSetting == 0) ? 'indexLive.php' : 'https://burarriagalaxy.ca', 'Home', ['index', 'indexLive']]; }
+  $links[] = ['story', 'story.php', 'Story', ['story']];
+  if ((int)$storyProgress >= 1) {
+    $links[] = ['battle', 'battle.php', 'Battle', ['battle']];
+    $links[] = ['rankings', 'rankings.php', 'Rankings', ['rankings']];
+    $links[] = ['map', 'spiritGmap.php', 'Galaxy Map', ['spiritGmap']];
+  }
+  if ($codexOpen) { $links[] = ['codex', 'codex.php', 'Codex', ['codex']]; }
+  if ($hasGuild) { $links[] = ['guild', 'guild.php', 'Guild', ['guild']]; }
+  return $links;
+}
+
 // Player energy ///////////////////////////////////////////////////////////////
 // Energy refills 1 point every 5 minutes until full (spiritmanager.energyUpdated, sql/energy_regen.sql). It is only
 // worked out when needed: regenEnergy() adds the points earned since the timer started and moves the timer forward by

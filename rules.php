@@ -1,0 +1,97 @@
+<?php
+  $httpHost = $_SERVER['HTTP_HOST'] ?? $_SERVER['SERVER_NAME'];
+
+  if ($httpHost == "localhost"){
+    require_once('module/header.php');
+  }else{
+    require_once('/homepages/46/d4299148655/htdocs/module/header.php');
+  }
+
+  /* Rules: side menu of categories on the left, the text of the chosen category on the right (same layout as the
+     Codex). To add or change a rule, edit the $rules list below: [title, [[heading, html], ...]] per category. */
+
+  $rules = [
+    'welcome' => ['Welcome', [
+      ['The Battle Station', '<p>You are a newcomer on Battle Station Alpha, a nomad station on the edge of the galaxy where fighters, bounty hunters, traders and recruiters of every faction cross paths. Everything starts with the story, and you grow from there.</p>
+        <p>There is no single way to play. Follow the story, climb the rankings, fight in the arena, explore the unknown and fill your Codex: every activity gives experience, credits and shards that make the others easier.</p>'],
+      ['What you build', '<ul>
+        <li><b>Your player level</b>: experience from almost everything you do.</li>
+        <li><b>Your heroes</b>: collected as cards, leveled by fighting, upgraded with shards.</li>
+        <li><b>Your Codex</b>: everything you learn about the galaxy, unlocked with intel shards.</li>
+        <li><b>Your rankings</b>: the survey choices you support and upgrade.</li></ul>'],
+    ]],
+
+    'resources' => ['Resources', [
+      ['Credits', '<p>The money of the station. Earned from activities, loot boxes and space rocks found by probes. Spent on upgrading your supported ranking choices (25 credits for Tier 2, 100 for Tier 3).</p>'],
+      ['Energy', '<p>You have up to <b>100 energy</b> and it recharges <b>1 point every 5 minutes</b> until full. The little timer under your energy shows when the next point arrives. Energy is spent on research in the Codex (1 energy per research).</p>'],
+      ['Tokens', '<p>Tokens limit how often you can do an activity. The general tokens are spent when you support a ranking choice. Some activities have their own tokens that come back over time: Hero Battle, BattleCard, Requests and UnderStation (1 token every 10 hours, up to 3). Your tokens are listed in the Special Tokens panel on your Home page.</p>'],
+      ['Experience', '<p>Your <b>player level</b> grows with experience from activities. Each kind of activity also trains a <b>skill</b> (for example Ranking), and your heroes gain their own levels when they fight.</p>'],
+      ['Cards, heroes and shards', '<p>New cards come from the Summon and the Loot boxes of the menu drawer (the button at the left of the top bar). Owning more of the same card gives <b>shards</b> that upgrade it. Characters you meet in the rankings also give shards when you upgrade the choice that features them.</p>'],
+      ['Intel shards', '<p>Intel shards unlock the entries of the Codex. They come from the story, the Galaxy Map, probes (Deep Space Intel and Spatial Anomaly shards) and from researching an entry in the Codex. Higher tiers of an entry need more shards: 1 for Tier 1, 2 for Tier 2, 4 for Tier 3 and so on.</p>'],
+    ]],
+
+    'howto' => ['How to play', [
+      ['Story', '<p>Start here. The story introduces the station and its people through short scenes where your choices matter. Chapters also open <b>activities</b> (mini games) that give experience and rewards. Finishing the first chapter unlocks the rest of the game.</p>'],
+      ['Rankings', '<p>Support your favorite choice in a survey with a token to climb the rankings, and send in new requests. Supported choices can be upgraded to Tier 2 and Tier 3 with enough support and credits, which rewards you with shards and unlocks bonuses elsewhere.</p>'],
+      ['Battle', '<p><b>BattleCard</b> is a duel between two cards. <b>Hero Battle</b> sends a team of up to 3 heroes against another player or the Station Defenders, and your heroes earn experience for every fight.</p>'],
+      ['UnderStation', '<p>A turn-based dungeon crawler under the station. Each run costs one UnderStation token. Fight through the floors with your heroes, collect rewards on the way and face the boss at the bottom for shards.</p>'],
+      ['Probe Launcher', '<p>Send a probe into space in a direction of your choice and watch it scan the map. Scanned spaces can hide space rocks (credits) and always give intel. You can launch a free <b>basic probe</b> every day, a <b>sponsored probe</b> (boosted by one of your Tier 2 choices) and a <b>lucky probe</b> that rolls a die for a bonus. The recharge time of each probe is shown next to it.</p>'],
+      ['Clan Feud', '<p>A survey guessing game: name the answers the community gave. You can play it from the activities of your Home page.</p>'],
+      ['Codex', '<p>Your collection of cards, characters, locations, factions and intel. Open an entry to read what you know about it. You can <b>research</b> an entry for 1 energy to get a shard of it, and trade Deep Space Intel for shards of the stations.</p>'],
+      ['Galaxy Map', '<p>Explore the map to discover places and pick up intel as you travel.</p>'],
+      ['Guild', '<p>Join a guild to follow your guildmates, take on guild activities and fight bosses together in the Guild Raid.</p>'],
+    ]],
+
+    'advanced' => ['Advanced', [
+      ['Ranking tiers', '<p>A supported choice starts at Tier 1. It needs <b>3 support</b> and 25 credits to reach Tier 2, then <b>10 support</b> and 100 credits to reach Tier 3. Choices about a character give that character\'s shards: 1 for the Tier 2 upgrade, 2 for Tier 3.</p>'],
+      ['Hero Battle', '<p>The front hero of each side fights in melee, and the heroes behind shoot the enemy front hero if they have ranged hits. A hit deals the damage minus the armor of the target, but never less than a share of its damage given by the <b>pierce</b> of its damage type, so low damage heroes still hurt armored targets. A side with no hero left loses.</p>'],
+      ['Probe boosts', '<p>The <b>sponsored probe</b> needs one of your Tier 2 or Tier 3 survey choices as sponsor: a Tier 2 sponsor lets the probe scan 2 spaces, a Tier 3 sponsor 3 spaces. Each sponsor can launch one probe every 12 hours.</p>
+        <p>The <b>lucky probe</b> rolls a die when it launches. A good roll adds spaces to the scan and shortens the recharge, a bad roll makes you wait longer. The farthest spaces hold the best loot.</p>'],
+      ['Intel and the Codex', '<p>Probe scans fill the tiers of the <b>Deep Space Intel</b> entry one after the other. You can also trade <b>2 Deep Space Intel</b> shards for 1 shard of a station (Battle Station Alpha or (O)mega Station, at random) from the detail window of those entries in the Codex.</p>'],
+      ['Research', '<p>Researching an entry of the Codex takes 3 seconds, costs 1 energy and gives 1 shard of that entry. The window cannot be closed while a research is running.</p>'],
+    ]],
+  ];
+
+  $currentRules = $_GET['cat'] ?? 'welcome';
+  if (!isset($rules[$currentRules])) { $currentRules = 'welcome'; }
+?>
+
+<h1>Battle Station - Rules</h1>
+
+<div class="consolePanel codexPanel rulesPanel">
+  <nav class="codexNav">
+    <div class="codexNavTitle">Rules</div>
+    <?php foreach ($rules as $key => $cat) { ?>
+      <a href="rules.php?cat=<?= $key ?>" class="codexNavItem <?= $key == $currentRules ? 'active' : '' ?>" data-cat="<?= $key ?>"><span><?= htmlspecialchars($cat[0]) ?></span></a>
+    <?php } ?>
+  </nav>
+
+  <div class="codexMain">
+    <?php foreach ($rules as $key => $cat) { ?>
+      <section class="codexSection <?= $key == $currentRules ? '' : 'hidden' ?>" data-cat="<?= $key ?>">
+        <h2 class="codexTitle"><?= htmlspecialchars($cat[0]) ?></h2>
+        <?php foreach ($cat[1] as $block) { ?>
+          <div class="rulesBlock">
+            <h3><?= htmlspecialchars($block[0]) ?></h3>
+            <?= $block[1] ?>
+          </div>
+        <?php } ?>
+      </section>
+    <?php } ?>
+  </div>
+</div>
+
+<script>
+  // side menu: switch category without reloading, keep it in the URL
+  $(".rulesPanel .codexNavItem").click(function(e) {
+    e.preventDefault();
+    var cat = $(this).data("cat");
+    $(".rulesPanel .codexNavItem").removeClass("active");
+    $(this).addClass("active");
+    $(".rulesPanel .codexSection").addClass("hidden").filter("[data-cat='" + cat + "']").removeClass("hidden");
+    history.replaceState(null, "", "?cat=" + cat);
+  });
+</script>
+
+</body>
+</html>

@@ -1170,6 +1170,15 @@
   <link rel="icon" href="img/favicon.png" type="image/png">
 
 </head>
+<?php
+  // The footer (module/footer.php) is added before </body> of whatever page includes this header: the page output is
+  // buffered and the footer text is filled in below, once the menu is known.
+  $ugsFooterHtml = '';
+  ob_start(function($html) use (&$ugsFooterHtml) {
+    $pos = strripos($html, '</body>');
+    return ($pos === false || $ugsFooterHtml === '') ? $html : substr($html, 0, $pos).$ugsFooterHtml.substr($html, $pos);
+  });
+?>
 <body>
 
 <?php ///////////////////////////////////////////////////////////////////////// 
@@ -1417,26 +1426,17 @@ document.addEventListener('DOMContentLoaded', function() {
 </script>
 <?php } ?>
 
-<?php $codexOpen = codexUnlocked($connect, $managerId ?? 0, $storyProgress); ?>
+<?php
+  $codexOpen = codexUnlocked($connect, $managerId ?? 0, $storyProgress);
+  $hasGuild = (isset($resultGuildCheck) && $resultGuildCheck->num_rows > 0);
+  $menuLinks = mainMenuLinks($storyProgress, $codexOpen, $hasGuild, $liveSetting);
+  // extra classes of some links: the Story link blinks until the story is started, Rankings while the player has tokens
+  $menuExtra = ['story' => ($storyProgress == 0) ? 'notif' : '', 'rankings' => ($nbToken > 0) ? 'notif' : ' ttt'];
+?>
 <!-- Menu ------------- -->
 <div class="mainMenu">
-  <?php if ($storyProgress >= 1){ ?>
-    <a href="<?= ($liveSetting == 0) ? 'indexLive.php' : 'https://burarriagalaxy.ca'; ?>" class="button1 <?= ($currentPage == 'index' || $currentPage == 'indexLive') ? 'active' : ''; ?>">Home</a>
-  <?php } ?>
-  <a href="story.php" class="button1 <?= ($storyProgress == 0) ? 'notif' : ''; ?> <?= ($currentPage == 'story') ? 'active' : ''; ?>">Story</a>
-
-  <?php if ($storyProgress >= 1){ ?>
-    <a href="battle.php" class="button1 <?= ($currentPage == 'battle') ? 'active' : ''; ?>">Battle</a>
-    <a href="rankings.php" class="button1 <?= ($currentPage == 'rankings') ? 'active' : ''; ?> <?= ($nbToken > 0) ? 'notif' : ' ttt'; ?>">Rankings</a>
-    <a href="spiritGmap.php" class="button1 <?= ($currentPage == 'spiritGmap') ? 'active' : ''; ?>">Galaxy Map</a>
-  <?php } ?>
-
-  <?php if ($codexOpen){ ?>
-    <a href="codex.php" class="button1 <?= ($currentPage == 'codex') ? 'active' : ''; ?>">Codex</a>
-  <?php } ?>
-
-  <?php if (isset($resultGuildCheck) && $resultGuildCheck->num_rows > 0){ ?>
-    <a href="guild.php" class="button1 <?= ($currentPage == 'guild') ? 'active' : ''; ?>">Guild</a>
+  <?php foreach ($menuLinks as $link){ ?>
+    <a href="<?= $link[1]; ?>" class="button1 <?= in_array($currentPage, $link[3]) ? 'active' : ''; ?> <?= $menuExtra[$link[0]] ?? ''; ?>"><?= $link[2]; ?></a>
   <?php } ?>
   <!--<a href="javascript:;" class="button1">Characters</a> -->
 
@@ -1446,6 +1446,11 @@ document.addEventListener('DOMContentLoaded', function() {
   </div>
 </div>
 
+<?php
+  ob_start();
+  require __DIR__.'/footer.php';
+  $ugsFooterHtml = ob_get_clean();
+?>
 <?php
   /* Drawer (Summon + Loot boxes) on every page. Own scope so its variables never leak into the page. */
   if ($managerId > 0 && $storyProgress >= 1){
