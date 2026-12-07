@@ -2,7 +2,7 @@
   /* Probe Launcher (included by module/header.php; the page is the Probe Launcher panel of indexLive.php).
 
      The player picks a direction (1 left, 2 up, 3 right) and a probe. The probe travels in that direction from the
-     middle of a grid and scans the spaces on its way: every scanned space has a 25% chance to hold a space rock (a few
+     middle of a grid and scans the spaces on its way: every scanned space has a 25% chance to hold a space rock (5-25
      credits) and always gives 1 intel shard (the generic lore entry "Deep Space Intel" of the Codex).
        Basic probe:     free, once a day (recharges at midnight, server time), scans 1 space.
        Sponsored probe: spends nothing but needs one of the player's Tier 2+ survey choices as sponsor. A Tier 2 sponsor
@@ -10,8 +10,8 @@
      The server rolls everything and saves the launch in gprobelaunch (sql/probe_launcher.sql), the page only plays it. */
 
   const PROBE_ROCK_CHANCE = 25;       // % per scanned space
-  const PROBE_ROCK_MIN = 3;           // credits of a space rock
-  const PROBE_ROCK_MAX = 8;
+  const PROBE_ROCK_MIN = 5;           // credits of a space rock
+  const PROBE_ROCK_MAX = 25;
   const PROBE_SPONSOR_HOURS = 12;     // recharge of a sponsored probe, per sponsor
   const PROBE_MAX_RANGE = 3;
   const PROBE_INTEL_TITLE = 'Deep Space Intel';

@@ -2965,3 +2965,4 @@ body.lootDrawerOpen.subCompact #lootDrawerToggle{ top: 4px; }
 .probeActions{ margin-top: 12px; text-align: center; }
 .probeActions .hidden{ display: none; }
 @media (max-width: 480px){ .probeGrid{ gap: 3px; } }
+.probeSel{display:block;margin-top:4px;max-width:100%;background:#0c1d22;color:#cfe;border:1px solid #1d7a84;border-radius:6px;padding:4px 6px;font-size:13px}

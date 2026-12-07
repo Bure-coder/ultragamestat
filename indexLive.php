@@ -549,7 +549,7 @@ if ( isset($_POST["sentAdminSurvey"]) ){
 ?>
 <div class="consolePanel compactPanel probePanel" id="probeLauncher">
   <h2>Probe Launcher</h2>
-  <p class="taskDescr">Launch a probe into space to scan for resources and gather intel. Every scanned space has a <?= PROBE_ROCK_CHANCE ?>% chance to hold a space rock worth a few credits, and always gives 1 intel shard.</p>
+  <p class="taskDescr">Launch a probe into space to scan for resources and gather intel. Scanned spaces can hold space rocks worth credits, and every scan gives intel shards.</p>
 
   <h3>1. Direction</h3>
   <div class="probeDirs" id="probeDirs">
@@ -569,13 +569,25 @@ if ( isset($_POST["sentAdminSurvey"]) ){
       <button type="button" class="button1 small probeGo" data-type="1" data-ready="<?= $probe['basic']['ready'] ? 1 : 0 ?>">Launch</button>
     </div>
 
-    <?php foreach ($probe['sponsors'] as $sp) { ?>
+    <?php if (count($probe['sponsors']) > 3) { $first = $probe['sponsors'][0]; ?>
+      <div class="cRow probeRow">
+        <span class="cMain"><b>Sponsored probe</b>
+          <select id="probeSponsorSel" class="probeSel">
+            <?php foreach ($probe['sponsors'] as $sp) { ?>
+              <option value="<?= $sp['id'] ?>" data-ready="<?= $sp['ready'] ? 1 : 0 ?>" data-state="<?= $sp['ready'] ? 'Ready' : 'Recharging &middot; '.probeTimeText($sp['next']) ?>"><?= htmlspecialchars($sp['name']) ?> (Tier <?= $sp['tier'] ?>) &middot; <?= $sp['range'] ?> spaces</option>
+            <?php } ?>
+          </select>
+        </span>
+        <span class="probeState <?= $first['ready'] ? 'ready' : '' ?>" id="probeSponsorState"><?= $first['ready'] ? 'Ready' : 'Recharging &middot; '.probeTimeText($first['next']) ?></span>
+        <button type="button" class="button1 small probeGo" data-type="2" data-sponsor="<?= $first['id'] ?>" data-ready="<?= $first['ready'] ? 1 : 0 ?>">Launch</button>
+      </div>
+    <?php } else { foreach ($probe['sponsors'] as $sp) { ?>
       <div class="cRow probeRow">
         <span class="cMain"><b>Sponsored probe</b><span class="cSub"><?= htmlspecialchars($sp['name']) ?> (Tier <?= $sp['tier'] ?>) &middot; scans <?= $sp['range'] ?> spaces</span></span>
         <span class="probeState <?= $sp['ready'] ? 'ready' : '' ?>"><?= $sp['ready'] ? 'Ready' : 'Recharging &middot; '.probeTimeText($sp['next']) ?></span>
         <button type="button" class="button1 small probeGo" data-type="2" data-sponsor="<?= $sp['id'] ?>" data-ready="<?= $sp['ready'] ? 1 : 0 ?>">Launch</button>
       </div>
-    <?php } ?>
+    <?php } } ?>
 
     <?php if (count($probe['sponsors']) == 0) { ?>
       <div class="cRow"><span class="cMain"><span class="cSub">Upgrade a survey choice to Tier 2 to sponsor a probe: a Tier 2 sponsor scans 2 spaces, Tier 3 scans 3.</span></span></div>
@@ -607,6 +619,12 @@ if ( isset($_POST["sentAdminSurvey"]) ){
     dir = Number(this.dataset.dir);
     $('.probeDir').removeClass('picked');
     $(this).addClass('picked');
+    refresh();
+  });
+  $('#probeSponsorSel').on('change', function() {
+    var o = this.options[this.selectedIndex], b = $(this).closest('.probeRow').find('.probeGo')[0];
+    b.dataset.sponsor = this.value; b.dataset.ready = o.dataset.ready;
+    $('#probeSponsorState').html(o.dataset.state).toggleClass('ready', o.dataset.ready === '1');
     refresh();
   });
   refresh();
