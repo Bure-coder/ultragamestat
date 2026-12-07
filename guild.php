@@ -236,8 +236,8 @@
           echo '<div class="cList raidPane hidden" id="rank'.$raidId.'">';
           foreach ($ranks as $i => $r) {
             $w = max(6, round($r['totalDamage'] / $topDamage * 100));
-            echo '<div class="cRow cLog">
-                    <span class="cRank">'.($i + 1).'</span>';
+            echo '<div class="cRow cLog'.((int)$r['spiritmanager_ID'] == (int)$managerId ? ' cMe' : '').'">
+                    <span class="cRank rank'.($i + 1).'">'.($i + 1).'</span>';
             echo $r['galaxycard_ID'] > 0
               ? '<div class="cardItem cardAvatar mini" style="background-image: url(DATA/CARD/'.(int)$r['galaxycard_ID'].'_tn.jpg);"></div>'
               : '<div class="cardItem cardAvatar mini cardAvatarDefault" style="background:#000;"></div>';
@@ -522,7 +522,7 @@
     });
 
     var dmgIcon = $("#raidFight").data("icon") || "";
-    function setDealt(n){ $("#rfDealt").html(dmgIcon + " Damage dealt: <b>" + n + "</b>"); }
+    function setDealt(n){ $("#rfDealt").html(dmgIcon + " Damage <b>" + n + "</b>"); }
     function esc(t){ return $("<div>").text(t).html(); }
     function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
     function starSvg(color){
@@ -591,7 +591,7 @@
         }
       }
       var r = d.rewards, h = '<h3>'+esc(d.boss.name)+' retreats!</h3><p>'+(d.defeated ? "Your attack finished the boss!" : "You removed <b>"+d.removed+"</b> HP from the boss.")+'</p>'
-        + '<p class="rfDealtLine">'+dmgIcon+' Damage dealt <b>'+d.dealt+'</b></p><p>+<b>'+r.credits+'</b> credits &middot; +<b>'+r.playerXp+'</b> XP</p>';
+        + '<p class="rfDealtLine">'+dmgIcon+' Damage <b>'+d.dealt+'</b></p><p>+<b>'+r.credits+'</b> credits &middot; +<b>'+r.playerXp+'</b> XP</p>';
       r.heroes.forEach(function(x){ h += '<p class="rfHeroXp">'+esc(x.name)+' +<b>'+x.xp+'</b> XP'+(x.levelAfter > x.levelBefore ? ' &ndash; level '+x.levelAfter+'!' : '')+'</p>'; });
       h += '<a href="javascript:;" class="button1" id="rfDone">Done</a>';
       $("#rfResult").removeClass("hidden").html(h);

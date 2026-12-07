@@ -3181,3 +3181,9 @@ a.button1.rfCancel:hover{ background: #7a2222 !important; border-color: #d04040 
 #rfDealt b{ color: #ffd060; }
 .rfLog .statIcon{ color: inherit; display: inline-block; height: 11px; vertical-align: -1px; width: 11px; }
 .rfLog .statIcon svg{ height: 100%; width: 100%; }
+.cRank.rank1{ color: #ffd060; font-weight: bold; }
+.cRank.rank2{ color: #c9d4d8; font-weight: bold; }
+.cRank.rank3{ color: #d99a63; font-weight: bold; }
+.raidPane .cRow.cMe{ background: rgba(61,245,255,.07); border-radius: 4px; }
+.raidPane .cBar{ width: 220px; }
+@media (max-width: 560px){ .raidPane .cBar{ width: 90px; } }
