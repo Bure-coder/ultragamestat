@@ -1144,13 +1144,25 @@
   }
 
 
-  /* Probe launch */
-  if ( isset($_POST["sentProbeLauch"]) ){
-    $managerId = $_SESSION["ManagerId"];
+  /* Probe launch: the die is rolled here (the page only animates it), the result is shown once after the redirect */
+  if ( isset($_POST["sentProbeLauch"]) && isset($_SESSION["ManagerId"]) ){
+    $managerId = (int)$_SESSION["ManagerId"];
     $sponsorId = (int)$_POST["sponsorId"];
-    $diceNb = random_int(1, 6);
 
-    echo $diceNb = random_int(1, 6);
+    $resultSponsor = mysqli_query($connect, "SELECT sc.Title FROM galaxysurveysupport gss
+                                             INNER JOIN surveychoice sc ON sc.surveyChoice_ID = gss.surveychoice_ID
+                                             WHERE gss.spiritmanager_ID = $managerId AND gss.surveychoice_ID = $sponsorId AND gss.tierLevel = 2
+                                             LIMIT 1");
+    $rowSponsor = $resultSponsor ? mysqli_fetch_assoc($resultSponsor) : null;
+
+    if ( $rowSponsor ){
+      $_SESSION["probeRoll"] = ['sponsor' => $sponsorId, 'name' => $rowSponsor['Title'], 'value' => rollDie()];
+    } else {
+      $_SESSION["toast"] = "Choose one of your Tier 2 choices as sponsor.";
+    }
+
+    header("Location: ".$indexPage."#probeLauncher");
+    exit;
   }
 
 ?>

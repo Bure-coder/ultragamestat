@@ -2923,3 +2923,8 @@ body.lootDrawerOpen.subCompact #lootDrawerToggle{ top: 4px; }
 }
 .cCat{ background: rgba(61,245,255,.1); border: 1px solid #1f6f7a; border-radius: 4px; color: #7fdcee; flex: none; font-size: 10px; letter-spacing: 1px; max-width: 110px; overflow: hidden; padding: 0 6px; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
 .adminForms{ scroll-margin-top: 70px; }
+
+/* probe launcher result */
+.probePanel{ scroll-margin-top: 70px; }
+.probeResult{ align-items: center; background: rgba(127,220,238,.06); border-left: 2px solid #3df5ff; display: flex; gap: 16px; margin: 10px 0; padding: 8px 14px; }
+.probeResultText b{ color: #fff; }

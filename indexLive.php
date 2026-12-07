@@ -555,7 +555,7 @@ if ( isset($_POST["sentAdminSurvey"]) ){
     $resultSurveyChoiceT3 = mysqli_query($connect, $getSurveyChoiceT2);
 
 
-      echo '<div class="consolePanel compactPanel probePanel">
+      echo '<div class="consolePanel compactPanel probePanel" id="probeLauncher">
               <h2>Probe Launcher</h2>
               <form id="probeLauchForm" method="post" action="" class="adminForm">
                 <input type="hidden" name="sentProbeLauch" value="1">
@@ -570,8 +570,20 @@ if ( isset($_POST["sentAdminSurvey"]) ){
       echo '    </select>
                 </label>
                 <button type="submit" id="btProbeLauch" class="button1 small">Launch</button>
-              </form>
+              </form>';
 
+      // result of the last launch: the server rolled the value, the 3D die only shows it (once)
+      if ( isset($_SESSION["probeRoll"]) ){
+        $probeRoll = $_SESSION["probeRoll"];
+        unset($_SESSION["probeRoll"]);
+
+        echo '<div class="probeResult">'.diceRoller('probeDice', '', false).'
+                <div class="probeResultText"><b>Probe launched</b><br><span class="taskDescr">Sponsor: '.htmlspecialchars($probeRoll['name']).'</span></div>
+              </div>
+              <script>window.addEventListener("load", function(){ setTimeout(function(){ UgsDice.roll("probeDice", '.(int)$probeRoll['value'].'); }, 250); });</script>';
+      }
+
+      echo '
               <h3>Tier 2 choices</h3>
               <div class="cList">';
 
