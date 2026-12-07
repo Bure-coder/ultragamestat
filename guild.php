@@ -458,7 +458,7 @@
 
           echo '<div class="cRow">
               <span class="cRank">'.$rowCount.'</span>
-              <span class="cMain"><b>'.htmlspecialchars($row['surveyTitle']).'</b><span class="cSub">'.htmlspecialchars($row['choiceTitle']).'</span></span>
+              <span class="cMain"><b>'.htmlspecialchars($row['choiceTitle']).'</b><span class="cSub">'.htmlspecialchars($row['surveyTitle']).'</span></span>
               <span class="cBar"><span class="statBar" style="width:'.$statWidth.'%">'.(int)$nbAnswer.'</span></span>
               <span class="cAct">
                 <div class="btIconCtn">
