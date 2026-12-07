@@ -133,7 +133,7 @@ if ( isset($_GET["cid1"]) ){
 	if ( isset($_GET["confirm"]) == 0 ){
 		$droneResult = "<h3>Drone scout</h3><h4>Move $dirName from $currentDPosX,$currentDPosY to $nextDPosX,$nextDPosY</h4>";
 		if ( isset($rowMapCheck["galaxymap_ID"]) == 0 ){ $droneResult = $droneResult. "<h5>Possible result</h5><p>T1 Rock: 25%</p>"; }
-		$droneResult = $droneResult. '<a href="spiritGmap.php?cid1='.$choiceId.'&confirm=1" class="button1">Confirm</a>';
+		$droneResult = $droneResult. '<a href="galaxymap.php?cid1='.$choiceId.'&confirm=1" class="button1">Confirm</a>';
 	}else{
 
 		$queryUpdateManager = "UPDATE spiritmanager SET DposX = $nextDPosX, DposY = $nextDPosY WHERE SpiritManager_ID = $managerId;";
@@ -170,7 +170,7 @@ if ( isset($_GET["cid1"]) ){
 
 
 		
-		$droneResult = $droneResult. '<a href="spiritGmap.php" class="button1">Close</a>';
+		$droneResult = $droneResult. '<a href="galaxymap.php" class="button1">Close</a>';
 	}
 
 	$_SESSION["ExploreDir"] = $_GET["cid1"];
@@ -195,7 +195,7 @@ if ( isset($_GET["cid3"]) ){
 	/* Lore drop */
 	if ( isset($_GET["confirm"]) == 0 ){
 		$loreResult = $loreResult. "<h5>Result</h5><p>T1 Lore<br>+1 $skillName Lore Exp</p>";
-		$loreResult = $loreResult. '<a href="spiritGmap.php?cid3='.$choiceId.'&confirm=1" class="button1">Confirm</a>';
+		$loreResult = $loreResult. '<a href="galaxymap.php?cid3='.$choiceId.'&confirm=1" class="button1">Confirm</a>';
 	}else{
 
 		if ($choiceId == 7){
@@ -267,7 +267,7 @@ if ( isset($_GET["cid3"]) ){
 
 		//$loreResult = $loreResult. "<h5>Galaxy Lore Tier 2 Unlocked!</h5>";
 		//$loreResult = $loreResult. "<h5>First to unlock bonus: 10cr</h5>";
-		$loreResult = $loreResult. '<a href="spiritGmap.php" class="button1">Close</a>';
+		$loreResult = $loreResult. '<a href="galaxymap.php" class="button1">Close</a>';
 
 	}
 
@@ -294,7 +294,7 @@ if ( isset($_GET["cid4"]) ){
 	if ( isset($_GET["confirm"]) == 0 ){
 		$lootResult = $lootResult. "<h5>Result</h5><p>+1 Mining skill Exp</p>";
 		$lootResult = $lootResult. "<p>Sell $lootName for 20cr</p>";
-		$lootResult = $lootResult. '<a href="spiritGmap.php?cid4='.$choiceId.'&confirm=1" class="button1">Confirm</a>';
+		$lootResult = $lootResult. '<a href="galaxymap.php?cid4='.$choiceId.'&confirm=1" class="button1">Confirm</a>';
 	}else{
 
 		$getDronePos = "SELECT SpiritManager_ID, droneDir, dPosX, dPosY
@@ -316,7 +316,7 @@ if ( isset($_GET["cid4"]) ){
 		$creditResult = addCredit($managerId, 20, $connect);
 		$lootResult = $lootResult. "<h5>$creditResult</h5>";
 
-		$lootResult = $lootResult. '<a href="spiritGmap.php" class="button1">Close</a>';
+		$lootResult = $lootResult. '<a href="galaxymap.php" class="button1">Close</a>';
 	}
 
 	
@@ -400,13 +400,13 @@ $resultGmapSector = mysqli_query($connect, $getGmapSector);
 	<div class="btNav">
     <?php 
       if($mapZoom < 10){
-    		echo '<a href="spiritGmap.php?zoom='. $mapZoom+1 .'" class="mapBlock btZoom">+</a>';
+    		echo '<a href="galaxymap.php?zoom='. $mapZoom+1 .'" class="mapBlock btZoom">+</a>';
     	}else{
         echo '<a href="javascript:;" class="mapBlock disabled btZoom">+</a>';
       }
 
       if($mapZoom > 5){
-        echo '<a href="spiritGmap.php?zoom='. $mapZoom-1 .'" class="mapBlock btDezoom">-</a>';
+        echo '<a href="galaxymap.php?zoom='. $mapZoom-1 .'" class="mapBlock btDezoom">-</a>';
       }else{
         echo '<a href="javascript:;" class="mapBlock disabled btDezoom">-</a>';
       }

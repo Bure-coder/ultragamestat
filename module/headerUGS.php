@@ -553,7 +553,7 @@ if(isset($_POST['setAddInfo']) ){
 			<li><a href="spiritFighter.php">Fighters</a></li>
 			<li><a href="spiritSeries.php">Series</a></li>
 			<li><a href="spiritManager.php">Managers</a></li>
-			<li><a href="spiritGmap.php">Galaxy Map</a></li>
+			<li><a href="galaxymap.php">Galaxy Map</a></li>
 		</ul>
 	</li>
 </ul>

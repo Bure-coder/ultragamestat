@@ -712,7 +712,7 @@ function mainMenuLinks($storyProgress, $codexOpen, $hasGuild, $liveSetting) {   
   if ((int)$storyProgress >= 1) {
     $links[] = ['battle', 'battle.php', 'Battle', ['battle']];
     $links[] = ['rankings', 'rankings.php', 'Rankings', ['rankings']];
-    $links[] = ['map', 'spiritGmap.php', 'Galaxy Map', ['spiritGmap']];
+    $links[] = ['map', 'galaxymap.php', 'Galaxy Map', ['galaxymap']];
   }
   if ($codexOpen) { $links[] = ['codex', 'codex.php', 'Codex', ['codex']]; }
   if ($hasGuild) { $links[] = ['guild', 'guild.php', 'Guild', ['guild']]; }

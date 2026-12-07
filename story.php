@@ -463,7 +463,7 @@ if ( isset($_POST["sentSupportJob"]) ){
             <div class="taskActions">';
 
         if ($row['galaxyworld_ID'] > 0) {
-          echo '<a href="spiritGmap.php?mapId='.$row['galaxyworld_ID'].'" class="button1 small">View in Galaxy Map</a> ';
+          echo '<a href="galaxymap.php?mapId='.$row['galaxyworld_ID'].'" class="button1 small">View in Galaxy Map</a> ';
         }
 
         /*echo '<a href="javascript:;" class="button1 small btSupport" rel="'.$row['galaxyJob_ID'].'">Support</a>
