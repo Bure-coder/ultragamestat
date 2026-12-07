@@ -1257,6 +1257,31 @@ $resultGuildCheck = mysqli_query($connect, $getGuildCheck);
 </script>
 
 <!-- Secondary menu ------------- -->
+<script>
+// energy timer under the energy value: counts down to the next point (1 every 5 minutes), then adds it
+document.addEventListener('DOMContentLoaded', function() {
+  var timer = document.getElementById('energyTimer');
+  if (!timer) { return; }
+  var valEl = document.querySelector('.hudEnergy .hudVal'), max = <?= (int)ENERGY_MAX; ?>, step = <?= (int)ENERGY_REGEN_SECONDS; ?>;
+  var left = parseInt(timer.dataset.next, 10) || 0;
+  function energy() { return parseInt(valEl.firstChild.nodeValue, 10) || 0; }
+  function draw() {
+    if (left <= 0 || energy() >= max) { timer.textContent = ''; return; }
+    timer.textContent = '+1 in ' + Math.floor(left / 60) + ':' + ('0' + (left % 60)).slice(-2);
+  }
+  draw();
+  setInterval(function() {
+    if (left <= 0) { return; }
+    left--;
+    if (left <= 0) {
+      var e = Math.min(max, energy() + 1);
+      valEl.firstChild.nodeValue = e;
+      left = (e < max) ? step : 0;
+    }
+    draw();
+  }, 1000);
+});
+</script>
 <?php $playerLv = playerLevelInfo($nbExp); $playerLvPct = (int)round(100 * $playerLv['exp'] / max(1, $playerLv['need'])); ?>
 <div class="subMenu" id="subMenu">
   <?php if ($managerId > 0){
@@ -1270,6 +1295,7 @@ $resultGuildCheck = mysqli_query($connect, $getGuildCheck);
     <div class="hudSeg hudEnergy" title="Energy<?= !empty($energyInfo['next']) ? ' · +1 in '.probeTimeText($energyInfo['next']) : ''; ?>">
       <span class="hudLbl">Energy</span>
       <span class="hudRow"><svg class="hudIcon energyIcon <?= $energyClass; ?>" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13 2 4 14h7l-2 8 11-13h-7z"/></svg><span class="hudVal"><?= $energy; ?><span class="dim"> / 100</span></span></span>
+      <span class="energyTimer" id="energyTimer" data-next="<?= (int)($energyInfo['next'] ?? 0); ?>"></span>
     </div>
     <div class="hudSeg hudXp" title="<?= (int)$playerLv['exp']; ?> / <?= (int)$playerLv['need']; ?> XP to next level">
       <span class="hudLbl"><span class="playerLv" title="Player level">LV <b id="playerLvNum"><?= (int)$playerLv['level']; ?></b></span><span class="xpTxt"><?= (int)$playerLv['exp']; ?>/<?= (int)$playerLv['need']; ?> XP</span></span>
