@@ -3257,3 +3257,4 @@ a.button1.rfCancel:hover{ background: #7a2222 !important; border-color: #d04040 
 #rfToken{ flex-basis: 100%; order: 3; }
 .rfPickHead{ align-items: center; }
 .rfTile.picked .rfName{ left: 17px; }
+.rfOrder{ border-radius: 4px 0 6px 0; }

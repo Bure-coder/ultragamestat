@@ -260,7 +260,7 @@
         require_once __DIR__.'/module/arenaHelpers.php';
         echo '<div class="raidFight" id="raidFight" data-icon="'.htmlspecialchars(arenaIcon('dmg')).'"><div class="raidFightBox">
                 <div id="rfPick">
-                  <div class="rfPickHead"><h2 id="rfTitle">Pick '.$raidTeamSize.' hero'.($raidTeamSize == 1 ? '' : 'es').'</h2><span class="rfTeamPow" title="Team power level">'.arenaIcon('power').' <b id="rfTeamPow">0</b></span><div id="rfToken">'.arenaTokenLine($raidToken, TOKEN_RAID).'</div></div>
+                  <div class="rfPickHead"><h2 id="rfTitle">Pick '.$raidTeamSize.' hero'.($raidTeamSize == 1 ? '' : 'es').'</h2><span class="rfTeamPow" title="Team power level">'.arenaIcon('power').' <b id="rfTeamPow">0</b></span></div>
                   <div class="rfTiles" id="rfGrid">';
         foreach ($raidHeroCards as $unit) {
           $hr = $myHeroes[$unit['heroId']];
