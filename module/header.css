@@ -2980,4 +2980,4 @@ body.lootDrawerOpen.subCompact #lootDrawerToggle{ top: 4px; }
 .codexTradeMsg.ok{ color: #4dff6a; }
 .pCell.pAnomaly{ border-color: #c792ff; box-shadow: 0 0 10px rgba(199,146,255,.55); }
 .pCell.pAnomaly:not(.pRock){ background: #1c1030; }
-.energyTimer{ color: #46688a; font-family: 'Courier New', monospace; font-size: 10px; letter-spacing: 1px; line-height: 1; margin-top: 3px; min-height: 10px; white-space: nowrap; }
+.energyTimer{ color: #8ec5ff; font-family: 'Courier New', monospace; font-size: 10px; letter-spacing: -.5px; line-height: 1; margin-top: 3px; min-height: 10px; white-space: nowrap; }
