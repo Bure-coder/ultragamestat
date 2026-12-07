@@ -3167,3 +3167,19 @@ a.button1.rfCancel:hover{ background: #7a2222 !important; border-color: #d04040 
   .cRow.cMember{ position: relative; }
   .cMember .cDate{ flex-basis: auto; margin-left: 0; position: absolute; right: 6px; text-align: right; top: 10px; width: auto; }
 }
+
+/* Fight result: bigger text, bold numbers; on mobile the log folds away so the result fits without scrolling */
+.rfResult{ font-size: 17px; line-height: 1.4; }
+.rfResult h3{ font-size: 15px; margin: 0 0 8px; }
+.rfResult p{ margin: 6px 0; }
+.rfResult b{ color: #fff; font-size: 1.15em; font-weight: bold; }
+.rfHeroXp{ font-size: 15px; }
+@media (max-width: 560px){
+  .raidFightBox{ padding: 12px 14px; }
+  #rfStage.finished .rfLog{ display: none; }
+  #rfStage.finished .rfBossPic{ height: 120px; }
+  #rfStage.finished .rfBoss{ padding: 8px; }
+  #rfStage.finished .rfHero .heroPickImg{ height: 40px; }
+  .rfResult{ margin-top: 12px; }
+  .rfResult .button1{ margin-top: 14px; }
+}

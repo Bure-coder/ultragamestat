@@ -546,7 +546,7 @@
     async function play(d){
       var hp = {}, max = {}, dealt = 0;
       var bossHp = d.bossHp, bossMax = d.bossMax;
-      $("#rfPick").addClass("hidden"); $("#rfStage").removeClass("hidden"); $("#rfLog").empty(); $("#rfResult").addClass("hidden").empty();
+      $("#rfPick").addClass("hidden"); $("#rfStage").removeClass("hidden finished"); $("#rfLog").empty(); $("#rfResult").addClass("hidden").empty();
       $("#rfBossName").text(d.boss.name); $("#rfDealt").text("Damage dealt: 0");
       $("#rfBossPic").css("background-image", $(".raidBoss[data-raid=\""+fightRaid+"\"] .raidPic").css("background-image"));
       var $boss = $("#rf_e0");
@@ -592,7 +592,7 @@
         + '<p>+<b>'+r.credits+'</b> credits &middot; +<b>'+r.playerXp+'</b> XP</p>';
       r.heroes.forEach(function(x){ h += '<p class="rfHeroXp">'+esc(x.name)+' +'+x.xp+' XP'+(x.levelAfter > x.levelBefore ? ' &ndash; level '+x.levelAfter+'!' : '')+'</p>'; });
       h += '<a href="javascript:;" class="button1" id="rfDone">Done</a>';
-      $("#rfResult").removeClass("hidden").html(h);
+      $("#rfStage").addClass("finished"); $("#rfResult").removeClass("hidden").html(h);
       running = false;
       $("#rfDone").click(function(){ location.href = "guild.php"; });
     }
