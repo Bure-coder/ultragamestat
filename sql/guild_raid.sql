@@ -9,7 +9,6 @@ ALTER TABLE `guildjctraid`
 UPDATE `guildjctraid` SET `rewarded` = 1 WHERE `currentHP` <= 0;
 
 ALTER TABLE `graidjctmanager`
-  ADD COLUMN `DateNextFight` timestamp NULL DEFAULT NULL,
   ADD COLUMN `totalFights` int(11) NOT NULL DEFAULT 0,
   ADD UNIQUE KEY `uq_raid_manager` (`galaxyraid_ID`, `spiritmanager_ID`);   -- fails if a player has 2 rows for one boss: merge them first
 
@@ -28,3 +27,8 @@ CREATE TABLE IF NOT EXISTS `guildraidreward` (
   PRIMARY KEY (`guildraidreward_ID`),
   KEY `idx_manager_seen` (`spiritmanager_ID`, `seen`)
 ) ENGINE=InnoDB DEFAULT CHARSET=latin1;
+
+-- Raid token: fights cost 1, it refills by itself (1 every 10 hours, max 3; the amounts are constants in module/guildRaid.php).
+-- The id must match TOKEN_RAID in module/functions.php.
+INSERT INTO `galaxytokentype` (`galaxytokentype_ID`, `active`, `Name`) VALUES
+(11, b'0000000001', 'Raid');

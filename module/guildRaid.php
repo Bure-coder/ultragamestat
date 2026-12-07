@@ -4,7 +4,7 @@
      Every action is worked out on the server and is safe against double clicks and parallel requests:
        - Bomb: a plain form post (sentAddRaid) -> the cooldown is claimed with one conditional UPDATE, the damage is applied
          with GREATEST(currentHP - dmg, 0), then the page is redirected (PRG) with a toast.
-       - Fight: JSON (raidAction=fight). The player picks heroes, the server plays HERO_TEAM_SIZE heroes against the boss for
+       - Fight: JSON (raidAction=fight), costs 1 Raid token (refills 1 every 10 hours, max 3). The player picks heroes, the server plays HERO_TEAM_SIZE heroes against the boss for
          RAID_FIGHT_TURNS turns with the UnderStation engine (underStrike / underEnemyPhase), then the boss retreats. The
          player gets XP and credits scaled to their level; the damage dealt counts for the boss HP (divided by RAID_FIGHT_DIVISOR).
        - Defeat: the request that brings the HP to 0 claims guildjctraid.rewarded and hands out the rewards once:
@@ -15,7 +15,8 @@
   const RAID_BOMB_MIN = 3;
   const RAID_BOMB_MAX = 5;
   const RAID_BOMB_HOURS = 12;          // x boss tier
-  const RAID_FIGHT_HOURS = 6;          // x boss tier
+  const RAID_TOKEN_HOURS = 10;         // 1 Raid token every 10 hours...
+  const RAID_TOKEN_MAX = 3;            // ...up to 3; a fight costs 1
   const RAID_FIGHT_TURNS = 3;
   const RAID_FIGHT_DIVISOR = 20;       // boss HP removed = damage dealt / 20 ...
   const RAID_FIGHT_MAX_DMG = 25;       // ... at most 25
@@ -27,6 +28,10 @@
   const RAID_POOL_CREDITS = 10;        // x max HP x tier, shared by damage
   const RAID_POOL_XP = 40;             // x tier, shared by damage
   const RAID_MIN_CREDITS = 25;         // everyone who damaged the boss
+
+  function raidTokenInfo($connect, $managerId) {
+    return regenTokens($connect, $managerId, TOKEN_RAID, RAID_TOKEN_HOURS, RAID_TOKEN_MAX);
+  }
 
   function raidReady($connect) {
     static $ready = null;
@@ -60,26 +65,22 @@
   function raidEnsureRow($connect, $managerId, $guildId, $raidId) {
     $result = mysqli_query($connect, "SELECT 1 FROM graidjctmanager WHERE spiritmanager_ID = ".(int)$managerId." AND galaxyraid_ID = ".(int)$raidId." LIMIT 1");
     if (!$result || mysqli_num_rows($result) == 0) {
-      mysqli_query($connect, "INSERT IGNORE INTO graidjctmanager (galaxyraid_ID, spiritmanager_ID, guild_ID, Qty, totalClaim, totalDamage, DateLastClaim, DateNextClaim, DateNextFight)
-                              VALUES (".(int)$raidId.", ".(int)$managerId.", ".(int)$guildId.", 0, 0, 0, '2000-01-01 00:00:00', '2000-01-01 00:00:00', '2000-01-01 00:00:00')");
+      mysqli_query($connect, "INSERT IGNORE INTO graidjctmanager (galaxyraid_ID, spiritmanager_ID, guild_ID, Qty, totalClaim, totalDamage, DateLastClaim, DateNextClaim)
+                              VALUES (".(int)$raidId.", ".(int)$managerId.", ".(int)$guildId.", 0, 0, 0, '2000-01-01 00:00:00', '2000-01-01 00:00:00')");
     }
   }
 
-  // Claims the cooldown with one conditional UPDATE: only one of two parallel requests gets true
-  function raidClaim($connect, $managerId, $guildId, $raidId, $kind, $hours) {
+  // Claims the bomb cooldown with one conditional UPDATE: only one of two parallel requests gets true
+  function raidClaim($connect, $managerId, $guildId, $raidId, $hours) {
     raidEnsureRow($connect, $managerId, $guildId, $raidId);
-    $set = ($kind == 'bomb')
-      ? "DateLastClaim = NOW(), DateNextClaim = DATE_ADD(NOW(), INTERVAL $hours HOUR), totalClaim = totalClaim + 1"
-      : "DateNextFight = DATE_ADD(NOW(), INTERVAL $hours HOUR), totalFights = totalFights + 1";
-    $col = ($kind == 'bomb') ? 'DateNextClaim' : 'DateNextFight';
-    mysqli_query($connect, "UPDATE graidjctmanager SET $set, guild_ID = ".(int)$guildId."
-                            WHERE spiritmanager_ID = ".(int)$managerId." AND galaxyraid_ID = ".(int)$raidId." AND ($col IS NULL OR $col <= NOW())");
+    mysqli_query($connect, "UPDATE graidjctmanager SET DateLastClaim = NOW(), DateNextClaim = DATE_ADD(NOW(), INTERVAL ".(int)$hours." HOUR),
+                                   totalClaim = totalClaim + 1, guild_ID = ".(int)$guildId."
+                            WHERE spiritmanager_ID = ".(int)$managerId." AND galaxyraid_ID = ".(int)$raidId." AND DateNextClaim <= NOW()");
     return mysqli_affected_rows($connect) > 0;
   }
 
-  function raidReleaseClaim($connect, $managerId, $raidId, $kind) {
-    $col = ($kind == 'bomb') ? 'DateNextClaim' : 'DateNextFight';
-    mysqli_query($connect, "UPDATE graidjctmanager SET $col = NOW() WHERE spiritmanager_ID = ".(int)$managerId." AND galaxyraid_ID = ".(int)$raidId);
+  function raidReleaseClaim($connect, $managerId, $raidId) {
+    mysqli_query($connect, "UPDATE graidjctmanager SET DateNextClaim = NOW() WHERE spiritmanager_ID = ".(int)$managerId." AND galaxyraid_ID = ".(int)$raidId);
   }
 
   // Removes up to $dmg HP, never below 0. Returns what was really removed (0 = the boss was already defeated) and
@@ -163,13 +164,13 @@
       $msg = "This boss is not available.";
     } else if ( (int)$boss['currentHP'] <= 0 ) {
       $msg = $boss['Name']." is already defeated.";
-    } else if ( !raidClaim($connect, $raidManagerId, $boss['guild_ID'], $raidId, 'bomb', RAID_BOMB_HOURS * max(1, (int)$boss['tierLevel'])) ) {
+    } else if ( !raidClaim($connect, $raidManagerId, $boss['guild_ID'], $raidId, RAID_BOMB_HOURS * max(1, (int)$boss['tierLevel'])) ) {
       $msg = "Your bomb is not ready yet.";
     } else {
       $dmg = rand(RAID_BOMB_MIN, RAID_BOMB_MAX);
       $res = raidApplyDamage($connect, $raidManagerId, $boss['guild_ID'], $raidId, $dmg);
       if ( $res['applied'] < 1 ) {
-        raidReleaseClaim($connect, $raidManagerId, $raidId, 'bomb');
+        raidReleaseClaim($connect, $raidManagerId, $raidId);
         $msg = $boss['Name']." is already defeated.";
       } else {
         raidLog($connect, $raidManagerId, $boss['guild_ID'], $raidId, $res['applied'], 16);
@@ -202,9 +203,9 @@
     $teamSize = min(HERO_TEAM_SIZE, count($owned));
     $chosen = heroPlayerHeroes($connect, $raidManagerId, array_slice($ids, 0, HERO_TEAM_SIZE));
     if ( $teamSize == 0 || count($chosen) != $teamSize ) { raidReply(['ok' => false, 'error' => "Choose $teamSize heroes."]); }
-    if ( !raidClaim($connect, $raidManagerId, $boss['guild_ID'], $raidId, 'fight', RAID_FIGHT_HOURS * max(1, (int)$boss['tierLevel'])) ) {
-      raidReply(['ok' => false, 'error' => 'You already fought this boss recently.']);
-    }
+    raidTokenInfo($connect, $raidManagerId);
+    if ( !spendToken($connect, $raidManagerId, TOKEN_RAID) ) { raidReply(['ok' => false, 'error' => 'Not enough Raid tokens.']); }
+    // heroes are not hurt for good: nothing about the fight is kept except the rewards and the damage
 
     $heroes = [];
     foreach ($chosen as $row) { $unit = heroUnit($connect, $row); $heroes[] = $unit + ['key' => 'h'.$unit['heroId'], 'maxHp' => $unit['hp']]; }
@@ -226,9 +227,12 @@
 
     $playerRow = mysqli_fetch_assoc(mysqli_query($connect, "SELECT nbExp FROM spiritmanager WHERE SpiritManager_ID = $raidManagerId"));
     $level = playerLevelInfo($playerRow['nbExp'] ?? 0)['level'];
-    $credits = RAID_FIGHT_CREDITS[0] + RAID_FIGHT_CREDITS[1] * $level;
-    $playerXp = RAID_FIGHT_XP[0] + RAID_FIGHT_XP[1] * $level;
-    $heroXp = RAID_FIGHT_HERO_XP[0] + RAID_FIGHT_HERO_XP[1] * $level;
+    // the whole team knocked out ends the fight early: the damage is kept, the rewards are partial (turns played / turns)
+    $knockedOut = ($st['phase'] == 'lost');
+    $factor = $knockedOut ? count($turns) / RAID_FIGHT_TURNS : 1;
+    $credits = (int)round((RAID_FIGHT_CREDITS[0] + RAID_FIGHT_CREDITS[1] * $level) * $factor);
+    $playerXp = (int)round((RAID_FIGHT_XP[0] + RAID_FIGHT_XP[1] * $level) * $factor);
+    $heroXp = (int)round((RAID_FIGHT_HERO_XP[0] + RAID_FIGHT_HERO_XP[1] * $level) * $factor);
 
     mysqli_query($connect, "UPDATE spiritmanager SET nbCredit = nbCredit + $credits, nbExp = nbExp + $playerXp, DateUpdated = NOW() WHERE SpiritManager_ID = $raidManagerId");
     $heroRewards = [];
@@ -248,7 +252,7 @@
     $skill = addSkillExp($raidManagerId, 13, "Raid", $connect);
 
     raidReply(['ok' => true, 'boss' => ['name' => $boss['Name'], 'key' => 'e0'], 'heroes' => $start, 'turns' => $turns,
-               'bossHp' => (int)$boss['currentHP'], 'bossMax' => (int)$boss['maxHP'], 'dealt' => $dealt, 'removed' => $removed, 'defeated' => $defeated,
+               'bossHp' => (int)$boss['currentHP'], 'bossMax' => (int)$boss['maxHP'], 'dealt' => $dealt, 'removed' => $removed, 'defeated' => $defeated, 'knockedOut' => $knockedOut, 'token' => raidTokenInfo($connect, $raidManagerId),
                'rewards' => ['credits' => $credits, 'playerXp' => $playerXp, 'heroes' => $heroRewards, 'skill' => $skill]]);
   }
 

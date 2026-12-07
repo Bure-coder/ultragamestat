@@ -168,6 +168,7 @@ define('TOKEN_REQUEST', 8);      // Request ranking category
 
 define('TOKEN_BATTLECARD', 9);   // BattleCard battles, refills over time
 define('TOKEN_UNDERSTATION', 10); // UnderStation runs, refills over time (module/underDungeon.php)
+define('TOKEN_RAID', 11);         // Guild raid fights, refills over time (module/guildRaid.php)
 
 // Codex (codex.php) ////////
 define('CODEX_STORY_PROGRESS', 1);   // story progress that unlocks the Codex
@@ -309,13 +310,14 @@ function tokenTypeStyle($tokenTypeId) {
     8 => ['Request Tokens',       'tRequest'],
     9 => ['BattleCard Tokens',    'tBCard'],
     10 => ['UnderStation Tokens', 'tArena'],
+    11 => ['Raid Tokens',         'tArena'],
   ];
   return $styles[(int)$tokenTypeId] ?? ['Tokens', ''];
 }
 
 // One-line label of a token type (the list on the profile)
 function tokenShortName($tokenTypeId, $fullName = '') {
-  $short = [2 => 'Arena', 5 => 'Summon', 3 => 'Survey', 6 => 'Battle Spirits', 7 => 'C-Rank', 8 => 'Request', 9 => 'BattleCard', 10 => 'UnderStation'];
+  $short = [2 => 'Arena', 5 => 'Summon', 3 => 'Survey', 6 => 'Battle Spirits', 7 => 'C-Rank', 8 => 'Request', 9 => 'BattleCard', 10 => 'UnderStation', 11 => 'Raid'];
   if (isset($short[(int)$tokenTypeId])) { return $short[(int)$tokenTypeId]; }
   $name = trim(preg_replace('/\s+tokens?$/i', '', (string)$fullName));
   return $name !== '' ? $name : 'Tokens';

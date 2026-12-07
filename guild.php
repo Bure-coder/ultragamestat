@@ -153,12 +153,12 @@
       $raidHeroCards = [];
       foreach ($myHeroes as $hero) { $raidHeroCards[] = heroUnit($connect, $hero); }
       $raidTeamSize = min(HERO_TEAM_SIZE, count($raidHeroCards));
+      $raidToken = raidTokenInfo($connect, $managerId);
       $fightHtml = '';
 
       $resultRaid = mysqli_query($connect, "SELECT gr.galaxyraid_ID, gr.Name, gr.tierLevel, gr.maxHP, gjr.currentHP,
                                                    COALESCE(m.totalDamage, 0) AS myDamage,
-                                                   GREATEST(0, TIMESTAMPDIFF(SECOND, NOW(), m.DateNextClaim)) AS bombRemain,
-                                                   GREATEST(0, TIMESTAMPDIFF(SECOND, NOW(), m.DateNextFight)) AS fightRemain
+                                                   GREATEST(0, TIMESTAMPDIFF(SECOND, NOW(), m.DateNextClaim)) AS bombRemain
                                             FROM galaxyraid gr
                                             INNER JOIN guildjctraid gjr ON gjr.galaxyraid_ID = gr.galaxyraid_ID AND gjr.guild_ID = $guildId
                                             LEFT JOIN graidjctmanager m ON m.galaxyraid_ID = gr.galaxyraid_ID AND m.spiritmanager_ID = $managerId
@@ -202,10 +202,12 @@
           if ($defeated) {
             echo '<div class="raidDone">The guild defeated this boss. The rewards were shared between everyone who damaged it.</div>';
           } else {
-            $fightDisabled = ($raidTeamSize == 0);
+            $fightDisabled = ($raidTeamSize == 0 || $raidToken['qty'] < 1);
+            $fightTitle = $raidTeamSize == 0 ? 'You need a hero to fight' : ($raidToken['qty'] < 1 ? 'No Raid tokens left' : 'Send 3 heroes into a 3 turn battle (1 Raid token)');
             echo '<div class="raidBtns">
                     <a href="javascript:;" class="button1 small raidBtn btAddRaid" data-kind="bomb" data-remain="'.(int)$row['bombRemain'].'" rel="'.$raidId.'" title="3-5 damage"><span class="raidBtnTxt">Bomb</span></a>
-                    <a href="javascript:;" class="button1 small raidBtn btFight'.($fightDisabled ? ' disabled' : '').'" data-kind="fight" data-remain="'.(int)$row['fightRemain'].'" rel="'.$raidId.'" title="'.($fightDisabled ? 'You need a hero to fight' : 'Send 3 heroes into a 3 turn battle').'"><span class="raidBtnTxt">Fight</span></a>
+                    <a href="javascript:;" class="button1 small raidBtn btFight'.($fightDisabled ? ' disabled' : '').'" data-kind="fight" data-remain="0" rel="'.$raidId.'" title="'.$fightTitle.'"><span class="raidBtnTxt">Fight</span></a>
+                    <span class="raidTokens" title="Raid tokens: 1 every 10 hours, max 3">'.(int)$raidToken['qty'].' / '.(int)$raidToken['max'].' tokens</span>
                   </div>';
           }
           echo '  </div>
@@ -259,7 +261,8 @@
         echo '<div class="raidFight" id="raidFight" data-icon="'.htmlspecialchars(arenaIcon('dmg')).'"><div class="raidFightBox">
                 <h2 id="rfTitle">Fight</h2>
                 <div id="rfPick">
-                  <p class="taskDescr">Choose '.$raidTeamSize.' hero'.($raidTeamSize == 1 ? '' : 'es').' (front hero first). The boss retreats after '.RAID_FIGHT_TURNS.' turns: you earn XP and credits for your level, and your damage counts against its HP.</p>
+                  <div id="rfToken">'.arenaTokenLine($raidToken, TOKEN_RAID).'</div>
+                  <p class="taskDescr">Choose '.$raidTeamSize.' hero'.($raidTeamSize == 1 ? '' : 'es').' (front hero first). A fight costs 1 Raid token and lasts '.RAID_FIGHT_TURNS.' turns, then the boss retreats: you earn XP and credits for your level and your damage counts against its HP. If your whole team is knocked out the fight ends early and the rewards are partial.</p>
                   <div class="heroGrid" id="rfGrid">';
         foreach ($raidHeroCards as $unit) {
           echo '<div class="heroPick" data-id="'.(int)$unit['heroId'].'">
@@ -590,7 +593,7 @@
           await sleep(150);
         }
       }
-      var r = d.rewards, h = '<h3>'+esc(d.boss.name)+' retreats!</h3><p>'+(d.defeated ? "Your attack finished the boss!" : "You removed <b>"+d.removed+"</b> HP from the boss.")+'</p>'
+      var r = d.rewards, h = '<h3>'+(d.knockedOut ? 'Your team was knocked out!' : esc(d.boss.name)+' retreats!')+'</h3><p>'+(d.defeated ? "Your attack finished the boss!" : "You removed <b>"+d.removed+"</b> HP from the boss.")+'</p>'
         + '<p class="rfDealtLine">'+dmgIcon+' Damage <b>'+d.dealt+'</b></p><p>+<b>'+r.credits+'</b> credits &middot; +<b>'+r.playerXp+'</b> XP</p>';
       r.heroes.forEach(function(x){ h += '<p class="rfHeroXp">'+esc(x.name)+' +<b>'+x.xp+'</b> XP'+(x.levelAfter > x.levelBefore ? ' &ndash; level '+x.levelAfter+'!' : '')+'</p>'; });
       h += '<a href="javascript:;" class="button1" id="rfDone">Done</a>';

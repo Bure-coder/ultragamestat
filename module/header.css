@@ -3187,3 +3187,5 @@ a.button1.rfCancel:hover{ background: #7a2222 !important; border-color: #d04040 
 .raidPane .cRow.cMe{ background: rgba(61,245,255,.07); border-radius: 4px; }
 .raidPane .cBar{ width: 220px; }
 @media (max-width: 560px){ .raidPane .cBar{ width: 90px; } }
+.raidTokens{ align-self: center; color: #7fdcee; font-family: 'Courier New', monospace; font-size: 12px; }
+#rfToken{ margin-bottom: 6px; }
