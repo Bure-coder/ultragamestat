@@ -238,7 +238,7 @@
     $heroRewards = [];
     foreach ($start as $h) {
       $res = underGrantHeroXp($connect, $raidManagerId, $h['heroId'], $heroXp);
-      if ($res) { $heroRewards[] = ['name' => $h['name'], 'img' => $h['img'], 'xp' => $heroXp] + $res; }
+      if ($res) { $heroRewards[] = ['key' => $h['key'], 'name' => $h['name'], 'img' => $h['img'], 'xp' => $heroXp] + $res; }
     }
 
     $bossDmg = $dealt > 0 ? min(RAID_FIGHT_MAX_DMG, max(1, (int)round($dealt / RAID_FIGHT_DIVISOR))) : 0;

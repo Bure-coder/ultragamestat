@@ -258,7 +258,7 @@
       // Fight popup (pick 3 heroes, then the replay of the 3 turns; it has no close button)
       if (isset($raidHeroCards) && $raidTeamSize > 0) {
         require_once __DIR__.'/module/arenaHelpers.php';
-        echo '<div class="raidFight" id="raidFight" data-icon="'.htmlspecialchars(arenaIcon('dmg')).'"><div class="raidFightBox">
+        echo '<div class="raidFight" id="raidFight" data-icon="'.htmlspecialchars(arenaIcon('dmg')).'" data-melee="'.htmlspecialchars(arenaIcon('melee')).'" data-ranged="'.htmlspecialchars(arenaIcon('ranged')).'"><div class="raidFightBox">
                 <div id="rfPick">
                   <div class="rfPickHead"><h2 id="rfTitle">Pick '.$raidTeamSize.' hero'.($raidTeamSize == 1 ? '' : 'es').'</h2><span class="rfTeamPow" title="Team power level">'.arenaIcon('power').' <b id="rfTeamPow">0</b></span></div>
                   <div class="rfTiles" id="rfGrid">';
@@ -285,6 +285,7 @@
                       <div class="rfBar boss"><span style="width:100%"></span></div><div class="rfHp" id="rfBossHp"></div></div>
                     <div class="rfHeroes" id="rfHeroes"></div>
                   </div>
+                  <a href="javascript:;" class="rfLogToggle hidden" id="rfLogToggle">Show log</a>
                   <div class="rfLog" id="rfLog"></div>
                   <div class="rfResult hidden" id="rfResult"></div>
                 </div>
@@ -540,8 +541,9 @@
       }, "json").fail(function(){ running = false; $("#rfCancel").show(); $("#rfStart").removeClass("disabled"); alert("Connection problem, try again."); });
     });
 
-    var dmgIcon = $("#raidFight").data("icon") || "";
+    var dmgIcon = $("#raidFight").data("icon") || "", meleeIcon = $("#raidFight").data("melee") || "", rangedIcon = $("#raidFight").data("ranged") || "";
     function setDealt(n){ $("#rfDealt").html(dmgIcon + " Damage <b>" + n + "</b>"); }
+    $("#rfLogToggle").click(function(){ var $l = $("#rfLog"); if ($l.is(":visible")) { $l.slideUp(150); $(this).text("Show log"); } else { $l.slideDown(150); $(this).text("Hide log"); } });
     function esc(t){ return $("<div>").text(t).html(); }
     function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
     function starSvg(color){
@@ -567,7 +569,7 @@
     async function play(d){
       var hp = {}, max = {}, dealt = 0;
       var bossHp = d.bossHp, bossMax = d.bossMax;
-      $("#rfPick").addClass("hidden"); $("#rfStage").removeClass("hidden finished"); $("#rfLog").empty(); $("#rfResult").addClass("hidden").empty();
+      $("#rfPick").addClass("hidden"); $("#rfStage").removeClass("hidden finished"); $("#rfLogToggle").addClass("hidden"); $("#rfLog").show().empty(); $("#rfResult").addClass("hidden").empty();
       $("#rfBossName").text(d.boss.name); setDealt(0);
       $("#rfBossPic").css("background-image", $(".raidBoss[data-raid=\""+fightRaid+"\"] .raidPic").css("background-image"));
       var $boss = $("#rf_e0");
@@ -605,14 +607,27 @@
             lines.push(esc(tg.name)+" "+(ev.side === "hero" ? dmgIcon : "")+" <b>&minus;"+tg.dmg+"</b>"+(tg.ko ? " &ndash; knocked out!" : ""));
           });
           await sleep(longest * 170 + 650);
-          log(esc(ev.name)+" ("+ev.kind+" &times;"+ev.hits+") &rarr; "+lines.join(", "), ev.side);
+          log(esc(ev.name)+" "+(ev.kind === "ranged" ? rangedIcon : meleeIcon)+" &times;<b>"+ev.hits+"</b> &rarr; "+lines.join(", "), ev.side);
           await sleep(150);
         }
       }
       var r = d.rewards, h = '<h3>'+(d.knockedOut ? 'Your team was knocked out!' : esc(d.boss.name)+' retreats!')+'</h3><p>'+(d.defeated ? "Your attack finished the boss!" : "You removed <b>"+d.removed+"</b> HP from the boss.")+'</p>'
         + '<p class="rfDealtLine">'+dmgIcon+' Damage <b>'+d.dealt+'</b></p><p>+<b>'+r.credits+'</b> credits &middot; +<b>'+r.playerXp+'</b> XP</p>';
-      r.heroes.forEach(function(x){ h += '<p class="rfHeroXp">'+esc(x.name)+' +<b>'+x.xp+'</b> XP'+(x.levelAfter > x.levelBefore ? ' &ndash; level '+x.levelAfter+'!' : '')+'</p>'; });
       h += '<a href="javascript:;" class="button1" id="rfDone">Done</a>';
+
+      // heroes: the life bar becomes an XP bar, the XP gained shows over the picture
+      r.heroes.forEach(function(x){
+        var $h = $("#rf_"+x.key); if (!$h.length) { return; }
+        var lv = x.levelAfter > x.levelBefore, need = x.needAfter || 1;
+        var base = lv ? 0 : (x.expBefore / (x.needBefore || 1) * 100), end = x.expAfter / need * 100;
+        $h.removeClass("ko").addClass("xpMode");
+        $h.find(".heroLevel").text("Lv " + x.levelAfter);
+        $h.find(".heroPickImg").append('<span class="rfXpGain">+<b>'+x.xp+'</b> XP'+(lv ? '<i>Level up!</i>' : '')+'</span>');
+        $h.find(".rfBar").addClass("xp").html('<span class="rfXpBase" style="width:'+base+'%"></span><span class="rfXpNew" style="left:'+base+'%;width:0"></span>');
+        $h.find(".rfHp").text(x.expAfter + " / " + need + " XP");
+        setTimeout(function(){ $h.find(".rfXpNew").css("width", Math.max(2, end - base) + "%"); }, 150);
+      });
+      $("#rfLog").slideUp(250); $("#rfLogToggle").removeClass("hidden").text("Show log");
       $("#rfResult").removeClass("hidden").html(h);
       running = false;
       $("#rfDone").click(function(){ location.href = "guild.php"; });

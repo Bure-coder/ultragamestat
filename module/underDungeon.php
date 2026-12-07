@@ -162,10 +162,11 @@
     $level = max(1, (int)$row['heroLevel']);
     $exp = max(0, (int)$row['exp']) + $xp;
     $before = $level;
+    $expBefore = max(0, (int)$row['exp']);
     while ($exp >= heroXpNeeded($level)) { $exp -= heroXpNeeded($level); $level++; }
 
     mysqli_query($connect, "UPDATE gherojctmanager SET exp = $exp, heroLevel = $level WHERE gherojctmanager_ID = ".(int)$heroId." AND spiritmanager_ID = ".(int)$managerId);
-    return ['levelBefore' => $before, 'levelAfter' => $level];
+    return ['levelBefore' => $before, 'levelAfter' => $level, 'expBefore' => $expBefore, 'needBefore' => heroXpNeeded($before), 'expAfter' => $exp, 'needAfter' => heroXpNeeded($level)];
   }
 
   // A room is cleared: XP for the heroes and the player, and for the boss the shards and the next floor. Runs once
