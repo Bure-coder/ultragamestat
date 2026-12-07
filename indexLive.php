@@ -555,27 +555,25 @@ if ( isset($_POST["sentAdminSurvey"]) ){
     $resultSurveyChoiceT3 = mysqli_query($connect, $getSurveyChoiceT2);
 
 
-      echo '<form id="probeLauchForm" method="post" action="" class="formStyle">
-            <input type="hidden" name="sentProbeLauch" value="1">
-
-            <select name="sponsorId" id="sponsorId" required>
-              <option value="">- Sponsor -</option>';
+      echo '<div class="consolePanel compactPanel probePanel">
+              <h2>Probe Launcher</h2>
+              <form id="probeLauchForm" method="post" action="" class="adminForm">
+                <input type="hidden" name="sentProbeLauch" value="1">
+                <label class="afField afWide">Sponsor (Tier 2 choice)
+                  <select name="sponsorId" id="sponsorId" required>
+                    <option value="">- Choose -</option>';
 
             while($rowT3 = mysqli_fetch_array($resultSurveyChoiceT3)){
-              echo '<option value="'.$rowT3['surveychoice_ID'].'">'.$rowT3['choiceTitle'].' ('.$rowT3['supportNb'].')</option>';
+              echo '<option value="'.(int)$rowT3['surveychoice_ID'].'">'.htmlspecialchars($rowT3['choiceTitle']).' ('.(int)$rowT3['supportNb'].')</option>';
             }
 
+      echo '    </select>
+                </label>
+                <button type="submit" id="btProbeLauch" class="button1 small">Launch</button>
+              </form>
 
-      echo '</select>
-            <button type="submit" id="btProbeLauch" class="button1 small">Confirm</button><br>
-          </form>';
-    
-    
-
-      echo '<table>
-        <tr><td colspan="5"><b>Probe Launcher - Tier 2 Choices</b></td></tr>';
-
-        echo '<tr><td></td><td>Name</td><td>Choice</td><td>Support</td><td></td></tr>';
+              <h3>Tier 2 choices</h3>
+              <div class="cList">';
 
         $rowCount = 0;
 
@@ -595,12 +593,11 @@ if ( isset($_POST["sentAdminSurvey"]) ){
 
           $statWidth = $nbAnswer/$maxStatValue*100;
 
-          echo '<tr>
-              <td>'.$rowCount.'</td>
-              <td><strong>'.$row['surveyTitle'].'</strong></td>
-              <td>'.$row['choiceTitle'].'</td>
-              <td class="colStatBar"><span class="statBar tier'.$row['tierLevel'].'" style="width:'.$statWidth.'%">'.$nbAnswer.'</span></td>
-              <td>';
+          echo '<div class="cRow">
+              <span class="cRank">'.$rowCount.'</span>
+              <span class="cMain"><b>'.htmlspecialchars($row['surveyTitle']).'</b><span class="cSub">'.htmlspecialchars($row['choiceTitle']).'</span></span>
+              <span class="cBar"><span class="statBar tier'.(int)$row['tierLevel'].'" style="width:'.$statWidth.'%">'.(int)$nbAnswer.'</span></span>
+              <span class="cAct">';
 
               if ($nbAnswer >= 3){
                 echo '<div class="btIconCtn">
@@ -623,11 +620,13 @@ if ( isset($_POST["sentAdminSurvey"]) ){
                       </div>';
               }
 
-
-            echo '</td></tr>';
+          echo '</span></div>';
         }
 
-      echo '</table><br><br>';
+      if (!$rowCount) { echo '<div class="cRow"><span class="cMain"><span class="cSub">No Tier 2 choice yet.</span></span></div>'; }
+
+      echo '  </div>
+            </div>';
 
     } //admin
 
