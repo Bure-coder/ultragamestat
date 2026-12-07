@@ -3245,3 +3245,15 @@ a.button1.rfCancel:hover{ background: #7a2222 !important; border-color: #d04040 
 .rfBottom{ gap: 0; }
 .rfTile .rfName{ font-size: 11px; left: 19px; overflow: visible; right: 19px; text-overflow: clip; }
 .rfTile.picked .rfName{ left: 19px; }
+
+/* smaller pick number, team power in the top right */
+.rfOrder{ border-radius: 0 0 6px 0; font-size: 10px; line-height: 1.2; padding: 0 6px; }
+.rfTile .rfName{ left: 17px; right: 17px; }
+.rfPickHead{ position: relative; }
+.rfTeamPow{ align-items: center; color: #ffd060; display: inline-flex; font-family: 'Courier New', monospace; font-size: 20px; gap: 5px; margin-left: auto; }
+.rfTeamPow .statIcon{ display: inline-block; height: 18px; width: 18px; }
+.rfTeamPow .statIcon svg{ height: 100%; width: 100%; }
+.rfTeamPow b{ color: #ffd060; }
+#rfToken{ flex-basis: 100%; order: 3; }
+.rfPickHead{ align-items: center; }
+.rfTile.picked .rfName{ left: 17px; }

@@ -260,12 +260,12 @@
         require_once __DIR__.'/module/arenaHelpers.php';
         echo '<div class="raidFight" id="raidFight" data-icon="'.htmlspecialchars(arenaIcon('dmg')).'"><div class="raidFightBox">
                 <div id="rfPick">
-                  <div class="rfPickHead"><h2 id="rfTitle">Pick '.$raidTeamSize.' hero'.($raidTeamSize == 1 ? '' : 'es').'</h2><div id="rfToken">'.arenaTokenLine($raidToken, TOKEN_RAID).'</div></div>
+                  <div class="rfPickHead"><h2 id="rfTitle">Pick '.$raidTeamSize.' hero'.($raidTeamSize == 1 ? '' : 'es').'</h2><span class="rfTeamPow" title="Team power level">'.arenaIcon('power').' <b id="rfTeamPow">0</b></span><div id="rfToken">'.arenaTokenLine($raidToken, TOKEN_RAID).'</div></div>
                   <div class="rfTiles" id="rfGrid">';
         foreach ($raidHeroCards as $unit) {
           $hr = $myHeroes[$unit['heroId']];
           $stars = $StarLvlArray[(int)($hr['starLevel'] ?? 0)] ?? '';
-          echo '<div class="rfTile tierLevel'.(int)($hr['rarity'] ?? 1).'" data-id="'.(int)$unit['heroId'].'" '.($unit['img'] ? 'style="background-image: url(DATA/CARD/'.(int)$unit['img'].'_tn.jpg);"' : '').'>
+          echo '<div class="rfTile tierLevel'.(int)($hr['rarity'] ?? 1).'" data-id="'.(int)$unit['heroId'].'" data-power="'.(int)$unit['power'].'" '.($unit['img'] ? 'style="background-image: url(DATA/CARD/'.(int)$unit['img'].'_tn.jpg);"' : '').'>
                   <span class="rfOrder"></span>
                   <span class="rfMore" title="Stats">+</span>
                   <span class="rfStars">'.$stars.'</span>
@@ -506,11 +506,20 @@
 
     /* Fight popup */
     var fightRaid = 0, picked = [], running = false;
+    // names that do not fit their tile get a smaller font (down to 8px)
+    function fitNames(){
+      $("#rfGrid .rfName").each(function(){
+        var el = this, size = 11; el.style.fontSize = size + "px";
+        while (size > 8 && el.scrollWidth > el.clientWidth + 1) { size -= .5; el.style.fontSize = size + "px"; }
+      });
+    }
     function openFight(raidId){
       fightRaid = raidId; picked = [];
       $("#rfGrid .rfTile").removeClass("picked").find(".rfOrder").text("");
       $("#rfStart").addClass("disabled"); $("#rfPick").removeClass("hidden"); $("#rfStage").addClass("hidden");
+      $("#rfTeamPow").text("0");
       $("#raidFight").addClass("open");
+      fitNames();
     }
     $("#rfCancel").click(function(){ if (!running) { $("#raidFight").removeClass("open"); } });
     $("#rfGrid .rfMore").click(function(e){ e.stopPropagation(); $(this).closest(".rfTile").toggleClass("open"); });
@@ -519,6 +528,8 @@
       if (i >= 0) { picked.splice(i, 1); } else if (picked.length < size) { picked.push(id); }
       $("#rfGrid .rfTile").each(function(){ var k = picked.indexOf($(this).data("id")); $(this).toggleClass("picked", k >= 0).find(".rfOrder").text(k >= 0 ? k + 1 : ""); });
       $("#rfStart").toggleClass("disabled", picked.length != size);
+      var total = 0; $("#rfGrid .rfTile").each(function(){ if (picked.indexOf($(this).data("id")) >= 0) { total += parseInt($(this).data("power"), 10) || 0; } });
+      $("#rfTeamPow").text(total.toLocaleString());
     });
     $("#rfStart").click(function(){
       if ($(this).hasClass("disabled") || running) { return; }
