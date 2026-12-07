@@ -1850,7 +1850,7 @@ body.lootDrawerOpen #lootDrawerToggle { left: min(400px, 85vw); }
 .consolePanel h3{ color: #7fdcee; font-size: 12px; letter-spacing: 3px; margin: 22px 0 10px; text-transform: uppercase; }
 
 /* Buttons inside the panels: same look as the tabs */
-.storyLayout .button1:not(.btSelectChoice), .consolePanel .button1, .ctnCardDetail.choiceDetail .button1{
+.storyLayout .button1:not(.btSelectChoice), .consolePanel .button1, .ctnCardDetail.choiceDetail .button1, .codexDetail .button1{
   align-items: center;
   background: linear-gradient(180deg, rgba(61,245,255,.10), rgba(61,245,255,.02)), #0b1417;
   border: 0;
@@ -1871,12 +1871,12 @@ body.lootDrawerOpen #lootDrawerToggle { left: min(400px, 85vw); }
   text-transform: uppercase;
   transition: background-color .25s, color .25s, box-shadow .25s;
 }
-.storyLayout .button1:not(.btSelectChoice):hover, .consolePanel .button1:hover, .ctnCardDetail.choiceDetail .button1:hover{
+.storyLayout .button1:not(.btSelectChoice):hover, .consolePanel .button1:hover, .ctnCardDetail.choiceDetail .button1:hover, .codexDetail .button1:hover:not(:disabled){
   background: #3df5ff;
   box-shadow: inset 0 0 0 2px #3df5ff, 0 0 12px rgba(61,245,255,.55);
   color: #041418;
 }
-.storyLayout .button1.disabled, .consolePanel .button1.disabled, .ctnCardDetail.choiceDetail .button1.disabled{
+.storyLayout .button1.disabled, .consolePanel .button1.disabled, .ctnCardDetail.choiceDetail .button1.disabled, .codexDetail .button1:disabled{
   background: #0b1417;
   box-shadow: inset 0 0 0 2px rgba(61,245,255,.15);
   color: #4d6a6e;
@@ -2978,6 +2978,3 @@ body.lootDrawerOpen.subCompact #lootDrawerToggle{ top: 4px; }
 .codexTradeQty b{ color: #c9a0ff; }
 .codexTradeMsg{ color: #ff7b6b; font-size: 13px; margin-top: 6px; min-height: 18px; }
 .codexTradeMsg.ok{ color: #4dff6a; }
-.codexTradeBtn{ background: rgba(20,60,66,.6); border: 1px solid #1d7a84; border-radius: 8px; color: #4dfaff; cursor: pointer; font-family: 'Courier New', monospace; font-size: 12px; font-weight: bold; letter-spacing: 1.5px; padding: 8px 18px; text-transform: uppercase; }
-.codexTradeBtn:hover:not(:disabled){ background: #4dfaff; color: #062; }
-.codexTradeBtn:disabled{ cursor: not-allowed; opacity: .4; }
