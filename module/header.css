@@ -3174,12 +3174,10 @@ a.button1.rfCancel:hover{ background: #7a2222 !important; border-color: #d04040 
 .rfResult p{ margin: 6px 0; }
 .rfResult b{ color: #fff; font-size: 1.15em; font-weight: bold; }
 .rfHeroXp{ font-size: 15px; }
-@media (max-width: 560px){
-  .raidFightBox{ padding: 12px 14px; }
-  #rfStage.finished .rfLog{ display: none; }
-  #rfStage.finished .rfBossPic{ height: 120px; }
-  #rfStage.finished .rfBoss{ padding: 8px; }
-  #rfStage.finished .rfHero .heroPickImg{ height: 40px; }
-  .rfResult{ margin-top: 12px; }
-  .rfResult .button1{ margin-top: 14px; }
-}
+@media (max-width: 560px){ .raidFightBox{ padding: 12px 14px; } .rfResult{ margin-top: 12px; } .rfResult .button1{ margin-top: 14px; } }
+.raidPic{ align-self: flex-start; }
+#rfDealt .statIcon, .rfDealtLine .statIcon{ color: #ffd23d; display: inline-block; height: 14px; vertical-align: -2px; width: 14px; }
+#rfDealt .statIcon svg, .rfDealtLine .statIcon svg{ height: 100%; width: 100%; }
+#rfDealt b{ color: #ffd060; }
+.rfLog .statIcon{ color: inherit; display: inline-block; height: 11px; vertical-align: -1px; width: 11px; }
+.rfLog .statIcon svg{ height: 100%; width: 100%; }

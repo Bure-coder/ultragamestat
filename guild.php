@@ -256,7 +256,7 @@
       // Fight popup (pick 3 heroes, then the replay of the 3 turns; it has no close button)
       if (isset($raidHeroCards) && $raidTeamSize > 0) {
         require_once __DIR__.'/module/arenaHelpers.php';
-        echo '<div class="raidFight" id="raidFight"><div class="raidFightBox">
+        echo '<div class="raidFight" id="raidFight" data-icon="'.htmlspecialchars(arenaIcon('dmg')).'"><div class="raidFightBox">
                 <h2 id="rfTitle">Fight</h2>
                 <div id="rfPick">
                   <p class="taskDescr">Choose '.$raidTeamSize.' hero'.($raidTeamSize == 1 ? '' : 'es').' (front hero first). The boss retreats after '.RAID_FIGHT_TURNS.' turns: you earn XP and credits for your level, and your damage counts against its HP.</p>
@@ -272,7 +272,7 @@
                   <div class="rfActions"><a href="javascript:;" class="button1" id="rfStart" data-size="'.$raidTeamSize.'">Fight</a> <a href="javascript:;" class="button1 rfCancel" id="rfCancel">Cancel</a></div>
                 </div>
                 <div id="rfStage" class="hidden">
-                  <div class="rfTop"><span id="rfTurn">Turn 1 / '.RAID_FIGHT_TURNS.'</span><span id="rfDealt">Damage dealt: 0</span></div>
+                  <div class="rfTop"><span id="rfTurn">Turn 1 / '.RAID_FIGHT_TURNS.'</span><span id="rfDealt"></span></div>
                   <div class="rfField" id="rfField">
                     <div class="rfBoss rfUnit" id="rf_e0"><div class="rfBossPic" id="rfBossPic"></div><b id="rfBossName"></b>
                       <div class="rfBar boss"><span style="width:100%"></span></div><div class="rfHp" id="rfBossHp"></div></div>
@@ -521,6 +521,8 @@
       }, "json").fail(function(){ running = false; $("#rfCancel").show(); $("#rfStart").removeClass("disabled"); alert("Connection problem, try again."); });
     });
 
+    var dmgIcon = $("#raidFight").data("icon") || "";
+    function setDealt(n){ $("#rfDealt").html(dmgIcon + " Damage dealt: <b>" + n + "</b>"); }
     function esc(t){ return $("<div>").text(t).html(); }
     function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
     function starSvg(color){
@@ -547,7 +549,7 @@
       var hp = {}, max = {}, dealt = 0;
       var bossHp = d.bossHp, bossMax = d.bossMax;
       $("#rfPick").addClass("hidden"); $("#rfStage").removeClass("hidden finished"); $("#rfLog").empty(); $("#rfResult").addClass("hidden").empty();
-      $("#rfBossName").text(d.boss.name); $("#rfDealt").text("Damage dealt: 0");
+      $("#rfBossName").text(d.boss.name); setDealt(0);
       $("#rfBossPic").css("background-image", $(".raidBoss[data-raid=\""+fightRaid+"\"] .raidPic").css("background-image"));
       var $boss = $("#rf_e0");
       function bossBar(){ $boss.find(".rfBar span").css("width", Math.max(0, bossHp / bossMax * 100) + "%"); $("#rfBossHp").text(Math.max(0, Math.round(bossHp)) + " / " + bossMax + " HP"); }
@@ -577,11 +579,11 @@
               longest = Math.max(longest, i);
               setTimeout(function(){
                 hitEffect(tEl, dmg, ev.side, i === tg.each.length - 1 && tg.each.length > 1, i);
-                if (ev.side === "hero") { dealt += dmg; $("#rfDealt").text("Damage dealt: "+dealt); bossHp = d.bossHp - d.removed * Math.min(1, dealt / Math.max(1, d.dealt)); bossBar(); }
+                if (ev.side === "hero") { dealt += dmg; setDealt(dealt); bossHp = d.bossHp - d.removed * Math.min(1, dealt / Math.max(1, d.dealt)); bossBar(); }
                 else { cur = Math.max(0, cur - dmg); hp[tg.key] = cur; heroBar(tg.key); }
               }, i * 170);
             });
-            lines.push(esc(tg.name)+" <b>&minus;"+tg.dmg+"</b>"+(tg.ko ? " &ndash; knocked out!" : ""));
+            lines.push(esc(tg.name)+" "+(ev.side === "hero" ? dmgIcon : "")+" <b>&minus;"+tg.dmg+"</b>"+(tg.ko ? " &ndash; knocked out!" : ""));
           });
           await sleep(longest * 170 + 650);
           log(esc(ev.name)+" ("+ev.kind+" &times;"+ev.hits+") &rarr; "+lines.join(", "), ev.side);
@@ -589,10 +591,10 @@
         }
       }
       var r = d.rewards, h = '<h3>'+esc(d.boss.name)+' retreats!</h3><p>'+(d.defeated ? "Your attack finished the boss!" : "You removed <b>"+d.removed+"</b> HP from the boss.")+'</p>'
-        + '<p>+<b>'+r.credits+'</b> credits &middot; +<b>'+r.playerXp+'</b> XP</p>';
-      r.heroes.forEach(function(x){ h += '<p class="rfHeroXp">'+esc(x.name)+' +'+x.xp+' XP'+(x.levelAfter > x.levelBefore ? ' &ndash; level '+x.levelAfter+'!' : '')+'</p>'; });
+        + '<p class="rfDealtLine">'+dmgIcon+' Damage dealt <b>'+d.dealt+'</b></p><p>+<b>'+r.credits+'</b> credits &middot; +<b>'+r.playerXp+'</b> XP</p>';
+      r.heroes.forEach(function(x){ h += '<p class="rfHeroXp">'+esc(x.name)+' +<b>'+x.xp+'</b> XP'+(x.levelAfter > x.levelBefore ? ' &ndash; level '+x.levelAfter+'!' : '')+'</p>'; });
       h += '<a href="javascript:;" class="button1" id="rfDone">Done</a>';
-      $("#rfStage").addClass("finished"); $("#rfResult").removeClass("hidden").html(h);
+      $("#rfResult").removeClass("hidden").html(h);
       running = false;
       $("#rfDone").click(function(){ location.href = "guild.php"; });
     }
