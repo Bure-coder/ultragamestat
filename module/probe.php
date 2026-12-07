@@ -9,7 +9,7 @@
                         player). A Tier 2 sponsor lets it scan 2 spaces, Tier 3 scans 3. Each sponsor can launch one probe
                         every 12 hours.
        Lucky probe:     no sponsor, scans 1 space and rolls a die (server side, played in the popup) that boosts it:
-                        1 nothing, 2 recharge -3h, 3 +1 space, 4 +1 space and -6h, 5 +1 space and -12h,
+                        1 recharge +6h, 2 recharge +3h, 3 +1 space, 4 +1 space and -6h, 5 +1 space and -12h,
                         6 +2 spaces and -12h. Base recharge is 24 hours, kept per launch in `rechargeHours`.
      The server rolls everything and saves the launch in gprobelaunch (sql/probe_launcher.sql), the page only plays it. */
 
@@ -37,9 +37,9 @@
   // Grid side: 5, or 7 when a sponsor lets the probe go 3 spaces
   function probeGridSize($range) { return 2 * max(2, (int)$range) + 1; }
 
-  // Dice boost of a lucky probe: [extra spaces, hours of recharge saved]
+  // Dice boost of a lucky probe: [extra spaces, hours of recharge saved (negative: added)]
   function probeLuckyBoost($die) {
-    $boosts = [1 => [0, 0], 2 => [0, 3], 3 => [1, 0], 4 => [1, 6], 5 => [1, 12], 6 => [2, 12]];
+    $boosts = [1 => [0, -6], 2 => [0, -3], 3 => [1, 0], 4 => [1, 6], 5 => [1, 12], 6 => [2, 12]];
     return $boosts[max(1, min(6, (int)$die))];
   }
 

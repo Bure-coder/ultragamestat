@@ -657,9 +657,10 @@ if ( isset($_POST["sentAdminSurvey"]) ){
       await new Promise(function(done) { UgsDice.roll('probeDie', r.dice, done); });
       var parts = [];
       if (r.bonus > 0) { parts.push('+' + r.bonus + ' space' + (r.bonus > 1 ? 's' : '')); }
-      if (r.saved > 0) { parts.push('recharge −' + r.saved + 'h'); }
+      if (r.saved != 0) { parts.push('recharge ' + (r.saved > 0 ? '−' : '+') + Math.abs(r.saved) + 'h'); }
       var boost = parts.length ? parts.join(' · ') : 'no boost this time';
-      $('#probeLine').html('Rolled <b class="probeGold">' + r.dice + '</b>: ' + boost);
+      var badge = r.dice == 6 ? ' <span class="probeBadge lucky">Lucky!</span>' : r.dice == 1 ? ' <span class="probeBadge unlucky">Unlucky</span>' : '';
+      $('#probeLine').html('Rolled <b class="probeGold">' + r.dice + '</b>' + badge + '<br>' + boost);
       await sleep(2000);
       $('#probeDiceBox').addClass('hidden');
       $('#probeSub').text('Lucky probe · ' + r.range + ' space' + (r.range > 1 ? 's' : ''));

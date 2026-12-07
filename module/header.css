@@ -2966,7 +2966,10 @@ body.lootDrawerOpen.subCompact #lootDrawerToggle{ top: 4px; }
 .probeActions .hidden{ display: none; }
 @media (max-width: 480px){ .probeGrid{ gap: 3px; } }
 .probeSel{display:block;margin-top:4px;max-width:100%;background:#0c1d22;color:#cfe;border:1px solid #1d7a84;border-radius:6px;padding:4px 6px;font-size:13px}
-.probeDiceBox{ display: flex; justify-content: center; padding: 30px 0 22px; }
+.probeDiceBox{ display: flex; justify-content: center; padding: 30px 0 34px; }
 .probeDiceBox .diceScene{ transform: scale(2.2); }
 .probeDiceBox .diceResult{ display: none; }
 .probeDiceBox.hidden{ display: none; }
+.probeBadge{ border-radius: 4px; display: inline-block; font-size: 11px; font-weight: bold; letter-spacing: 1px; margin-left: 6px; padding: 2px 8px; text-transform: uppercase; vertical-align: middle; }
+.probeBadge.lucky{ background: #ffd54a; box-shadow: 0 0 10px rgba(255,213,74,.7); color: #3a2a00; }
+.probeBadge.unlucky{ background: #3a1216; border: 1px solid #c0392b; color: #ff7b6b; }
