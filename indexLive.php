@@ -569,29 +569,24 @@ if ( isset($_POST["sentAdminSurvey"]) ){
       <button type="button" class="button1 small probeGo" data-type="1" data-ready="<?= $probe['basic']['ready'] ? 1 : 0 ?>">Launch</button>
     </div>
 
-    <?php if (count($probe['sponsors']) > 3) { $first = $probe['sponsors'][0]; ?>
-      <div class="cRow probeRow">
-        <span class="cMain"><b>Sponsored probe</b>
-          <select id="probeSponsorSel" class="probeSel">
-            <?php foreach ($probe['sponsors'] as $sp) { ?>
-              <option value="<?= $sp['id'] ?>" data-ready="<?= $sp['ready'] ? 1 : 0 ?>" data-state="<?= $sp['ready'] ? 'Ready' : 'Recharging &middot; '.probeTimeText($sp['next']) ?>"><?= htmlspecialchars($sp['name']) ?> (Tier <?= $sp['tier'] ?>) &middot; <?= $sp['range'] ?> spaces</option>
-            <?php } ?>
-          </select>
-        </span>
-        <span class="probeState <?= $first['ready'] ? 'ready' : '' ?>" id="probeSponsorState"><?= $first['ready'] ? 'Ready' : 'Recharging &middot; '.probeTimeText($first['next']) ?></span>
-        <button type="button" class="button1 small probeGo" data-type="2" data-sponsor="<?= $first['id'] ?>" data-ready="<?= $first['ready'] ? 1 : 0 ?>">Launch</button>
-      </div>
-    <?php } else { foreach ($probe['sponsors'] as $sp) { ?>
-      <div class="cRow probeRow">
-        <span class="cMain"><b>Sponsored probe</b><span class="cSub"><?= htmlspecialchars($sp['name']) ?> (Tier <?= $sp['tier'] ?>) &middot; scans <?= $sp['range'] ?> spaces</span></span>
-        <span class="probeState <?= $sp['ready'] ? 'ready' : '' ?>"><?= $sp['ready'] ? 'Ready' : 'Recharging &middot; '.probeTimeText($sp['next']) ?></span>
-        <button type="button" class="button1 small probeGo" data-type="2" data-sponsor="<?= $sp['id'] ?>" data-ready="<?= $sp['ready'] ? 1 : 0 ?>">Launch</button>
-      </div>
-    <?php } } ?>
+    <div class="cRow probeRow">
+      <span class="cMain"><b>Sponsored probe</b>
+        <select id="probeSponsorSel" class="probeSel" <?= count($probe['sponsors']) == 0 ? 'disabled' : '' ?>>
+          <option value="0" data-ready="0" data-state="<?= count($probe['sponsors']) == 0 ? 'Needs a Tier 2 choice' : 'Choose a sponsor' ?>"><?= count($probe['sponsors']) == 0 ? 'No Tier 2 choice yet' : 'Choose a sponsor&hellip;' ?></option>
+          <?php foreach ($probe['sponsors'] as $sp) { ?>
+            <option value="<?= $sp['id'] ?>" data-ready="<?= $sp['ready'] ? 1 : 0 ?>" data-state="<?= $sp['ready'] ? 'Ready' : 'Recharging &middot; '.probeTimeText($sp['next']) ?>"><?= htmlspecialchars($sp['name']) ?> (Tier <?= $sp['tier'] ?>) &middot; scans <?= $sp['range'] ?> spaces</option>
+          <?php } ?>
+        </select>
+      </span>
+      <span class="probeState" id="probeSponsorState"><?= count($probe['sponsors']) == 0 ? 'Needs a Tier 2 choice' : 'Choose a sponsor' ?></span>
+      <button type="button" class="button1 small probeGo" data-type="2" data-sponsor="0" data-ready="0">Launch</button>
+    </div>
 
-    <?php if (count($probe['sponsors']) == 0) { ?>
-      <div class="cRow"><span class="cMain"><span class="cSub">Upgrade a survey choice to Tier 2 to sponsor a probe: a Tier 2 sponsor scans 2 spaces, Tier 3 scans 3.</span></span></div>
-    <?php } ?>
+    <div class="cRow probeRow">
+      <span class="cMain"><b>Lucky probe</b><span class="cSub">Scans 1 space &middot; roll the dice for a boost</span></span>
+      <span class="probeState <?= $probe['lucky']['ready'] ? 'ready' : '' ?>"><?= $probe['lucky']['ready'] ? 'Ready' : 'Recharging &middot; '.probeTimeText($probe['lucky']['next']) ?></span>
+      <button type="button" class="button1 small probeGo" data-type="3" data-ready="<?= $probe['lucky']['ready'] ? 1 : 0 ?>">Launch</button>
+    </div>
   </div>
 </div>
 
@@ -599,6 +594,7 @@ if ( isset($_POST["sentAdminSurvey"]) ){
   <div class="probeWindow consolePanel">
     <h2>Probe scan</h2>
     <div class="probeSub" id="probeSub"></div>
+    <div class="probeDiceBox hidden" id="probeDiceBox"><?= diceRoller('probeDie', '', false) ?></div>
     <div class="probeGrid" id="probeGrid"></div>
     <div class="probeLine" id="probeLine">Launching&hellip;</div>
     <div class="probeRewards" id="probeRewards"></div>
@@ -613,7 +609,12 @@ if ( isset($_POST["sentAdminSurvey"]) ){
   var ROCK = '<svg viewBox="0 0 24 24"><path d="M4 16l2-7 5-4 6 2 3 6-3 5-8 1z" fill="#c9a36a" stroke="#6a4a1f" stroke-width="1.4" stroke-linejoin="round"/><path d="M9 9l3 3 5-2M12 12l-1 6" fill="none" stroke="#6a4a1f" stroke-width="1.2"/></svg>';
 
   function sleep(ms) { return new Promise(function(r) { setTimeout(r, ms); }); }
-  function refresh() { $('.probeGo').each(function() { $(this).prop('disabled', !dir || this.dataset.ready !== '1').toggleClass('disabled', !dir || this.dataset.ready !== '1'); }); }
+  function refresh() {
+    $('.probeGo').each(function() {
+      var off = !dir || this.dataset.ready !== '1' || (this.dataset.type === '2' && this.dataset.sponsor === '0');
+      $(this).prop('disabled', off).toggleClass('disabled', off);
+    });
+  }
 
   $('#probeDirs').on('click', '.probeDir', function() {
     dir = Number(this.dataset.dir);
@@ -629,7 +630,7 @@ if ( isset($_POST["sentAdminSurvey"]) ){
   });
   refresh();
 
-  async function play(r) {
+  function buildGrid(r) {
     var n = r.size, html = '';
     for (var y = 0; y < n; y++) {
       for (var x = 0; x < n; x++) {
@@ -639,11 +640,29 @@ if ( isset($_POST["sentAdminSurvey"]) ){
       }
     }
     $('#probeGrid').css('grid-template-columns', 'repeat(' + n + ', 1fr)').html(html);
-    $('#probeSub').text(r.sponsor ? 'Sponsored by ' + r.sponsor + ' · ' + r.range + ' spaces' : 'Basic probe · 1 space');
+  }
+
+  async function play(r) {
     $('#probeRewards').empty();
     $('#probeConfirm').addClass('hidden');
+    $('#probeGrid').empty();
+    $('#probeSub').text(r.type == 3 ? 'Lucky probe' : r.sponsor ? 'Sponsored by ' + r.sponsor + ' · ' + r.range + ' spaces' : 'Basic probe · 1 space');
     $('#probeWin').addClass('open');
 
+    if (r.type == 3) {
+      // the die was rolled by the server: this only shows it, then the boost opens the grid
+      $('#probeDiceBox').removeClass('hidden');
+      $('#probeLine').text('Rolling the dice…');
+      await sleep(500);
+      await new Promise(function(done) { UgsDice.roll('probeDie', r.dice, done); });
+      var boost = '+' + r.bonus + ' space' + (r.bonus > 1 ? 's' : '') + (r.saved > 0 ? ' · recharge −' + r.saved + 'h' : '');
+      $('#probeLine').html('Rolled <b class="probeGold">' + r.dice + '</b>: ' + boost);
+      await sleep(2000);
+      $('#probeDiceBox').addClass('hidden');
+      $('#probeSub').text('Lucky probe · ' + r.range + ' space' + (r.range > 1 ? 's' : ''));
+    }
+
+    buildGrid(r);
     await sleep(500);
     for (var i = 0; i < r.spaces.length; i++) {
       var s = r.spaces[i], cell = document.querySelector('.pCell[data-x="' + s.x + '"][data-y="' + s.y + '"]');
@@ -666,6 +685,7 @@ if ( isset($_POST["sentAdminSurvey"]) ){
     $('#probeLine').text('Scan complete');
     $('#probeRewards').html('<h3>Rewards</h3>'
       + '<div class="probeRewardRow"><span>Credits</span><b class="probeGold">+' + r.credits + '</b></div>'
+      + (r.type == 3 ? '<div class="probeRewardRow"><span>Next lucky probe</span><b>in ' + r.rechargeHours + 'h</b></div>' : '')
       + '<div class="probeRewardRow"><span>Deep Space Intel</span><b class="probeIntel">+' + r.intel + ' shard' + (r.intel > 1 ? 's' : '') + '</b></div>');
     $('#probeConfirm').removeClass('hidden');
   }

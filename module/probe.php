@@ -5,14 +5,19 @@
      middle of a grid and scans the spaces on its way: every scanned space has a 25% chance to hold a space rock (5-25
      credits) and always gives 1 intel shard (the generic lore entry "Deep Space Intel" of the Codex).
        Basic probe:     free, once a day (recharges at midnight, server time), scans 1 space.
-       Sponsored probe: spends nothing but needs one of the player's Tier 2+ survey choices as sponsor. A Tier 2 sponsor
-                        lets it scan 2 spaces, Tier 3 scans 3. Each sponsor can launch one probe every 12 hours.
+       Sponsored probe: spends nothing but needs one of the player's Tier 2+ survey choices as sponsor (chosen by the
+                        player). A Tier 2 sponsor lets it scan 2 spaces, Tier 3 scans 3. Each sponsor can launch one probe
+                        every 12 hours.
+       Lucky probe:     no sponsor, scans 1 space and rolls a die (server side, played in the popup) that boosts it:
+                        1-2 +1 space, 3-4 +1 space and 6h faster recharge, 5 +1 space and 12h, 6 +2 spaces and 12h.
+                        Base recharge is 48 hours, kept per launch in `rechargeHours`.
      The server rolls everything and saves the launch in gprobelaunch (sql/probe_launcher.sql), the page only plays it. */
 
   const PROBE_ROCK_CHANCE = 25;       // % per scanned space
   const PROBE_ROCK_MIN = 5;           // credits of a space rock
   const PROBE_ROCK_MAX = 25;
   const PROBE_SPONSOR_HOURS = 12;     // recharge of a sponsored probe, per sponsor
+  const PROBE_LUCKY_HOURS = 48;       // base recharge of a lucky probe
   const PROBE_MAX_RANGE = 3;
   const PROBE_INTEL_TITLE = 'Deep Space Intel';
 
@@ -21,12 +26,22 @@
     if ($ready === null) {
       $result = mysqli_query($connect, "SHOW TABLES LIKE 'gprobelaunch'");
       $ready = ($result && mysqli_num_rows($result) > 0);
+      if ($ready) {
+        $result = mysqli_query($connect, "SHOW COLUMNS FROM gprobelaunch LIKE 'rechargeHours'");
+        $ready = ($result && mysqli_num_rows($result) > 0);
+      }
     }
     return $ready;
   }
 
   // Grid side: 5, or 7 when a sponsor lets the probe go 3 spaces
   function probeGridSize($range) { return 2 * max(2, (int)$range) + 1; }
+
+  // Dice boost of a lucky probe: [extra spaces, hours of recharge saved]
+  function probeLuckyBoost($die) {
+    $boosts = [1 => [1, 0], 2 => [1, 0], 3 => [1, 6], 4 => [1, 6], 5 => [1, 12], 6 => [2, 12]];
+    return $boosts[max(1, min(6, (int)$die))];
+  }
 
   // The generic intel entry of the Codex (created the first time it is needed)
   function probeIntelLoreId($connect) {
@@ -66,7 +81,13 @@
                      'range' => min(PROBE_MAX_RANGE, (int)$row['tierLevel']), 'ready' => $ready, 'next' => $ready ? 0 : $period - $elapsed];
     }
 
-    return ['basic' => $basic, 'sponsors' => $sponsors];
+    $result = mysqli_query($connect, "SELECT MAX(rechargeHours * 3600 - TIMESTAMPDIFF(SECOND, DateCreated, NOW())) AS wait
+                                      FROM gprobelaunch WHERE spiritmanager_ID = $managerId AND probeType = 3 AND DateCreated > DATE_SUB(NOW(), INTERVAL 3 DAY)");
+    $row = $result ? mysqli_fetch_assoc($result) : ['wait' => 0];
+    $wait = max(0, (int)$row['wait']);
+    $lucky = ['ready' => ($wait == 0), 'next' => $wait];
+
+    return ['basic' => $basic, 'sponsors' => $sponsors, 'lucky' => $lucky];
   }
 
   // Rolls and saves a launch. Returns the result to play, or ['error' => text].
@@ -85,10 +106,21 @@
       if (!$sponsor['ready']) { return ['error' => 'This sponsor is recharging.']; }
       $range = $sponsor['range'];
       $sponsorName = $sponsor['name'];
+    } else if ($type == 3) {
+      $sponsorId = 0;
     } else if ($type != 1) {
       return ['error' => 'Unknown probe.'];
     } else {
       $sponsorId = 0;
+    }
+
+    // Lucky probe: the die decides the boost
+    $die = 0; $bonus = 0; $saved = 0; $rechargeHours = 0;
+    if ($type == 3) {
+      $die = random_int(1, 6);
+      list($bonus, $saved) = probeLuckyBoost($die);
+      $range = min(PROBE_MAX_RANGE, $range + $bonus);
+      $rechargeHours = PROBE_LUCKY_HOURS - $saved;
     }
 
     $size = probeGridSize($range);
@@ -102,16 +134,17 @@
     }
     $intel = $range;   // 1 intel shard per scanned space, empty or not
     $result = ['type' => $type, 'dir' => $dir, 'range' => $range, 'size' => $size, 'center' => $mid, 'sponsor' => $sponsorName,
-               'spaces' => $spaces, 'credits' => $credits, 'intel' => $intel];
+               'spaces' => $spaces, 'credits' => $credits, 'intel' => $intel,
+               'dice' => $die, 'bonus' => $bonus, 'saved' => $saved, 'rechargeHours' => $rechargeHours];
 
     // Saved only if the recharge allows it right now (one query: a double click or a second tab cannot launch twice)
     $json = mysqli_real_escape_string($connect, json_encode($result));
-    $limit = ($type == 1)
-      ? "DATE(DateCreated) = CURDATE() AND probeType = 1"
-      : "gp2.sponsor_ID = $sponsorId AND gp2.DateCreated > DATE_SUB(NOW(), INTERVAL ".PROBE_SPONSOR_HOURS." HOUR)";
+    if ($type == 1) { $limit = "DATE(DateCreated) = CURDATE() AND probeType = 1"; }
+    else if ($type == 3) { $limit = "gp2.probeType = 3 AND gp2.DateCreated + INTERVAL gp2.rechargeHours HOUR > NOW()"; }
+    else { $limit = "gp2.sponsor_ID = $sponsorId AND gp2.DateCreated > DATE_SUB(NOW(), INTERVAL ".PROBE_SPONSOR_HOURS." HOUR)"; }
     $limit = str_replace('DATE(DateCreated)', 'DATE(gp2.DateCreated)', $limit);
-    mysqli_query($connect, "INSERT INTO gprobelaunch (spiritmanager_ID, probeType, sponsor_ID, direction, `range`, credits, intel, result)
-                            SELECT $managerId, $type, $sponsorId, $dir, $range, $credits, $intel, '$json' FROM DUAL
+    mysqli_query($connect, "INSERT INTO gprobelaunch (spiritmanager_ID, probeType, sponsor_ID, direction, `range`, credits, intel, rechargeHours, result)
+                            SELECT $managerId, $type, $sponsorId, $dir, $range, $credits, $intel, $rechargeHours, '$json' FROM DUAL
                             WHERE NOT EXISTS (SELECT 1 FROM gprobelaunch gp2 WHERE gp2.spiritmanager_ID = $managerId AND $limit)");
     if (mysqli_affected_rows($connect) < 1) { return ['error' => 'This probe is recharging.']; }
 
