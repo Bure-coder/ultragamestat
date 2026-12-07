@@ -149,13 +149,14 @@
       echo '</div>';
 
       $getStats = "SELECT gss.surveychoice_ID, gss.SpiritManager_ID, gss.supportNb, gss.DateEdit, 
-                          sc.Title as choiceTitle, s.Title as surveyTitle, s2.Title as surveyTitle2, sa.textAnswer, sm.ManagerName
+                          sc.Title as choiceTitle, s.Title as surveyTitle, s2.Title as surveyTitle2, sa.textAnswer, sm.ManagerName, cat.Title as catTitle
 
               FROM galaxysurveysupport gss
               LEFT JOIN surveychoice sc ON sc.surveyChoice_ID = gss.surveychoice_ID
               LEFT JOIN surveyanswer sa ON sa.surveyanswer_ID = gss.surveyanswer_ID
               LEFT JOIN survey s ON s.survey_ID = sc.survey_ID
               LEFT JOIN survey s2 ON s2.survey_ID = sa.survey_ID
+              LEFT JOIN surveycat cat ON cat.surveyCat_ID = COALESCE(s.surveyCat_ID, s2.surveyCat_ID)
               LEFT JOIN spiritmanager sm ON sm.SpiritManager_ID = gss.SpiritManager_ID
 
               ORDER BY gss.DateEdit DESC
@@ -728,7 +729,7 @@ if ($filterSurveyCat == 8) {
 
         while($row = mysqli_fetch_array($resultStats)){
           echo '<div class="cRow cRecent">
-              <span class="cMain"><b>'.htmlspecialchars($row['surveyTitle'].$row['surveyTitle2']).'</b><span class="cSub">'.htmlspecialchars($row['choiceTitle'].$row['textAnswer']).'</span></span>
+              <span class="cMain">'.($row['catTitle'] ? '<span class="cCat">'.htmlspecialchars($row['catTitle']).'</span>' : '').'<b>'.htmlspecialchars($row['surveyTitle'].$row['surveyTitle2']).'</b><span class="cSub">'.htmlspecialchars($row['choiceTitle'].$row['textAnswer']).'</span></span>
               <span class="cWho">'.htmlspecialchars($row['ManagerName']).'</span>
               <span class="cPts">+'.(int)$row['supportNb'].'</span>
               <span class="cDate">'.date("M j, H:i", strtotime($row['DateEdit'])).'</span>

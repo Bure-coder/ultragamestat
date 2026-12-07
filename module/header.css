@@ -2921,3 +2921,4 @@ body.lootDrawerOpen.subCompact #lootDrawerToggle{ top: 4px; }
   .cRequest .cMain{ flex-basis: calc(100% - 30px); }
   .cRequest .cAct{ margin-left: auto; }
 }
+.cCat{ background: rgba(61,245,255,.1); border: 1px solid #1f6f7a; border-radius: 4px; color: #7fdcee; flex: none; font-size: 10px; letter-spacing: 1px; max-width: 110px; overflow: hidden; padding: 0 6px; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
