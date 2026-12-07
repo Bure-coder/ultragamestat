@@ -50,6 +50,9 @@
         $guildMemberLst = $guildMemberLst.",".$row["spiritmanager_ID"];
       }
 
+      $memberLv = playerLevelInfo($row['nbExp'])['level'];
+      $memberPower = playerTotalPower($connect, $row['spiritmanager_ID']);
+
       echo '<div class="cRow cMember">';
 
       if ($row["galaxycard_ID"] > 0){
@@ -58,10 +61,17 @@
         echo '<div class="cardItem cardAvatar mini cardAvatarDefault" style="background:#000;"></div>';
       }
 
-      echo '<span class="cMain"><b>'.htmlspecialchars($row['ManagerName']).'</b>'
-            .($row["guildrole"] == 1 ? '<span class="cCat">Leader</span>' : '')
-            .'<span class="cSub">Shards '.(int)$row['ShardCount'].' &middot; Cards '.(int)$row['CardCount']
-            .' &middot; Survey '.(int)$row['SurveyCount'].' &middot; Rankings '.(int)$row['RankingCount'].'</span></span>';
+      echo '<span class="cMain">
+              <span class="cMemName"><b>'.htmlspecialchars($row['ManagerName']).'</b>'.($row["guildrole"] == 1 ? '<span class="cCat">Leader</span>' : '').'</span>
+              <span class="cStats">
+                <span class="cStat cStatLv"><span>Lv</span><b>'.(int)$memberLv.'</b></span>
+                <span class="cStat cStatPower"><span>Power</span><b>'.number_format($memberPower).'</b></span>
+                <span class="cStat"><span>Shards</span><b>'.(int)$row['ShardCount'].'</b></span>
+                <span class="cStat"><span>Cards</span><b>'.(int)$row['CardCount'].'</b></span>
+                <span class="cStat"><span>Survey</span><b>'.(int)$row['SurveyCount'].'</b></span>
+                <span class="cStat"><span>Rankings</span><b>'.(int)$row['RankingCount'].'</b></span>
+              </span>
+            </span>';
 
       echo '<span class="cDate" title="'.$formatted_date.'">'.timeAgo($row['DateLogin']).'</span>';
 
@@ -72,7 +82,7 @@
 
 
     // Guild acts list ------------- -->
-    echo '<div class="container">
+    echo '<div class="consolePanel compactPanel">
           <h2>Guild Activities</h2>
 
           <form id="addGuildActForm" method="post" action="">
@@ -80,59 +90,43 @@
             <input type="hidden" name="addGuildActId" id="addGuildActId" value="0">
           </form>';
 
+          // rooms waiting for players first, then the started ones, newest first
           $getPgameList = "SELECT gpg.gplayergame_ID, gpg.title, gpg.gameStatus_ID, sm.ManagerName
                            ,(SELECT COUNT(spiritmanager_ID) FROM gplayerjctmanager pjm WHERE gpg.gplayergame_ID = pjm.gplayergame_ID) as PlayerCount
                            ,(SELECT COUNT(spiritmanager_ID) FROM gplayerjctmanager pjm WHERE gpg.gplayergame_ID = pjm.gplayergame_ID AND pjm.spiritmanager_ID = $managerId) as isJoined
             FROM gplayergame gpg
             LEFT JOIN spiritmanager sm ON sm.SpiritManager_ID = gpg.spiritmanager_ID
-            WHERE gpg.active = 1 AND gpg.guild_ID = $guildId";
+            WHERE gpg.active = 1 AND gpg.guild_ID = $guildId
+            ORDER BY (gpg.gameStatus_ID = 1) DESC, gpg.DateCreated DESC";
           $resultPgameList = mysqli_query($connect, $getPgameList);
-          //$rowPgameList = mysqli_fetch_array($resultPgameList);
 
-          
+          echo '<div class="cList">';
 
-          if (isset($resultPgameList) && $resultPgameList->num_rows > 0){
+          $nbActivities = 0;
+          while($resultPgameList && ($row = mysqli_fetch_array($resultPgameList))){
+            $nbActivities++;
+            $waiting = ($row['gameStatus_ID'] == 1);
 
-            echo '<div class="gameActGrid">';
-              echo '<div class="gridRow table-header">
-                      <span class="cell">Name</span>
-                      <span class="cell">Created by</span>
-                      <span class="cell">Players</span>
-                      <span class="cell">Status</span>
-                      <span class="cell"></span>
-                    </div>';
+            echo '<div class="cRow cActivity">
+                    <span class="cMain"><b>'.htmlspecialchars($row['title']).'</b><span class="cSub">by '.htmlspecialchars($row['ManagerName']).'</span></span>
+                    <span class="cStatus '.($waiting ? 'waiting' : 'started').'">'.($waiting ? 'Waiting for players' : 'Game started').'</span>
+                    <span class="cPts" title="Players">'.(int)$row['PlayerCount'].' player'.($row['PlayerCount'] == 1 ? '' : 's').'</span>
+                    <span class="cAct">';
 
-              $txtStatus = "";
+            if ($row['isJoined'] > 0) {
+              echo '<a href="gameLobby.php?roomId='.(int)$row['gplayergame_ID'].'" class="button1 small">Go to Lobby</a>';
+            }else if ($waiting) {
+              echo '<a href="javascript:;" rel="'.(int)$row['gplayergame_ID'].'" class="btJoin button1 small">Join</a>';
+            }
 
-              while($row = mysqli_fetch_array($resultPgameList)){
-                if ($row['gameStatus_ID'] == 1) {
-                  $txtStatus = "Waiting for players";
-                }else if ($row['gameStatus_ID'] == 2){
-                  $txtStatus = "Game Started";
-                }
-
-                echo '<div class="gridRow table-row">
-                        <span class="cell">'.$row['title'].'</span>
-                        <span class="cell">'.$row['ManagerName'].'</span>
-                        <span class="cell">'.$row['PlayerCount'].'</span>
-                        <span class="cell"> '.$txtStatus.'</span>';
-
-                        if ($row['isJoined'] == 0) {
-                          echo '<span class="cell"><a href="javascript:;" rel="'.$row['gplayergame_ID'].'" class="btJoin button1 small">Join</a></span>';
-                        }else{
-                          echo '<span class="cell"><a href="gameLobby.php?roomId='.$row['gplayergame_ID'].'" class="button1 small">Go to Lobby</a></span>';
-                        }
-                        
-                echo '</div>';
-              }
-
-            echo '</div>';
+            echo '</span></div>';
           }
 
+          if (!$nbActivities) {
+            echo '<div class="cRow"><span class="cMain"><span class="cSub">No activities right now. Rooms started by your guildmates will show up here.</span></span></div>';
+          }
 
-
-
-    echo '</div>';
+    echo '</div></div>';
 
 
     // Raid list ------------- -->

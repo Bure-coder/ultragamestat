@@ -3019,9 +3019,26 @@ body.lootDrawerOpen.subCompact #lootDrawerToggle{ top: 4px; }
 /* UnderStation keeps its camel case inside uppercase text (<span class="camel">) */
 .camel{ text-transform: none; }
 .rulesPanel .codexSubItem{ font-size: 12px; padding-left: 22px; }
+.cRow.cMember{ gap: 14px; min-height: 56px; padding: 9px 6px; }
 .cMember .cardAvatar.mini{ flex: none; }
+.cRow.cMember .cMain{ align-items: flex-start; flex-direction: column; gap: 6px; }
+.cMemName{ align-items: center; display: flex; gap: 8px; }
+.cMemName b{ font-size: 14px; max-width: none; }
+.cStats{ display: flex; flex-wrap: wrap; row-gap: 4px; }
+.cStat{ align-items: baseline; border-left: 1px solid rgba(127,220,238,.35); display: inline-flex; font-size: 12px; gap: 5px; padding: 0 12px; white-space: nowrap; }
+.cStat:first-child{ border-left: 0; padding-left: 0; }
+.cStat span{ color: #6a9aa6; font-size: 10px; letter-spacing: 1px; text-transform: uppercase; }
+.cStat b{ color: #fff; font-family: 'Courier New', monospace; max-width: none; overflow: visible; }
+.cStatLv b{ color: #7fdcee; }
+.cStatPower b{ color: #ffd060; }
 .cMember .cDate{ width: auto; }
-@media (max-width: 560px){ .cRow.cMember .cMain{ flex: 1 1 0 !important; } .cMember .cSub{ white-space: normal; } .cMember .cDate{ flex-basis: 100%; margin-left: 44px; text-align: left; width: auto; } }
+@media (max-width: 560px){ .cRow.cMember .cMain{ flex: 1 1 0 !important; } .cStats{ display: grid; grid-template-columns: repeat(3, auto); justify-content: start; row-gap: 6px; } .cStat{ gap: 4px; padding: 0 6px; } .cStat:nth-child(3n+1){ border-left: 0; padding-left: 0; } .cMember .cDate{ flex-basis: 100%; margin-left: 44px; text-align: left; } }
+
+/* Guild activities */
+.cStatus{ border: 1px solid; border-radius: 4px; flex: none; font-size: 10px; letter-spacing: 1px; padding: 0 6px; text-transform: uppercase; white-space: nowrap; }
+.cStatus.waiting{ background: rgba(69,233,69,.08); border-color: #2f8f3f; color: #45e945; }
+.cStatus.started{ background: rgba(255,159,46,.08); border-color: #a1620f; color: #ff9f2e; }
+@media (max-width: 560px){ .cActivity .cMain{ flex-basis: 100%; } .cActivity .cAct{ margin-left: auto; } }
 
 /* Guild search (guild.php, players without a guild) */
 .guildSearch{ display: flex; gap: 8px; max-width: 460px; }
