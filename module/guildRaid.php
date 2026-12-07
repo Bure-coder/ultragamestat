@@ -248,7 +248,7 @@
     $skill = addSkillExp($raidManagerId, 13, "Raid", $connect);
 
     raidReply(['ok' => true, 'boss' => ['name' => $boss['Name'], 'key' => 'e0'], 'heroes' => $start, 'turns' => $turns,
-               'dealt' => $dealt, 'removed' => $removed, 'defeated' => $defeated,
+               'bossHp' => (int)$boss['currentHP'], 'bossMax' => (int)$boss['maxHP'], 'dealt' => $dealt, 'removed' => $removed, 'defeated' => $defeated,
                'rewards' => ['credits' => $credits, 'playerXp' => $playerXp, 'heroes' => $heroRewards, 'skill' => $skill]]);
   }
 

@@ -273,8 +273,11 @@
                 </div>
                 <div id="rfStage" class="hidden">
                   <div class="rfTop"><span id="rfTurn">Turn 1 / '.RAID_FIGHT_TURNS.'</span><span id="rfDealt">Damage dealt: 0</span></div>
-                  <div class="rfBoss"><div class="rfBossPic" id="rfBossPic"></div><b id="rfBossName"></b></div>
-                  <div class="rfHeroes" id="rfHeroes"></div>
+                  <div class="rfField" id="rfField">
+                    <div class="rfBoss rfUnit" id="rf_e0"><div class="rfBossPic" id="rfBossPic"></div><b id="rfBossName"></b>
+                      <div class="rfBar boss"><span style="width:100%"></span></div><div class="rfHp" id="rfBossHp"></div></div>
+                    <div class="rfHeroes" id="rfHeroes"></div>
+                  </div>
                   <div class="rfLog" id="rfLog"></div>
                   <div class="rfResult hidden" id="rfResult"></div>
                 </div>
@@ -519,40 +522,79 @@
     });
 
     function esc(t){ return $("<div>").text(t).html(); }
-    function play(d){
-      var hp = {}, max = {}, dealt = 0, queue = [];
+    function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+    function starSvg(color){
+      var pts = [], n = 12;
+      for (var i = 0; i < n * 2; i++) { var a = Math.PI * i / n, r = (i % 2 === 0) ? 50 : 22; pts.push((50 + r * Math.cos(a)).toFixed(1) + "," + (50 + r * Math.sin(a)).toFixed(1)); }
+      return '<svg viewBox="0 0 100 100"><polygon points="' + pts.join(" ") + '" fill="' + color + '"/></svg>';
+    }
+    function fx(parent, cls, html, x, y){ var d = document.createElement("div"); d.className = cls; d.innerHTML = html; d.style.left = x + "px"; d.style.top = y + "px"; parent.appendChild(d); return d; }
+    function hitEffect(tEl, dmg, side, big, n){
+      var field = document.getElementById("rfField"), fr = field.getBoundingClientRect(), r = tEl.getBoundingClientRect();
+      var x = r.left - fr.left + r.width / 2 + (Math.random() * 30 - 15), y = r.top - fr.top + r.height * 0.35 - (n || 0) * 16;
+      var star = fx(field, "uBurst", starSvg(side === "hero" ? "#ffd23d" : "#ff5a5a"), x, y);
+      star.animate([{transform: "translate(-50%,-50%) scale(.2) rotate(0deg)", opacity: 1}, {transform: "translate(-50%,-50%) scale(" + (big ? 1.9 : 1.4) + ") rotate(40deg)", opacity: .95, offset: .4}, {transform: "translate(-50%,-50%) scale(2.2) rotate(70deg)", opacity: 0}], {duration: 520, easing: "ease-out"}).finished.then(function(){ star.remove(); });
+      for (var i = 0; i < 8; i++) {
+        var ray = fx(field, "uRay", "", x, y), ang = Math.PI * 2 * i / 8 + Math.random() * .4, dist = 40 + Math.random() * 40;
+        ray.animate([{transform: "translate(-50%,-50%) rotate(" + ang + "rad) translateX(6px)", opacity: 1}, {transform: "translate(-50%,-50%) rotate(" + ang + "rad) translateX(" + dist + "px)", opacity: 0}], {duration: 520, easing: "ease-out"}).finished.then((function(el){ return function(){ el.remove(); }; })(ray));
+      }
+      var num = fx(field, "uNum " + (side === "hero" ? "uNumHero" : "uNumFoe") + (big ? " big" : ""), "&minus;" + dmg, x, y);
+      num.animate([{transform: "translate(-50%,0) scale(.5)", opacity: 0}, {transform: "translate(-50%,-22px) scale(1.35)", opacity: 1, offset: .25}, {transform: "translate(-50%,-80px) scale(1)", opacity: 0}], {duration: 1000, easing: "ease-out"}).finished.then(function(){ num.remove(); });
+      tEl.animate([{transform: "translateX(0)"}, {transform: "translateX(-6px)"}, {transform: "translateX(5px)"}, {transform: "translateX(0)"}], {duration: 240});
+    }
+
+    async function play(d){
+      var hp = {}, max = {}, dealt = 0;
+      var bossHp = d.bossHp, bossMax = d.bossMax;
       $("#rfPick").addClass("hidden"); $("#rfStage").removeClass("hidden"); $("#rfLog").empty(); $("#rfResult").addClass("hidden").empty();
-      $("#rfBossName").text(d.boss.name); $("#rfBossPic").css("background-image", $(".raidBoss[data-raid=\""+fightRaid+"\"] .raidPic").css("background-image")); $("#rfDealt").text("Damage dealt: 0");
+      $("#rfBossName").text(d.boss.name); $("#rfDealt").text("Damage dealt: 0");
+      $("#rfBossPic").css("background-image", $(".raidBoss[data-raid=\""+fightRaid+"\"] .raidPic").css("background-image"));
+      var $boss = $("#rf_e0");
+      function bossBar(){ $boss.find(".rfBar span").css("width", Math.max(0, bossHp / bossMax * 100) + "%"); $("#rfBossHp").text(Math.max(0, Math.round(bossHp)) + " / " + bossMax + " HP"); }
+      bossBar();
       var $heroes = $("#rfHeroes").empty();
       d.heroes.forEach(function(h){
         hp[h.key] = h.hp; max[h.key] = h.maxHp;
-        $heroes.append('<div class="rfHero" id="rf_'+h.key+'"><div class="heroPickImg" style="'+(h.img ? 'background-image:url(DATA/CARD/'+h.img+'_tn.jpg)' : '')+'"><span class="heroLevel">Lv '+h.level+'</span></div><div class="heroPickName">'+esc(h.name)+'</div><div class="rfBar"><span style="width:100%"></span></div><div class="rfHp">'+h.hp+' / '+h.maxHp+'</div></div>');
+        $heroes.append('<div class="rfHero rfUnit" id="rf_'+h.key+'"><div class="heroPickImg" style="'+(h.img ? 'background-image:url(DATA/CARD/'+h.img+'_tn.jpg)' : '')+'"><span class="heroLevel">Lv '+h.level+'</span></div><div class="heroPickName">'+esc(h.name)+'</div><div class="rfBar"><span style="width:100%"></span></div><div class="rfHp">'+h.hp+' / '+h.maxHp+'</div></div>');
       });
-      function bar(k){ var $h = $("#rf_"+k); $h.find(".rfBar span").css("width", Math.max(0, hp[k] / max[k] * 100)+"%"); $h.find(".rfHp").text(Math.max(0, hp[k])+" / "+max[k]); $h.toggleClass("ko", hp[k] <= 0); }
+      function heroBar(k){ var $h = $("#rf_"+k); $h.find(".rfBar span").css("width", Math.max(0, hp[k] / max[k] * 100)+"%"); $h.find(".rfHp").text(Math.max(0, hp[k])+" / "+max[k]); $h.toggleClass("ko", hp[k] <= 0); }
       function log(t, cls){ var $l = $("#rfLog"); $l.append('<div class="'+(cls||"")+'">'+t+'</div>'); $l.scrollTop($l[0].scrollHeight); }
-      d.turns.forEach(function(t){
-        queue.push(function(){ $("#rfTurn").text("Turn "+t.turn+" / "+d.turns.length); log("Turn "+t.turn, "rfTurnLine"); });
-        t.events.forEach(function(ev){
-          queue.push(function(){
-            ev.targets.forEach(function(tg){
-              var text, sum = tg.dmg;
-              if (ev.side == "hero") { dealt += sum; $("#rfDealt").text("Damage dealt: "+dealt); text = esc(ev.name)+" hits "+esc(tg.name)+" ("+ev.kind+") for <b>"+sum+"</b>"; }
-              else { hp[tg.key] = tg.hpAfter; bar(tg.key); text = esc(ev.name)+" hits "+esc(tg.name)+" for <b>"+sum+"</b>"+(tg.ko ? " &ndash; knocked out!" : ""); }
-              log(text, ev.side);
+
+      for (var ti = 0; ti < d.turns.length; ti++) {
+        var t = d.turns[ti];
+        $("#rfTurn").text("Turn "+t.turn+" / "+d.turns.length); log("Turn "+t.turn, "rfTurnLine");
+        await sleep(500);
+        for (var ei = 0; ei < t.events.length; ei++) {
+          var ev = t.events[ei], actor = document.getElementById("rf_"+ev.actor);
+          // the attacker steps forward (heroes up, the boss down) and comes back
+          if (actor) { actor.animate([{transform: "translateY(0)"}, {transform: "translateY("+(ev.side === "hero" ? -26 : 26)+"px) scale(1.08)", offset: .45}, {transform: "translateY(0)"}], {duration: 520, easing: "ease-in-out"}); }
+          await sleep(260);
+          var longest = 0, lines = [];
+          ev.targets.forEach(function(tg){
+            var tEl = document.getElementById("rf_"+tg.key); if (!tEl) { return; }
+            var cur = tg.hpBefore;
+            tg.each.forEach(function(dmg, i){
+              longest = Math.max(longest, i);
+              setTimeout(function(){
+                hitEffect(tEl, dmg, ev.side, i === tg.each.length - 1 && tg.each.length > 1, i);
+                if (ev.side === "hero") { dealt += dmg; $("#rfDealt").text("Damage dealt: "+dealt); bossHp = d.bossHp - d.removed * Math.min(1, dealt / Math.max(1, d.dealt)); bossBar(); }
+                else { cur = Math.max(0, cur - dmg); hp[tg.key] = cur; heroBar(tg.key); }
+              }, i * 170);
             });
+            lines.push(esc(tg.name)+" <b>&minus;"+tg.dmg+"</b>"+(tg.ko ? " &ndash; knocked out!" : ""));
           });
-        });
-      });
-      queue.push(function(){
-        var r = d.rewards, h = '<h3>'+esc(d.boss.name)+' retreats!</h3><p>'+(d.defeated ? "Your attack finished the boss!" : "You removed <b>"+d.removed+"</b> HP from the boss.")+'</p>'
-          + '<p>+<b>'+r.credits+'</b> credits &middot; +<b>'+r.playerXp+'</b> XP</p>';
-        r.heroes.forEach(function(x){ h += '<p class="rfHeroXp">'+esc(x.name)+' +'+x.xp+' XP'+(x.levelAfter > x.levelBefore ? ' &ndash; level '+x.levelAfter+'!' : '')+'</p>'; });
-        h += '<a href="javascript:;" class="button1" id="rfDone">Done</a>';
-        $("#rfResult").removeClass("hidden").html(h);
-        running = false;
-        $("#rfDone").click(function(){ location.href = "guild.php"; });
-      });
-      var i = 0; (function next(){ if (i < queue.length) { queue[i++](); setTimeout(next, i == 1 ? 600 : 750); } })();
+          await sleep(longest * 170 + 650);
+          log(esc(ev.name)+" ("+ev.kind+" &times;"+ev.hits+") &rarr; "+lines.join(", "), ev.side);
+          await sleep(150);
+        }
+      }
+      var r = d.rewards, h = '<h3>'+esc(d.boss.name)+' retreats!</h3><p>'+(d.defeated ? "Your attack finished the boss!" : "You removed <b>"+d.removed+"</b> HP from the boss.")+'</p>'
+        + '<p>+<b>'+r.credits+'</b> credits &middot; +<b>'+r.playerXp+'</b> XP</p>';
+      r.heroes.forEach(function(x){ h += '<p class="rfHeroXp">'+esc(x.name)+' +'+x.xp+' XP'+(x.levelAfter > x.levelBefore ? ' &ndash; level '+x.levelAfter+'!' : '')+'</p>'; });
+      h += '<a href="javascript:;" class="button1" id="rfDone">Done</a>';
+      $("#rfResult").removeClass("hidden").html(h);
+      running = false;
+      $("#rfDone").click(function(){ location.href = "guild.php"; });
     }
     window.addEventListener("beforeunload", function(e){ if (running) { e.preventDefault(); e.returnValue = ""; } });
   })();

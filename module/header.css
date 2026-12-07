@@ -3154,3 +3154,16 @@ a.button1.rfCancel:hover{ background: #7a2222 !important; border-color: #d04040 
 @media (max-width: 560px){ .raidPic{ height: auto; width: 130px; } .raidBoss{ flex-direction: row; } .rfBossPic{ height: 200px; } }
 @media (max-width: 560px){ .cLog{ flex-wrap: nowrap; } .cLog .cMain{ flex: 1 1 0; } .cLog .cDate{ flex: none; width: 52px; } }
 @media (max-width: 560px){ .cLog .cardAvatar.mini{ flex: none; height: 34px; width: 34px; } .cLog .cMain{ min-width: 0; overflow: hidden; } .cLog .cSub{ display: block; max-width: 100%; } .cLog .cPts{ font-size: 12px; padding: 1px 6px; } }
+
+/* Fight stage: units are animated (lunge, burst, flying numbers) like UnderStation */
+.rfField{ position: relative; }
+.rfBoss.rfUnit{ margin-bottom: 14px; }
+.rfBar.boss{ margin: 4px 0 0; max-width: 320px; width: 80%; }
+.rfBar.boss span{ background: #e24a4a; }
+.rfBoss .rfHp{ padding: 0; }
+.rfUnit{ position: relative; }
+@media (max-width: 560px){ .rfHeroes{ gap: 6px; } .rfHero .heroPickImg{ height: 64px; } .rfHero .heroPickName{ font-size: 12px; padding: 3px 6px 0; } }
+@media (max-width: 560px){
+  .cRow.cMember{ position: relative; }
+  .cMember .cDate{ flex-basis: auto; margin-left: 0; position: absolute; right: 6px; text-align: right; top: 10px; width: auto; }
+}
