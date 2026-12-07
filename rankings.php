@@ -651,10 +651,7 @@ if ($filterSurveyCat == 8) {
       //echo mysqli_errno($connect) . ": " . mysqli_error($connect). "\n <br/>";
 
 
-      echo '<table>
-        <tr><td colspan="5"><b>My Favorites</b></td></tr>';
-
-        echo '<tr><td></td><td>Name</td><td>Choice</td><td>Support</td><td></td></tr>';
+      echo '<div class="consolePanel compactPanel"><h2>My Favorites</h2><div class="cList">';
 
         $rowCount = 0;
 
@@ -674,17 +671,16 @@ if ($filterSurveyCat == 8) {
 
           $statWidth = $nbAnswer/$maxStatValue*100;
 
-          echo '<tr>
-              <td>'.$rowCount.'</td>
-              <td><strong>'.$row['surveyTitle'].'</strong></td>
-              <td>'.$row['choiceTitle'].'</td>
-              <td class="colStatBar"><span class="statBar tier'.$row['tierLevel'].'" style="width:'.$statWidth.'%">'.$nbAnswer.'</span></td>
-              <td>';
+          echo '<div class="cRow">
+              <span class="cRank">'.$rowCount.'</span>
+              <span class="cMain"><b>'.htmlspecialchars($row['surveyTitle']).'</b><span class="cSub">'.htmlspecialchars($row['choiceTitle']).'</span></span>
+              <span class="cBar"><span class="statBar tier'.(int)$row['tierLevel'].'" style="width:'.$statWidth.'%">'.(int)$nbAnswer.'</span></span>
+              <span class="cAct">';
 
               if ($nbAnswer >= 3){
                 echo '<div class="btIconCtn">
                         <a href="javascript:;" class="button1 small btIcon">+</a>
-                        <div class="btSubmenu tierr'.$row['tierLevel'].'">';
+                        <div class="btSubmenu tierr'.(int)$row['tierLevel'].'">';
 
                         if ($row['tierLevel'] == 1) {
                           if ($nbCredit >= 25) {
@@ -702,11 +698,11 @@ if ($filterSurveyCat == 8) {
                       </div>';
               }
 
-
-            echo '</td></tr>';
+          echo '</span></div>';
         }
 
-      echo '</table><br><br>';
+      if (!$rowCount) { echo '<div class="cRow"><span class="cMain"><span class="cSub">No favorites yet: support a choice to see it here.</span></span></div>'; }
+      echo '</div></div>';
 
 
 
@@ -728,25 +724,18 @@ if ($filterSurveyCat == 8) {
       $resultStats = mysqli_query($connect, $getStats);
 
 
-      echo '<table>
-        <tr><td colspan="5"><b>Recent Rankings</b></td></tr>';
-
-        echo '<tr><td>Name</td><td>Choice</td><td>Player</td><td>Support</td><td>Date</td></tr>';
+      echo '<div class="consolePanel compactPanel"><h2>Recent Rankings</h2><div class="cList">';
 
         while($row = mysqli_fetch_array($resultStats)){
-
-          $formatted_date = date("Y-m-d - H:i", strtotime($row['DateEdit']));
-
-          echo '<tr>
-              <td><strong>'.$row['surveyTitle'].$row['surveyTitle2'].'</strong></td>
-              <td>'.$row['choiceTitle'].$row['textAnswer'].'</td>
-              <td>'.$row['ManagerName'].'</td>
-              <td>'.$row['supportNb'].'</td>
-              <td>'.$formatted_date.'</td>
-              </tr>';
+          echo '<div class="cRow cRecent">
+              <span class="cMain"><b>'.htmlspecialchars($row['surveyTitle'].$row['surveyTitle2']).'</b><span class="cSub">'.htmlspecialchars($row['choiceTitle'].$row['textAnswer']).'</span></span>
+              <span class="cWho">'.htmlspecialchars($row['ManagerName']).'</span>
+              <span class="cPts">+'.(int)$row['supportNb'].'</span>
+              <span class="cDate">'.date("M j, H:i", strtotime($row['DateEdit'])).'</span>
+              </div>';
         }
 
-      echo '</table><br><br>';
+      echo '</div></div>';
 
 
       /* Admin top request */
@@ -763,39 +752,26 @@ if ($filterSurveyCat == 8) {
             ";
       $resultSurvey = mysqli_query($connect, $getSurvey);
 
-      echo '<table>
-      <tr><td colspan="6"><b>Top Requests</b></td></tr>';
-
-      echo '<tr><td></td>
-            <td>Type</td>
-            <td>Request</td>
-            <td>Requester</td>
-            <td>Support Points</td>
-            <td></td>
-            </tr>';
+      echo '<div class="consolePanel compactPanel"><h2>Top Requests</h2><div class="cList">';
 
       $rowCount = 0;
 
       while($row = mysqli_fetch_array($resultSurvey)){
         $rowCount++;
-        
-        echo '<tr>
-            <td>'.$rowCount.'</td>
-            <td width="375">'.$row['Question'].'</td>
-            <td>'.$row['textAnswer'].'</td>
-            <td>'.$row['ManagerName'].'</td>
-            <td>'.$row['SupportCount'].'</td>
-            ';
 
-        
-        echo '<td> <form id="adminPForm'.$row['survey_ID'].'" method="post" action="">
-                <input type="hidden" name="sentAdminSurvey" value="'.$row['surveyanswer_ID'].'">
-                <button type="submit" class="button1 small">Approve</button>
-              </form></td>';
-        
-
+        echo '<div class="cRow cRequest">
+            <span class="cRank">'.$rowCount.'</span>
+            <span class="cMain"><b>'.htmlspecialchars($row['textAnswer']).'</b><span class="cSub">'.htmlspecialchars($row['Question']).' &middot; '.htmlspecialchars($row['ManagerName']).'</span></span>
+            <span class="cPts" title="Support points">'.(int)$row['SupportCount'].'</span>
+            <form id="adminPForm'.(int)$row['survey_ID'].'" method="post" action="" class="cAct">
+              <input type="hidden" name="sentAdminSurvey" value="'.(int)$row['surveyanswer_ID'].'">
+              <button type="submit" class="button1 small">Approve</button>
+            </form>
+          </div>';
       }
-      echo '</table><br><br>';
+
+      if (!$rowCount) { echo '<div class="cRow"><span class="cMain"><span class="cSub">No request to process right now.</span></span></div>'; }
+      echo '</div></div>';
   } // !surveyAct
 
   

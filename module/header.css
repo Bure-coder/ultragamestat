@@ -2883,3 +2883,41 @@ body.lootDrawerOpen.subCompact #lootDrawerToggle{ top: 4px; }
 .afField input:focus, .afField select:focus{ border-color: #3df5ff; box-shadow: 0 0 0 1px #3df5ff; outline: 0; }
 .adminForm .button1{ flex: none; }
 @media (max-width: 480px){ .afField, .afField.afWide{ flex-basis: 100%; } .adminForm .button1{ width: 100%; } }
+
+/* compact ranking lists (rankings): one line per row */
+.compactPanel{ max-width: 760px; }
+.cList{ display: flex; flex-direction: column; margin-top: 4px; }
+.cRow{ align-items: center; border-bottom: 1px solid rgba(127,220,238,.1); display: flex; font-size: 13px; gap: 10px; min-height: 30px; padding: 3px 4px; }
+.cRow:last-child{ border-bottom: 0; }
+.cRank{ color: #6a9aa6; flex: none; font-family: 'Courier New', monospace; text-align: right; width: 18px; }
+.cMain{ align-items: baseline; display: flex; flex: 1 1 0; gap: 8px; min-width: 0; }
+.cMain b{ color: #fff; flex: none; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cSub{ color: #9bb; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cBar{ flex: none; width: 130px; }
+.cBar .statBar{ box-sizing: border-box; font-size: 12px; line-height: 1.4; min-width: 26px; }
+.cAct{ flex: none; margin: 0; min-width: 30px; text-align: right; }
+.cAct .button1.small{ margin: 0; }
+.cWho{ color: #7fdcee; flex: none; max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cPts{ background: rgba(127,220,238,.1); border-left: 2px solid #3df5ff; color: #fff; flex: none; font-family: 'Courier New', monospace; font-weight: bold; padding: 1px 8px; text-align: center; }
+.cDate{ color: #6a9aa6; flex: none; font-size: 11px; text-align: right; width: 78px; }
+@media (max-width: 560px){
+  .cRow{ flex-wrap: wrap; gap: 2px 8px; }
+  .cMain{ flex-basis: calc(100% - 40px); flex-wrap: wrap; }
+  .cMain b{ max-width: 100%; }
+  .cBar{ flex: 1 1 100px; width: auto; }
+  .cRecent .cMain{ flex-basis: 100%; }
+}
+.compactPanel{ padding-bottom: 10px; }
+.compactPanel h2{ margin-bottom: 4px; }
+.cBar .statBar{ border-radius: 4px; height: 18px; padding: 1px 6px; }
+.cBar .statBar.tier2, .cBar .statBar.tier3, .cBar .statBar.tier4{ border-width: 1px; }
+.cAct .button1.small, .cAct .button1.small.btIcon{ font-size: 13px; line-height: 1; min-height: 0; padding: 5px 12px; }
+.cAct .button1.small.btIcon{ font-size: 16px; padding: 3px 10px; }
+.cRequest .cAct .button1.small{ padding: 5px 10px; }
+@media (max-width: 560px){
+  .cRow:not(.cRecent):not(.cRequest) .cMain{ flex-basis: calc(100% - 30px); }
+  .cRecent .cWho{ margin-left: 0; }
+  .cRecent .cDate{ margin-left: auto; width: auto; }
+  .cRequest .cMain{ flex-basis: calc(100% - 30px); }
+  .cRequest .cAct{ margin-left: auto; }
+}
