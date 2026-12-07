@@ -3018,8 +3018,4 @@ body.lootDrawerOpen.subCompact #lootDrawerToggle{ top: 4px; }
 
 /* UnderStation keeps its camel case inside uppercase text (<span class="camel">) */
 .camel{ text-transform: none; }
-.rulesLocked{ color: #4d6a6e; }
-.rulesLocked:hover{ color: #6a9aa6; }
-.rulesLock{ flex: none; height: 13px; margin-left: 8px; width: 13px; }
-.rulesLockedText{ color: #6a9aa6; font-style: italic; }
 .rulesPanel .codexSubItem{ font-size: 12px; padding-left: 22px; }

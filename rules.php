@@ -11,10 +11,12 @@
      Codex). To add or change a rule, edit the $rules list below: [title, [[heading, html], ...]] per category. */
 
   /* Story progress (spiritmanager.storyProgress) at which an activity of "How to play" unlocks. Until then its entry shows
-     "Unlocks later in the story" instead of the text. Activities not listed here are open from the start; admins see
-     everything. Set the numbers to the chapter where each activity opens in the story. */
+     it stays hidden (menu and text) until the player reaches it. Entries not listed here are open from the start; admins
+     see everything. Set the numbers to the chapter where each activity opens in the story. */
   $unlockAt = ['Rankings' => 1, 'Battle' => 1, 'Galaxy Map' => 1, 'Codex' => 1, 'Clan Feud' => 1,
-               'UnderStation' => 2, 'Probe Launcher' => 2, 'Guild' => 3];
+               'UnderStation' => 2, 'Probe Launcher' => 2, 'Guild' => 3,
+               // Advanced entries follow the activity they explain
+               'Ranking tiers' => 1, 'Hero Battle' => 1, 'Probe boosts' => 2, 'Intel and the Codex' => 1, 'Research' => 1];
 
   // keeps the camel case of UnderStation in the uppercase titles and menus of this page
   function rulesTitle($text) {
@@ -67,10 +69,15 @@
     ]],
   ];
 
+  $rulesProgress = (int)($storyProgress ?? 0);
+  foreach ($rules as $key => $cat) {
+    $rules[$key][1] = array_values(array_filter($cat[1], function($block) use ($unlockAt, $rulesProgress) { return rulesUnlocked($block[0], $unlockAt, $rulesProgress); }));
+  }
+
   $currentRules = $_GET['cat'] ?? 'welcome';
   if (!isset($rules[$currentRules])) { $currentRules = 'welcome'; }
   $currentSec = ($currentRules == 'howto') ? ($_GET['sec'] ?? '') : '';
-  $rulesProgress = (int)($storyProgress ?? 0);
+  if (!in_array($currentSec, array_map(function($b) { return rulesSlug($b[0]); }, $rules['howto'][1]))) { $currentSec = ''; }   // a hidden or unknown activity opens the whole category
 ?>
 
 <h1>Battle Station - Rules</h1>
@@ -88,12 +95,9 @@
       </a>
       <?php if (count($subs)) { ?>
         <div class="codexSubNav" data-parent="<?= $key ?>" <?= $subOpen ? '' : 'style="display: none;"' ?>>
-          <?php foreach ($subs as $block) {
-            $open = rulesUnlocked($block[0], $unlockAt, $rulesProgress); $slug = rulesSlug($block[0]);
-          ?>
-            <a href="rules.php?cat=<?= $key ?>&amp;sec=<?= $slug ?>" class="codexNavItem codexSubItem <?= $open ? '' : 'rulesLocked' ?> <?= ($currentSec == $slug) ? 'active' : '' ?>" data-cat="<?= $key ?>" data-sec="<?= $slug ?>">
+          <?php foreach ($subs as $block) { $slug = rulesSlug($block[0]); ?>
+            <a href="rules.php?cat=<?= $key ?>&amp;sec=<?= $slug ?>" class="codexNavItem codexSubItem <?= ($currentSec == $slug) ? 'active' : '' ?>" data-cat="<?= $key ?>" data-sec="<?= $slug ?>">
               <span><?= rulesTitle($block[0]) ?></span>
-              <?php if (!$open) { ?><svg class="rulesLock" viewBox="0 0 24 24" aria-label="Locked"><path d="M7 10V7a5 5 0 0 1 10 0v3M5 10h14v11H5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><?php } ?>
             </a>
           <?php } ?>
         </div>
@@ -105,15 +109,10 @@
     <?php foreach ($rules as $key => $cat) { ?>
       <section class="codexSection <?= $key == $currentRules ? '' : 'hidden' ?>" data-cat="<?= $key ?>">
         <h2 class="codexTitle"><?= rulesTitle($cat[0]) ?></h2>
-        <?php foreach ($cat[1] as $block) {
-          $open = ($key != 'howto') || rulesUnlocked($block[0], $unlockAt, $rulesProgress);
-          $slug = rulesSlug($block[0]);
-        ?>
+        <?php foreach ($cat[1] as $block) { $slug = rulesSlug($block[0]); ?>
           <div class="rulesBlock <?= ($key == 'howto' && $currentSec != '' && $currentSec != $slug) ? 'hidden' : '' ?>" data-sec="<?= $slug ?>">
             <h3><?= rulesTitle($block[0]) ?></h3>
-            <?php if ($open) { echo $block[1]; } else { ?>
-              <p class="rulesLockedText">Unlocks later in the story.</p>
-            <?php } ?>
+            <?= $block[1] ?>
           </div>
         <?php } ?>
       </section>
