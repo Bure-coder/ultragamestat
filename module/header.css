@@ -3235,3 +3235,13 @@ a.button1.rfCancel:hover{ background: #7a2222 !important; border-color: #d04040 
 .rfBottom{ align-items: center; bottom: 0; display: flex; flex-direction: column; gap: 2px; left: 0; padding: 0 3px 3px; right: 0; }
 .rfTile .rfBottom .rfMeta{ bottom: auto; position: static; }
 .rfTile .rfBottom .rfName{ bottom: auto; left: auto; position: static; right: auto; }
+
+/* Final layout: name at the top of the picture, stars sitting on the top border */
+.rfTile .rfStars{ font-size: 16px; top: -10px; z-index: 2; }
+.rfTile .rfName{ font: 700 12px/1.1 "Space Mono", monospace; left: 22px; letter-spacing: 1px; right: 22px; text-align: center; text-transform: uppercase; top: 9px; bottom: auto; white-space: normal; }
+.rfTile.picked .rfName{ left: 22px; }
+.rfTiles{ gap: 16px 8px; padding-top: 10px; }
+.rfTile:before{ background: linear-gradient(rgba(0,0,0,.75), transparent 45%, transparent 60%, rgba(0,0,0,.75)); }
+.rfBottom{ gap: 0; }
+.rfTile .rfName{ font-size: 11px; left: 19px; overflow: visible; right: 19px; text-overflow: clip; }
+.rfTile.picked .rfName{ left: 19px; }

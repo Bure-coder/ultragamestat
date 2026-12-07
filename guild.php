@@ -269,8 +269,9 @@
                   <span class="rfOrder"></span>
                   <span class="rfMore" title="Stats">+</span>
                   <span class="rfStars">'.$stars.'</span>
+                  <span class="rfName">'.htmlspecialchars($unit['name']).'</span>
                   <span class="rfBottom"><span class="rfMeta"><span class="rfLv">Lv '.(int)$unit['level'].'</span><span class="rfPow" title="Power level">'.arenaIcon('power').' '.(int)$unit['power'].'</span></span>
-                  <span class="rfName">'.htmlspecialchars($unit['name']).'</span></span>
+                  </span>
                   <span class="rfStats"><span class="statHp">'.arenaIcon('hp').' '.(int)$unit['hp'].'</span><span class="statArm">'.arenaIcon('armor').' '.(int)$unit['armor'].'</span><span class="statDmg">'.arenaIcon('dmg').' '.(int)$unit['dmg'].'</span></span>
                 </div>';
         }
