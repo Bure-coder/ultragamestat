@@ -364,7 +364,7 @@
         win.show();
       });
       var traded = false, researching = false, researchEnergy = <?= (int)$researchEnergy ?>;
-      function closeDetail() { researching = false; win.hide(); if (traded) { location.reload(); } }   // reload so the shard counts are up to date
+      function closeDetail() { if (researching) { return; } win.hide(); if (traded) { location.reload(); } }   // reload so the shard counts are up to date; no closing while researching
       win.on("click", function(e) {
         if (e.target === this || $(e.target).closest(".close-btn").length) { closeDetail(); }
       });
@@ -375,6 +375,7 @@
         var btn = this, box = $(btn).closest(".codexResearch"), msg = box.find(".codexTradeMsg"), clock = box.find(".researchClock");
         if (btn.disabled || researching) { return; }
         researching = true;
+        win.addClass("busy");
         btn.disabled = true;
         msg.removeClass("ok").text("");
         clock.addClass("on");
@@ -384,10 +385,9 @@
           (function tick(now) {
             var p = Math.min(1, (now - start) / total);
             clock.css("--p", (p * 360) + "deg");
-            if (p < 1 && researching) { requestAnimationFrame(tick); } else { done(); }
+            if (p < 1) { requestAnimationFrame(tick); } else { done(); }
           })(start);
         });
-        if (!researching) { return; }   // the window was closed meanwhile: nothing is spent
         var fd = new FormData();
         fd.append("researchAction", "lore");
         fd.append("loreId", box.data("lore"));
@@ -402,6 +402,7 @@
           }
         } catch (e) { msg.text("Connection problem."); }
         researching = false;
+        win.removeClass("busy");
         clock.removeClass("on").css("--p", "0deg");
         box.find(".researchTxt").text("Cost: <?= RESEARCH_ENERGY ?> energy");
         btn.disabled = researchEnergy < <?= RESEARCH_ENERGY ?>;

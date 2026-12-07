@@ -1268,9 +1268,11 @@ document.addEventListener('DOMContentLoaded', function() {
   var valEl = document.querySelector('.hudEnergy .hudVal'), max = <?= (int)ENERGY_MAX; ?>, step = <?= (int)ENERGY_REGEN_SECONDS; ?>;
   var left = parseInt(timer.dataset.next, 10) || 0;
   function energy() { return parseInt(valEl.firstChild.nodeValue, 10) || 0; }
+  var txt = document.getElementById('energyTimerTxt');
   function draw() {
-    if (left <= 0 || energy() >= max) { timer.textContent = ''; return; }
-    timer.textContent = '+1 in ' + Math.floor(left / 60) + ':' + ('0' + (left % 60)).slice(-2);
+    if (left <= 0 || energy() >= max) { timer.style.visibility = 'hidden'; return; }
+    timer.style.visibility = 'visible';
+    txt.textContent = Math.floor(left / 60) + ':' + ('0' + (left % 60)).slice(-2);
   }
   draw();
   // other scripts (Codex research) tell the new energy: window.dispatchEvent(new CustomEvent('energyChanged', {detail: {energy: 41, next: 300}}))
@@ -1304,7 +1306,7 @@ document.addEventListener('DOMContentLoaded', function() {
     <div class="hudSeg hudEnergy" title="Energy<?= !empty($energyInfo['next']) ? ' · +1 in '.probeTimeText($energyInfo['next']) : ''; ?>">
       <span class="hudLbl">Energy</span>
       <span class="hudRow"><svg class="hudIcon energyIcon <?= $energyClass; ?>" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13 2 4 14h7l-2 8 11-13h-7z"/></svg><span class="hudVal"><?= $energy; ?><span class="dim"> / 100</span></span></span>
-      <span class="energyTimer" id="energyTimer" data-next="<?= (int)($energyInfo['next'] ?? 0); ?>"></span>
+      <span class="energyTimer" id="energyTimer" data-next="<?= (int)($energyInfo['next'] ?? 0); ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h12v2h-1v3.5L13.2 12l3.8 4.5V20h1v2H6v-2h1v-3.5l3.8-4.5L7 7.5V4H6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9.5 18.5h5L12 15.5z" fill="currentColor"/></svg><span id="energyTimerTxt"></span></span>
     </div>
     <div class="hudSeg hudXp" title="<?= (int)$playerLv['exp']; ?> / <?= (int)$playerLv['need']; ?> XP to next level">
       <span class="hudLbl"><span class="playerLv" title="Player level">LV <b id="playerLvNum"><?= (int)$playerLv['level']; ?></b></span><span class="xpTxt"><?= (int)$playerLv['exp']; ?>/<?= (int)$playerLv['need']; ?> XP</span></span>
