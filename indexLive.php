@@ -19,7 +19,7 @@ if ( isSuperAdmin() && isset($_POST["sentAddSurveyCat"]) ){
     $_SESSION["toast"] = "Category added.";
   }
 
-  header("Location: ".$indexPage."#newCategory");
+  header("Location: ".$indexPage."#contentTools");
   exit;
 }
 
@@ -36,7 +36,7 @@ if ( isSuperAdmin() && isset($_POST["sentAddQuestion"]) ){
     $_SESSION["toast"] = "Question added.";
   }
 
-  header("Location: ".$indexPage."#newQuestion");
+  header("Location: ".$indexPage."#contentTools");
   exit;
 }
 
@@ -52,7 +52,7 @@ if ( isSuperAdmin() && isset($_POST["sentAddChoice"]) ){
     $_SESSION["toast"] = "Choice added.";
   }
 
-  header("Location: ".$indexPage."#newChoice");
+  header("Location: ".$indexPage."#contentTools");
   exit;
 }
 
@@ -65,7 +65,7 @@ if ( isSuperAdmin() && isset($_POST["sentAddPlayer"]) ){
     $_SESSION["toast"] = "Player added.";
   }
 
-  header("Location: ".$indexPage."#newPlayer");
+  header("Location: ".$indexPage."#contentTools");
   exit;
 }
 
@@ -1069,11 +1069,11 @@ if ( isset($_POST["sentAdminSurvey"]) ){
   
   ?>
   
-  <div class="consolePanel adminPanel adminForms">
+  <div class="consolePanel adminPanel adminForms" id="contentTools">
     <h2>Content tools</h2>
-    <p class="taskDescr">Super admin only. After a submit the page comes back to the form you used.</p>
+    <p class="taskDescr">Super admin only. After a submit the page comes back here.</p>
 
-    <h3 id="newCategory">New survey category</h3>
+    <h3>New survey category</h3>
     <form action="" method="post" class="adminForm">
       <input type="hidden" name="sentAddSurveyCat" value="1">
       <label class="afField afWide">Category name<input type="text" name="catTitle" placeholder="e.g. Movie / TV Ranking" required></label>
@@ -1081,7 +1081,7 @@ if ( isset($_POST["sentAdminSurvey"]) ){
       <button type="submit" class="button1 small">Add category</button>
     </form>
 
-    <h3 id="newQuestion">New question</h3>
+    <h3>New question</h3>
     <form action="" method="post" class="adminForm">
       <input type="hidden" name="sentAddQuestion" value="1">
       <label class="afField">Survey category
@@ -1107,7 +1107,7 @@ if ( isset($_POST["sentAdminSurvey"]) ){
       <button type="submit" class="button1 small">Add question</button>
     </form>
 
-    <h3 id="newChoice">New question choice</h3>
+    <h3>New question choice</h3>
     <form action="" method="post" class="adminForm">
       <input type="hidden" name="sentAddChoice" value="1">
       <label class="afField afWide">Ranking question
@@ -1126,7 +1126,7 @@ if ( isset($_POST["sentAdminSurvey"]) ){
       <button type="submit" class="button1 small">Add choice</button>
     </form>
 
-    <h3 id="newPlayer">New player</h3>
+    <h3>New player</h3>
     <form action="" method="post" class="adminForm">
       <input type="hidden" name="sentAddPlayer" value="1">
       <label class="afField afWide">Player name<input type="text" name="addPlayer" placeholder="Name" required></label>
