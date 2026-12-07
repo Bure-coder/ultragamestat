@@ -387,6 +387,9 @@
   // UnderStation dungeon (engine + JSON actions)
   require __DIR__.'/underDungeon.php';
 
+  // Probe Launcher (JSON action)
+  require __DIR__.'/probe.php';
+
   // Summon /////////
   if ( isset($_POST["sentSummonCard"]) ){
     $managerId = $_SESSION["ManagerId"];
@@ -1143,27 +1146,6 @@
     header("Location: gameLobby.php?roomId=".$itemId);
   }
 
-
-  /* Probe launch: the die is rolled here (the page only animates it), the result is shown once after the redirect */
-  if ( isset($_POST["sentProbeLauch"]) && isset($_SESSION["ManagerId"]) ){
-    $managerId = (int)$_SESSION["ManagerId"];
-    $sponsorId = (int)$_POST["sponsorId"];
-
-    $resultSponsor = mysqli_query($connect, "SELECT sc.Title FROM galaxysurveysupport gss
-                                             INNER JOIN surveychoice sc ON sc.surveyChoice_ID = gss.surveychoice_ID
-                                             WHERE gss.spiritmanager_ID = $managerId AND gss.surveychoice_ID = $sponsorId AND gss.tierLevel = 2
-                                             LIMIT 1");
-    $rowSponsor = $resultSponsor ? mysqli_fetch_assoc($resultSponsor) : null;
-
-    if ( $rowSponsor ){
-      $_SESSION["probeRoll"] = ['sponsor' => $sponsorId, 'name' => $rowSponsor['Title'], 'value' => rollDie()];
-    } else {
-      $_SESSION["toast"] = "Choose one of your Tier 2 choices as sponsor.";
-    }
-
-    header("Location: ".$indexPage."#probeLauncher");
-    exit;
-  }
 
 ?>
 

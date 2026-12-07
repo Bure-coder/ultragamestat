@@ -538,107 +538,141 @@ if ( isset($_POST["sentAdminSurvey"]) ){
 
 
 
-    $getSurveyChoiceT2 = "SELECT gss.surveychoice_ID, gss.SpiritManager_ID, gss.surveychoice_ID, gss.supportNb, gss.tierLevel,
-                          sc.Title as choiceTitle, s.Title as surveyTitle
+    if ( !probeReady($connect) ){
+      echo '<div class="consolePanel compactPanel probePanel" id="probeLauncher"><h2>Probe Launcher</h2>
+              <p class="taskDescr">The Probe Launcher is not set up yet: run sql/probe_launcher.sql on the database.</p></div>';
+    } else {
+      $probe = probeStatus($connect, $managerId);
+      $arrows = [1 => ['Left',  'M20 12H5M11 6l-6 6 6 6'],
+                 2 => ['Up',    'M12 20V5M6 11l6-6 6 6'],
+                 3 => ['Right', 'M4 12h15M13 6l6 6-6 6']];
+?>
+<div class="consolePanel compactPanel probePanel" id="probeLauncher">
+  <h2>Probe Launcher</h2>
+  <p class="taskDescr">Launch a probe into space to scan for resources and gather intel. Every scanned space has a <?= PROBE_ROCK_CHANCE ?>% chance to hold a space rock worth a few credits, and always gives 1 intel shard.</p>
 
-              FROM galaxysurveysupport gss
-              INNER JOIN surveychoice sc ON sc.surveyChoice_ID = gss.surveychoice_ID
-              LEFT JOIN survey s ON s.survey_ID = sc.survey_ID
+  <h3>1. Direction</h3>
+  <div class="probeDirs" id="probeDirs">
+    <?php foreach ($arrows as $dirId => $arrow) { ?>
+      <button type="button" class="probeDir" data-dir="<?= $dirId ?>" title="<?= $arrow[0] ?>">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="<?= $arrow[1] ?>" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span><?= $arrow[0] ?></span>
+      </button>
+    <?php } ?>
+  </div>
 
-              WHERE gss.spiritmanager_ID = '$managerId' AND gss.tierLevel = 2 AND s.surveyCat_ID IN (4, 5, 6, 7)
+  <h3>2. Probe</h3>
+  <div class="cList probeList">
+    <div class="cRow probeRow">
+      <span class="cMain"><b>Basic probe</b><span class="cSub">Free once a day &middot; scans 1 space</span></span>
+      <span class="probeState <?= $probe['basic']['ready'] ? 'ready' : '' ?>"><?= $probe['basic']['ready'] ? 'Ready' : 'Recharges at midnight &middot; '.probeTimeText($probe['basic']['next']) ?></span>
+      <button type="button" class="button1 small probeGo" data-type="1" data-ready="<?= $probe['basic']['ready'] ? 1 : 0 ?>">Launch</button>
+    </div>
 
-              ORDER BY gss.supportNb DESC
-              LIMIT 10
-              ";
-    $resultSurveyChoiceT2 = mysqli_query($connect, $getSurveyChoiceT2);
+    <?php foreach ($probe['sponsors'] as $sp) { ?>
+      <div class="cRow probeRow">
+        <span class="cMain"><b>Sponsored probe</b><span class="cSub"><?= htmlspecialchars($sp['name']) ?> (Tier <?= $sp['tier'] ?>) &middot; scans <?= $sp['range'] ?> spaces</span></span>
+        <span class="probeState <?= $sp['ready'] ? 'ready' : '' ?>"><?= $sp['ready'] ? 'Ready' : 'Recharging &middot; '.probeTimeText($sp['next']) ?></span>
+        <button type="button" class="button1 small probeGo" data-type="2" data-sponsor="<?= $sp['id'] ?>" data-ready="<?= $sp['ready'] ? 1 : 0 ?>">Launch</button>
+      </div>
+    <?php } ?>
 
-    $resultSurveyChoiceT3 = mysqli_query($connect, $getSurveyChoiceT2);
+    <?php if (count($probe['sponsors']) == 0) { ?>
+      <div class="cRow"><span class="cMain"><span class="cSub">Upgrade a survey choice to Tier 2 to sponsor a probe: a Tier 2 sponsor scans 2 spaces, Tier 3 scans 3.</span></span></div>
+    <?php } ?>
+  </div>
+</div>
 
+<div id="probeWin" class="probeOverlay">
+  <div class="probeWindow consolePanel">
+    <h2>Probe scan</h2>
+    <div class="probeSub" id="probeSub"></div>
+    <div class="probeGrid" id="probeGrid"></div>
+    <div class="probeLine" id="probeLine">Launching&hellip;</div>
+    <div class="probeRewards" id="probeRewards"></div>
+    <div class="probeActions"><button type="button" class="button1 hidden" id="probeConfirm">Confirm</button></div>
+  </div>
+</div>
 
-      echo '<div class="consolePanel compactPanel probePanel" id="probeLauncher">
-              <h2>Probe Launcher</h2>
-              <form id="probeLauchForm" method="post" action="" class="adminForm">
-                <input type="hidden" name="sentProbeLauch" value="1">
-                <label class="afField afWide">Sponsor (Tier 2 choice)
-                  <select name="sponsorId" id="sponsorId" required>
-                    <option value="">- Choose -</option>';
+<script>
+(function() {
+  var dir = 0, busy = false;
+  var ARROWS = {1: 'M20 12H5M11 6l-6 6 6 6', 2: 'M12 20V5M6 11l6-6 6 6', 3: 'M4 12h15M13 6l6 6-6 6'};
+  var ROCK = '<svg viewBox="0 0 24 24"><path d="M4 16l2-7 5-4 6 2 3 6-3 5-8 1z" fill="#c9a36a" stroke="#6a4a1f" stroke-width="1.4" stroke-linejoin="round"/><path d="M9 9l3 3 5-2M12 12l-1 6" fill="none" stroke="#6a4a1f" stroke-width="1.2"/></svg>';
 
-            while($rowT3 = mysqli_fetch_array($resultSurveyChoiceT3)){
-              echo '<option value="'.(int)$rowT3['surveychoice_ID'].'">'.htmlspecialchars($rowT3['choiceTitle']).' ('.(int)$rowT3['supportNb'].')</option>';
-            }
+  function sleep(ms) { return new Promise(function(r) { setTimeout(r, ms); }); }
+  function refresh() { $('.probeGo').each(function() { $(this).prop('disabled', !dir || this.dataset.ready !== '1').toggleClass('disabled', !dir || this.dataset.ready !== '1'); }); }
 
-      echo '    </select>
-                </label>
-                <button type="submit" id="btProbeLauch" class="button1 small">Launch</button>
-              </form>';
+  $('#probeDirs').on('click', '.probeDir', function() {
+    dir = Number(this.dataset.dir);
+    $('.probeDir').removeClass('picked');
+    $(this).addClass('picked');
+    refresh();
+  });
+  refresh();
 
-      // result of the last launch: the server rolled the value, the 3D die only shows it (once)
-      if ( isset($_SESSION["probeRoll"]) ){
-        $probeRoll = $_SESSION["probeRoll"];
-        unset($_SESSION["probeRoll"]);
-
-        echo '<div class="probeResult">'.diceRoller('probeDice', '', false).'
-                <div class="probeResultText"><b>Probe launched</b><br><span class="taskDescr">Sponsor: '.htmlspecialchars($probeRoll['name']).'</span></div>
-              </div>
-              <script>window.addEventListener("load", function(){ setTimeout(function(){ UgsDice.roll("probeDice", '.(int)$probeRoll['value'].'); }, 250); });</script>';
+  async function play(r) {
+    var n = r.size, html = '';
+    for (var y = 0; y < n; y++) {
+      for (var x = 0; x < n; x++) {
+        var c = (x === r.center && y === r.center);
+        html += '<div class="pCell' + (c ? ' pCenter' : '') + '" data-x="' + x + '" data-y="' + y + '">'
+              + (c ? '<svg viewBox="0 0 24 24"><path d="' + ARROWS[r.dir] + '" fill="none" stroke="#c9d6d9" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>' : '') + '</div>';
       }
+    }
+    $('#probeGrid').css('grid-template-columns', 'repeat(' + n + ', 1fr)').html(html);
+    $('#probeSub').text(r.sponsor ? 'Sponsored by ' + r.sponsor + ' · ' + r.range + ' spaces' : 'Basic probe · 1 space');
+    $('#probeRewards').empty();
+    $('#probeConfirm').addClass('hidden');
+    $('#probeWin').addClass('open');
 
-      echo '
-              <h3>Tier 2 choices</h3>
-              <div class="cList">';
+    await sleep(500);
+    for (var i = 0; i < r.spaces.length; i++) {
+      var s = r.spaces[i], cell = document.querySelector('.pCell[data-x="' + s.x + '"][data-y="' + s.y + '"]');
+      $('#probeLine').text('Scanning space ' + (i + 1) + ' of ' + r.spaces.length + '…');
+      cell.classList.add('pScan');
+      await sleep(3000);
+      cell.classList.remove('pScan');
+      if (s.credits > 0) {
+        cell.classList.add('pRock');
+        cell.innerHTML = ROCK + '<b>+' + s.credits + '</b>';
+        $('#probeLine').html('Space rock found! <b class="probeGold">+' + s.credits + ' credits</b>');
+      } else {
+        cell.classList.add('pEmpty');
+        cell.innerHTML = '<span>empty</span>';
+        $('#probeLine').text('Nothing here but empty space.');
+      }
+      await sleep(900);
+    }
 
-        $rowCount = 0;
+    $('#probeLine').text('Scan complete');
+    $('#probeRewards').html('<h3>Rewards</h3>'
+      + '<div class="probeRewardRow"><span>Credits</span><b class="probeGold">+' + r.credits + '</b></div>'
+      + '<div class="probeRewardRow"><span>Deep Space Intel</span><b class="probeIntel">+' + r.intel + ' shard' + (r.intel > 1 ? 's' : '') + '</b></div>');
+    $('#probeConfirm').removeClass('hidden');
+  }
 
-        while($row = mysqli_fetch_array($resultSurveyChoiceT2)){
-          $rowCount++;
+  $('.probeGo').click(async function() {
+    if (busy || !dir || this.dataset.ready !== '1') { return; }
+    busy = true;
+    var fd = new FormData();
+    fd.append('probeAction', 'launch');
+    fd.append('probeType', this.dataset.type);
+    fd.append('direction', dir);
+    fd.append('sponsorId', this.dataset.sponsor || 0);
+    try {
+      var res = await (await fetch('', {method: 'POST', body: fd, credentials: 'same-origin'})).json();
+      if (!res.ok) { alert(res.error || 'The launch failed.'); busy = false; return; }
+      await play(res.result);
+    } catch (e) { alert('Connection problem, reload the page.'); busy = false; }
+  });
 
-          $nbAnswer = $row['supportNb'];
-          $surveyChoiceId = $row['surveychoice_ID'];
-
-          if ($rowCount == 1) {
-            if ($nbAnswer > 0) {
-              $maxStatValue = $nbAnswer;
-            }else{
-              $maxStatValue = 1;
-            }
-          }
-
-          $statWidth = $nbAnswer/$maxStatValue*100;
-
-          echo '<div class="cRow">
-              <span class="cRank">'.$rowCount.'</span>
-              <span class="cMain"><b>'.htmlspecialchars($row['surveyTitle']).'</b><span class="cSub">'.htmlspecialchars($row['choiceTitle']).'</span></span>
-              <span class="cBar"><span class="statBar tier'.(int)$row['tierLevel'].'" style="width:'.$statWidth.'%">'.(int)$nbAnswer.'</span></span>
-              <span class="cAct">';
-
-              if ($nbAnswer >= 3){
-                echo '<div class="btIconCtn">
-                        <a href="javascript:;" class="button1 small btIcon">+</a>
-                        <div class="btSubmenu">';
-
-                        if ($row['tierLevel'] == 1) {
-                          if ($nbCredit >= 25) {
-                            echo '<a href="javascript:;" class="button1 small btUpgradeRank" rel="'.$surveyChoiceId.'" data-rank="2">Upgrade Tier (25cr)</a>';
-                          }else{
-                            echo '<a title="Not enough credits" class="button1 small disabled">Upgrade Tier (25cr)</a>';
-                          }
-                        }
-
-                        if ($row['tierLevel'] >= 2) {
-                          echo '<a href="javascript:;" class="button1 small btSurveyStat" rel="'.$surveyChoiceId.'">Details</a>';
-                        }
-
-                echo '  </div>
-                      </div>';
-              }
-
-          echo '</span></div>';
-        }
-
-      if (!$rowCount) { echo '<div class="cRow"><span class="cMain"><span class="cSub">No Tier 2 choice yet.</span></span></div>'; }
-
-      echo '  </div>
-            </div>';
+  // the rewards are already saved: confirming closes the window and refreshes the recharge times and credits
+  $('#probeConfirm').click(function() { location.href = location.pathname + location.search + '#probeLauncher'; location.reload(); });
+})();
+</script>
+<?php
+    }
 
     } //admin
 
