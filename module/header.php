@@ -390,6 +390,9 @@
   // Probe Launcher (JSON action)
   require __DIR__.'/probe.php';
 
+  // Codex research (JSON action)
+  require __DIR__.'/codexResearch.php';
+
   // Summon /////////
   if ( isset($_POST["sentSummonCard"]) ){
     $managerId = $_SESSION["ManagerId"];
@@ -1270,6 +1273,12 @@ document.addEventListener('DOMContentLoaded', function() {
     timer.textContent = '+1 in ' + Math.floor(left / 60) + ':' + ('0' + (left % 60)).slice(-2);
   }
   draw();
+  // other scripts (Codex research) tell the new energy: window.dispatchEvent(new CustomEvent('energyChanged', {detail: {energy: 41, next: 300}}))
+  window.addEventListener('energyChanged', function(e) {
+    valEl.firstChild.nodeValue = e.detail.energy;
+    left = (e.detail.energy < max) ? (parseInt(e.detail.next, 10) || step) : 0;
+    draw();
+  });
   setInterval(function() {
     if (left <= 0) { return; }
     left--;

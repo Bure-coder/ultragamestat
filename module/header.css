@@ -2981,3 +2981,8 @@ body.lootDrawerOpen.subCompact #lootDrawerToggle{ top: 4px; }
 .pCell.pAnomaly{ border-color: #c792ff; box-shadow: 0 0 10px rgba(199,146,255,.55); }
 .pCell.pAnomaly:not(.pRock){ background: #1c1030; }
 .energyTimer{ color: #8ec5ff; font-family: 'Courier New', monospace; font-size: 10px; letter-spacing: -.5px; line-height: 1; margin-top: 3px; min-height: 10px; white-space: nowrap; }
+.codexResearch{ border-top: 1px solid rgba(80,200,210,.2); margin-top: 14px; padding-top: 10px; }
+.codexResearchState{ align-items: center; color: #8fb4bd; display: flex; font-size: 13px; gap: 10px; }
+.researchClock{ --p: 0deg; background: conic-gradient(#4dfaff var(--p), rgba(77,250,255,.15) 0); border: 2px solid #1d7a84; border-radius: 50%; box-sizing: border-box; height: 26px; opacity: .45; width: 26px; }
+.researchClock.on{ opacity: 1; box-shadow: 0 0 10px rgba(77,250,255,.5); }
+.codexResearch .codexTierHead, .codexTrade .codexTierHead{ margin-bottom: 4px; }

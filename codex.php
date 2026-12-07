@@ -44,6 +44,7 @@
     $managerId = (int)$managerId;
     // Deep Space Intel the player can trade for station location intel (module/probe.php); -1 = probes not set up
     $probeIntel = probeReady($connect) ? probeIntelBalance($connect, $managerId) : -1;
+    $researchEnergy = (int)($energyInfo['energy'] ?? 0);   // header.php brought it up to date
 
     /* Categories: Cards first, then the lore categories */
     $categories = [['key' => 'cards', 'title' => 'Cards', 'entries' => []]];
@@ -292,6 +293,15 @@
                         </div>
                       </div>
                     <?php } ?>
+                    <div class="codexResearch" data-lore="<?= (int)$row['galaxylore_ID'] ?>">
+                      <div class="codexTierHead">Research</div>
+                      <p class="codexDetailText">Spend <?= RESEARCH_ENERGY ?> energy to research <?= htmlspecialchars($row['Title']) ?> and gain 1 intel shard.</p>
+                      <div class="codexTradeRow">
+                        <span class="codexResearchState"><span class="researchClock"></span><span class="researchTxt">Cost: <?= RESEARCH_ENERGY ?> energy</span></span>
+                        <button type="button" class="button1 small codexResearchBtn" <?= $researchEnergy < RESEARCH_ENERGY ? 'disabled' : '' ?>>Research</button>
+                      </div>
+                      <div class="codexTradeMsg"></div>
+                    </div>
                     <?php if ($probeIntel >= 0 && $entry['catId'] == 3 && in_array($row['Title'], PROBE_TRADE_LOCATIONS)) { ?>
                       <div class="codexTrade">
                         <div class="codexTierHead">Trade intel</div>
@@ -353,12 +363,49 @@
         win.find(".codexDetail").toggleClass("locked", $(this).hasClass("locked"));
         win.show();
       });
-      var traded = false;
-      function closeDetail() { win.hide(); if (traded) { location.reload(); } }   // reload so the shard counts are up to date
+      var traded = false, researching = false, researchEnergy = <?= (int)$researchEnergy ?>;
+      function closeDetail() { researching = false; win.hide(); if (traded) { location.reload(); } }   // reload so the shard counts are up to date
       win.on("click", function(e) {
         if (e.target === this || $(e.target).closest(".close-btn").length) { closeDetail(); }
       });
       $(document).on("keydown", function(e) { if (e.key === "Escape") { closeDetail(); } });
+
+      // research: a 3 second clock fills up, then the server pays 1 energy and gives the shard
+      win.on("click", ".codexResearchBtn", async function() {
+        var btn = this, box = $(btn).closest(".codexResearch"), msg = box.find(".codexTradeMsg"), clock = box.find(".researchClock");
+        if (btn.disabled || researching) { return; }
+        researching = true;
+        btn.disabled = true;
+        msg.removeClass("ok").text("");
+        clock.addClass("on");
+        box.find(".researchTxt").text("Researching…");
+        var start = performance.now(), total = 3000;
+        await new Promise(function(done) {
+          (function tick(now) {
+            var p = Math.min(1, (now - start) / total);
+            clock.css("--p", (p * 360) + "deg");
+            if (p < 1 && researching) { requestAnimationFrame(tick); } else { done(); }
+          })(start);
+        });
+        if (!researching) { return; }   // the window was closed meanwhile: nothing is spent
+        var fd = new FormData();
+        fd.append("researchAction", "lore");
+        fd.append("loreId", box.data("lore"));
+        try {
+          var res = await (await fetch("", {method: "POST", body: fd, credentials: "same-origin"})).json();
+          if (!res.ok) { msg.text(res.error || "The research failed."); }
+          else {
+            traded = true;   // reload on close so the shard counts are up to date
+            researchEnergy = res.energy;
+            msg.addClass("ok").text("+1 intel shard: " + res.lore);
+            window.dispatchEvent(new CustomEvent("energyChanged", {detail: {energy: res.energy, next: res.next}}));
+          }
+        } catch (e) { msg.text("Connection problem."); }
+        researching = false;
+        clock.removeClass("on").css("--p", "0deg");
+        box.find(".researchTxt").text("Cost: <?= RESEARCH_ENERGY ?> energy");
+        btn.disabled = researchEnergy < <?= RESEARCH_ENERGY ?>;
+      });
 
       // trade Deep Space Intel for station location intel
       win.on("click", ".codexTradeBtn", async function() {
