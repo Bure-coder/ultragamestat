@@ -259,16 +259,20 @@
       if (isset($raidHeroCards) && $raidTeamSize > 0) {
         require_once __DIR__.'/module/arenaHelpers.php';
         echo '<div class="raidFight" id="raidFight" data-icon="'.htmlspecialchars(arenaIcon('dmg')).'"><div class="raidFightBox">
-                <h2 id="rfTitle">Fight</h2>
                 <div id="rfPick">
-                  <div id="rfToken">'.arenaTokenLine($raidToken, TOKEN_RAID).'</div>
-                  <p class="taskDescr">Choose '.$raidTeamSize.' hero'.($raidTeamSize == 1 ? '' : 'es').' (front hero first). A fight costs 1 Raid token and lasts '.RAID_FIGHT_TURNS.' turns, then the boss retreats: you earn XP and credits for your level and your damage counts against its HP. If your whole team is knocked out the fight ends early and the rewards are partial.</p>
-                  <div class="heroGrid" id="rfGrid">';
+                  <div class="rfPickHead"><h2 id="rfTitle">Pick '.$raidTeamSize.' hero'.($raidTeamSize == 1 ? '' : 'es').'</h2><div id="rfToken">'.arenaTokenLine($raidToken, TOKEN_RAID).'</div></div>
+                  <div class="rfTiles" id="rfGrid">';
         foreach ($raidHeroCards as $unit) {
-          echo '<div class="heroPick" data-id="'.(int)$unit['heroId'].'">
-                  <div class="heroPickImg" '.($unit['img'] ? 'style="background-image: url(DATA/CARD/'.(int)$unit['img'].'_tn.jpg);"' : '').'><span class="heroOrder"></span><span class="heroLevel">Lv '.(int)$unit['level'].'</span></div>
-                  <div class="heroPickName">'.htmlspecialchars($unit['name']).'</div>
-                  <div class="heroStats"><span class="statHp">'.arenaIcon('hp').' '.(int)$unit['hp'].'</span><span class="statArm">'.arenaIcon('armor').' '.(int)$unit['armor'].'</span><span class="statDmg">'.arenaIcon('dmg').' '.(int)$unit['dmg'].'</span></div>
+          $hr = $myHeroes[$unit['heroId']];
+          $stars = $StarLvlArray[(int)($hr['starLevel'] ?? 0)] ?? '';
+          echo '<div class="rfTile tierLevel'.(int)($hr['rarity'] ?? 1).'" data-id="'.(int)$unit['heroId'].'" '.($unit['img'] ? 'style="background-image: url(DATA/CARD/'.(int)$unit['img'].'_tn.jpg);"' : '').'>
+                  <span class="rfOrder"></span>
+                  <span class="rfMore" title="Stats">+</span>
+                  <span class="rfName">'.htmlspecialchars($unit['name']).'</span>
+                  <span class="rfStars">'.$stars.'</span>
+                  <span class="rfLv">Lv '.(int)$unit['level'].'</span>
+                  <span class="rfPow" title="Power level">'.arenaIcon('power').' '.(int)$unit['power'].'</span>
+                  <span class="rfStats"><span class="statHp">'.arenaIcon('hp').' '.(int)$unit['hp'].'</span><span class="statArm">'.arenaIcon('armor').' '.(int)$unit['armor'].'</span><span class="statDmg">'.arenaIcon('dmg').' '.(int)$unit['dmg'].'</span></span>
                 </div>';
         }
         echo '    </div>
@@ -504,15 +508,16 @@
     var fightRaid = 0, picked = [], running = false;
     function openFight(raidId){
       fightRaid = raidId; picked = [];
-      $("#rfGrid .heroPick").removeClass("picked").find(".heroOrder").text("");
+      $("#rfGrid .rfTile").removeClass("picked").find(".rfOrder").text("");
       $("#rfStart").addClass("disabled"); $("#rfPick").removeClass("hidden"); $("#rfStage").addClass("hidden");
       $("#raidFight").addClass("open");
     }
     $("#rfCancel").click(function(){ if (!running) { $("#raidFight").removeClass("open"); } });
-    $("#rfGrid .heroPick").click(function(){
+    $("#rfGrid .rfMore").click(function(e){ e.stopPropagation(); $(this).closest(".rfTile").toggleClass("open"); });
+    $("#rfGrid .rfTile").click(function(){
       var id = $(this).data("id"), i = picked.indexOf(id), size = parseInt($("#rfStart").data("size"), 10);
       if (i >= 0) { picked.splice(i, 1); } else if (picked.length < size) { picked.push(id); }
-      $("#rfGrid .heroPick").each(function(){ var k = picked.indexOf($(this).data("id")); $(this).toggleClass("picked", k >= 0).find(".heroOrder").text(k >= 0 ? k + 1 : ""); });
+      $("#rfGrid .rfTile").each(function(){ var k = picked.indexOf($(this).data("id")); $(this).toggleClass("picked", k >= 0).find(".rfOrder").text(k >= 0 ? k + 1 : ""); });
       $("#rfStart").toggleClass("disabled", picked.length != size);
     });
     $("#rfStart").click(function(){
