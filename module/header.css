@@ -3022,3 +3022,13 @@ body.lootDrawerOpen.subCompact #lootDrawerToggle{ top: 4px; }
 .cMember .cardAvatar.mini{ flex: none; }
 .cMember .cDate{ width: auto; }
 @media (max-width: 560px){ .cRow.cMember .cMain{ flex: 1 1 0 !important; } .cMember .cSub{ white-space: normal; } .cMember .cDate{ flex-basis: 100%; margin-left: 44px; text-align: left; width: auto; } }
+
+/* Guild search (guild.php, players without a guild) */
+.guildSearch{ display: flex; gap: 8px; max-width: 460px; }
+.guildSearch input{ background: #0b1417; border: 1px solid #1f6f7a; border-radius: 8px; box-sizing: border-box; color: #fff; flex: 1; font-size: 14px; padding: 7px 12px; }
+.guildSearch input:focus{ border-color: #3df5ff; outline: 0; }
+.guildSearch .button1{ min-width: 0; padding: 6px 12px; }
+.guildSearch svg{ height: 16px; width: 16px; }
+.cGuild .cMain{ flex-wrap: wrap; }
+.cGuild .cSub{ white-space: normal; }
+@media (max-width: 560px){ .cGuild .cMain{ flex-basis: 100%; } .cGuild .cAct{ margin-left: auto; } }

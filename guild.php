@@ -485,6 +485,42 @@
     echo '</div></div>';
 
 
+  } else if (!isset($_SESSION["ManagerId"])) {
+    echo '<p>Log in to find a guild.</p>';
+  } else {
+    /* No guild yet: search the guilds by name and join one */
+    $guildQuery = trim($_GET['q'] ?? '');
+    $guildResults = guildSearch($connect, $guildQuery);
+
+    echo '<div class="consolePanel compactPanel guildFind">
+            <h2>Find a Guild</h2>
+            <p class="taskDescr">You are not in a guild yet. Search by name to find one, then join it.</p>
+            <form method="get" action="guild.php" class="guildSearch">
+              <input type="text" name="q" value="'.htmlspecialchars($guildQuery).'" placeholder="Guild name&hellip;" maxlength="60" autocomplete="off">
+              <button type="submit" class="button1 small" title="Search" aria-label="Search">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+              </button>
+            </form>
+            <h3>'.($guildQuery == '' ? 'Biggest guilds' : count($guildResults).' result'.(count($guildResults) == 1 ? '' : 's').' for &ldquo;'.htmlspecialchars($guildQuery).'&rdquo;').'</h3>
+            <div class="cList">';
+
+    foreach ($guildResults as $guild) {
+      echo '<div class="cRow cGuild">
+              <span class="cMain"><b>'.htmlspecialchars($guild['Name']).'</b><span class="cSub">'.($guild['Descr'] != '' ? htmlspecialchars($guild['Descr']) : 'No description yet.').'</span></span>
+              <span class="cCat">Lv '.(int)$guild['guildLvl'].'</span>
+              <span class="cPts" title="Members">'.(int)$guild['MemberCount'].' member'.($guild['MemberCount'] == 1 ? '' : 's').'</span>
+              <form method="post" action="guild.php" class="cAct">
+                <input type="hidden" name="sentJoinGuild" value="'.(int)$guild['guild_ID'].'">
+                <button type="submit" class="button1 small">Join</button>
+              </form>
+            </div>';
+    }
+
+    if (!count($guildResults)) {
+      echo '<div class="cRow"><span class="cMain"><span class="cSub">No guild found. Try another word.</span></span></div>';
+    }
+
+    echo '</div></div>';
   }// if guildCheck
 
 ?>

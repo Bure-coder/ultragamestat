@@ -699,10 +699,11 @@ function diceRoller($id, $label = 'Roll D6', $button = true) {
 
 // Site menu and footer ///////////////////////////////////////////////////////
 const GAME_VERSION = 'Alpha 0.5';
+const GUILD_STORY_PROGRESS = 3;   // story progress at which the Guild page opens for players that have no guild yet
 
 // The main menu links, shared by the menu bar and the footer (module/header.php, module/footer.php): each link is
 // [key, href, label, page names that make it the current page]. Only the links the player can use are returned.
-function mainMenuLinks($storyProgress, $codexOpen, $hasGuild, $liveSetting) {
+function mainMenuLinks($storyProgress, $codexOpen, $hasGuild, $liveSetting) {   // $hasGuild: the Guild link is shown
   $links = [];
   if ((int)$storyProgress >= 1) { $links[] = ['home', ($liveSetting == 0) ? 'indexLive.php' : 'https://burarriagalaxy.ca', 'Home', ['index', 'indexLive']]; }
   $links[] = ['story', 'story.php', 'Story', ['story']];
@@ -714,6 +715,41 @@ function mainMenuLinks($storyProgress, $codexOpen, $hasGuild, $liveSetting) {
   if ($codexOpen) { $links[] = ['codex', 'codex.php', 'Codex', ['codex']]; }
   if ($hasGuild) { $links[] = ['guild', 'guild.php', 'Guild', ['guild']]; }
   return $links;
+}
+
+// Guilds /////////////////////////////////////////////////////////////////////
+// Guilds matching the search words (each word must be in the name or the description), biggest first.
+// Without words it lists the biggest guilds. Returns rows with guild_ID, Name, Descr, guildLvl, MemberCount.
+function guildSearch($connect, $query, $limit = 20) {
+  $where = '';
+  $words = array_slice(array_filter(preg_split('/\s+/', trim((string)$query))), 0, 6);
+  foreach ($words as $word) {
+    $like = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $word);
+    $like = mysqli_real_escape_string($connect, $like);
+    $where .= " AND (g.Name LIKE '%$like%' OR g.Descr LIKE '%$like%')";
+  }
+  $rows = [];
+  $result = mysqli_query($connect, "SELECT g.guild_ID, g.Name, g.Descr, g.guildLvl,
+                                           (SELECT COUNT(*) FROM guildjctmanager gjm WHERE gjm.guild_ID = g.guild_ID) AS MemberCount
+                                    FROM guild g WHERE g.active = 1 $where
+                                    ORDER BY MemberCount DESC, g.Name LIMIT ".(int)$limit);
+  while ($result && ($row = mysqli_fetch_assoc($result))) { $rows[] = $row; }
+  return $rows;
+}
+
+// A player without guild joins a guild as a member (role 3). One query: a double click, or a player that is already in a
+// guild, cannot create a second membership. Returns the guild name, or ['error' => text].
+function guildJoin($connect, $managerId, $guildId) {
+  $managerId = (int)$managerId; $guildId = (int)$guildId;
+  $result = mysqli_query($connect, "SELECT Name FROM guild WHERE guild_ID = $guildId AND active = 1");
+  $guild = $result ? mysqli_fetch_assoc($result) : null;
+  if (!$guild) { return ['error' => 'This guild does not exist.']; }
+
+  mysqli_query($connect, "INSERT INTO guildjctmanager (guild_ID, spiritmanager_ID, guildrole)
+                          SELECT $guildId, $managerId, 3 FROM DUAL
+                          WHERE NOT EXISTS (SELECT 1 FROM guildjctmanager WHERE spiritmanager_ID = $managerId)");
+  if (mysqli_affected_rows($connect) < 1) { return ['error' => 'You are already in a guild.']; }
+  return $guild['Name'];
 }
 
 // Player energy ///////////////////////////////////////////////////////////////

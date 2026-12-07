@@ -14,7 +14,7 @@
      it stays hidden (menu and text) until the player reaches it. Entries not listed here are open from the start; admins
      see everything. Set the numbers to the chapter where each activity opens in the story. */
   $unlockAt = ['Rankings' => 1, 'Battle' => 1, 'Galaxy Map' => 1, 'Codex' => 1, 'Clan Feud' => 1,
-               'UnderStation' => 2, 'Probe Launcher' => 2, 'Guild' => 3,
+               'UnderStation' => 2, 'Probe Launcher' => 2, 'Guild' => GUILD_STORY_PROGRESS,
                // Advanced entries follow the activity they explain
                'Ranking tiers' => 1, 'Hero Battle' => 1, 'Probe boosts' => 2, 'Intel and the Codex' => 1, 'Research' => 1];
 
