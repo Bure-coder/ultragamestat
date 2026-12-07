@@ -63,7 +63,7 @@
       <?php } ?>
     </div>
     <?php if ($teamSize == 0) { ?><p class="taskDescr">Unlock a hero in My Characters to enter the UnderStation.</p><?php } ?>
-    <div class="uSetupActions"><a href="javascript:;" class="button1 disabled" id="uStart">Enter the UnderStation</a></div>
+    <div class="uSetupActions"><a href="javascript:;" class="button1 disabled" id="uStart">Enter the <span class="camel">UnderStation</span></a></div>
   </div>
 
   <!-- Run -->

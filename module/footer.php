@@ -14,7 +14,7 @@
       <a href="<?= $link[1]; ?>" class="<?= in_array($currentPage, $link[3]) ? 'active' : ''; ?>"><?= $link[2]; ?></a>
     <?php } ?>
     <a href="rules.php" class="<?= ($currentPage == 'rules') ? 'active' : ''; ?>">Rules</a>
-    <span class="footSoon" title="Coming soon">Feedback <i>coming soon</i></span>
+    <span class="footSoon" title="Coming soon">Feedback</span>
   </nav>
   <div class="footMeta">
     <span>Burarria Galaxy</span>

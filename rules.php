@@ -10,6 +10,21 @@
   /* Rules: side menu of categories on the left, the text of the chosen category on the right (same layout as the
      Codex). To add or change a rule, edit the $rules list below: [title, [[heading, html], ...]] per category. */
 
+  /* Story progress (spiritmanager.storyProgress) at which an activity of "How to play" unlocks. Until then its entry shows
+     "Unlocks later in the story" instead of the text. Activities not listed here are open from the start; admins see
+     everything. Set the numbers to the chapter where each activity opens in the story. */
+  $unlockAt = ['Rankings' => 1, 'Battle' => 1, 'Galaxy Map' => 1, 'Codex' => 1, 'Clan Feud' => 1,
+               'UnderStation' => 2, 'Probe Launcher' => 2, 'Guild' => 3];
+
+  // keeps the camel case of UnderStation in the uppercase titles and menus of this page
+  function rulesTitle($text) {
+    return preg_replace('/UnderStation/i', '<span class="camel">UnderStation</span>', htmlspecialchars($text));
+  }
+  function rulesSlug($text) { return trim(preg_replace('/[^a-z0-9]+/', '-', strtolower($text)), '-'); }
+  function rulesUnlocked($title, $unlockAt, $progress) {
+    return isAdmin() || $progress >= ($unlockAt[$title] ?? 0);
+  }
+
   $rules = [
     'welcome' => ['Welcome', [
       ['The Battle Station', '<p>You are a newcomer on Battle Station Alpha, a nomad station on the edge of the galaxy where fighters, bounty hunters, traders and recruiters of every faction cross paths. Everything starts with the story, and you grow from there.</p>
@@ -54,6 +69,8 @@
 
   $currentRules = $_GET['cat'] ?? 'welcome';
   if (!isset($rules[$currentRules])) { $currentRules = 'welcome'; }
+  $currentSec = ($currentRules == 'howto') ? ($_GET['sec'] ?? '') : '';
+  $rulesProgress = (int)($storyProgress ?? 0);
 ?>
 
 <h1>Battle Station - Rules</h1>
@@ -61,19 +78,42 @@
 <div class="consolePanel codexPanel rulesPanel">
   <nav class="codexNav">
     <div class="codexNavTitle">Rules</div>
-    <?php foreach ($rules as $key => $cat) { ?>
-      <a href="rules.php?cat=<?= $key ?>" class="codexNavItem <?= $key == $currentRules ? 'active' : '' ?>" data-cat="<?= $key ?>"><span><?= htmlspecialchars($cat[0]) ?></span></a>
+    <?php foreach ($rules as $key => $cat) {
+      $subs = ($key == 'howto') ? $cat[1] : [];
+      $subOpen = ($key == $currentRules);
+    ?>
+      <a href="rules.php?cat=<?= $key ?>" class="codexNavItem <?= ($key == $currentRules && $currentSec == '') ? 'active' : '' ?>" data-cat="<?= $key ?>">
+        <span><?= rulesTitle($cat[0]) ?></span>
+        <?php if (count($subs)) { ?><span class="codexNavToggle <?= $subOpen ? 'open' : '' ?>" title="Show activities">&#9662;</span><?php } ?>
+      </a>
+      <?php if (count($subs)) { ?>
+        <div class="codexSubNav" data-parent="<?= $key ?>" <?= $subOpen ? '' : 'style="display: none;"' ?>>
+          <?php foreach ($subs as $block) {
+            $open = rulesUnlocked($block[0], $unlockAt, $rulesProgress); $slug = rulesSlug($block[0]);
+          ?>
+            <a href="rules.php?cat=<?= $key ?>&amp;sec=<?= $slug ?>" class="codexNavItem codexSubItem <?= $open ? '' : 'rulesLocked' ?> <?= ($currentSec == $slug) ? 'active' : '' ?>" data-cat="<?= $key ?>" data-sec="<?= $slug ?>">
+              <span><?= rulesTitle($block[0]) ?></span>
+              <?php if (!$open) { ?><svg class="rulesLock" viewBox="0 0 24 24" aria-label="Locked"><path d="M7 10V7a5 5 0 0 1 10 0v3M5 10h14v11H5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><?php } ?>
+            </a>
+          <?php } ?>
+        </div>
+      <?php } ?>
     <?php } ?>
   </nav>
 
   <div class="codexMain">
     <?php foreach ($rules as $key => $cat) { ?>
       <section class="codexSection <?= $key == $currentRules ? '' : 'hidden' ?>" data-cat="<?= $key ?>">
-        <h2 class="codexTitle"><?= htmlspecialchars($cat[0]) ?></h2>
-        <?php foreach ($cat[1] as $block) { ?>
-          <div class="rulesBlock">
-            <h3><?= htmlspecialchars($block[0]) ?></h3>
-            <?= $block[1] ?>
+        <h2 class="codexTitle"><?= rulesTitle($cat[0]) ?></h2>
+        <?php foreach ($cat[1] as $block) {
+          $open = ($key != 'howto') || rulesUnlocked($block[0], $unlockAt, $rulesProgress);
+          $slug = rulesSlug($block[0]);
+        ?>
+          <div class="rulesBlock <?= ($key == 'howto' && $currentSec != '' && $currentSec != $slug) ? 'hidden' : '' ?>" data-sec="<?= $slug ?>">
+            <h3><?= rulesTitle($block[0]) ?></h3>
+            <?php if ($open) { echo $block[1]; } else { ?>
+              <p class="rulesLockedText">Unlocks later in the story.</p>
+            <?php } ?>
           </div>
         <?php } ?>
       </section>
@@ -82,15 +122,35 @@
 </div>
 
 <script>
-  // side menu: switch category without reloading, keep it in the URL
-  $(".rulesPanel .codexNavItem").click(function(e) {
-    e.preventDefault();
-    var cat = $(this).data("cat");
-    $(".rulesPanel .codexNavItem").removeClass("active");
-    $(this).addClass("active");
-    $(".rulesPanel .codexSection").addClass("hidden").filter("[data-cat='" + cat + "']").removeClass("hidden");
-    history.replaceState(null, "", "?cat=" + cat);
-  });
+  (function() {
+    var panel = $(".rulesPanel");
+
+    // cat = category; sec = one activity of "How to play" (empty: the whole category)
+    function show(cat, sec) {
+      panel.find(".codexNavItem").removeClass("active");
+      panel.find(sec ? ".codexSubItem[data-sec='" + sec + "']" : ".codexNavItem[data-cat='" + cat + "']:not(.codexSubItem)").addClass("active");
+      panel.find(".codexSection").addClass("hidden").filter("[data-cat='" + cat + "']").removeClass("hidden");
+      panel.find(".codexSection[data-cat='" + cat + "'] .rulesBlock").each(function() { $(this).toggleClass("hidden", !!sec && $(this).data("sec") != sec); });
+
+      // accordion: only the sub menu of the chosen category stays open
+      panel.find(".codexSubNav").not("[data-parent='" + cat + "']").slideUp(200).end().filter("[data-parent='" + cat + "']").slideDown(200);
+      panel.find(".codexNavToggle").removeClass("open").filter(function() { return $(this).closest(".codexNavItem").data("cat") == cat; }).addClass("open");
+      history.replaceState(null, "", "?cat=" + cat + (sec ? "&sec=" + sec : ""));
+    }
+
+    panel.find(".codexNavItem").click(function(e) {
+      e.preventDefault();
+      show($(this).data("cat"), $(this).data("sec") || "");
+    });
+
+    // arrow: open / close the sub menu without changing the page
+    panel.find(".codexNavToggle").click(function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      $(this).toggleClass("open");
+      panel.find(".codexSubNav[data-parent='" + $(this).closest(".codexNavItem").data("cat") + "']").slideToggle(200);
+    });
+  })();
 </script>
 
 </body>

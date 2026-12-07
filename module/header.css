@@ -2995,8 +2995,7 @@ body.lootDrawerOpen.subCompact #lootDrawerToggle{ top: 4px; }
 .footLinks a{ color: #9fd8e6; letter-spacing: 1px; text-decoration: none; }
 .footLinks a:hover{ color: #fff; text-decoration: underline; }
 .footLinks a.active{ color: #45e945; }
-.footSoon{ color: #4d6a6e; letter-spacing: 1px; }
-.footSoon i{ font-size: 10px; letter-spacing: 1px; margin-left: 4px; text-transform: uppercase; }
+.footSoon{ color: #4d6a6e; cursor: help; letter-spacing: 1px; }
 .footMeta{ align-items: center; display: flex; gap: 12px; }
 .footVersion{ background: none; border: 1px solid rgba(127,220,238,.3); border-radius: 4px; color: #8ec5ff; cursor: pointer; font: bold 11px 'Courier New', monospace; letter-spacing: 1px; padding: 3px 8px; text-transform: uppercase; }
 .footVersion:hover{ border-color: #8ec5ff; color: #fff; }
@@ -3016,3 +3015,11 @@ body.lootDrawerOpen.subCompact #lootDrawerToggle{ top: 4px; }
 .rulesBlock li{ line-height: 1.6; }
 .rulesBlock b{ color: #c9ecf5; }
 @media (max-width: 640px){ .rulesPanel.codexPanel{ flex-direction: column; } .rulesPanel .codexNav{ border-bottom: 1px solid rgba(127,220,238,.25); border-right: 0; flex: none; flex-direction: row; flex-wrap: wrap; padding: 0 0 10px; } .rulesPanel .codexNavTitle{ display: none; } }
+
+/* UnderStation keeps its camel case inside uppercase text (<span class="camel">) */
+.camel{ text-transform: none; }
+.rulesLocked{ color: #4d6a6e; }
+.rulesLocked:hover{ color: #6a9aa6; }
+.rulesLock{ flex: none; height: 13px; margin-left: 8px; width: 13px; }
+.rulesLockedText{ color: #6a9aa6; font-style: italic; }
+.rulesPanel .codexSubItem{ font-size: 12px; padding-left: 22px; }
