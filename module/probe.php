@@ -14,7 +14,8 @@
      Deep Space Intel works like the other Codex lore: shards fill the tiers of the entry in order (tier 1 = 1 shard,
      tier 2 = 2, tier 3 = 4 ... see sql/probe_intel_tiers.sql). The shards can also be traded: PROBE_TRADE_COST of them
      (counted over the whole entry, minus what was already traded, see gprobeintelspent) give 1 shard of a random
-     station location entry (Battle Station Alpha or (O)mega Station).
+     station location entry (Battle Station Alpha or (O)mega Station). The trade button is in the detail window of
+     those entries in codex.php (POST probeAction=trade).
      The server rolls everything and saves the launch in gprobelaunch (sql/probe_launcher.sql), the page only plays it. */
 
   const PROBE_ROCK_CHANCE = 25;       // % per scanned space
@@ -168,7 +169,7 @@
     $wait = max(0, (int)$row['wait']);
     $lucky = ['ready' => ($wait == 0), 'next' => $wait];
 
-    return ['basic' => $basic, 'sponsors' => $sponsors, 'lucky' => $lucky, 'intel' => probeIntelBalance($connect, $managerId)];
+    return ['basic' => $basic, 'sponsors' => $sponsors, 'lucky' => $lucky];
   }
 
   // Rolls and saves a launch. Returns the result to play, or ['error' => text].

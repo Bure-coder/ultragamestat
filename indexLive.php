@@ -589,14 +589,6 @@ if ( isset($_POST["sentAdminSurvey"]) ){
     </div>
   </div>
 
-  <h3>3. Intel</h3>
-  <div class="cList probeList">
-    <div class="cRow probeRow">
-      <span class="cMain"><b>Deep Space Intel</b><span class="cSub"><span id="probeIntelQty"><?= (int)$probe['intel'] ?></span> shard<span id="probeIntelPlural"><?= (int)$probe['intel'] == 1 ? '' : 's' ?></span> to trade &middot; <?= PROBE_TRADE_COST ?> for 1 shard of Battle Station Alpha or (O)mega Station intel</span></span>
-      <span class="probeState" id="probeTradeMsg"></span>
-      <button type="button" class="button1 small" id="probeTrade" <?= (int)$probe['intel'] < PROBE_TRADE_COST ? 'disabled' : '' ?>>Trade</button>
-    </div>
-  </div>
 </div>
 
 <div id="probeWin" class="probeOverlay">
@@ -716,22 +708,6 @@ if ( isset($_POST["sentAdminSurvey"]) ){
       if (!res.ok) { alert(res.error || 'The launch failed.'); busy = false; return; }
       await play(res.result);
     } catch (e) { alert('Connection problem, reload the page.'); busy = false; }
-  });
-
-  $('#probeTrade').click(async function() {
-    var btn = this;
-    if (btn.disabled) { return; }
-    btn.disabled = true;
-    var fd = new FormData();
-    fd.append('probeAction', 'trade');
-    try {
-      var res = await (await fetch('', {method: 'POST', body: fd, credentials: 'same-origin'})).json();
-      if (!res.ok) { $('#probeTradeMsg').removeClass('ready').text(res.error || 'The trade failed.'); btn.disabled = false; return; }
-      $('#probeIntelQty').text(res.balance);
-      $('#probeIntelPlural').text(res.balance == 1 ? '' : 's');
-      $('#probeTradeMsg').addClass('ready').text('+1 ' + res.location + ' intel');
-      btn.disabled = res.balance < <?= PROBE_TRADE_COST ?>;
-    } catch (e) { $('#probeTradeMsg').text('Connection problem.'); btn.disabled = false; }
   });
 
   // the rewards are already saved: confirming closes the window and refreshes the recharge times and credits

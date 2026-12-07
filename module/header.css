@@ -2973,3 +2973,11 @@ body.lootDrawerOpen.subCompact #lootDrawerToggle{ top: 4px; }
 .probeBadge{ border-radius: 4px; display: inline-block; font-size: 11px; font-weight: bold; letter-spacing: 1px; margin-left: 6px; padding: 2px 8px; text-transform: uppercase; vertical-align: middle; }
 .probeBadge.lucky{ background: #ffd54a; box-shadow: 0 0 10px rgba(255,213,74,.7); color: #3a2a00; }
 .probeBadge.unlucky{ background: #3a1216; border: 1px solid #c0392b; color: #ff7b6b; }
+.codexTrade{ border-top: 1px solid rgba(80,200,210,.2); margin-top: 14px; padding-top: 10px; }
+.codexTradeRow{ align-items: center; display: flex; gap: 12px; justify-content: space-between; }
+.codexTradeQty b{ color: #c9a0ff; }
+.codexTradeMsg{ color: #ff7b6b; font-size: 13px; margin-top: 6px; min-height: 18px; }
+.codexTradeMsg.ok{ color: #4dff6a; }
+.codexTradeBtn{ background: rgba(20,60,66,.6); border: 1px solid #1d7a84; border-radius: 8px; color: #4dfaff; cursor: pointer; font-family: 'Courier New', monospace; font-size: 12px; font-weight: bold; letter-spacing: 1.5px; padding: 8px 18px; text-transform: uppercase; }
+.codexTradeBtn:hover:not(:disabled){ background: #4dfaff; color: #062; }
+.codexTradeBtn:disabled{ cursor: not-allowed; opacity: .4; }

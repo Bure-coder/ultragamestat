@@ -42,6 +42,8 @@
     echo '<div class="consolePanel"><p>The Codex is still locked. Keep playing the story and collect a card or intel shards to unlock it.</p></div>';
   } else {
     $managerId = (int)$managerId;
+    // Deep Space Intel the player can trade for station location intel (module/probe.php); -1 = probes not set up
+    $probeIntel = probeReady($connect) ? probeIntelBalance($connect, $managerId) : -1;
 
     /* Categories: Cards first, then the lore categories */
     $categories = [['key' => 'cards', 'title' => 'Cards', 'entries' => []]];
@@ -290,6 +292,17 @@
                         </div>
                       </div>
                     <?php } ?>
+                    <?php if ($probeIntel >= 0 && $entry['catId'] == 3 && in_array($row['Title'], PROBE_TRADE_LOCATIONS)) { ?>
+                      <div class="codexTrade">
+                        <div class="codexTierHead">Trade intel</div>
+                        <p class="codexDetailText">Trade <?= PROBE_TRADE_COST ?> Deep Space Intel shards for 1 shard of station intel (Battle Station Alpha or (O)mega Station, picked at random).</p>
+                        <div class="codexTradeRow">
+                          <span class="codexTradeQty"><b><?= $probeIntel ?></b> Deep Space Intel shard<?= $probeIntel == 1 ? '' : 's' ?></span>
+                          <button type="button" class="button1 small codexTradeBtn" <?= $probeIntel < PROBE_TRADE_COST ? 'disabled' : '' ?>>Trade</button>
+                        </div>
+                        <div class="codexTradeMsg"></div>
+                      </div>
+                    <?php } ?>
                   </div>
                 </template>
               </button>
@@ -340,10 +353,29 @@
         win.find(".codexDetail").toggleClass("locked", $(this).hasClass("locked"));
         win.show();
       });
+      var traded = false;
+      function closeDetail() { win.hide(); if (traded) { location.reload(); } }   // reload so the shard counts are up to date
       win.on("click", function(e) {
-        if (e.target === this || $(e.target).closest(".close-btn").length) { win.hide(); }
+        if (e.target === this || $(e.target).closest(".close-btn").length) { closeDetail(); }
       });
-      $(document).on("keydown", function(e) { if (e.key === "Escape") { win.hide(); } });
+      $(document).on("keydown", function(e) { if (e.key === "Escape") { closeDetail(); } });
+
+      // trade Deep Space Intel for station location intel
+      win.on("click", ".codexTradeBtn", async function() {
+        var btn = this, msg = win.find(".codexTradeMsg");
+        if (btn.disabled) { return; }
+        btn.disabled = true;
+        var fd = new FormData();
+        fd.append("probeAction", "trade");
+        try {
+          var res = await (await fetch("", {method: "POST", body: fd, credentials: "same-origin"})).json();
+          if (!res.ok) { msg.removeClass("ok").text(res.error || "The trade failed."); btn.disabled = false; return; }
+          traded = true;
+          win.find(".codexTradeQty b").text(res.balance);
+          msg.addClass("ok").text("+1 " + res.location + " intel shard");
+          btn.disabled = res.balance < <?= PROBE_TRADE_COST ?>;
+        } catch (e) { msg.removeClass("ok").text("Connection problem."); btn.disabled = false; }
+      });
     })();
   </script>
 
