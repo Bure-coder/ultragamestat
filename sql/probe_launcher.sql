@@ -18,6 +18,17 @@ CREATE TABLE IF NOT EXISTS `gprobelaunch` (
   KEY `idx_manager_sponsor` (`spiritmanager_ID`, `sponsor_ID`, `DateCreated`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+-- Deep Space Intel shards traded for station location intel (module/probe.php): one row per trade
+CREATE TABLE IF NOT EXISTS `gprobeintelspent` (
+  `gprobeintelspent_ID` int(11) NOT NULL AUTO_INCREMENT,
+  `spiritmanager_ID` int(11) NOT NULL,
+  `shards` int(11) NOT NULL DEFAULT 0,             -- Deep Space Intel shards paid
+  `lore_ID` int(11) NOT NULL DEFAULT 0,            -- galaxylore entry that got the location shard
+  `DateCreated` datetime NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`gprobeintelspent_ID`),
+  KEY `idx_manager` (`spiritmanager_ID`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 -- Already ran the first version of this file? Add the column:
 ALTER TABLE `gprobelaunch` ADD COLUMN IF NOT EXISTS `rechargeHours` int(11) NOT NULL DEFAULT 0 AFTER `intel`;
 

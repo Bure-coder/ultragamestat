@@ -11,6 +11,10 @@
        Lucky probe:     no sponsor, scans 1 space and rolls a die (server side, played in the popup) that boosts it:
                         1 recharge +6h, 2 recharge +3h, 3 +1 space, 4 +1 space and -6h, 5 +1 space and -12h,
                         6 +2 spaces and -12h. Base recharge is 24 hours, kept per launch in `rechargeHours`.
+     Deep Space Intel works like the other Codex lore: shards fill the tiers of the entry in order (tier 1 = 1 shard,
+     tier 2 = 2, tier 3 = 4 ... see sql/probe_intel_tiers.sql). The shards can also be traded: PROBE_TRADE_COST of them
+     (counted over the whole entry, minus what was already traded, see gprobeintelspent) give 1 shard of a random
+     station location entry (Battle Station Alpha or (O)mega Station).
      The server rolls everything and saves the launch in gprobelaunch (sql/probe_launcher.sql), the page only plays it. */
 
   const PROBE_ROCK_CHANCE = 25;       // % per scanned space
@@ -20,6 +24,8 @@
   const PROBE_LUCKY_HOURS = 24;       // base recharge of a lucky probe
   const PROBE_MAX_RANGE = 3;
   const PROBE_INTEL_TITLE = 'Deep Space Intel';
+  const PROBE_TRADE_COST = 2;         // Deep Space Intel shards for 1 location intel shard
+  const PROBE_TRADE_LOCATIONS = ['Battle Station Alpha', '(O)mega Station'];   // galaxylore titles (category Locations)
 
   function probeReady($connect) {
     static $ready = null;
@@ -28,6 +34,10 @@
       $ready = ($result && mysqli_num_rows($result) > 0);
       if ($ready) {
         $result = mysqli_query($connect, "SHOW COLUMNS FROM gprobelaunch LIKE 'rechargeHours'");
+        $ready = ($result && mysqli_num_rows($result) > 0);
+      }
+      if ($ready) {
+        $result = mysqli_query($connect, "SHOW TABLES LIKE 'gprobeintelspent'");
         $ready = ($result && mysqli_num_rows($result) > 0);
       }
     }
@@ -53,6 +63,77 @@
     $descr = mysqli_real_escape_string($connect, 'Scans of the void between the stars, gathered by probes. Every scan adds a little to what we know about deep space.');
     mysqli_query($connect, "INSERT INTO galaxylore (`Active`, `galaxylorecat_ID`, `Tier`, `Title`, `Descr`) VALUES (1, 1, 1, '$title', '$descr')");
     return (int)mysqli_insert_id($connect);
+  }
+
+  // A lore entry followed by its higher tier texts (galaxylore.parentLore_ID, sql/codex_lore_tiers.sql): [[id, tier], ...]
+  function probeLoreChain($connect, $rootId) {
+    $rootId = (int)$rootId;
+    $chain = [];
+    $result = mysqli_query($connect, "SELECT galaxylore_ID, Tier FROM galaxylore WHERE galaxylore_ID = $rootId");
+    if ($result && ($row = mysqli_fetch_assoc($result))) { $chain[] = [(int)$row['galaxylore_ID'], (int)$row['Tier']]; }
+    $col = mysqli_query($connect, "SHOW COLUMNS FROM galaxylore LIKE 'parentLore_ID'");
+    if ($chain && $col && mysqli_num_rows($col) > 0) {
+      $result = mysqli_query($connect, "SELECT galaxylore_ID, Tier FROM galaxylore WHERE parentLore_ID = $rootId AND Active = 1 ORDER BY Tier, galaxylore_ID");
+      while ($result && ($row = mysqli_fetch_assoc($result))) { $chain[] = [(int)$row['galaxylore_ID'], (int)$row['Tier']]; }
+    }
+    return $chain;
+  }
+
+  // Gives intel shards of a lore subject: each shard goes to the first tier that is not full yet (tier 1 needs 1,
+  // tier 2 needs 2, tier 3 needs 4 ...), the last tier keeps the extra ones.
+  function probeGrantShards($connect, $managerId, $rootId, $count) {
+    $managerId = (int)$managerId;
+    $chain = probeLoreChain($connect, $rootId);
+    if (!$chain) { return; }
+    for ($i = 0; $i < (int)$count; $i++) {
+      $target = end($chain)[0];
+      foreach ($chain as $entry) {
+        $result = mysqli_query($connect, "SELECT COALESCE(SUM(NbShard), 0) AS qty FROM glorejctmanager WHERE spiritmanager_ID = $managerId AND galaxylore_ID = {$entry[0]}");
+        $row = $result ? mysqli_fetch_assoc($result) : ['qty' => 0];
+        if ((int)$row['qty'] < loreShardsNeeded($entry[1])) { $target = $entry[0]; break; }
+      }
+      $result = mysqli_query($connect, "SELECT glorejctmanager_ID FROM glorejctmanager WHERE spiritmanager_ID = $managerId AND galaxylore_ID = $target LIMIT 1");
+      if ($result && mysqli_num_rows($result) > 0) {
+        mysqli_query($connect, "UPDATE glorejctmanager SET NbShard = NbShard + 1 WHERE spiritmanager_ID = $managerId AND galaxylore_ID = $target");
+      } else {
+        mysqli_query($connect, "INSERT INTO glorejctmanager (`galaxylore_ID`, `spiritmanager_ID`, `NbShard`) VALUES ($target, $managerId, 1)");
+      }
+    }
+  }
+
+  // SQL of the Deep Space Intel shards a player can still trade: all the shards of the entry and its tiers minus the traded ones
+  function probeIntelBalanceSql($connect, $managerId) {
+    $managerId = (int)$managerId;
+    $ids = array_column(probeLoreChain($connect, probeIntelLoreId($connect)), 0);
+    $ids = $ids ? implode(',', $ids) : '0';
+    return "(SELECT COALESCE(SUM(NbShard), 0) FROM glorejctmanager WHERE spiritmanager_ID = $managerId AND galaxylore_ID IN ($ids))
+            - (SELECT COALESCE(SUM(shards), 0) FROM gprobeintelspent WHERE spiritmanager_ID = $managerId)";
+  }
+
+  function probeIntelBalance($connect, $managerId) {
+    $result = mysqli_query($connect, "SELECT ".probeIntelBalanceSql($connect, $managerId)." AS balance");
+    $row = $result ? mysqli_fetch_assoc($result) : null;
+    return $row ? max(0, (int)$row['balance']) : 0;
+  }
+
+  // Trades Deep Space Intel for 1 shard of a random station location. Returns ['location' => title, 'balance' => left] or ['error' => text].
+  function probeTrade($connect, $managerId) {
+    $managerId = (int)$managerId;
+    $titles = implode(',', array_map(function($t) use ($connect) { return "'".mysqli_real_escape_string($connect, $t)."'"; }, PROBE_TRADE_LOCATIONS));
+    $result = mysqli_query($connect, "SELECT galaxylore_ID, Title FROM galaxylore WHERE Active = 1 AND Title IN ($titles)");
+    $places = [];
+    while ($result && ($row = mysqli_fetch_assoc($result))) { $places[] = $row; }
+    if (!$places) { return ['error' => 'No station intel to trade for yet.']; }
+    $place = $places[random_int(0, count($places) - 1)];
+
+    // spends the shards only if the balance still covers them (a double click cannot spend twice)
+    $cost = PROBE_TRADE_COST;
+    mysqli_query($connect, "INSERT INTO gprobeintelspent (spiritmanager_ID, shards, lore_ID)
+                            SELECT $managerId, $cost, ".(int)$place['galaxylore_ID']." FROM DUAL WHERE ".probeIntelBalanceSql($connect, $managerId)." >= $cost");
+    if (mysqli_affected_rows($connect) < 1) { return ['error' => "You need $cost Deep Space Intel shards."]; }
+
+    probeGrantShards($connect, $managerId, (int)$place['galaxylore_ID'], 1);
+    return ['location' => $place['Title'], 'balance' => probeIntelBalance($connect, $managerId)];
   }
 
   // What the launcher shows: the basic probe and every sponsor (Tier 2+ survey choice) with its recharge
@@ -87,7 +168,7 @@
     $wait = max(0, (int)$row['wait']);
     $lucky = ['ready' => ($wait == 0), 'next' => $wait];
 
-    return ['basic' => $basic, 'sponsors' => $sponsors, 'lucky' => $lucky];
+    return ['basic' => $basic, 'sponsors' => $sponsors, 'lucky' => $lucky, 'intel' => probeIntelBalance($connect, $managerId)];
   }
 
   // Rolls and saves a launch. Returns the result to play, or ['error' => text].
@@ -151,15 +232,7 @@
     if ($credits > 0) {
       mysqli_query($connect, "UPDATE spiritmanager SET nbCredit = nbCredit + $credits, DateUpdated = NOW() WHERE SpiritManager_ID = $managerId");
     }
-    $loreId = probeIntelLoreId($connect);
-    if ($loreId > 0) {
-      $resultShard = mysqli_query($connect, "SELECT glorejctmanager_ID FROM glorejctmanager WHERE spiritmanager_ID = $managerId AND galaxylore_ID = $loreId LIMIT 1");
-      if ($resultShard && mysqli_num_rows($resultShard) > 0) {
-        mysqli_query($connect, "UPDATE glorejctmanager SET NbShard = NbShard + $intel WHERE spiritmanager_ID = $managerId AND galaxylore_ID = $loreId");
-      } else {
-        mysqli_query($connect, "INSERT INTO glorejctmanager (`galaxylore_ID`, `spiritmanager_ID`, `NbShard`) VALUES ($loreId, $managerId, $intel)");
-      }
-    }
+    probeGrantShards($connect, $managerId, probeIntelLoreId($connect), $intel);
 
     return $result;
   }
@@ -170,6 +243,12 @@
 
     if ( !probeReady($connect) ){
       echo json_encode(['ok' => false, 'error' => 'Probe Launcher is not set up yet: run sql/probe_launcher.sql.']);
+      exit;
+    }
+
+    if ( $_POST["probeAction"] == 'trade' ){
+      $res = probeTrade($connect, (int)$_SESSION["ManagerId"]);
+      echo json_encode(isset($res['error']) ? ['ok' => false, 'error' => $res['error']] : ['ok' => true] + $res);
       exit;
     }
 
