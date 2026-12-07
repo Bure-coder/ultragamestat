@@ -3218,3 +3218,20 @@ a.button1.rfCancel:hover{ background: #7a2222 !important; border-color: #d04040 
 .rfStats .statIcon{ display: inline-block; height: 11px; vertical-align: -1px; width: 11px; }
 .rfStats .statHp{ color: #ff6b81; } .rfStats .statArm{ color: #8fb4ff; } .rfStats .statDmg{ color: #ffb13d; }
 @media (max-width: 560px){ .rfName{ font-size: 12px; } .rfTile.picked .rfName, .rfTile.picked .rfStars{ left: 22px; } .rfPow{ font-size: 11px; } }
+
+/* Hero tiles closer to My Characters: stars centered above the picture, uppercase name at the bottom */
+.rfTiles{ gap: 24px 8px; padding-top: 18px; }
+.rfTile{ overflow: visible; }
+.rfTile:before{ border-radius: 4px; background: linear-gradient(transparent 55%, rgba(0,0,0,.85)); }
+.rfTile > span{ position: absolute; }
+.rfTile .rfStars{ font-size: 17px; left: 50%; line-height: 1; text-shadow: 0 0 6px #000; top: -19px; transform: translateX(-50%); white-space: nowrap; }
+.rfTile.picked .rfStars{ left: 50%; }
+.rfTile .rfName{ bottom: 3px; font: 700 12px/1.1 "Space Mono", monospace; left: 3px; letter-spacing: 1px; right: 3px; text-align: center; text-transform: uppercase; top: auto; white-space: normal; }
+.rfTile.picked .rfName{ left: 3px; }
+.rfMeta{ align-items: baseline; bottom: 28px; display: flex; font-size: 12px; font-weight: bold; gap: 8px; justify-content: center; left: 0; right: 0; }
+.rfMeta > span{ position: static; }
+.rfTile .rfLv, .rfTile .rfPow{ bottom: auto; left: auto; right: auto; }
+.rfStats{ border-radius: 0 0 4px 4px; }
+.rfBottom{ align-items: center; bottom: 0; display: flex; flex-direction: column; gap: 2px; left: 0; padding: 0 3px 3px; right: 0; }
+.rfTile .rfBottom .rfMeta{ bottom: auto; position: static; }
+.rfTile .rfBottom .rfName{ bottom: auto; left: auto; position: static; right: auto; }
