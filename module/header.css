@@ -3141,3 +3141,16 @@ body.lootDrawerOpen.subCompact #lootDrawerToggle{ top: 4px; }
   .cLog .cMain b{ max-width: 100%; }
   .cLog .cDate{ text-align: right; }
 }
+
+/* Raid boss picture is portrait (167x214): keep its proportions */
+.raidPic{ aspect-ratio: 167 / 214; background-size: contain; height: auto; width: 150px; }
+.rfBoss{ align-items: center; background: radial-gradient(ellipse at center, rgba(160,40,40,.35), rgba(26,11,11,.9) 70%); display: flex; flex-direction: column; gap: 6px; padding: 14px 12px 10px; }
+.rfBossPic{ aspect-ratio: 167 / 214; background: center / contain no-repeat; border: 1px solid #6e1d1d; border-radius: 8px; box-shadow: 0 0 28px rgba(255,70,70,.4); height: 280px; }
+.rfBoss b{ font-size: 18px; }
+a.button1.rfCancel{ background: #5a1a1a !important; border-color: #a02a2a !important; color: #f3caca !important; text-decoration: none; }
+a.button1.rfCancel:hover{ background: #7a2222 !important; border-color: #d04040 !important; color: #fff !important; }
+.rfResult{ margin-top: 26px; }
+.rfResult .button1{ margin-top: 22px; }
+@media (max-width: 560px){ .raidPic{ height: auto; width: 130px; } .raidBoss{ flex-direction: row; } .rfBossPic{ height: 200px; } }
+@media (max-width: 560px){ .cLog{ flex-wrap: nowrap; } .cLog .cMain{ flex: 1 1 0; } .cLog .cDate{ flex: none; width: 52px; } }
+@media (max-width: 560px){ .cLog .cardAvatar.mini{ flex: none; height: 34px; width: 34px; } .cLog .cMain{ min-width: 0; overflow: hidden; } .cLog .cSub{ display: block; max-width: 100%; } .cLog .cPts{ font-size: 12px; padding: 1px 6px; } }

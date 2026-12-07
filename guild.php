@@ -269,11 +269,11 @@
                 </div>';
         }
         echo '    </div>
-                  <div class="rfActions"><a href="javascript:;" class="button1" id="rfStart" data-size="'.$raidTeamSize.'">Fight</a> <a href="javascript:;" class="rfCancel" id="rfCancel">Cancel</a></div>
+                  <div class="rfActions"><a href="javascript:;" class="button1" id="rfStart" data-size="'.$raidTeamSize.'">Fight</a> <a href="javascript:;" class="button1 rfCancel" id="rfCancel">Cancel</a></div>
                 </div>
                 <div id="rfStage" class="hidden">
                   <div class="rfTop"><span id="rfTurn">Turn 1 / '.RAID_FIGHT_TURNS.'</span><span id="rfDealt">Damage dealt: 0</span></div>
-                  <div class="rfBoss"><b id="rfBossName"></b></div>
+                  <div class="rfBoss"><div class="rfBossPic" id="rfBossPic"></div><b id="rfBossName"></b></div>
                   <div class="rfHeroes" id="rfHeroes"></div>
                   <div class="rfLog" id="rfLog"></div>
                   <div class="rfResult hidden" id="rfResult"></div>
@@ -522,7 +522,7 @@
     function play(d){
       var hp = {}, max = {}, dealt = 0, queue = [];
       $("#rfPick").addClass("hidden"); $("#rfStage").removeClass("hidden"); $("#rfLog").empty(); $("#rfResult").addClass("hidden").empty();
-      $("#rfBossName").text(d.boss.name); $("#rfDealt").text("Damage dealt: 0");
+      $("#rfBossName").text(d.boss.name); $("#rfBossPic").css("background-image", $(".raidBoss[data-raid=\""+fightRaid+"\"] .raidPic").css("background-image")); $("#rfDealt").text("Damage dealt: 0");
       var $heroes = $("#rfHeroes").empty();
       d.heroes.forEach(function(h){
         hp[h.key] = h.hp; max[h.key] = h.maxHp;
