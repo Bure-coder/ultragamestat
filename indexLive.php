@@ -423,7 +423,7 @@ if ( isset($_POST["sentAdminSurvey"]) ){
                    <b>Top supporters</b>
                    <ul class="listSupporter">';
 
-      while ($rowSupporter = mysqli_fetch_array($resultSupporters)) {
+      while ($rowSupporter = is_array($resultSupporters) ? array_shift($resultSupporters) : mysqli_fetch_array($resultSupporters)) {
         $html .= '<li><span>'.htmlspecialchars($rowSupporter['ManagerName']).'</span><span>'.(int)$rowSupporter['supportNb'].'</span></li>';
       }
 
@@ -551,32 +551,45 @@ if ( isset($_POST["sentAdminSurvey"]) ){
 
 
       //Best series
-      $getSerieList = "SELECT s.SERIES_ID, s.Name as seriesName
+      /* Support of a series, worked out here (88 series) instead of one LIKE subquery per series:
+         total  = every choice whose title has the series name as whole words ("Halo 3", "Halo: Reach") or that is linked to the series
+         direct = the choices linked to the series (surveychoice.series_ID) */
+      $serieChoices = [];   // choice id => [title, series_ID, support]
+      $resultSerieChoices = mysqli_query($connect, "SELECT sc.surveyChoice_ID, sc.Title, sc.series_ID, COALESCE(SUM(gss.supportNb), 0) AS support
+                                                    FROM surveychoice sc
+                                                    LEFT JOIN galaxysurveysupport gss ON gss.surveychoice_ID = sc.surveyChoice_ID
+                                                    GROUP BY sc.surveyChoice_ID, sc.Title, sc.series_ID");
+      while ($resultSerieChoices && ($rowSc = mysqli_fetch_assoc($resultSerieChoices))) {
+        $serieChoices[(int)$rowSc['surveyChoice_ID']] = [$rowSc['Title'], (int)$rowSc['series_ID'], (int)$rowSc['support']];
+      }
 
-                      ,(SELECT SUM(gss.supportNb) 
-                        FROM galaxysurveysupport gss
-                        LEFT JOIN surveychoice sc ON sc.surveyChoice_ID = gss.surveychoice_ID
-                        WHERE sc.Title LIKE CONCAT('%', s.Name, '%')
-                        ORDER BY gss.surveychoice_ID
-                      ) as SupportCount
+      $serieStats = [];
+      $resultSeries = mysqli_query($connect, "SELECT SERIES_ID, Name FROM series");
+      while ($resultSeries && ($rowSe = mysqli_fetch_assoc($resultSeries))) {
+        $sid = (int)$rowSe['SERIES_ID'];
+        $pattern = '/(?<![\p{L}\p{N}])'.preg_quote(trim($rowSe['Name']), '/').'(?![\p{L}\p{N}])/iu';   // whole words, so "Nier" is not found in "Premier"
+        $total = 0; $direct = 0; $matched = [];
+        foreach ($serieChoices as $cid => [$ctitle, $cseries, $csupport]) {
+          $isDirect = ($cseries === $sid);
+          if ($isDirect || preg_match($pattern, $ctitle) === 1) {
+            $total += $csupport; $matched[] = $cid;
+            if ($isDirect) { $direct += $csupport; }
+          }
+        }
+        $serieStats[] = ['id' => $sid, 'name' => $rowSe['Name'], 'total' => $total, 'direct' => $direct, 'choices' => $matched];
+      }
+      usort($serieStats, fn($a, $b) => [$b['total'], $b['direct'], $a['name']] <=> [$a['total'], $a['direct'], $b['name']]);
+      $serieStats = array_slice($serieStats, 0, 20);
 
-                      ,(SELECT SUM(gss.supportNb) 
-                        FROM galaxysurveysupport gss
-                        LEFT JOIN surveychoice sc ON sc.surveyChoice_ID = gss.surveychoice_ID
-                        WHERE sc.series_ID = s.SERIES_ID
-                      ) as DirectSupportCount
-
-            FROM series s
-
-            WHERE 1=1
-
-            ORDER BY SupportCount DESC, DirectSupportCount DESC, seriesName
-            LIMIT 20
-            ";
-    $resultSerieList = mysqli_query($connect, $getSerieList);
-
-    //echo mysqli_errno($connect) . ": " . mysqli_error($connect). "\n <br/>";
-
+      // supporters of the shown series: each player's support added over the series' choices
+      $serieSupport = [];   // choice id => [player name => support]
+      $resultSerieSup = mysqli_query($connect, "SELECT gss.surveychoice_ID, sm.ManagerName, gss.supportNb
+                                                FROM galaxysurveysupport gss
+                                                INNER JOIN spiritmanager sm ON sm.SpiritManager_ID = gss.spiritmanager_ID
+                                                WHERE gss.surveychoice_ID > 0");
+      while ($resultSerieSup && ($rowSs = mysqli_fetch_assoc($resultSerieSup))) {
+        $serieSupport[(int)$rowSs['surveychoice_ID']][$rowSs['ManagerName']] = (int)$rowSs['supportNb'];
+      }
 
     echo '<h2>Best series</h2>
           <p class="influenceLegend"><span class="legendSupport">Support</span> <span class="legendDirect">Direct</span></p>
@@ -585,33 +598,19 @@ if ( isset($_POST["sentAdminSurvey"]) ){
         $rowCount = 0;
         $maxStatValue = 1;
 
-        while($row = mysqli_fetch_array($resultSerieList)){
+        foreach ($serieStats as $row) {
           $rowCount++;
-          $nbAnswer = (int)$row['SupportCount'];
-          $nbAnswerD = (int)$row['DirectSupportCount'];
-          $surveyChoiceName = $row['seriesName'];
-          $surveyChoiceNameSql = mysqli_real_escape_string($connect, $surveyChoiceName);
+          $nbAnswer = $row['total'];
+          $nbAnswerD = $row['direct'];
+          $surveyChoiceName = $row['name'];
 
-          $getTopSupportS = "SELECT * FROM ( SELECT 
-                                                gss.surveychoice_ID, 
-                                                gss.SpiritManager_ID, 
-                                                gss.supportNb, 
-                                                gss.tierLevel, 
-                                                sc.Title AS choiceTitle, 
-                                                sm.ManagerName,
-                                                ROW_NUMBER() OVER(PARTITION BY sm.SpiritManager_ID 
-                                            ORDER BY gss.supportNb DESC) as rn
-
-                                            FROM galaxysurveysupport gss 
-                                            INNER JOIN surveychoice sc ON sc.surveyChoice_ID = gss.surveychoice_ID 
-                                            INNER JOIN spiritmanager sm ON sm.SpiritManager_ID = gss.spiritmanager_ID 
-                                            WHERE sc.Title LIKE CONCAT('%', '$surveyChoiceNameSql', '%')
-                                        ) ranking
-                            WHERE rn = 1
-                            ORDER BY supportNb DESC 
-                            LIMIT 5
-            ";
-          $resultTopSupportS = mysqli_query($connect, $getTopSupportS);
+          $perPlayer = [];
+          foreach ($row['choices'] as $cid) {
+            foreach ($serieSupport[$cid] ?? [] as $playerName => $nb) { $perPlayer[$playerName] = ($perPlayer[$playerName] ?? 0) + $nb; }
+          }
+          arsort($perPlayer);
+          $topSupportS = [];
+          foreach (array_slice($perPlayer, 0, 5, true) as $playerName => $nb) { $topSupportS[] = ['ManagerName' => $playerName, 'supportNb' => $nb]; }
 
           if ($rowCount == 1 && $nbAnswer > 0) {
             $maxStatValue = $nbAnswer;
@@ -630,7 +629,7 @@ if ( isset($_POST["sentAdminSurvey"]) ){
               <div class="influenceMore">';
 
           if ($nbAnswer >= 3) {
-            echo supporterPanel($resultTopSupportS);
+            echo supporterPanel($topSupportS);
           }
 
           echo '</div>
@@ -1529,7 +1528,11 @@ if ( isset($_POST["sentAdminSurvey"]) ){
         echo     $arrow;
         echo     '<span class="title" title="Survey #' . (int)$n['survey_ID'] . ', ranking #' . (int)$n['surveyRank_ID'] . '">' . e($n['Title']) . '</span>';
         foreach (STAT_FIELDS as $f) {
-          echo '<span class="num" title="Own: ' . (int)$n[$f] . '">' . $totals[$id][$f] . '</span>';
+          // a branch with sub-branches: the total in front, its own part under it ("5" and "2 own": 2 on the branch itself, 3 below)
+          $ownPart = (int)$n[$f];
+          $below = $totals[$id][$f] - $ownPart;
+          echo '<span class="num" title="Own: ' . $ownPart . ', sub-branches: ' . $below . '">' . $totals[$id][$f]
+             . ($kids && $below > 0 ? '<small>' . $ownPart . ' own</small>' : '') . '</span>';
         }
         echo     '<button type="button" class="nodeEditBtn" aria-label="Edit branch" data-node="' . $id . '" data-title="' . e($n['Title']) . '" data-survey="' . (int)$n['survey_ID'] . '" data-rank="' . (int)$n['surveyRank_ID'] . '" data-cat="' . treeNodeCat($id, $treeNodes, $GLOBALS['children'], $GLOBALS['treeSurveyCat']) . '" data-subtree="' . implode(',', array_unique(treeSurveyIds($id, $GLOBALS['children'], $treeNodes))) . '">+</button>';
         echo   '</div>';
