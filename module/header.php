@@ -1486,7 +1486,7 @@ document.addEventListener('DOMContentLoaded', function() {
   $codexOpen = codexUnlocked($connect, $managerId ?? 0, $storyProgress);
   // the Guild link: for guild members, and for the players that reached the story chapter where guilds open (and admins)
   $hasGuild = ((isset($resultGuildCheck) && $resultGuildCheck->num_rows > 0) || isAdmin() || (int)$storyProgress >= GUILD_STORY_PROGRESS);
-  $menuLinks = mainMenuLinks($storyProgress, $codexOpen, $hasGuild, $liveSetting);
+  $menuLinks = mainMenuLinks($storyProgress, $codexOpen, $hasGuild, $liveSetting, isSuperAdmin());
   // extra classes of some links: the Story link blinks until the story is started, Rankings while the player has tokens
   $menuExtra = ['story' => ($storyProgress == 0) ? 'notif' : '', 'rankings' => ($nbToken > 0) ? 'notif' : ' ttt'];
 ?>

@@ -705,7 +705,7 @@ const GUILD_STORY_PROGRESS = 3;   // story progress at which the Guild page open
 
 // The main menu links, shared by the menu bar and the footer (module/header.php, module/footer.php): each link is
 // [key, href, label, page names that make it the current page]. Only the links the player can use are returned.
-function mainMenuLinks($storyProgress, $codexOpen, $hasGuild, $liveSetting) {   // $hasGuild: the Guild link is shown
+function mainMenuLinks($storyProgress, $codexOpen, $hasGuild, $liveSetting, $showStats = false) {   // $hasGuild: the Guild link is shown
   $links = [];
   if ((int)$storyProgress >= 1) { $links[] = ['home', ($liveSetting == 0) ? 'indexLive.php' : 'https://burarriagalaxy.ca', 'Home', ['index', 'indexLive']]; }
   $links[] = ['story', 'story.php', 'Story', ['story']];
@@ -716,6 +716,7 @@ function mainMenuLinks($storyProgress, $codexOpen, $hasGuild, $liveSetting) {   
   }
   if ($codexOpen) { $links[] = ['codex', 'codex.php', 'Codex', ['codex']]; }
   if ($hasGuild) { $links[] = ['guild', 'guild.php', 'Guild', ['guild']]; }
+  if ($showStats) { $links[] = ['stats', 'stats.php', 'Stats', ['stats']]; }   // super admin only, last
   return $links;
 }
 

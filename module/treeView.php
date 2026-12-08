@@ -2,7 +2,7 @@
 /* Player view of the galaxytree (shown on the Codex page).
    A branch is shown when the player supports a choice of its survey / ranking, or of a branch below it (so the path is clear).
    One extra level is shown as locked "???" branches: the branches under a shown branch that the player has no support in.
-   They get their name once the player has a Tier 2 choice in the parent branch. Admins see everything in indexLive.php. */
+   They get their name once the player has a Tier 2 choice in the parent branch. Admins see everything in stats.php. */
 
 function playerTreeHtml($connect, $managerId) {
   $managerId = (int)$managerId;

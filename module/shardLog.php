@@ -1,5 +1,5 @@
 <?php
-/* Shards sent by an admin (survey overview on indexLive.php): logged in shardlog (sql/shard_log.sql) and announced
+/* Shards sent by an admin (survey overview on stats.php): logged in shardlog (sql/shard_log.sql) and announced
    once to the player as a toast on their next page. Both do nothing until the table exists. */
 
 function shardLogReady($connect) {
