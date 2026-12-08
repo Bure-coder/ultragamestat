@@ -3334,3 +3334,6 @@ a.button1.rfCancel:hover{ background: #7a2222 !important; border-color: #d04040 
 .rfBar.boss{ background: #1a0b0b; overflow: hidden; position: relative; }
 .rfBar.boss .hpFill{ background: linear-gradient(#e24a4a, #a01818); height: 100%; left: 0; position: absolute; top: 0; transition: width .4s; width: 100%; }
 .rfBar.boss .hpLost{ background: linear-gradient(90deg, #fff, rgba(255,255,255,.4)); height: 100%; position: absolute; top: 0; transition: left .4s, width .4s; width: 0; }
+.raidMine{ min-height: 22px; }
+.raidMine > *{ align-items: center; display: inline-flex; height: 22px; }
+.raidMine .mineLbl .statIcon{ display: inline-flex; align-items: center; justify-content: center; }
