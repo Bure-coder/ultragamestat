@@ -1282,23 +1282,6 @@ if ( isset($_POST["sentAdminSurvey"]) ){
         echo '</table>';
 
 
-        //
-        $getSurveyAnswer = "SELECT s.textAnswer, COUNT(s.textAnswer) AS textAnswer_count 
-        				FROM surveyanswer s
-        				WHERE 1=1
-                GROUP BY s.textAnswer
-                ORDER BY textAnswer_count DESC, s.textAnswer
-				";
-        $resultSurveyAnswer = mysqli_query($connect, $getSurveyAnswer);
-        $rowCount = 0;
-        
-        echo '<br><br><table>';
-        echo '<tr><td colspan="3">Answers</td></tr>';
-        while($row = mysqli_fetch_array($resultSurveyAnswer)){
-        	$rowCount++;
-          echo '<tr><td>'.$rowCount.'</td><td>'.$row['textAnswer'].'</td><td>'.$row['textAnswer_count'].'</td>';
-        }
-        echo '</table>';
 
 
       
@@ -1400,68 +1383,185 @@ if ( isset($_POST["sentAdminSurvey"]) ){
 
 
 
-        // Question List + Details
-        $getSurveyDetail = "SELECT gt.galaxytree_ID, gt.Title, gt.survey_ID, gt.surveyRank_ID
+        // Survey overview (admin): surveys by popularity, + opens choices / answers, supporters and shortcuts to create more
+        $h = fn($v) => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
 
-                          ,(SELECT SUM(supportNb) 
-                            FROM galaxysurveysupport gss 
-                            LEFT JOIN surveychoice sc ON sc.surveychoice_ID = gss.surveychoice_ID
-                            WHERE sc.survey_ID = gt.surveyRank_ID
-                          ) as RankingCount
+        $svCats = [];
+        $resultSvCats = mysqli_query($connect, "SELECT surveyCat_ID, Title FROM surveycat ORDER BY surveyCat_ID");
+        while ($rowC = mysqli_fetch_assoc($resultSvCats)) { $svCats[(int)$rowC['surveyCat_ID']] = $rowC['Title']; }
 
-                          ,(SELECT COUNT(sa.surveyanswer_ID)  FROM surveyanswer sa WHERE sa.survey_ID = gt.survey_ID) as surveyAnswerCount
-                          ,(SELECT COUNT(sa.surveyanswer_ID)  FROM surveyanswer sa WHERE sa.survey_ID = gt.surveyRank_ID) as surveyRankAnswerCount
+        // choices with their support and how many supporters are at each tier
+        $svChoices = [];
+        $resultSvChoices = mysqli_query($connect, "SELECT sc.surveyChoice_ID, sc.survey_ID, sc.Title,
+                COALESCE(SUM(gss.supportNb), 0) AS support, COUNT(gss.galaxySurveySupport_ID) AS supporters,
+                COALESCE(SUM(gss.tierLevel = 1), 0) AS t1, COALESCE(SUM(gss.tierLevel = 2), 0) AS t2, COALESCE(SUM(gss.tierLevel >= 3), 0) AS t3
+            FROM surveychoice sc
+            LEFT JOIN galaxysurveysupport gss ON gss.surveychoice_ID = sc.surveyChoice_ID
+            GROUP BY sc.surveyChoice_ID, sc.survey_ID, sc.Title
+            ORDER BY support DESC, sc.Title");
+        while ($rowC = mysqli_fetch_assoc($resultSvChoices)) { $svChoices[(int)$rowC['survey_ID']][] = $rowC; }
 
-            FROM galaxytree gt
-            LEFT JOIN survey s ON s.survey_ID = gt.survey_ID
-            WHERE gt.active = 1 AND gt.tierLevel = 1
-            LIMIT 50
-        ";
-        $resultSurveyDetail = mysqli_query($connect, $getSurveyDetail);
-
-
-        echo '<br><br><table><tr><td>Branch</td><td>Survey</td><td>Ranking</td><td>Pending</td></tr>';
-
-        while($rowSurveyDetail = mysqli_fetch_array($resultSurveyDetail)){
-          $galaxytreeId = $rowSurveyDetail['galaxytree_ID'];
-
-          $getSurveyDetailT2 = "SELECT gt.galaxytree_ID, gt.Title, gt.survey_ID, gt.surveyRank_ID
-
-                            ,(SELECT SUM(supportNb) 
-                              FROM galaxysurveysupport gss 
-                              LEFT JOIN surveychoice sc ON sc.surveychoice_ID = gss.surveychoice_ID
-                              WHERE sc.survey_ID = gt.surveyRank_ID
-                            ) as RankingCount
-
-                            ,(SELECT COUNT(sa.surveyanswer_ID)  FROM surveyanswer sa WHERE sa.survey_ID = gt.survey_ID) as surveyAnswerCount
-                            ,(SELECT COUNT(sa.surveyanswer_ID)  FROM surveyanswer sa WHERE sa.survey_ID = gt.surveyRank_ID) as surveyRankAnswerCount
-
-              FROM galaxytree gt
-              LEFT JOIN survey s ON s.survey_ID = gt.survey_ID
-              WHERE gt.active = 1 AND gt.tierLevel = 2 AND gt.galaxytreeParent_ID = $galaxytreeId
-              LIMIT 50
-          ";
-          $resultSurveyDetailT2 = mysqli_query($connect, $getSurveyDetailT2);
-
-
-          echo '<tr><td title="'.$rowSurveyDetail['survey_ID'].'">'.$rowSurveyDetail['Title'].'</td>
-                    <td> '.$rowSurveyDetail['surveyAnswerCount'].'</td>
-                    <td>'.$rowSurveyDetail['RankingCount'].'</td>
-                    <td>'.$rowSurveyDetail['surveyRankAnswerCount'].'</td>
-                </tr>';
-
-
-          while($rowSurveyDetailT2 = mysqli_fetch_array($resultSurveyDetailT2)){
-            echo '<tr><td title="'.$rowSurveyDetailT2['survey_ID'].'">-- '.$rowSurveyDetailT2['Title'].'</td>
-                    <td> '.$rowSurveyDetailT2['surveyAnswerCount'].'</td>
-                    <td>'.$rowSurveyDetailT2['RankingCount'].'</td>
-                    <td>'.$rowSurveyDetailT2['surveyRankAnswerCount'].'</td>
-                  </tr>';
-          }
-
+        // top 8 supporters of every choice
+        $svSupporters = [];
+        $resultSvSup = mysqli_query($connect, "SELECT gss.surveychoice_ID, gss.supportNb, gss.tierLevel, sm.ManagerName
+            FROM galaxysurveysupport gss
+            INNER JOIN spiritmanager sm ON sm.SpiritManager_ID = gss.spiritmanager_ID
+            WHERE gss.surveychoice_ID > 0
+            ORDER BY gss.supportNb DESC, sm.ManagerName");
+        while ($rowS = mysqli_fetch_assoc($resultSvSup)) {
+          $cid = (int)$rowS['surveychoice_ID'];
+          if (count($svSupporters[$cid] ?? []) < 8) { $svSupporters[$cid][] = $rowS; }
         }
 
-        echo '</table>';
+        // open answers, same text grouped, with who wrote it
+        $svAnswers = [];
+        $resultSvAns = mysqli_query($connect, "SELECT sa.survey_ID, sa.textAnswer, COUNT(*) AS n,
+                GROUP_CONCAT(DISTINCT sm.ManagerName ORDER BY sm.ManagerName SEPARATOR ', ') AS names
+            FROM surveyanswer sa
+            INNER JOIN spiritmanager sm ON sm.SpiritManager_ID = sa.spiritmanager_ID
+            GROUP BY sa.survey_ID, sa.textAnswer
+            ORDER BY n DESC, sa.textAnswer");
+        while ($rowA = mysqli_fetch_assoc($resultSvAns)) { $svAnswers[(int)$rowA['survey_ID']][] = $rowA; }
+
+        $svSurveys = [];
+        $resultSv = mysqli_query($connect, "SELECT survey_ID, surveyCat_ID, surveyType_ID, tierLevel, active, Title, Question FROM survey");
+        while ($rowSv = mysqli_fetch_assoc($resultSv)) {
+          $sid = (int)$rowSv['survey_ID'];
+          $support = 0; $supporters = 0; $t = [0, 0, 0];
+          foreach ($svChoices[$sid] ?? [] as $c) {
+            $support += (int)$c['support']; $supporters += (int)$c['supporters'];
+            $t[0] += (int)$c['t1']; $t[1] += (int)$c['t2']; $t[2] += (int)$c['t3'];
+          }
+          $answers = 0;
+          foreach ($svAnswers[$sid] ?? [] as $a) { $answers += (int)$a['n']; }
+          $rowSv['support'] = $support; $rowSv['supporters'] = $supporters; $rowSv['tiers'] = $t; $rowSv['answers'] = $answers;
+          $rowSv['pop'] = $support + $answers;
+          $svSurveys[] = $rowSv;
+        }
+        usort($svSurveys, fn($a, $b) => [$b['pop'], $a['Title']] <=> [$a['pop'], $b['Title']]);
+
+        $svCatsUsed = [];
+        foreach ($svSurveys as $s) { $svCatsUsed[(int)$s['surveyCat_ID']] = true; }
+
+        echo '<br><br><div class="consolePanel adminPanel svOverview" id="surveyOverview">
+                <h2>Survey overview</h2>
+                <p class="taskDescr">Most popular first. Tap + for the choices, supporters and tiers.</p>
+                <div class="menuTab" data-tabs="svov"><a href="javascript:;" class="active" data-cat="0">All</a>';
+        foreach ($svCats as $cid => $ctitle) {
+          if (isset($svCatsUsed[$cid])) { echo '<a href="javascript:;" data-cat="'.$cid.'">'.$h($ctitle).'</a>'; }
+        }
+        echo '</div><div class="svList">';
+
+        $svRank = [];
+        foreach ($svSurveys as $s) {
+          $sid = (int)$s['survey_ID'];
+          $cat = (int)$s['surveyCat_ID'];
+          $svRank[$cat] = ($svRank[$cat] ?? 0) + 1;
+          $isRank = (int)$s['surveyType_ID'] === 2;
+          $title = $s['Title'] !== '' ? $s['Title'] : $s['Question'];
+          $catTitle = $svCats[$cat] ?? '';
+          $top = $svChoices[$sid][0] ?? null;
+
+          echo '<div class="svItem'.($s['active'] ? '' : ' svOff').'" data-cat="'.$cat.'">
+                  <div class="svRow">
+                    <span class="svTitle">'.$h($title).'</span>
+                    <span class="svMeta">
+                      <span class="svChip">'.$h($catTitle).'</span>
+                      <span class="svChip">'.($isRank ? 'Ranking' : 'Open').'</span>
+                      <span class="svChip">Tier '.(int)$s['tierLevel'].'</span>'
+                      .($s['active'] ? '' : '<span class="svChip svChipOff">Inactive</span>').'
+                    </span>
+                    <span class="svNums">
+                      <span title="Total support">'.(int)$s['support'].' <small>support</small></span>
+                      <span title="Players who supported">'.(int)$s['supporters'].' <small>players</small></span>
+                      <span title="Open answers">'.(int)$s['answers'].' <small>answers</small></span>
+                    </span>
+                    <a href="javascript:;" class="svPlus" aria-label="Details">+</a>
+                  </div>
+                  <div class="svDetail" hidden>
+                    <p class="svQuestion">'.$h($s['Question']).'</p>';
+
+          if ($isRank || !empty($svChoices[$sid])) {
+            $max = max(1, (int)($top['support'] ?? 0));
+            echo '<div class="svHead"><span>Choice</span><span>Support</span><span>T1</span><span>T2</span><span>T3</span><span></span></div>';
+            foreach ($svChoices[$sid] ?? [] as $i => $c) {
+              $cid = (int)$c['surveyChoice_ID'];
+              echo '<div class="svChoice">
+                      <div class="svChoiceRow">
+                        <span class="svName"><b>'.($i + 1).'</b>'.$h($c['Title']).'</span>
+                        <span class="svBar"><span style="width:'.round((int)$c['support'] / $max * 100).'%">'.(int)$c['support'].'</span></span>
+                        <span class="svT" title="Supporters at tier 1">'.(int)$c['t1'].'</span>
+                        <span class="svT" title="Supporters at tier 2">'.(int)$c['t2'].'</span>
+                        <span class="svT" title="Supporters at tier 3">'.(int)$c['t3'].'</span>
+                        <a href="javascript:;" class="svPlus svPlusSmall" aria-label="Supporters">+</a>
+                      </div>
+                      <div class="svSupporters" hidden>';
+              if (empty($svSupporters[$cid])) {
+                echo '<p class="svEmpty">No supporters yet.</p>';
+              }
+              foreach ($svSupporters[$cid] ?? [] as $sup) {
+                echo '<div class="svSup"><span>'.$h($sup['ManagerName']).'</span><span><b>'.(int)$sup['supportNb'].'</b> support</span><span class="svChip">Tier '.(int)$sup['tierLevel'].'</span>
+                        <button type="button" class="button1 small" disabled title="Shard rewards are not available yet">Send shard</button></div>';
+              }
+              echo '  <div class="svNew">
+                        <button type="button" class="button1 small svPrefill" data-cat="'.$cat.'" data-type="2" data-title="Best '.$h($c['Title']).'">New question about '.$h($c['Title']).'</button>
+                      </div>
+                    </div></div>';
+            }
+          }
+
+          if (!empty($svAnswers[$sid])) {
+            echo '<div class="svHead"><span>Answer</span><span>Count</span><span></span><span></span><span></span><span></span></div>';
+            foreach ($svAnswers[$sid] as $a) {
+              echo '<div class="svChoice"><div class="svChoiceRow svAnsRow">
+                      <span class="svName">'.$h($a['textAnswer']).'</span>
+                      <span class="svNames">'.$h($a['names']).'</span>
+                      <span class="svT"><b>'.(int)$a['n'].'</b></span>
+                    </div></div>';
+            }
+          }
+
+          if (empty($svChoices[$sid]) && empty($svAnswers[$sid])) {
+            echo '<p class="svEmpty">Nothing yet.</p>';
+          }
+
+          echo '    <div class="svNew">
+                      <button type="button" class="button1 small svPrefill" data-cat="'.$cat.'" data-type="2" data-title="">New question in '.$h($catTitle).'</button>
+                    </div>
+                  </div>
+                </div>';
+        }
+        echo '</div></div>';
+
+        echo '<script>
+          document.querySelectorAll(".menuTab[data-tabs=svov] a").forEach(function(tab){
+            tab.addEventListener("click", function(){
+              document.querySelectorAll(".menuTab[data-tabs=svov] a").forEach(function(t){ t.classList.toggle("active", t === tab); });
+              document.querySelectorAll(".svItem").forEach(function(i){ i.hidden = (tab.dataset.cat !== "0" && i.dataset.cat !== tab.dataset.cat); });
+            });
+          });
+          document.getElementById("surveyOverview").addEventListener("click", function(e){
+            var plus = e.target.closest(".svPlus");
+            if (plus) {
+              var box = plus.classList.contains("svPlusSmall") ? plus.closest(".svChoice").querySelector(".svSupporters") : plus.closest(".svItem").querySelector(".svDetail");
+              box.hidden = !box.hidden;
+              plus.classList.toggle("open", !box.hidden);
+              return;
+            }
+            var pre = e.target.closest(".svPrefill");
+            if (pre) {
+              // fill the New question form of the Content tools
+              var f = document.querySelector("#contentTools form input[name=sentAddQuestion]");
+              if (!f) { return; }
+              f = f.form;
+              f.questionCat.value = pre.dataset.cat;
+              f.surveyType.value = pre.dataset.type;
+              f.addTitle.value = pre.dataset.title;
+              document.getElementById("contentTools").scrollIntoView({behavior: "smooth"});
+              f.addQuestion.focus({preventScroll: true});
+            }
+          });
+        </script>';
         
 
 
