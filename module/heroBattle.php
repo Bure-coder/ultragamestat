@@ -39,11 +39,9 @@
   }
 
   // Arena leagues (stats page): a player is on the board after one finished hero battle.
-  // Beginners: under ARENA_LOW_WINS wins. From ARENA_LOW_WINS wins a player is in the Low league, and the best of them by placement
-  // on the leaderboard (wins, then win rate) are Top (first ARENA_TOP_PLACES) and Mid (next ARENA_MID_PLACES).
+  // Beginners: under ARENA_LOW_WINS wins. The players from ARENA_LOW_WINS wins are split in thirds by placement on the
+  // leaderboard (wins, then win rate): the best third is Top, the next third Mid and the rest Low (100 players: about 33 each).
   define('ARENA_LOW_WINS', 3);
-  define('ARENA_TOP_PLACES', 3);
-  define('ARENA_MID_PLACES', 7);
   define('ARENA_LEAGUES', serialize(['Top league', 'Mid league', 'Low league']));   // best first, then Beginners
 
   // Every player with a finished hero battle: battles, wins, losses, draws and win rate, best first. Each row gets its league.
@@ -65,12 +63,14 @@
     usort($rows, fn($a, $b) => [$b['wins'], $b['rate'], $a['battles'], $a['ManagerName']] <=> [$a['wins'], $a['rate'], $b['battles'], $b['ManagerName']]);
 
     $leagues = unserialize(ARENA_LEAGUES);
-    $place = 0;   // placement among the players that reached the Low league
+    $ranked = count(array_filter($rows, fn($r) => $r['wins'] >= ARENA_LOW_WINS));
+    $third = max(1, (int)round($ranked / 3));
+    $place = 0;   // placement among the players that have enough wins
     foreach ($rows as $i => &$row) {
       $row['place'] = $i + 1;   // placement on the whole leaderboard
       if ($row['wins'] < ARENA_LOW_WINS) { $row['league'] = 'Beginners'; continue; }
       $place++;
-      $row['league'] = $place <= ARENA_TOP_PLACES ? $leagues[0] : ($place <= ARENA_TOP_PLACES + ARENA_MID_PLACES ? $leagues[1] : $leagues[2]);
+      $row['league'] = $place <= $third ? $leagues[0] : ($place <= $third * 2 ? $leagues[1] : $leagues[2]);
     }
     return $rows;
   }

@@ -406,8 +406,7 @@ if (!$arenaRows) {
   $arenaBest = $arenaRows[0];
   echo '<div class="arenaTop"><span class="arenaTopLbl">Most wins</span><b>'.htmlspecialchars($arenaBest['ManagerName']).'</b>
           <span>'.$arenaBest['wins'].' wins &middot; '.$arenaBest['battles'].' battles &middot; '.$arenaBest['rate'].'%</span></div>';
-  $arenaNeed = ['Top league' => 'places 1-'.ARENA_TOP_PLACES, 'Mid league' => 'places '.(ARENA_TOP_PLACES + 1).'-'.(ARENA_TOP_PLACES + ARENA_MID_PLACES),
-                'Low league' => ARENA_LOW_WINS.'+ wins', 'Beginners' => 'under '.ARENA_LOW_WINS.' wins'];
+  $arenaNeed = ['Top league' => 'best third', 'Mid league' => 'middle third', 'Low league' => 'last third, '.ARENA_LOW_WINS.'+ wins', 'Beginners' => 'under '.ARENA_LOW_WINS.' wins'];
   foreach (array_merge($arenaLeagueList, ['Beginners']) as $lname) {
     $inLeague = array_values(array_filter($arenaRows, fn($r) => $r['league'] === $lname));
     echo '<h3>'.htmlspecialchars($lname).' <small>'.$arenaNeed[$lname].' &middot; '.count($inLeague).' player'.(count($inLeague) == 1 ? '' : 's').'</small></h3>';
