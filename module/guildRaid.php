@@ -236,6 +236,9 @@
     if ( $teamSize == 0 || count($chosen) != $teamSize ) { raidReply(['ok' => false, 'error' => "Choose $teamSize heroes."]); }
     raidTokenInfo($connect, $raidManagerId);
     if ( !spendToken($connect, $raidManagerId, TOKEN_RAID) ) { raidReply(['ok' => false, 'error' => 'Not enough Raid tokens.']); }
+    // a fight is a played raid (a bomb is not): counted on the player's row for this boss (stats page, missions, guild page)
+    raidEnsureRow($connect, $raidManagerId, (int)$boss['guild_ID'], $raidId);
+    mysqli_query($connect, "UPDATE graidjctmanager SET totalFights = totalFights + 1 WHERE spiritmanager_ID = $raidManagerId AND galaxyraid_ID = $raidId");
     // heroes are not hurt for good: nothing about the fight is kept except the rewards and the damage
 
     $heroes = [];

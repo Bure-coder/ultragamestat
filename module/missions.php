@@ -51,7 +51,7 @@ function missionCounts($connect, $managerId) {
   return [
     'arena'   => $one("SELECT COUNT(*) FROM gherobattle WHERE challenger_ID = $managerId AND battleStatus = 3"),
     'card'    => $one("SELECT COUNT(*) FROM galaxycardbattle WHERE challenger_ID = $managerId AND battleStatus = 3"),
-    'raid'    => $one("SELECT COUNT(*) FROM graidjctmanager WHERE spiritmanager_ID = $managerId AND totalDamage > 0"),
+    'raid'    => $one("SELECT COALESCE(SUM(totalFights), 0) FROM graidjctmanager WHERE spiritmanager_ID = $managerId"),
     'survey'  => $one("SELECT COUNT(*) FROM surveyanswer WHERE spiritmanager_ID = $managerId"),
     'support' => $one("SELECT COALESCE(SUM(supportNb), 0) FROM galaxysurveysupport WHERE spiritmanager_ID = $managerId AND surveychoice_ID > 0"),
   ];

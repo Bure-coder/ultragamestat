@@ -422,7 +422,9 @@ $guildRows = [];
 $resultGuilds = mysqli_query($connect, "SELECT g.guild_ID, g.Name, g.guildLvl,
         (SELECT COUNT(*) FROM guildjctmanager gm WHERE gm.guild_ID = g.guild_ID) AS members,
         (SELECT COALESCE(SUM(m.totalDamage), 0) FROM graidjctmanager m WHERE m.guild_ID = g.guild_ID) AS damage,
-        (SELECT COUNT(*) FROM graidjctmanager m WHERE m.guild_ID = g.guild_ID AND m.totalDamage > 0) AS fighters,
+        (SELECT COUNT(*) FROM graidjctmanager m WHERE m.guild_ID = g.guild_ID AND m.totalFights > 0) AS fighters,
+        (SELECT COALESCE(SUM(m.totalFights), 0) FROM graidjctmanager m WHERE m.guild_ID = g.guild_ID) AS fights,
+        (SELECT COALESCE(SUM(m.totalClaim), 0) FROM graidjctmanager m WHERE m.guild_ID = g.guild_ID) AS bombs,
         (SELECT COUNT(*) FROM guildjctraid r WHERE r.guild_ID = g.guild_ID AND r.currentHP <= 0) AS defeated
     FROM guild g WHERE g.active = 1 ORDER BY damage DESC, g.Name");
 while ($resultGuilds && ($row = mysqli_fetch_assoc($resultGuilds))) { $guildRows[(int)$row['guild_ID']] = $row; }
@@ -441,13 +443,13 @@ echo '<div class="consolePanel adminPanel arenaStats" id="guildStats"><h2>Guilds
 if (!$guildRows) {
   echo '<p class="taskDescr">No guild yet.</p>';
 } else {
-  echo '<table class="arenaBoard"><tr><td></td><td>Guild</td><td>Lv</td><td>Members</td><td>Fighters</td><td>Damage</td><td>Bosses defeated</td><td>Current boss</td><td>Top fighter</td></tr>';
+  echo '<table class="arenaBoard"><tr><td></td><td>Guild</td><td>Lv</td><td>Members</td><td>Fighters</td><td>Fights</td><td>Bombs</td><td>Damage</td><td>Bosses defeated</td><td>Current boss</td><td>Top fighter</td></tr>';
   $place = 0;
   foreach ($guildRows as $gid => $g) {
     $place++;
     $boss = $guildBoss[$gid] ?? null; $best = $guildBest[$gid] ?? null;
     echo '<tr'.($place <= 3 && (int)$g['damage'] > 0 ? ' class="podium p'.$place.'"' : '').'><td>'.$place.'</td><td>'.htmlspecialchars($g['Name']).'</td><td>'.(int)$g['guildLvl'].'</td>
-          <td>'.(int)$g['members'].'</td><td>'.(int)$g['fighters'].'</td><td><b>'.number_format((int)$g['damage']).'</b></td><td>'.(int)$g['defeated'].'</td>
+          <td>'.(int)$g['members'].'</td><td>'.(int)$g['fighters'].'</td><td>'.(int)$g['fights'].'</td><td>'.(int)$g['bombs'].'</td><td><b>'.number_format((int)$g['damage']).'</b></td><td>'.(int)$g['defeated'].'</td>
           <td>'.($boss ? htmlspecialchars($boss['Name']).' '.number_format((int)$boss['currentHP']).' / '.number_format((int)$boss['maxHP']) : '-').'</td>
           <td>'.($best ? htmlspecialchars($best['ManagerName']).' ('.number_format((int)$best['damage']).')' : '-').'</td></tr>';
   }
@@ -489,7 +491,24 @@ echo statsBoard('Ranking support', 'total support given', ['Support', 'Choices',
   statsRows($connect, "SELECT sm.ManagerName, SUM(gss.supportNb) AS support, COUNT(*) AS choices, SUM(gss.tierLevel >= 2) AS upgraded
                        FROM galaxysurveysupport gss INNER JOIN spiritmanager sm ON sm.SpiritManager_ID = gss.spiritmanager_ID
                        WHERE gss.surveychoice_ID > 0 GROUP BY sm.SpiritManager_ID, sm.ManagerName ORDER BY support DESC, choices DESC LIMIT 10"));
+echo statsBoard('Activity steps', 'started and completed', ['Completed', 'Started'],
+  statsRows($connect, "SELECT sm.ManagerName, SUM(gam.complete + 0) AS done, COUNT(*) AS started
+                       FROM gactivityjctmanager gam INNER JOIN spiritmanager sm ON sm.SpiritManager_ID = gam.spiritmanager_ID
+                       GROUP BY sm.SpiritManager_ID, sm.ManagerName ORDER BY done DESC, started DESC LIMIT 10"));
 echo '</div></div><br><br>';
+
+// Activities (story activities, gactivityjctmanager: one row per player and activity step)
+$actRows = statsRows($connect, "SELECT a.title, COUNT(DISTINCT gam.spiritmanager_ID) AS players, COUNT(*) AS steps, SUM(gam.complete + 0) AS done, MAX(gam.DateEdit) AS lastPlayed
+                                FROM gactivityjctmanager gam INNER JOIN galaxyactivity a ON a.galaxyactivity_ID = gam.galaxyactivity_ID
+                                GROUP BY a.galaxyactivity_ID, a.title ORDER BY players DESC, a.title");
+echo '<div class="consolePanel adminPanel arenaStats" id="activityList"><h2>Activities</h2>';
+if (!$actRows) { echo '<p class="taskDescr">No activity started yet.</p>'; }
+else {
+  echo '<table class="arenaBoard"><tr><td>Activity</td><td>Players</td><td>Steps started</td><td>Steps completed</td><td>Last played</td></tr>';
+  foreach ($actRows as $r) { echo '<tr><td>'.htmlspecialchars($r[0]).'</td><td><b>'.(int)$r[1].'</b></td><td>'.(int)$r[2].'</td><td>'.(int)$r[3].'</td><td>'.htmlspecialchars((string)$r[4]).'</td></tr>'; }
+  echo '</table>';
+}
+echo '</div><br><br>';
 
 // Players
 
