@@ -38,12 +38,13 @@
     return $ready;
   }
 
-  // Arena leagues (stats page): a player is on the board after one finished hero battle. League by number of wins.
-  define('ARENA_LEAGUES', serialize([   // wins needed, best league first; below the last one: Beginners
-    ['Top league', 25],
-    ['Mid league', 10],
-    ['Low league', 3],
-  ]));
+  // Arena leagues (stats page): a player is on the board after one finished hero battle.
+  // Beginners: under ARENA_LOW_WINS wins. From ARENA_LOW_WINS wins a player is in the Low league, and the best of them by placement
+  // on the leaderboard (wins, then win rate) are Top (first ARENA_TOP_PLACES) and Mid (next ARENA_MID_PLACES).
+  define('ARENA_LOW_WINS', 3);
+  define('ARENA_TOP_PLACES', 3);
+  define('ARENA_MID_PLACES', 7);
+  define('ARENA_LEAGUES', serialize(['Top league', 'Mid league', 'Low league']));   // best first, then Beginners
 
   // Every player with a finished hero battle: battles, wins, losses, draws and win rate, best first. Each row gets its league.
   function arenaLeaderboard($connect) {
@@ -54,17 +55,23 @@
                                       INNER JOIN spiritmanager sm ON sm.SpiritManager_ID = b.challenger_ID
                                       WHERE b.battleStatus = 3 AND b.active = 1
                                       GROUP BY sm.SpiritManager_ID, sm.ManagerName");
-    $leagues = unserialize(ARENA_LEAGUES);
     $rows = [];
     while ($result && ($row = mysqli_fetch_assoc($result))) {
       $row['wins'] = (int)$row['wins']; $row['battles'] = (int)$row['battles'];
       $row['losses'] = (int)$row['losses']; $row['draws'] = (int)$row['draws'];
       $row['rate'] = $row['battles'] > 0 ? round($row['wins'] / $row['battles'] * 100) : 0;
-      $row['league'] = 'Beginners';
-      foreach ($leagues as [$name, $winsNeeded]) { if ($row['wins'] >= $winsNeeded) { $row['league'] = $name; break; } }
       $rows[] = $row;
     }
     usort($rows, fn($a, $b) => [$b['wins'], $b['rate'], $a['battles'], $a['ManagerName']] <=> [$a['wins'], $a['rate'], $b['battles'], $b['ManagerName']]);
+
+    $leagues = unserialize(ARENA_LEAGUES);
+    $place = 0;   // placement among the players that reached the Low league
+    foreach ($rows as $i => &$row) {
+      $row['place'] = $i + 1;   // placement on the whole leaderboard
+      if ($row['wins'] < ARENA_LOW_WINS) { $row['league'] = 'Beginners'; continue; }
+      $place++;
+      $row['league'] = $place <= ARENA_TOP_PLACES ? $leagues[0] : ($place <= ARENA_TOP_PLACES + ARENA_MID_PLACES ? $leagues[1] : $leagues[2]);
+    }
     return $rows;
   }
 

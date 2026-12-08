@@ -406,16 +406,15 @@ if (!$arenaRows) {
   $arenaBest = $arenaRows[0];
   echo '<div class="arenaTop"><span class="arenaTopLbl">Most wins</span><b>'.htmlspecialchars($arenaBest['ManagerName']).'</b>
           <span>'.$arenaBest['wins'].' wins &middot; '.$arenaBest['battles'].' battles &middot; '.$arenaBest['rate'].'%</span></div>';
-  $arenaNeed = [];
-  foreach ($arenaLeagueList as [$lname, $lwins]) { $arenaNeed[$lname] = $lwins.'+ wins'; }
-  $arenaNeed['Beginners'] = 'under '.end($arenaLeagueList)[1].' wins';
-  foreach (array_merge(array_column($arenaLeagueList, 0), ['Beginners']) as $lname) {
+  $arenaNeed = ['Top league' => 'places 1-'.ARENA_TOP_PLACES, 'Mid league' => 'places '.(ARENA_TOP_PLACES + 1).'-'.(ARENA_TOP_PLACES + ARENA_MID_PLACES),
+                'Low league' => ARENA_LOW_WINS.'+ wins', 'Beginners' => 'under '.ARENA_LOW_WINS.' wins'];
+  foreach (array_merge($arenaLeagueList, ['Beginners']) as $lname) {
     $inLeague = array_values(array_filter($arenaRows, fn($r) => $r['league'] === $lname));
     echo '<h3>'.htmlspecialchars($lname).' <small>'.$arenaNeed[$lname].' &middot; '.count($inLeague).' player'.(count($inLeague) == 1 ? '' : 's').'</small></h3>';
     if (!$inLeague) { echo '<p class="taskDescr">Nobody yet.</p>'; continue; }
     echo '<table class="arenaBoard"><tr><td></td><td>Player</td><td>Wins</td><td>Lost</td><td>Draw</td><td>Battles</td><td>Win %</td></tr>';
-    foreach ($inLeague as $i => $r) {
-      echo '<tr><td>'.($i + 1).'</td><td>'.htmlspecialchars($r['ManagerName']).'</td><td><b>'.$r['wins'].'</b></td><td>'.$r['losses'].'</td><td>'.$r['draws'].'</td><td>'.$r['battles'].'</td><td>'.$r['rate'].'%</td></tr>';
+    foreach ($inLeague as $r) {
+      echo '<tr><td>'.$r['place'].'</td><td>'.htmlspecialchars($r['ManagerName']).'</td><td><b>'.$r['wins'].'</b></td><td>'.$r['losses'].'</td><td>'.$r['draws'].'</td><td>'.$r['battles'].'</td><td>'.$r['rate'].'%</td></tr>';
     }
     echo '</table>';
   }
