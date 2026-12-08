@@ -73,6 +73,30 @@ if ( isSuperAdmin() && isset($_POST["sentSetChoiceLore"]) ){
   exit;
 }
 
+if ( isSuperAdmin() && isset($_POST["sentSendShard"]) ){
+  $choiceId = (int)$_POST["surveyChoice_ID"];
+  $toId = (int)$_POST["spiritmanager_ID"];
+
+  // the choice must be linked to a lore entry and the player must really support it
+  $resultShard = mysqli_query($connect, "SELECT sc.galaxylore_ID, gl.Title, sm.ManagerName
+                                         FROM surveychoice sc
+                                         INNER JOIN galaxylore gl ON gl.galaxylore_ID = sc.galaxylore_ID
+                                         INNER JOIN galaxysurveysupport gss ON gss.surveychoice_ID = sc.surveyChoice_ID AND gss.spiritmanager_ID = $toId
+                                         INNER JOIN spiritmanager sm ON sm.SpiritManager_ID = gss.spiritmanager_ID
+                                         WHERE sc.surveyChoice_ID = $choiceId AND sc.galaxylore_ID > 0");
+  $rowShard = $resultShard ? mysqli_fetch_assoc($resultShard) : null;
+
+  if ( $rowShard ){
+    probeGrantShards($connect, $toId, (int)$rowShard['galaxylore_ID'], 1);
+    $_SESSION["toast"] = "Sent 1 ".$rowShard['Title']." shard to ".$rowShard['ManagerName'].".";
+  }else{
+    $_SESSION["toast"] = "Link the choice to a lore entry first.";
+  }
+
+  header("Location: ".$indexPage."#surveyOverview");
+  exit;
+}
+
 if ( isSuperAdmin() && isset($_POST["sentAddPlayer"]) ){
   $addPlayer = mysqli_real_escape_string($connect, trim($_POST["addPlayer"]));
   $addUuid = bin2hex(random_bytes(8));
@@ -1429,7 +1453,7 @@ if ( isset($_POST["sentAdminSurvey"]) ){
 
         // top 8 supporters of every choice
         $svSupporters = [];
-        $resultSvSup = mysqli_query($connect, "SELECT gss.surveychoice_ID, gss.supportNb, gss.tierLevel, sm.ManagerName
+        $resultSvSup = mysqli_query($connect, "SELECT gss.surveychoice_ID, gss.spiritmanager_ID, gss.supportNb, gss.tierLevel, sm.ManagerName
             FROM galaxysurveysupport gss
             INNER JOIN spiritmanager sm ON sm.SpiritManager_ID = gss.spiritmanager_ID
             WHERE gss.surveychoice_ID > 0
@@ -1537,7 +1561,9 @@ if ( isset($_POST["sentAdminSurvey"]) ){
               }
               foreach ($svSupporters[$cid] ?? [] as $sup) {
                 echo '<div class="svSup"><span>'.$h($sup['ManagerName']).'</span><span><b>'.(int)$sup['supportNb'].'</b> support</span><span class="svChip">Tier '.(int)$sup['tierLevel'].'</span>
-                        <button type="button" class="button1 small" disabled title="Shard rewards are not available yet">Send shard</button></div>';
+                        '.(($svLoreLink[$cid] ?? 0) > 0
+                          ? '<form action="" method="post" onsubmit="return confirm(\'Send 1 shard to '.$h(addslashes($sup['ManagerName'])).'?\')"><input type="hidden" name="sentSendShard" value="1"><input type="hidden" name="surveyChoice_ID" value="'.$cid.'"><input type="hidden" name="spiritmanager_ID" value="'.(int)$sup['spiritmanager_ID'].'"><button type="submit" class="button1 small">Send shard</button></form>'
+                          : '<button type="button" class="button1 small" disabled title="Link this choice to a lore entry first">Send shard</button>').'</div>';
               }
               echo '  <div class="svNew">
                         <button type="button" class="button1 small svPrefill" data-cat="'.$cat.'" data-type="2" data-title="Best '.$h($c['Title']).'">New question about '.$h($c['Title']).'</button>
