@@ -3479,4 +3479,4 @@ details[open] > summary.ptRow::before{ transform: rotate(90deg); }
 #lootDrawer .lootClaimAll{ margin-bottom: 4px; }
 .ctnCardDetail.boxAlert .boxAlertList{ list-style: none; margin: 12px 0 0; padding: 0; text-align: left; }
 .ctnCardDetail.boxAlert .boxAlertList li{ border-top: 1px solid rgba(255,255,255,.12); padding: 8px 4px; }
-.notClaim{ background: rgba(45,255,77,.15); border-radius: 6px; box-shadow: inset 0 0 0 1px rgba(45,255,77,.5); color: #2dff4d; font-size: 10px; grid-column: 3; justify-self: end; letter-spacing: 1px; padding: 2px 8px; text-transform: uppercase; white-space: nowrap; }
+.notClaim{ background: rgba(45,255,77,.15); border-radius: 6px; box-shadow: inset 0 0 0 1px rgba(45,255,77,.5); color: #2dff4d; font-size: 10px; grid-column: 3; justify-self: end; margin-top: 10px; letter-spacing: 1px; padding: 2px 8px; text-transform: uppercase; white-space: nowrap; }

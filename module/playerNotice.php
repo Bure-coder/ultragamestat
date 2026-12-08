@@ -68,8 +68,15 @@ function playerNoticeHandle($connect) {
 
     // the first open claims it: only one request can flip seen from 0 to 1, so the reward is given once
     mysqli_query($connect, "UPDATE playernotice SET seen = 1 WHERE playernotice_ID = $nid AND spiritmanager_ID = $managerId AND seen = 0");
+    $popup = '';
     if ( mysqli_affected_rows($connect) > 0 && !empty($row['rewardKind']) ){
-      grantShardReward($connect, $managerId, $row['rewardKind'], (int)$row['rewardTarget'], (int)$row['rewardQty']);
+      $got = grantShardReward($connect, $managerId, $row['rewardKind'], (int)$row['rewardTarget'], (int)$row['rewardQty']);
+      if ( $got ){
+        // result window: the shard count before and after
+        $popup = upgradeResultWindow('ctnShardClaim', 'Shard claimed', $got['name'], $got['sub'], $got['img'], 0, 0, 0, 'tier',
+                                     (int)$got['before'].' <span class="urArrow">&rarr;</span> '.(int)$got['after'].' shard'.((int)$got['after'] > 1 ? 's' : ''),
+                                     [], '<a href="javascript:;" class="button1 small btCloseShard">Continue</a>');
+      }
     }
   }elseif ( $_POST["noticeAction"] === 'readAll' ){
     // shards wait for their own open: only the notices without a reward are marked
@@ -77,7 +84,7 @@ function playerNoticeHandle($connect) {
     mysqli_query($connect, "UPDATE playernotice SET seen = 1 WHERE spiritmanager_ID = $managerId AND seen = 0 $where");
   }
   $r = mysqli_query($connect, "SELECT COUNT(*) AS n FROM playernotice WHERE spiritmanager_ID = $managerId AND seen = 0");
-  echo json_encode(['ok' => true, 'unread' => $r ? (int)mysqli_fetch_assoc($r)['n'] : 0]);
+  echo json_encode(['ok' => true, 'unread' => $r ? (int)mysqli_fetch_assoc($r)['n'] : 0, 'popup' => $popup ?? '']);
   exit;
 }
 
@@ -128,6 +135,14 @@ function playerNoticeMenu($connect, $managerId) {
                 var hide = function(){ t.classList.remove("show"); setTimeout(function(){ t.remove(); }, 400); };
                 setTimeout(hide, 5000); t.addEventListener("click", hide);
               }
+              // result window of a claimed reward (built by the server)
+              function showPopup(html){
+                var old = document.getElementById("ctnShardClaim"); if (old) old.remove();
+                document.body.insertAdjacentHTML("beforeend", html);
+                var win = document.getElementById("ctnShardClaim");
+                win.style.zIndex = 1000;
+                win.addEventListener("click", function(e){ if (e.target === win || e.target.closest(".close-btn") || e.target.closest(".btCloseShard")) win.remove(); });
+              }
               btn.addEventListener("click", function(e){ e.stopPropagation(); menu.hidden = !menu.hidden; btn.setAttribute("aria-expanded", String(!menu.hidden)); });
               document.addEventListener("click", function(e){ if (!bell.contains(e.target)) { menu.hidden = true; btn.setAttribute("aria-expanded", "false"); } });
               document.addEventListener("keydown", function(e){ if (e.key === "Escape") { menu.hidden = true; } });
@@ -139,7 +154,8 @@ function playerNoticeMenu($connect, $managerId) {
                     if (!res.ok) return;
                     var wasReward = li.classList.contains("reward");
                     li.classList.remove("new", "reward"); var c = li.querySelector(".notClaim"); if (c) c.remove(); setUnread(res.unread);
-                    alertText((wasReward ? "Claimed! " : "") + li.dataset.text);
+                    if (res.popup) { menu.hidden = true; showPopup(res.popup); }
+                    else { alertText((wasReward ? "Claimed! " : "") + li.dataset.text); }
                   });
                 } else { alertText(li.dataset.text); }
               });
