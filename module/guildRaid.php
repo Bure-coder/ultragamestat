@@ -6,7 +6,7 @@
          with GREATEST(currentHP - dmg, 0), then the page is redirected (PRG) with a toast.
        - Fight: JSON (raidAction=fight), costs 1 Raid token (refills 1 every 10 hours, max 3). The player picks heroes, the server plays HERO_TEAM_SIZE heroes against the boss for
          RAID_FIGHT_TURNS turns with the UnderStation engine (underStrike / underEnemyPhase), then the boss retreats. The
-         player gets XP and credits scaled to their level; the damage dealt counts for the boss HP (divided by RAID_FIGHT_DIVISOR).
+         player gets XP and credits scaled to their level; every point of damage dealt is removed from the boss HP.
        - Defeat: the request that brings the HP to 0 claims guildjctraid.rewarded and hands out the rewards once:
          everyone who damaged the boss gets credits/XP by damage share, and whoever threw a bomb in the last 24 hours
          gets a base reward too. Each reward is logged in guildraidreward (shown once as a toast).
@@ -18,14 +18,12 @@
   const RAID_TOKEN_HOURS = 10;         // 1 Raid token every 10 hours...
   const RAID_TOKEN_MAX = 3;            // ...up to 3; a fight costs 1
   const RAID_FIGHT_TURNS = 3;
-  const RAID_FIGHT_DIVISOR = 20;       // boss HP removed = damage dealt / 20 ...
-  const RAID_FIGHT_MAX_DMG = 25;       // ... at most 25
   const RAID_FIGHT_CREDITS = [30, 15]; // credits = 30 + 15 x player level
   const RAID_FIGHT_XP = [5, 2];        // player XP = 5 + 2 x player level
   const RAID_FIGHT_HERO_XP = [8, 3];   // XP of each hero = 8 + 3 x player level
   const RAID_BASE_CREDITS = 100;       // x tier, for the players who threw a bomb in the last 24 hours
   const RAID_BASE_XP = 10;             // x tier
-  const RAID_POOL_CREDITS = 10;        // x max HP x tier, shared by damage
+  const RAID_POOL_CREDITS = 1;         // x max HP x tier, shared by damage (1000 HP boss = 1000 credits)
   const RAID_POOL_XP = 40;             // x tier, shared by damage
   const RAID_MIN_CREDITS = 25;         // everyone who damaged the boss
 
@@ -241,7 +239,7 @@
       if ($res) { $heroRewards[] = ['key' => $h['key'], 'name' => $h['name'], 'img' => $h['img'], 'xp' => $heroXp] + $res; }
     }
 
-    $bossDmg = $dealt > 0 ? min(RAID_FIGHT_MAX_DMG, max(1, (int)round($dealt / RAID_FIGHT_DIVISOR))) : 0;
+    $bossDmg = $dealt;
     $removed = 0; $defeated = false;
     if ( $bossDmg > 0 ) {
       $res = raidApplyDamage($connect, $raidManagerId, $boss['guild_ID'], $raidId, $bossDmg);

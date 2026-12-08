@@ -32,3 +32,8 @@ CREATE TABLE IF NOT EXISTS `guildraidreward` (
 -- The id must match TOKEN_RAID in module/functions.php.
 INSERT INTO `galaxytokentype` (`galaxytokentype_ID`, `active`, `Name`) VALUES
 (11, b'0000000001', 'Raid');
+
+-- The first boss has 1000 HP (everyone in the guild fights it, over many fights). Guilds that already hit it keep their
+-- progress in proportion (e.g. 80 / 100 becomes 800 / 1000).
+UPDATE `guildjctraid` SET `currentHP` = `currentHP` * 10 WHERE `galaxyraid_ID` = 1 AND `currentHP` > 0;
+UPDATE `galaxyraid` SET `maxHP` = 1000 WHERE `galaxyraid_ID` = 1;
