@@ -3397,9 +3397,6 @@ a.button1.rfCancel:hover{ background: #7a2222 !important; border-color: #d04040 
 .svLoreForm label{ color: #6a9aa6; display: flex; flex: 1 1 180px; flex-direction: column; font-size: 10px; gap: 3px; letter-spacing: 1px; text-transform: uppercase; }
 .svLoreForm select{ background: #04131a; border: 1px solid #1f6f7a; border-radius: 6px; box-sizing: border-box; color: #d4f4f7; font-size: 14px; height: 34px; letter-spacing: 0; padding: 0 8px; text-transform: none; width: 100%; }
 .svName .svChip{ margin-left: 6px; vertical-align: middle; }
-/* the + glyph sits high in its box: push it to the middle */
-.svPlus{ box-sizing: border-box; padding-top: 2.4px; }
-.svPlusSmall{ padding-top: 2.8px; }
 .svLinked{ color: #9bb; flex: 1 1 180px; font-size: 13px; }
 .svLinked b{ color: #fff; }
 .svLoreForm optgroup{ color: #7fdcee; font-style: normal; }
@@ -3411,7 +3408,7 @@ a.button1.rfCancel:hover{ background: #7a2222 !important; border-color: #d04040 
 
 /* Admin: branch menu on the tree */
 .treeAdmin .head, .treeAdmin .row{ grid-template-columns: 28px minmax(0,1fr) 80px 80px 80px 34px; }
-.nodeEditBtn{ align-items: center; background: #0b1417; border: 0; border-radius: 6px; box-shadow: inset 0 0 0 2px rgba(61,245,255,.45); box-sizing: border-box; color: #3df5ff; cursor: pointer; display: flex; font-weight: bold; height: 26px; justify-content: center; padding: 2px 0 0; width: 26px; }
+.nodeEditBtn{ align-items: center; background: #0b1417; border: 0; border-radius: 6px; box-shadow: inset 0 0 0 2px rgba(61,245,255,.45); box-sizing: border-box; color: #3df5ff; cursor: pointer; display: flex; font-weight: bold; height: 26px; justify-content: center; padding: 0; width: 26px; }
 .nodeEditBtn:hover{ background: #3df5ff; color: #041418; }
 .nodeEdit{ background: #0b1417; border-radius: 10px; box-shadow: inset 0 0 0 2px rgba(61,245,255,.3); margin: 6px 0; padding: 12px 14px; }
 .nodeEdit[hidden], .svFilter[hidden], .svNote[hidden]{ display: none; }
@@ -3445,3 +3442,11 @@ details[open] > summary.ptRow::before{ transform: rotate(90deg); }
 .ptOpen{ box-shadow: inset 0 0 0 2px rgba(45,255,77,.3); }
 .ptHint{ color: #6a9aa6; font-size: 12px; }
 .treeAdmin .num small{ color: #7fb8c4; display: block; font-size: 10px; font-weight: normal; letter-spacing: .5px; line-height: 1.1; }
+
+/* + of the admin buttons is drawn with two bars, so it is centered exactly whatever the font does */
+.svPlus, .nodeEditBtn{ box-sizing: border-box; font-size: 0; line-height: 0; padding: 0; position: relative; }
+.svPlus::before, .svPlus::after, .nodeEditBtn::before, .nodeEditBtn::after{ background: currentColor; border-radius: 1px; content: ''; left: 50%; position: absolute; top: 50%; transform: translate(-50%, -50%); }
+.svPlus::before, .nodeEditBtn::before{ height: 2px; width: 12px; }
+.svPlus::after, .nodeEditBtn::after{ height: 12px; width: 2px; }
+.svPlusSmall::before, .nodeEditBtn::before{ width: 10px; }
+.svPlusSmall::after, .nodeEditBtn::after{ height: 10px; }
