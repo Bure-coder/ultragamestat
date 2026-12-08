@@ -3318,3 +3318,7 @@ a.button1.rfCancel:hover{ background: #7a2222 !important; border-color: #d04040 
 .helpBtn{ align-items: center; display: inline-flex; font: bold 12px/1 Arial; justify-content: center; padding: 0 0 1px; }
 .helpBtn{ padding: 1px 0 0; }
 .helpBtn{ padding: .5px 0 0; }
+.helpBtn{ padding: 0 0 1px; }
+.helpBtn{ padding: 0; }
+.helpBtn svg{ display: block; height: 14px; width: 14px; }
+.helpBtn svg{ transform: translateY(.3px); }

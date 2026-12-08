@@ -140,7 +140,7 @@
     echo '<div class="consolePanel compactPanel raidPanel">
           <h2>Guild Raid</h2>
           <p class="taskDescr">Defeat the raid boss with your guildmates.
-            <span class="helpTip"><button type="button" class="helpBtn" aria-label="More about rewards">?</button><span class="helpTxt" role="tooltip">Everyone who damages the boss earns rewards when it falls, more for more damage. Bomb daily for a base reward.</span></span></p>
+            <span class="helpTip"><button type="button" class="helpBtn" aria-label="More about rewards"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 8a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.2-1.5 2.4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.5" fill="currentColor"/></svg></button><span class="helpTxt" role="tooltip">Everyone who damages the boss earns rewards when it falls, more for more damage. Bomb daily for a base reward.</span></span></p>
 
           <form id="addRaidForm" method="post" action="">
             <input type="hidden" name="sentAddRaid" value="1">
