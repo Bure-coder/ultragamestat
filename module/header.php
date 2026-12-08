@@ -400,6 +400,7 @@
   // Shards sent by an admin: given when the player opens the notice in the bell menu
   require __DIR__.'/shardLog.php';
   playerNoticeHandle($connect);
+  missionHandle($connect);
 
   // Codex research (JSON action)
   require __DIR__.'/codexResearch.php';
