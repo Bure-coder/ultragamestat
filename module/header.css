@@ -3304,3 +3304,14 @@ a.button1.rfCancel:hover{ background: #7a2222 !important; border-color: #d04040 
 .raidPanel > p.taskDescr{ position: relative; }
 .raidPanel .helpTip{ position: static; }
 .raidPanel .helpTxt{ left: 0; right: 0; top: calc(100% + 4px); width: auto; }
+
+/* Recent activity on mobile: name, damage and time on one line, the full text under the name */
+@media (max-width: 560px){
+  .cLogAct{ align-items: start; column-gap: 8px; display: grid; grid-template-columns: 34px 1fr auto auto; padding: 8px 4px; row-gap: 2px; }
+  .cLogAct .cardAvatar.mini{ grid-column: 1; grid-row: 1 / span 2; }
+  .cLogAct .cMain{ display: contents; }
+  .cLogAct .cMain b{ align-self: center; grid-column: 2; grid-row: 1; max-width: 100%; }
+  .cLogAct .cMain .cSub{ grid-column: 2 / -1; grid-row: 2; overflow: visible; text-overflow: clip; white-space: normal; }
+  .cLogAct .cPts{ align-self: center; grid-column: 3; grid-row: 1; }
+  .cLogAct .cDate{ align-self: center; grid-column: 4; grid-row: 1; text-align: right; width: auto; }
+}

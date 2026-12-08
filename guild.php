@@ -234,7 +234,7 @@
           $nbLog = 0;
           while ($resultLog && ($l = mysqli_fetch_assoc($resultLog))) {
             $nbLog++;
-            echo '<div class="cRow cLog">';
+            echo '<div class="cRow cLog cLogAct">';
             echo $l['galaxycard_ID'] > 0
               ? '<div class="cardItem cardAvatar mini" style="background-image: url(DATA/CARD/'.(int)$l['galaxycard_ID'].'_tn.jpg);"></div>'
               : '<div class="cardItem cardAvatar mini cardAvatarDefault" style="background:#000;"></div>';
