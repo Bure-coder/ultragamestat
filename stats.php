@@ -174,6 +174,7 @@ if ( isSuperAdmin() && isset($_POST["sentSendShard"]) ){
 
 <div class="statsLayout">
 <nav class="statsNav" id="statsNav" aria-label="Stats sections">
+  <div class="statsNavTitle">Stats</div>
   <a href="#influenceMap">Influence map</a>
   <a href="#bestSeries">Best series</a>
   <a href="#arenaStats">Arena leagues</a>
@@ -425,11 +426,12 @@ if (!$arenaRows) {
     $inLeague = array_values(array_filter($arenaRows, fn($r) => $r['league'] === $lname));
     echo '<h3>'.htmlspecialchars($lname).' <small>'.$arenaNeed[$lname].' &middot; '.count($inLeague).' player'.(count($inLeague) == 1 ? '' : 's').'</small></h3>';
     if (!$inLeague) { echo '<p class="taskDescr">Nobody yet.</p>'; continue; }
-    echo '<table class="arenaBoard"><tr><td></td><td>Player</td><td>Wins</td><td>Lost</td><td>Draw</td><td>Battles</td><td>Win %</td></tr>';
+    $list = [];
     foreach ($inLeague as $r) {
-      echo '<tr'.($r['place'] <= 3 ? ' class="podium p'.$r['place'].'"' : '').'><td>'.$r['place'].'</td><td>'.htmlspecialchars($r['ManagerName']).'</td><td><b>'.$r['wins'].'</b></td><td>'.$r['losses'].'</td><td>'.$r['draws'].'</td><td>'.$r['battles'].'</td><td>'.$r['rate'].'%</td></tr>';
+      $list[] = ['c' => [$r['place'], htmlspecialchars($r['ManagerName']), '<b>'.$r['wins'].'</b>', $r['losses'], $r['draws'], $r['battles'], $r['rate'].'%'],
+                 'cls' => $r['place'] <= 3 ? 'podium p'.$r['place'] : ''];
     }
-    echo '</table>';
+    echo statsList(['', 'Player', 'Wins', 'Lost', 'Draw', 'Battles', 'Win %'], $list);
   }
 }
 echo '</div><br><br>';
@@ -460,34 +462,54 @@ echo '<div class="consolePanel adminPanel arenaStats" id="guildStats"><h2>Guilds
 if (!$guildRows) {
   echo '<p class="taskDescr">No guild yet.</p>';
 } else {
-  echo '<table class="arenaBoard"><tr><td></td><td>Guild</td><td>Lv</td><td>Members</td><td>Fighters</td><td>Fights</td><td>Bombs</td><td>Damage</td><td>Bosses defeated</td><td>Current boss</td><td>Top fighter</td></tr>';
-  $place = 0;
+  $list = []; $place = 0;
   foreach ($guildRows as $gid => $g) {
     $place++;
     $boss = $guildBoss[$gid] ?? null; $best = $guildBest[$gid] ?? null;
-    echo '<tr'.($place <= 3 && (int)$g['damage'] > 0 ? ' class="podium p'.$place.'"' : '').'><td>'.$place.'</td><td>'.htmlspecialchars($g['Name']).'</td><td>'.(int)$g['guildLvl'].'</td>
-          <td>'.(int)$g['members'].'</td><td>'.(int)$g['fighters'].'</td><td>'.(int)$g['fights'].'</td><td>'.(int)$g['bombs'].'</td><td><b>'.number_format((int)$g['damage']).'</b></td><td>'.(int)$g['defeated'].'</td>
-          <td>'.($boss ? htmlspecialchars($boss['Name']).' '.number_format((int)$boss['currentHP']).' / '.number_format((int)$boss['maxHP']) : '-').'</td>
-          <td>'.($best ? htmlspecialchars($best['ManagerName']).' ('.number_format((int)$best['damage']).')' : '-').'</td></tr>';
+    $list[] = ['c' => [$place, htmlspecialchars($g['Name']), (int)$g['guildLvl'], (int)$g['members'], (int)$g['fighters'], (int)$g['fights'], (int)$g['bombs'],
+                       '<b>'.number_format((int)$g['damage']).'</b>', (int)$g['defeated'],
+                       $boss ? htmlspecialchars($boss['Name']).' '.number_format((int)$boss['currentHP']).' / '.number_format((int)$boss['maxHP']) : '-',
+                       $best ? htmlspecialchars($best['ManagerName']).' ('.number_format((int)$best['damage']).')' : '-'],
+               'cls' => ($place <= 3 && (int)$g['damage'] > 0) ? 'podium p'.$place : ''];
   }
-  echo '</table>';
+  echo statsList(['', 'Guild', 'Lv', 'Members', 'Fighters', 'Fights', 'Bombs', 'Damage', 'Defeated', 'Current boss', 'Top fighter'], $list,
+                 '38px minmax(120px, 1.5fr) 44px repeat(6, minmax(76px, .7fr)) minmax(150px, 1.3fr) minmax(130px, 1.2fr)');
 }
 echo '</div><br><br>';
+
+// A list in the old table look (teal gradient) built with divs, so it can reflow on small screens.
+// $head: column titles ('' for the rank column), $rows: [['c' => [cell html...], 'cls' => 'extra classes'], ...]
+function statsList($head, $rows, $tpl = '') {
+  $lead = ($head && $head[0] === '') ? 2 : 1;   // cells that stay on the first line of a row on a phone
+  if ($tpl === '') {
+    $rest = max(0, count($head) - $lead);
+    $tpl = ($lead == 2 ? '38px minmax(110px, 1.6fr)' : 'minmax(110px, 1.6fr)').($rest ? ' repeat('.$rest.', minmax(54px, 1fr))' : '');
+  }
+  $html = '<div class="statList" style="--cols: '.$tpl.'"><div class="statRow statHead">';
+  foreach ($head as $h) { $html .= '<span>'.$h.'</span>'; }
+  $html .= '</div>';
+  foreach ($rows as $r) {
+    $html .= '<div class="statRow'.(!empty($r['cls']) ? ' '.$r['cls'] : '').'">';
+    foreach ($r['c'] as $i => $c) {
+      $html .= '<span class="'.($i < $lead ? 'lead' : '').'" data-label="'.htmlspecialchars(strip_tags((string)($head[$i] ?? ''))).'">'.$c.'</span>';
+    }
+    $html .= '</div>';
+  }
+  return $html.'</div>';
+}
 
 // Activity leaderboards: top 10 players of each activity
 function statsBoard($title, $note, $head, $rows) {
   $html = '<div class="actBoard"><h3>'.$title.' <small>'.$note.'</small></h3>';
   if (!$rows) { return $html.'<p class="taskDescr">Nobody yet.</p></div>'; }
-  $html .= '<table class="arenaBoard"><tr><td></td><td>Player</td>';
-  foreach ($head as $h) { $html .= '<td>'.$h.'</td>'; }
-  $html .= '</tr>';
+  $list = [];
   foreach ($rows as $i => $r) {
     $name = array_shift($r);
-    $html .= '<tr'.($i < 3 ? ' class="podium p'.($i + 1).'"' : '').'><td>'.($i + 1).'</td><td>'.htmlspecialchars($name).'</td>';
-    foreach ($r as $k => $v) { $html .= '<td>'.($k === 0 ? '<b>'.number_format((int)$v).'</b>' : number_format((int)$v)).'</td>'; }
-    $html .= '</tr>';
+    $cells = [$i + 1, htmlspecialchars($name)];
+    foreach ($r as $k => $v) { $cells[] = $k === 0 ? '<b>'.number_format((int)$v).'</b>' : number_format((int)$v); }
+    $list[] = ['c' => $cells, 'cls' => $i < 3 ? 'podium p'.($i + 1) : ''];
   }
-  return $html.'</table></div>';
+  return $html.statsList(array_merge(['', 'Player'], $head), $list).'</div>';
 }
 function statsRows($connect, $sql) {
   $rows = [];
@@ -545,7 +567,7 @@ echo '<div class="consolePanel adminPanel arenaStats" id="activityList"><h2>Acti
       <p class="taskDescr">Opened: players that opened the step. Played: players with real play recorded. Completed: finished the step. A dash means the game saves nothing yet (Sketcher, UnderStation).</p>';
 if (!$actSteps) { echo '<p class="taskDescr">No activity step.</p>'; }
 else {
-  echo '<table class="arenaBoard"><tr><td>Activity</td><td>Step</td><td>Opened</td><td>Played</td><td>Completed</td><td>Last opened</td></tr>';
+  $list = [];
   foreach ($actSteps as $r) {
     [$stepId, $actId, $actTitle, $stepTitle, $catId, $typeId, $tier, $opened, $completed, $lastEdit] = $r;
     $stepId = (int)$stepId; $actId = (int)$actId;
@@ -557,9 +579,9 @@ else {
     elseif ($actId == 17) { $played = $triviaPlayed[$stepId] ?? 0; }
     elseif ($actId == 12) { $played = $bibbagePlayed; }
     else { $played = null; }
-    echo '<tr><td>'.htmlspecialchars($actTitle).'</td><td>'.htmlspecialchars($stepTitle).'</td><td>'.(int)$opened.'</td><td>'.($played === null ? '-' : '<b>'.$played.'</b>').'</td><td>'.(int)$completed.'</td><td>'.htmlspecialchars((string)$lastEdit).'</td></tr>';
+    $list[] = ['c' => [htmlspecialchars($actTitle), htmlspecialchars($stepTitle), (int)$opened, $played === null ? '-' : '<b>'.$played.'</b>', (int)$completed, htmlspecialchars((string)$lastEdit)]];
   }
-  echo '</table>';
+  echo statsList(['Activity', 'Step', 'Opened', 'Played', 'Completed', 'Last opened'], $list, 'minmax(110px, 1fr) minmax(150px, 1.4fr) repeat(3, minmax(64px, .6fr)) minmax(140px, 1fr)');
 }
 echo '</div><br><br>';
 
@@ -623,27 +645,18 @@ echo '</div></div><br><br>';
         }
         
         echo '<span id="playersStats"></span>';
-        echo '<table>';
-        echo '<tr><td colspan="2">Players</td><td>Lv</td><td>XP</td><td>Power</td><td>Tokens</td><td>Credits</td><td>Origin</td><td>Story</td><td></td></tr>';
+        echo '<div class="consolePanel adminPanel arenaStats"><h2>Players</h2>';
+        $list = [];
         while($row = mysqli_fetch_array($resultUserRankList)){
           $rowCount++;
-          echo '<tr><td>'.$rowCount.'</td>
-                <td>'.$row['ManagerName'].'</td>
-                <td>'.playerLevelInfo($row['nbExp'])['level'].'</td>
-                <td>'.$row['nbExp'].'</td>
-                <td>'.($playerPower[(int)$row['SpiritManager_ID']] ?? 0).'</td>
-                <td>'.$row['nbToken'].'</td>
-                <td>'.$row['nbCredit'].'</td>
-                <td>'.$row['originNameParent'].' - '.$row['originName'].'</td>
-                <td>'.$row['storyProgress'].'</td>';
-
-          if ($httpHost == "localhost"){
-            echo '<td><a href="http://localhost/ultragamestat/indexLive.php?uuid='.$row['uuid'].'">Link</a></td>';
-          }else{
-            echo '<td><a href="https://burarriagalaxy.ca/index.php?uuid='.$row['uuid'].'">Link</a></td>';
-          }
+          $link = ($httpHost == "localhost") ? 'http://localhost/ultragamestat/indexLive.php?uuid='.$row['uuid'] : 'https://burarriagalaxy.ca/index.php?uuid='.$row['uuid'];
+          $list[] = ['c' => [$rowCount, htmlspecialchars($row['ManagerName']), playerLevelInfo($row['nbExp'])['level'], number_format((int)$row['nbExp']),
+                             number_format((int)($playerPower[(int)$row['SpiritManager_ID']] ?? 0)), (int)$row['nbToken'], number_format((int)$row['nbCredit']),
+                             htmlspecialchars($row['originNameParent'].' - '.$row['originName']), (int)$row['storyProgress'], '<a href="'.htmlspecialchars($link).'">Link</a>']];
         }
-        echo '</table>';
+        echo statsList(['', 'Player', 'Lv', 'XP', 'Power', 'Tokens', 'Credits', 'Origin', 'Story', ''], $list,
+                       '38px minmax(110px, 1.4fr) 44px repeat(4, minmax(60px, .8fr)) minmax(130px, 1.3fr) 56px 56px');
+        echo '</div>';
 
 
 
