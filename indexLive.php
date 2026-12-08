@@ -56,6 +56,23 @@ if ( isSuperAdmin() && isset($_POST["sentAddChoice"]) ){
   exit;
 }
 
+if ( isSuperAdmin() && isset($_POST["sentSetChoiceLore"]) ){
+  $choiceId = (int)$_POST["surveyChoice_ID"];
+  $loreId = (int)$_POST["galaxylore_ID"];
+
+  if ( $choiceId > 0 ){
+    // 0 clears the link, otherwise the entry must exist
+    $resultLoreCheck = $loreId > 0 ? mysqli_query($connect, "SELECT galaxylore_ID FROM galaxylore WHERE galaxylore_ID = $loreId") : null;
+    if ( $loreId == 0 || ($resultLoreCheck && mysqli_num_rows($resultLoreCheck) > 0) ){
+      mysqli_query($connect, "UPDATE surveychoice SET galaxylore_ID = $loreId WHERE surveyChoice_ID = $choiceId");
+      $_SESSION["toast"] = $loreId ? "Lore linked." : "Lore link removed.";
+    }
+  }
+
+  header("Location: ".$indexPage."#surveyOverview");
+  exit;
+}
+
 if ( isSuperAdmin() && isset($_POST["sentAddPlayer"]) ){
   $addPlayer = mysqli_real_escape_string($connect, trim($_POST["addPlayer"]));
   $addUuid = bin2hex(random_bytes(8));
@@ -1401,6 +1418,15 @@ if ( isset($_POST["sentAdminSurvey"]) ){
             ORDER BY support DESC, sc.Title");
         while ($rowC = mysqli_fetch_assoc($resultSvChoices)) { $svChoices[(int)$rowC['survey_ID']][] = $rowC; }
 
+        // lore entry each choice is linked to (column from sql/survey_choice_lore.sql, ignored until it exists)
+        $svLoreLink = [];
+        $resultSvLink = mysqli_query($connect, "SELECT surveyChoice_ID, galaxylore_ID FROM surveychoice WHERE galaxylore_ID > 0");
+        while ($resultSvLink && ($rowL = mysqli_fetch_assoc($resultSvLink))) { $svLoreLink[(int)$rowL['surveyChoice_ID']] = (int)$rowL['galaxylore_ID']; }
+
+        $svLore = [];
+        $resultSvLore = mysqli_query($connect, "SELECT galaxylore_ID, Title FROM galaxylore WHERE Active = 1 AND parentLore_ID = 0 ORDER BY Title");
+        while ($resultSvLore && ($rowL = mysqli_fetch_assoc($resultSvLore))) { $svLore[(int)$rowL['galaxylore_ID']] = $rowL['Title']; }
+
         // top 8 supporters of every choice
         $svSupporters = [];
         $resultSvSup = mysqli_query($connect, "SELECT gss.surveychoice_ID, gss.supportNb, gss.tierLevel, sm.ManagerName
@@ -1488,14 +1514,24 @@ if ( isset($_POST["sentAdminSurvey"]) ){
               $cid = (int)$c['surveyChoice_ID'];
               echo '<div class="svChoice">
                       <div class="svChoiceRow">
-                        <span class="svName"><b>'.($i + 1).'</b>'.$h($c['Title']).'</span>
+                        <span class="svName"><b>'.($i + 1).'</b>'.$h($c['Title']).(isset($svLore[$svLoreLink[$cid] ?? 0]) ? ' <span class="svChip">Lore: '.$h($svLore[$svLoreLink[$cid]]).'</span>' : '').'</span>
                         <span class="svBar"><span style="width:'.round((int)$c['support'] / $max * 100).'%">'.(int)$c['support'].'</span></span>
                         <span class="svT" title="Supporters at tier 1">'.(int)$c['t1'].'</span>
                         <span class="svT" title="Supporters at tier 2">'.(int)$c['t2'].'</span>
                         <span class="svT" title="Supporters at tier 3">'.(int)$c['t3'].'</span>
                         <a href="javascript:;" class="svPlus svPlusSmall" aria-label="Supporters">+</a>
                       </div>
-                      <div class="svSupporters" hidden>';
+                      <div class="svSupporters" hidden>
+                        <form action="" method="post" class="svLoreForm">
+                          <input type="hidden" name="sentSetChoiceLore" value="1">
+                          <input type="hidden" name="surveyChoice_ID" value="'.$cid.'">
+                          <label>Lore entry <select name="galaxylore_ID"><option value="0">- None -</option>';
+              foreach ($svLore as $lid => $ltitle) {
+                echo '<option value="'.$lid.'"'.(($svLoreLink[$cid] ?? 0) === $lid ? ' selected' : '').'>'.$h($ltitle).'</option>';
+              }
+              echo '</select></label>
+                          <button type="submit" class="button1 small">Save</button>
+                        </form>';
               if (empty($svSupporters[$cid])) {
                 echo '<p class="svEmpty">No supporters yet.</p>';
               }

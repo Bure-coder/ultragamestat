@@ -3393,3 +3393,7 @@ a.button1.rfCancel:hover{ background: #7a2222 !important; border-color: #d04040 
   .svDetail{ padding: 8px 10px 12px; }
   .svSupporters{ padding-left: 8px; }
 }
+.svLoreForm{ align-items: flex-end; display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 6px; }
+.svLoreForm label{ color: #6a9aa6; display: flex; flex: 1 1 180px; flex-direction: column; font-size: 10px; gap: 3px; letter-spacing: 1px; text-transform: uppercase; }
+.svLoreForm select{ background: #04131a; border: 1px solid #1f6f7a; border-radius: 6px; box-sizing: border-box; color: #d4f4f7; font-size: 14px; height: 34px; letter-spacing: 0; padding: 0 8px; text-transform: none; width: 100%; }
+.svName .svChip{ margin-left: 6px; vertical-align: middle; }
