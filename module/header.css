@@ -1850,7 +1850,7 @@ body.lootDrawerOpen #lootDrawerToggle { left: min(400px, 85vw); }
 .consolePanel h3{ color: #7fdcee; font-size: 12px; letter-spacing: 3px; margin: 22px 0 10px; text-transform: uppercase; }
 
 /* Buttons inside the panels: same look as the tabs */
-.storyLayout .button1:not(.btSelectChoice), .consolePanel .button1, .ctnCardDetail.choiceDetail .button1, .codexDetail .button1{
+.storyLayout .button1:not(.btSelectChoice), .consolePanel .button1, .ctnCardDetail.choiceDetail .button1, .codexDetail .button1, .nodeEdit .button1{
   align-items: center;
   background: linear-gradient(180deg, rgba(61,245,255,.10), rgba(61,245,255,.02)), #0b1417;
   border: 0;
@@ -1871,7 +1871,7 @@ body.lootDrawerOpen #lootDrawerToggle { left: min(400px, 85vw); }
   text-transform: uppercase;
   transition: background-color .25s, color .25s, box-shadow .25s;
 }
-.storyLayout .button1:not(.btSelectChoice):hover, .consolePanel .button1:hover, .ctnCardDetail.choiceDetail .button1:hover, .codexDetail .button1:hover:not(:disabled){
+.storyLayout .button1:not(.btSelectChoice):hover, .consolePanel .button1:hover, .ctnCardDetail.choiceDetail .button1:hover, .codexDetail .button1:hover:not(:disabled), .nodeEdit .button1:hover{
   background: #3df5ff;
   box-shadow: inset 0 0 0 2px #3df5ff, 0 0 12px rgba(61,245,255,.55);
   color: #041418;
@@ -3408,3 +3408,19 @@ a.button1.rfCancel:hover{ background: #7a2222 !important; border-color: #d04040 
 .svLoreForm label{ gap: 6px; max-width: 400px; }
 .svSupporters .svNew{ margin-bottom: 12px; margin-top: 12px; }
 .svDetail > .svNew{ border-top: 1px solid rgba(61,245,255,.18); margin-top: 22px; padding-top: 16px; }
+
+/* Admin: branch menu on the tree */
+.treeAdmin .head, .treeAdmin .row{ grid-template-columns: 28px minmax(0,1fr) 80px 80px 80px 34px; }
+.nodeEditBtn{ align-items: center; background: #0b1417; border: 0; border-radius: 6px; box-shadow: inset 0 0 0 2px rgba(61,245,255,.45); box-sizing: border-box; color: #3df5ff; cursor: pointer; display: flex; font-weight: bold; height: 26px; justify-content: center; padding: 2px 0 0; width: 26px; }
+.nodeEditBtn:hover{ background: #3df5ff; color: #041418; }
+.nodeEdit{ background: #0b1417; border-radius: 10px; box-shadow: inset 0 0 0 2px rgba(61,245,255,.3); margin: 6px 0; padding: 12px 14px; }
+.nodeEdit[hidden], .svFilter[hidden], .svNote[hidden]{ display: none; }
+.nodeEdit form{ display: flex; flex-direction: column; gap: 10px; }
+.nodeEdit b{ color: #fff; }
+.nodeEdit label{ color: #6a9aa6; display: flex; flex-direction: column; font-size: 10px; gap: 4px; letter-spacing: 1px; max-width: 400px; text-transform: uppercase; }
+.nodeEdit select{ background: #04131a; border: 1px solid #1f6f7a; border-radius: 6px; box-sizing: border-box; color: #d4f4f7; font-size: 14px; height: 32px; letter-spacing: 0; padding: 0 8px; text-transform: none; width: 100%; }
+.nodeEditBtns{ display: flex; flex-wrap: wrap; gap: 8px; }
+.svPath{ color: #ffd060; box-shadow: inset 0 0 0 1px rgba(255,208,96,.35); background: rgba(255,208,96,.06); text-transform: none; letter-spacing: .5px; }
+.svFilter{ align-items: center; color: #ffd060; display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 0 0 10px; }
+.svFilter a{ color: #3df5ff; }
+.svNote{ color: #ffd060; font-size: 13px; margin: 0; width: 100%; }
