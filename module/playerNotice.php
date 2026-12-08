@@ -143,7 +143,7 @@ function playerNoticeMenu($connect, $managerId) {
                 win.style.zIndex = 1000;
                 win.addEventListener("click", function(e){ if (e.target === win || e.target.closest(".close-btn") || e.target.closest(".btCloseShard")) win.remove(); });
               }
-              btn.addEventListener("click", function(e){ e.stopPropagation(); menu.hidden = !menu.hidden; btn.setAttribute("aria-expanded", String(!menu.hidden)); });
+              btn.addEventListener("click", function(){ menu.hidden = !menu.hidden; btn.setAttribute("aria-expanded", String(!menu.hidden)); });
               document.addEventListener("click", function(e){ if (!bell.contains(e.target)) { menu.hidden = true; btn.setAttribute("aria-expanded", "false"); } });
               document.addEventListener("keydown", function(e){ if (e.key === "Escape") { menu.hidden = true; } });
               menu.addEventListener("click", function(e){

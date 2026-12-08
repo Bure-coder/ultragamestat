@@ -38,6 +38,36 @@
     return $ready;
   }
 
+  // Arena leagues (stats page): a player is on the board after one finished hero battle. League by number of wins.
+  define('ARENA_LEAGUES', serialize([   // wins needed, best league first; below the last one: Beginners
+    ['Top league', 25],
+    ['Mid league', 10],
+    ['Low league', 3],
+  ]));
+
+  // Every player with a finished hero battle: battles, wins, losses, draws and win rate, best first. Each row gets its league.
+  function arenaLeaderboard($connect) {
+    if (!heroTableReady($connect)) { return []; }
+    $result = mysqli_query($connect, "SELECT sm.SpiritManager_ID, sm.ManagerName, COUNT(*) AS battles,
+                                             SUM(b.result = 1) AS wins, SUM(b.result = 2) AS losses, SUM(b.result = 3) AS draws
+                                      FROM gherobattle b
+                                      INNER JOIN spiritmanager sm ON sm.SpiritManager_ID = b.challenger_ID
+                                      WHERE b.battleStatus = 3 AND b.active = 1
+                                      GROUP BY sm.SpiritManager_ID, sm.ManagerName");
+    $leagues = unserialize(ARENA_LEAGUES);
+    $rows = [];
+    while ($result && ($row = mysqli_fetch_assoc($result))) {
+      $row['wins'] = (int)$row['wins']; $row['battles'] = (int)$row['battles'];
+      $row['losses'] = (int)$row['losses']; $row['draws'] = (int)$row['draws'];
+      $row['rate'] = $row['battles'] > 0 ? round($row['wins'] / $row['battles'] * 100) : 0;
+      $row['league'] = 'Beginners';
+      foreach ($leagues as [$name, $winsNeeded]) { if ($row['wins'] >= $winsNeeded) { $row['league'] = $name; break; } }
+      $rows[] = $row;
+    }
+    usort($rows, fn($a, $b) => [$b['wins'], $b['rate'], $a['battles'], $a['ManagerName']] <=> [$a['wins'], $a['rate'], $b['battles'], $b['ManagerName']]);
+    return $rows;
+  }
+
   // the rewards column was added after the table (sql/hero_battle_xp.sql)
   function heroRewardsReady($connect) {
     static $ready = null;

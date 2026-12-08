@@ -3480,3 +3480,28 @@ details[open] > summary.ptRow::before{ transform: rotate(90deg); }
 .ctnCardDetail.boxAlert .boxAlertList{ list-style: none; margin: 12px 0 0; padding: 0; text-align: left; }
 .ctnCardDetail.boxAlert .boxAlertList li{ border-top: 1px solid rgba(255,255,255,.12); padding: 8px 4px; }
 .notClaim{ background: rgba(45,255,77,.15); border-radius: 6px; box-shadow: inset 0 0 0 1px rgba(45,255,77,.5); color: #2dff4d; font-size: 10px; grid-column: 3; justify-self: end; margin-top: 10px; letter-spacing: 1px; padding: 2px 8px; text-transform: uppercase; white-space: nowrap; }
+
+/* Stats page: arena leagues */
+.arenaStats h3 small{ color: #6a86a6; font-size: 12px; font-weight: normal; letter-spacing: 0; margin-left: 6px; }
+.arenaTop{ align-items: baseline; background: rgba(61,245,255,.08); border: 1px solid #2a3f5f; border-radius: 10px; display: flex; flex-wrap: wrap; gap: 4px 14px; margin-bottom: 8px; padding: 12px 16px; }
+.arenaTop b{ color: #fff; font-size: 20px; }
+.arenaTop span{ color: #aebfd6; font-size: 13px; }
+.arenaTop .arenaTopLbl{ color: #3df5ff; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; }
+
+/* Missions: checklist dropdown of the sticky bar (module/missions.php), uses the bell button and menu */
+.misHeadNb{ color: #3df5ff; font-size: 12px; letter-spacing: 0; }
+.misItem{ align-items: center; border-bottom: 1px solid rgba(42,63,95,.6); color: #e0f0ff; display: grid; font-size: 13px; gap: 6px 10px; grid-template-columns: 18px 1fr auto; padding: 10px 14px; }
+.misCheck{ border: 2px solid #4a6a8f; border-radius: 4px; box-sizing: border-box; height: 16px; position: relative; width: 16px; }
+.misItem.done .misCheck{ background: #2dff4d; border-color: #2dff4d; }
+.misItem.done .misCheck::after{ border: solid #07101c; border-width: 0 2px 2px 0; content: ''; height: 8px; left: 4px; position: absolute; top: 0; transform: rotate(45deg); width: 4px; }
+.misItem.done .misText{ color: #6a86a6; text-decoration: line-through; }
+.misNb{ color: #3df5ff; font-size: 12px; }
+.misItem.done .misNb{ color: #2dff4d; }
+.misBar{ background: #14233b; border-radius: 3px; grid-column: 2 / span 2; height: 4px; overflow: hidden; }
+.misBar i{ background: #3df5ff; display: block; height: 100%; }
+.misItem.done .misBar i{ background: #2dff4d; }
+.missionCount{ background: #3df5ff; color: #07101c; }
+@media (max-width: 560px){
+  .hudBell{ position: static; }
+  .noticeMenu{ left: 8px; max-width: none; right: 8px; width: auto; }
+}
