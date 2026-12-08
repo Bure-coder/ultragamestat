@@ -43,47 +43,6 @@ if ( isset($_POST["sentMainCard"]) ){
 
 
 
-// Sent Survey - ClanFeud /////////
-if ( isset($_POST["sentSurvey"]) ){
-  $surveyId = $_POST["sentSurvey"];
-  $surveyAnswer = $_POST["surveyAnswer"];
-  $managerId = $_SESSION["ManagerId"];
-  
-  $getSurveyInfo = "SELECT s.survey_ID, s.surveyCat_ID, s.surveyType_ID, s.tierLevel
-				FROM survey s
-				WHERE s.survey_ID = '$surveyId'
-				";
-  $resultSurveyInfo = mysqli_query($connect, $getSurveyInfo);
-  $rowSurveyInfo = mysqli_fetch_array($resultSurveyInfo);
-
-  $queryAddSurveyAnswer = "INSERT INTO surveyanswer (`survey_ID`, `spiritmanager_ID`, `textAnswer`) 
-          VALUES ('$surveyId', '$managerId', '$surveyAnswer');";
-  $resultAddSurveyAnswer = mysqli_query($connect, $queryAddSurveyAnswer);
-  
-  
-  //Add exp / token
-  $getUserExp = "SELECT sm.SpiritManager_ID, sm.nbExp, sm.nbToken
-				FROM spiritmanager sm
-				WHERE sm.SpiritManager_ID = '$managerId'
-				";
-  $resultUserExp = mysqli_query($connect, $getUserExp);
-  $rowUserExp = mysqli_fetch_array($resultUserExp);
-
-  $newExp = $rowUserExp["nbExp"]+1;
-  $newToken = $rowUserExp["nbToken"];
-  
-
-  $queryUpdateUser = "UPDATE spiritmanager 
-  					  SET DateUpdated = now() 
-                          ,nbExp = $newExp
-                          ,nbToken = $newToken
-                      WHERE SpiritManager_ID = $managerId;";
-  $resultUpdateUser = mysqli_query($connect, $queryUpdateUser);
-
-  header("Location: ".$indexPage);
-}
-
-
 // Sent Admin Survey - Request processing /////////
 if ( isset($_POST["sentAdminSurvey"]) ){
   $surveyAnswerId = $_POST["sentAdminSurvey"];
