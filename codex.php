@@ -427,6 +427,8 @@
     })();
   </script>
 
+  <?php require_once __DIR__.'/module/treeView.php'; echo playerTreeHtml($connect, $managerId); ?>
+
 <?php } ?>
 
 </body>

@@ -1479,10 +1479,30 @@ if ( isset($_POST["sentAdminSurvey"]) ){
 
       // surveys grouped by category for the branch menu
       $treeSurveyGroups = [];
-      $resultTreeSv = mysqli_query($connect, "SELECT s.survey_ID, s.Title, s.Question, s.surveyType_ID, COALESCE(c.Title, 'Other') AS catTitle
+      $resultTreeSv = mysqli_query($connect, "SELECT s.survey_ID, s.surveyCat_ID, s.Title, s.Question, s.surveyType_ID, COALESCE(c.Title, 'Other') AS catTitle
                                               FROM survey s LEFT JOIN surveycat c ON c.surveyCat_ID = s.surveyCat_ID
                                               ORDER BY catTitle, s.Title");
       while ($resultTreeSv && ($rowTs = mysqli_fetch_assoc($resultTreeSv))) { $treeSurveyGroups[$rowTs['catTitle']][] = $rowTs; }
+      // survey id => survey category, to pre-select the category of a new question
+      $treeSurveyCat = [];
+      foreach ($treeSurveyGroups as $list) { foreach ($list as $sv) { $treeSurveyCat[(int)$sv['survey_ID']] = (int)$sv['surveyCat_ID']; } }
+
+      // category of the surveys on a branch, else on its siblings, else on its parent branch and so on up
+      function treeNodeCat(int $id, array $nodes, array $children, array $surveyCat): int {
+        for ($i = 0; $id && isset($nodes[$id]) && $i < 12; $i++) {
+          $pid = (int)$nodes[$id]['galaxytreeParent_ID'];
+          $group = [$nodes[$id]];
+          foreach ($children[$pid] ?? [] as $sib) { $group[] = $sib; }
+          foreach ($group as $n) {
+            foreach ([(int)$n['survey_ID'], (int)$n['surveyRank_ID']] as $sid) {
+              if ($sid > 0 && isset($surveyCat[$sid])) { return $surveyCat[$sid]; }
+            }
+          }
+          $id = $pid;
+        }
+        return 0;
+      }
+
       $treeOptions = '<option value="0">- None -</option>';
       foreach ($treeSurveyGroups as $catName => $list) {
         $treeOptions .= '<optgroup label="'.e($catName).'">';
@@ -1511,7 +1531,7 @@ if ( isset($_POST["sentAdminSurvey"]) ){
         foreach (STAT_FIELDS as $f) {
           echo '<span class="num" title="Own: ' . (int)$n[$f] . '">' . $totals[$id][$f] . '</span>';
         }
-        echo     '<button type="button" class="nodeEditBtn" aria-label="Edit branch" data-node="' . $id . '" data-title="' . e($n['Title']) . '" data-survey="' . (int)$n['survey_ID'] . '" data-rank="' . (int)$n['surveyRank_ID'] . '" data-subtree="' . implode(',', array_unique(treeSurveyIds($id, $GLOBALS['children'], $treeNodes))) . '">+</button>';
+        echo     '<button type="button" class="nodeEditBtn" aria-label="Edit branch" data-node="' . $id . '" data-title="' . e($n['Title']) . '" data-survey="' . (int)$n['survey_ID'] . '" data-rank="' . (int)$n['surveyRank_ID'] . '" data-cat="' . treeNodeCat($id, $treeNodes, $GLOBALS['children'], $GLOBALS['treeSurveyCat']) . '" data-subtree="' . implode(',', array_unique(treeSurveyIds($id, $GLOBALS['children'], $treeNodes))) . '">+</button>';
         echo   '</div>';
 
         if ($kids) {
@@ -1919,6 +1939,7 @@ if ( isset($_POST["sentAdminSurvey"]) ){
     f = f.form;
     f.treeNode_ID.value = btn.data('node');
     f.surveyType.value = 2;
+    if (btn.data('cat') > 0) { f.questionCat.value = String(btn.data('cat')); }
     f.addTitle.value = 'Best ' + btn.data('title');
     var note = document.getElementById('treeNodeNote');
     note.textContent = 'Will be attached to the branch: ' + btn.data('title');

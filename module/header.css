@@ -3424,3 +3424,23 @@ a.button1.rfCancel:hover{ background: #7a2222 !important; border-color: #d04040 
 .svFilter{ align-items: center; color: #ffd060; display: flex; flex-wrap: wrap; gap: 8px 14px; margin: 0 0 10px; }
 .svFilter a{ color: #3df5ff; }
 .svNote{ color: #ffd060; font-size: 13px; margin: 0; width: 100%; }
+
+/* Codex: player branches (module/treeView.php) */
+.ptPanel{ margin-top: 18px; max-width: 760px; }
+.ptPanel h2{ color: #3df5ff; font-size: 14px; letter-spacing: 4px; margin: 0 0 6px; text-transform: uppercase; }
+.ptList{ list-style: none; margin: 0; padding: 0; }
+.ptList .ptList{ border-left: 2px solid rgba(61,245,255,.25); margin: 6px 0 0 14px; padding-left: 12px; }
+.ptNode{ margin: 6px 0; }
+.ptRow{ align-items: center; background: linear-gradient(180deg, rgba(61,245,255,.07), rgba(61,245,255,.02)), #0b1417; border-radius: 10px; box-shadow: inset 0 0 0 2px rgba(61,245,255,.25); box-sizing: border-box; display: flex; flex-wrap: wrap; gap: 6px 12px; min-height: 40px; padding: 8px 14px; }
+details > summary.ptRow{ cursor: pointer; list-style: none; }
+details > summary.ptRow::-webkit-details-marker{ display: none; }
+details > summary.ptRow::before{ color: #3df5ff; content: '\25B8'; display: inline-block; transition: transform .15s; width: 10px; }
+details[open] > summary.ptRow::before{ transform: rotate(90deg); }
+.ptTitle{ color: #fff; font-weight: bold; }
+.ptChoices{ display: flex; flex-wrap: wrap; gap: 6px; }
+.ptChoice{ align-items: center; background: rgba(61,245,255,.08); border-radius: 6px; box-shadow: inset 0 0 0 1px rgba(61,245,255,.3); color: #7fdcee; display: inline-flex; font-size: 12px; gap: 6px; padding: 2px 8px; }
+.ptChoice b{ color: #ffd060; }
+.ptLocked{ box-shadow: inset 0 0 0 2px rgba(61,245,255,.12); opacity: .6; }
+.ptLocked .ptTitle{ color: #6a9aa6; letter-spacing: 3px; }
+.ptOpen{ box-shadow: inset 0 0 0 2px rgba(45,255,77,.3); }
+.ptHint{ color: #6a9aa6; font-size: 12px; }
