@@ -89,6 +89,9 @@
     }
   }
 
+  // Trivia Master run result (set when a run ends, shown once)
+  echo triviaResultWindow();
+
   // NPC star upgrade result (set by the upgrade handler, shown once)
   if ( !empty($_SESSION["npcStarResult"]) ){
     $starResult = $_SESSION["npcStarResult"];

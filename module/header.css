@@ -3536,3 +3536,19 @@ details[open] > summary.ptRow::before{ transform: rotate(90deg); }
 .triviaQ{ color: #fff; font-size: 17px; line-height: 1.4; margin: 6px 0 14px; }
 .triviaOpts{ display: grid; gap: 10px; max-width: 520px; }
 .triviaOpts .button1{ box-sizing: border-box; text-align: left; white-space: normal; width: 100%; }
+
+/* Stats page: left menu of the sections */
+html{ scroll-behavior: smooth; }
+.statsLayout{ align-items: flex-start; display: flex; gap: 24px; }
+.statsNav{ align-self: flex-start; display: flex; flex: 0 0 170px; flex-direction: column; gap: 2px; position: sticky; top: 96px; }
+.statsNav a{ border-left: 3px solid transparent; color: #8fa6c4; font-size: 13px; padding: 7px 10px; text-decoration: none; }
+.statsNav a:hover{ background: rgba(61,245,255,.06); color: #fff; }
+.statsNav a.active{ background: rgba(61,245,255,.1); border-left-color: #3df5ff; color: #3df5ff; }
+.statsMain{ flex: 1; min-width: 0; }
+.statsMain [id]{ scroll-margin-top: 96px; }
+@media (max-width: 560px){
+  .statsLayout{ display: block; }
+  .statsNav{ background: #0b1322; border-bottom: 1px solid #2a3f5f; flex-direction: row; margin: 0 -8px 12px; overflow-x: auto; padding: 0 8px; position: sticky; top: 76px; white-space: nowrap; z-index: 40; }
+  .statsNav a{ border-bottom: 3px solid transparent; border-left: 0; flex: 0 0 auto; }
+  .statsNav a.active{ border-bottom-color: #3df5ff; }
+}

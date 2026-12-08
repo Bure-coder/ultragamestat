@@ -8,6 +8,21 @@
 const TRIVIA_ACTIVITY_ID = 17;
 const TRIVIA_STEPS = 5;
 const TRIVIA_LIVES = 3;
+// Rewards, given once when the run ends: per question answered right, plus a bonus for reaching the top of the ladder
+const TRIVIA_CREDITS_PER_ANSWER = 10;
+const TRIVIA_XP_PER_ANSWER = 2;
+const TRIVIA_WIN_CREDITS = 50;
+const TRIVIA_WIN_XP = 10;
+
+// the reward columns were added after the first version of the table (sql/trivia_master.sql)
+function triviaRewardColumns($connect) {
+  static $ready = null;
+  if ($ready === null) {
+    $r = @mysqli_query($connect, "SHOW COLUMNS FROM gtriviarun LIKE 'rewardCredits'");
+    $ready = ($r && mysqli_num_rows($r) > 0);
+  }
+  return $ready;
+}
 
 function triviaReady($connect) {
   static $ready = null;
@@ -118,15 +133,41 @@ function triviaAnswer($connect, $managerId, $stepId, $runId, $answer) {
 
   mysqli_query($connect, "INSERT INTO gtriviaround (gtriviarun_ID, spiritmanager_ID, step, survey_ID, textAnswer, isCorrect)
                           VALUES ($runId, $managerId, ".(int)$run['step'].", $surveyId, '".mysqli_real_escape_string($connect, $answer)."', ".($correct ? 1 : 0).")");
-  if ($correct) { addPlayerExp($managerId, 1, 0, activityTokenType($connect, $stepId), $connect); }
   if ($status === 2) {
     mysqli_query($connect, "UPDATE gactivityjctmanager SET complete = 1, progressLvl = $score, DateEdit = NOW(), DateCompleted = IFNULL(DateCompleted, NOW())
                             WHERE spiritmanager_ID = $managerId AND galaxyactivitystep_ID = $stepId");
   }
 
-  if ($status === 2) { return 'Correct! You reached the top of the ladder!'; }
-  if ($status === 3) { return ($correct ? 'Correct, but there are no more questions.' : 'Wrong! The answer was '.$q['true'].'. No lives left.').' Final step: '.$score.'.'; }
+  if ($status !== 1) {
+    // the run ended with this answer: rewards once (the update above let only one request through) and the result window
+    $credits = $score * TRIVIA_CREDITS_PER_ANSWER + ($status === 2 ? TRIVIA_WIN_CREDITS : 0);
+    $xp = $score * TRIVIA_XP_PER_ANSWER + ($status === 2 ? TRIVIA_WIN_XP : 0);
+    if ($credits > 0 || $xp > 0) {
+      mysqli_query($connect, "UPDATE spiritmanager SET nbCredit = nbCredit + $credits, nbExp = nbExp + $xp, DateUpdated = NOW() WHERE SpiritManager_ID = $managerId");
+    }
+    if (triviaRewardColumns($connect)) {
+      mysqli_query($connect, "UPDATE gtriviarun SET rewardCredits = $credits, rewardXp = $xp WHERE gtriviarun_ID = $runId");
+    }
+    $r = mysqli_query($connect, "SELECT COALESCE(MAX(score), 0) AS best FROM gtriviarun WHERE spiritmanager_ID = $managerId AND galaxyactivitystep_ID = $stepId");
+    $best = $r ? (int)mysqli_fetch_assoc($r)['best'] : $score;
+    $_SESSION['triviaResult'] = ['won' => $status === 2, 'score' => $score, 'credits' => $credits, 'xp' => $xp, 'best' => $best,
+                                 'lastTrue' => $q['true'], 'lastCorrect' => $correct];
+    return 'Run over';
+  }
   return $correct ? 'Correct!' : 'Wrong! The answer was '.$q['true'].'. '.$lives.' '.($lives == 1 ? 'life' : 'lives').' left.';
+}
+
+// The result window of a run that just ended (shown once, from the session); '' when there is none
+function triviaResultWindow() {
+  if (empty($_SESSION['triviaResult'])) { return ''; }
+  $res = $_SESSION['triviaResult'];
+  unset($_SESSION['triviaResult']);
+  $stats = [['Questions right', (int)$res['score'].' / '.TRIVIA_STEPS], ['Credits', '+'.number_format((int)$res['credits'])], ['XP', '+'.(int)$res['xp']],
+            ['Best run', (int)$res['best']]];
+  $sub = $res['won'] ? 'You answered every step!' : ($res['lastCorrect'] ? 'No more questions' : 'The answer was '.$res['lastTrue']);
+  return upgradeResultWindow('ctnTriviaResult', $res['won'] ? 'Top of the ladder!' : 'Run over', 'Trivia Master', $sub, '',
+                             TRIVIA_STEPS, 0, (int)$res['score'], 'tier', 'Step '.min((int)$res['score'] + ($res['won'] ? 0 : 1), TRIVIA_STEPS).' of '.TRIVIA_STEPS, $stats,
+                             '<a href="javascript:;" class="button1 small btCloseResult">Continue</a>');
 }
 
 // The play area on the activity page (module of rankings.php?surveyAct=...)

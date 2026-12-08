@@ -170,7 +170,24 @@ if ( isSuperAdmin() && isset($_POST["sentSendShard"]) ){
 ?>
 
 <h1>Stats</h1>
-<p class="taskDescr">Super admin only. Influence, series, players, the branch tree and the surveys.</p>
+<p class="taskDescr">Super admin only.</p>
+
+<div class="statsLayout">
+<nav class="statsNav" id="statsNav" aria-label="Stats sections">
+  <a href="#influenceMap">Influence map</a>
+  <a href="#bestSeries">Best series</a>
+  <a href="#arenaStats">Arena leagues</a>
+  <a href="#guildStats">Guilds &middot; Raids</a>
+  <a href="#activityStats">Activity leaderboards</a>
+  <a href="#activityList">Activities</a>
+  <a href="#loreStats">Galaxylore</a>
+  <a href="#playersStats">Players</a>
+  <a href="#surveyTree">Branches</a>
+  <a href="#surveyOverview">Survey overview</a>
+  <a href="#questionsStats">Questions</a>
+  <a href="#contentTools">Survey tools</a>
+</nav>
+<div class="statsMain">
 
 <?php
     /* Top supporters panel for the + button: opens on hover (desktop) and on tap (mobile) */
@@ -349,7 +366,7 @@ if ( isSuperAdmin() && isset($_POST["sentSendShard"]) ){
         $serieSupport[(int)$rowSs['surveychoice_ID']][$rowSs['ManagerName']] = (int)$rowSs['supportNb'];
       }
 
-    echo '<h2>Best series</h2>
+    echo '<h2 id="bestSeries">Best series</h2>
           <p class="influenceLegend"><span class="legendSupport">Support</span> <span class="legendDirect">Direct</span></p>
           <div class="influenceList">';
 
@@ -501,18 +518,70 @@ echo statsBoard('Activity steps', 'started and completed', ['Completed', 'Starte
                        GROUP BY sm.SpiritManager_ID, sm.ManagerName ORDER BY done DESC, started DESC LIMIT 10"));
 echo '</div></div><br><br>';
 
-// Activities (story activities, gactivityjctmanager: one row per player and activity step)
-$actRows = statsRows($connect, "SELECT a.title, COUNT(DISTINCT gam.spiritmanager_ID) AS players, COUNT(*) AS steps, SUM(gam.complete + 0) AS done, MAX(gam.DateEdit) AS lastPlayed
-                                FROM gactivityjctmanager gam INNER JOIN galaxyactivity a ON a.galaxyactivity_ID = gam.galaxyactivity_ID
-                                GROUP BY a.galaxyactivity_ID, a.title ORDER BY players DESC, a.title");
-echo '<div class="consolePanel adminPanel arenaStats" id="activityList"><h2>Activities</h2>';
-if (!$actRows) { echo '<p class="taskDescr">No activity started yet.</p>'; }
+// Activities: one row per activity step. "Opened" = rows of gactivityjctmanager (made when a player opens the step in the story page),
+// "Played" = players that really played, counted from the game's own data (the jct table does not know), "Completed" = complete flag.
+$actSteps = statsRows($connect, "SELECT gas.galaxyactivitystep_ID, a.galaxyactivity_ID, a.title, gas.title, gas.surveyCat_ID, gas.surveyType_ID, gas.tierLevel,
+        (SELECT COUNT(*) FROM gactivityjctmanager g WHERE g.galaxyactivitystep_ID = gas.galaxyactivitystep_ID) AS opened,
+        (SELECT COUNT(*) FROM gactivityjctmanager g WHERE g.galaxyactivitystep_ID = gas.galaxyactivitystep_ID AND g.complete = 1) AS completed,
+        (SELECT MAX(g.DateEdit) FROM gactivityjctmanager g WHERE g.galaxyactivitystep_ID = gas.galaxyactivitystep_ID) AS lastEdit
+    FROM galaxyactivitystep gas INNER JOIN galaxyactivity a ON a.galaxyactivity_ID = gas.galaxyactivity_ID
+    WHERE gas.Active = 1 ORDER BY a.galaxyactivity_ID, gas.tierLevel, gas.galaxyactivitystep_ID");
+$actPlayed = [];   // step id => players that played, null = this activity does not save anything yet
+$feudPlayed = []; foreach (statsRows($connect, "SELECT galaxyactivitystep_ID, COUNT(DISTINCT spiritmanager_ID) FROM gfeudround GROUP BY galaxyactivitystep_ID") as $r) { $feudPlayed[(int)$r[0]] = (int)$r[1]; }
+$triviaPlayed = []; foreach (statsRows($connect, "SELECT galaxyactivitystep_ID, COUNT(DISTINCT spiritmanager_ID) FROM gtriviarun GROUP BY galaxyactivitystep_ID") as $r) { $triviaPlayed[(int)$r[0]] = (int)$r[1]; }
+echo '<div class="consolePanel adminPanel arenaStats" id="activityList"><h2>Activities</h2>
+      <p class="taskDescr">Opened: players that opened the step. Played: players with real play recorded. Completed: finished the step. A dash means the game saves nothing yet.</p>';
+if (!$actSteps) { echo '<p class="taskDescr">No activity step.</p>'; }
 else {
-  echo '<table class="arenaBoard"><tr><td>Activity</td><td>Players</td><td>Steps started</td><td>Steps completed</td><td>Last played</td></tr>';
-  foreach ($actRows as $r) { echo '<tr><td>'.htmlspecialchars($r[0]).'</td><td><b>'.(int)$r[1].'</b></td><td>'.(int)$r[2].'</td><td>'.(int)$r[3].'</td><td>'.htmlspecialchars((string)$r[4]).'</td></tr>'; }
+  echo '<table class="arenaBoard"><tr><td>Activity</td><td>Step</td><td>Opened</td><td>Played</td><td>Completed</td><td>Last opened</td></tr>';
+  foreach ($actSteps as $r) {
+    [$stepId, $actId, $actTitle, $stepTitle, $catId, $typeId, $tier, $opened, $completed, $lastEdit] = $r;
+    $stepId = (int)$stepId; $actId = (int)$actId;
+    if ($actId == 9) {   // Survey Quest: answers of the step's category, type and tier
+      $q = statsRows($connect, "SELECT COUNT(DISTINCT sa.spiritmanager_ID) FROM surveyanswer sa INNER JOIN survey s ON s.survey_ID = sa.survey_ID
+                                WHERE s.surveyCat_ID = ".(int)$catId." AND s.surveyType_ID = ".(int)$typeId." AND s.tierLevel = ".(int)$tier." AND sa.isFeud = 0");
+      $played = $q ? (int)$q[0][0] : 0;
+    } elseif ($actId == 11) { $played = $feudPlayed[$stepId] ?? 0; }
+    elseif ($actId == 17) { $played = $triviaPlayed[$stepId] ?? 0; }
+    else { $played = null; }
+    echo '<tr><td>'.htmlspecialchars($actTitle).'</td><td>'.htmlspecialchars($stepTitle).'</td><td>'.(int)$opened.'</td><td>'.($played === null ? '-' : '<b>'.$played.'</b>').'</td><td>'.(int)$completed.'</td><td>'.htmlspecialchars((string)$lastEdit).'</td></tr>';
+  }
   echo '</table>';
 }
 echo '</div><br><br>';
+
+// Galaxylore: intel, lore skill XP and shards of the players
+$loreIntel = [];
+foreach (statsRows($connect, "SELECT sm.ManagerName, COALESCE(SUM(g.NbShard), 0) AS gathered,
+        (SELECT COALESCE(SUM(sp.shards), 0) FROM gprobeintelspent sp WHERE sp.spiritmanager_ID = sm.SpiritManager_ID) AS traded
+    FROM glorejctmanager g
+    INNER JOIN galaxylore gl ON gl.galaxylore_ID = g.galaxylore_ID
+    INNER JOIN spiritmanager sm ON sm.SpiritManager_ID = g.spiritmanager_ID
+    WHERE gl.Title = 'Deep Space Intel' OR gl.parentLore_ID IN (SELECT galaxylore_ID FROM galaxylore WHERE Title = 'Deep Space Intel')
+    GROUP BY sm.SpiritManager_ID, sm.ManagerName") as $r) {
+  $loreIntel[] = [$r[0], (int)$r[1] - (int)$r[2], (int)$r[1], (int)$r[2]];   // name, balance, gathered, traded
+}
+usort($loreIntel, fn($a, $b) => [$b[1], $b[2]] <=> [$a[1], $a[2]]);
+
+echo '<div class="consolePanel adminPanel arenaStats" id="loreStats"><h2>Galaxylore</h2><div class="actBoards">';
+echo statsBoard('Most intel', 'Deep Space Intel shards', ['Balance', 'Gathered', 'Traded'], array_slice($loreIntel, 0, 10));
+echo statsBoard('Lore skill XP', 'Lore, Intel, Characters, Galaxy', ['Total', 'Lore', 'Intel', 'Characters', 'Galaxy'],
+  statsRows($connect, "SELECT sm.ManagerName, SUM(k.NbExp) AS total, SUM(CASE WHEN k.galaxyskill_ID = 3 THEN k.NbExp ELSE 0 END), SUM(CASE WHEN k.galaxyskill_ID = 7 THEN k.NbExp ELSE 0 END),
+                              SUM(CASE WHEN k.galaxyskill_ID = 8 THEN k.NbExp ELSE 0 END), SUM(CASE WHEN k.galaxyskill_ID = 9 THEN k.NbExp ELSE 0 END)
+                       FROM gskilljctmanager k INNER JOIN spiritmanager sm ON sm.SpiritManager_ID = k.spiritmanager_ID
+                       WHERE k.galaxyskill_ID IN (3, 7, 8, 9) GROUP BY sm.SpiritManager_ID, sm.ManagerName ORDER BY total DESC LIMIT 10"));
+echo statsBoard('Shards', 'current and total claimed (lore + hero)', ['Current', 'Claimed', 'Lore claimed', 'Hero claimed'],
+  statsRows($connect,
+    "SELECT name, loreNow + heroNow, loreAll + heroAll, loreAll, heroAll FROM (
+       SELECT sm.ManagerName AS name,
+         (SELECT COALESCE(SUM(NbShard), 0) FROM glorejctmanager l WHERE l.spiritmanager_ID = sm.SpiritManager_ID)
+           - (SELECT COALESCE(SUM(shards), 0) FROM gprobeintelspent sp WHERE sp.spiritmanager_ID = sm.SpiritManager_ID) AS loreNow,
+         (SELECT COALESCE(SUM(NbShard), 0) FROM glorejctmanager l WHERE l.spiritmanager_ID = sm.SpiritManager_ID) AS loreAll,
+         (SELECT COALESCE(SUM(Qty), 0) FROM gshardjctmanager h WHERE h.spiritmanager_ID = sm.SpiritManager_ID) AS heroNow,
+         (SELECT COALESCE(SUM(totalClaim), 0) FROM gshardjctmanager h WHERE h.spiritmanager_ID = sm.SpiritManager_ID) AS heroAll
+       FROM spiritmanager sm WHERE sm.active = 1) t
+     WHERE loreAll + heroAll > 0 ORDER BY loreAll + heroAll DESC, name LIMIT 10"));
+echo '</div></div><br><br>';
 
 // Players
 
@@ -540,6 +609,7 @@ echo '</div><br><br>';
                                                                          $rowPower['tierLevel'], $rowPower['starLevel'], $rowPower['rarity'] ?: 1);
         }
         
+        echo '<span id="playersStats"></span>';
         echo '<table>';
         echo '<tr><td colspan="2">Players</td><td>Lv</td><td>XP</td><td>Power</td><td>Tokens</td><td>Credits</td><td>Origin</td><td>Story</td><td></td></tr>';
         while($row = mysqli_fetch_array($resultUserRankList)){
@@ -1011,7 +1081,7 @@ echo '</div><br><br>';
         $resultSurveyQ = mysqli_query($connect, $getSurveyQ);
         $rowCount = 0;
         
-        echo '<br><br><table>';
+        echo '<br><br><table id="questionsStats">';
         echo '<tr><td colspan="3">Questions</td></tr>';
 
         while($row = mysqli_fetch_array($resultSurveyQ)){
@@ -1115,6 +1185,23 @@ echo '</div><br><br>';
     </form>
 
 </div>
+
+</div><!-- /statsMain -->
+</div><!-- /statsLayout -->
+
+<script>
+  // the section of the left menu that is on screen is highlighted
+  (function(){
+    var links = Array.prototype.slice.call(document.querySelectorAll("#statsNav a")), targets = [];
+    links.forEach(function(a){ var t = document.querySelector(a.getAttribute("href")); if (t) targets.push([a, t]); });
+    function update(){
+      var current = null;
+      targets.forEach(function(p){ if (p[1].getBoundingClientRect().top <= 140) current = p[0]; });
+      links.forEach(function(a){ a.classList.toggle("active", a === current); });
+    }
+    window.addEventListener("scroll", update, {passive: true}); update();
+  })();
+</script>
 
 <script type="text/javascript">
   /* Branch menu (admin): + on a branch row opens one shared panel under it */

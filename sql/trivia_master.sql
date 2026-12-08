@@ -30,3 +30,8 @@ CREATE TABLE IF NOT EXISTS `gtriviaround` (
   KEY `idx_run` (`gtriviarun_ID`),
   KEY `idx_manager_survey` (`spiritmanager_ID`, `survey_ID`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Rewards of a finished run (credits and player XP), kept for the result window and the stats.
+-- Already ran the first version of this file? This adds the columns:
+ALTER TABLE `gtriviarun` ADD COLUMN IF NOT EXISTS `rewardCredits` int(11) NOT NULL DEFAULT 0;
+ALTER TABLE `gtriviarun` ADD COLUMN IF NOT EXISTS `rewardXp` int(11) NOT NULL DEFAULT 0;

@@ -101,7 +101,7 @@
     $triviaMsg = isset($_POST["triviaStart"])
       ? triviaStart($connect, (int)$_SESSION["ManagerId"], $triviaStepId)
       : triviaAnswer($connect, (int)$_SESSION["ManagerId"], $triviaStepId, (int)($_POST["triviaRun"] ?? 0), (string)$_POST["triviaAnswer"]);
-    if ($triviaMsg !== ''){ $_SESSION["toast"] = $triviaMsg; }
+    if ($triviaMsg !== '' && empty($_SESSION["triviaResult"])){ $_SESSION["toast"] = $triviaMsg; }
     header("Location: rankings.php?surveyAct=$triviaStepId");
     exit;
   }
