@@ -3403,3 +3403,6 @@ a.button1.rfCancel:hover{ background: #7a2222 !important; border-color: #d04040 
 .svLinked{ color: #9bb; flex: 1 1 180px; font-size: 13px; }
 .svLinked b{ color: #fff; }
 .svLoreForm optgroup{ color: #7fdcee; font-style: normal; }
+.svLoreForm .svLinkSearch{ background: #04131a; border: 1px solid #1f6f7a; border-radius: 6px; box-sizing: border-box; color: #d4f4f7; font-size: 14px; letter-spacing: 0; padding: 0 10px; text-transform: none; width: 100%; }
+.svLoreForm .svLinkSearch, .svLoreForm select{ height: 32px; }
+.svLoreForm label{ gap: 6px; }

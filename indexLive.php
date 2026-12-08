@@ -1604,7 +1604,7 @@ if ( isset($_POST["sentAdminSurvey"]) ){
                 echo '<span class="svLinked">Linked to <b>'.$h($linkedName).'</b></span>
                           <button type="submit" class="button1 small">Remove link</button>';
               } else {
-                echo '<label>Link to <select name="choiceLink"><option value="">- Choose -</option>';
+                echo '<label>Link to <input type="search" class="svLinkSearch" placeholder="Search" autocomplete="off"><select name="choiceLink"><option value="">- Choose -</option>';
                 foreach (['Lore' => ['lore', $svLore], 'NPC' => ['npc', $svNpcs], 'Card' => ['card', $svCards]] as $group => $g) {
                   echo '<optgroup label="'.$group.'">';
                   foreach ($g[1] as $lid => $ltitle) { echo '<option value="'.$g[0].':'.$lid.'">'.$h($ltitle).'</option>'; }
@@ -1624,7 +1624,7 @@ if ( isset($_POST["sentAdminSurvey"]) ){
                           : '<button type="button" class="button1 small" disabled title="Link this choice to a lore entry, NPC or card first">Send shard</button>').'</div>';
               }
               echo '  <div class="svNew">
-                        <button type="button" class="button1 small svPrefill" data-cat="'.$cat.'" data-type="2" data-title="Best '.$h($c['Title']).'">New question about '.$h($c['Title']).'</button>
+                        <button type="button" class="button1 small svPrefill" data-cat="'.$cat.'" data-type="2" data-title="Best '.$h($c['Title']).'">New Question</button>
                       </div>
                     </div></div>';
             }
@@ -1646,7 +1646,7 @@ if ( isset($_POST["sentAdminSurvey"]) ){
           }
 
           echo '    <div class="svNew">
-                      <button type="button" class="button1 small svPrefill" data-cat="'.$cat.'" data-type="2" data-title="">New question in '.$h($catTitle).'</button>
+                      <button type="button" class="button1 small svPrefill" data-cat="'.$cat.'" data-type="2" data-title="">New Question</button>
                     </div>
                   </div>
                 </div>';
@@ -1659,6 +1659,28 @@ if ( isset($_POST["sentAdminSurvey"]) ){
               document.querySelectorAll(".menuTab[data-tabs=svov] a").forEach(function(t){ t.classList.toggle("active", t === tab); });
               document.querySelectorAll(".svItem").forEach(function(i){ i.hidden = (tab.dataset.cat !== "0" && i.dataset.cat !== tab.dataset.cat); });
             });
+          });
+          // search box of the Link to select: rebuilds the options that match (the full list is kept on the select)
+          document.getElementById("surveyOverview").addEventListener("input", function(e){
+            var box = e.target.closest(".svLinkSearch");
+            if (!box) { return; }
+            var sel = box.parentNode.querySelector("select");
+            if (!sel._all) {
+              sel._all = Array.prototype.map.call(sel.querySelectorAll("optgroup"), function(g){
+                return {label: g.label, opts: Array.prototype.map.call(g.children, function(o){ return [o.value, o.textContent]; })};
+              });
+            }
+            var q = box.value.trim().toLowerCase();
+            sel.innerHTML = "<option value=\"\">" + (q ? "- Results -" : "- Choose -") + "</option>";
+            sel._all.forEach(function(g){
+              var hits = g.opts.filter(function(o){ return !q || o[1].toLowerCase().indexOf(q) !== -1; });
+              if (!hits.length) { return; }
+              var og = document.createElement("optgroup");
+              og.label = g.label;
+              hits.forEach(function(o){ var op = document.createElement("option"); op.value = o[0]; op.textContent = o[1]; og.appendChild(op); });
+              sel.appendChild(og);
+            });
+            if (q && sel.options.length > 1) { sel.selectedIndex = 1; }
           });
           document.getElementById("surveyOverview").addEventListener("click", function(e){
             var plus = e.target.closest(".svPlus");
