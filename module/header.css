@@ -3552,3 +3552,10 @@ html{ scroll-behavior: smooth; }
   .statsNav a{ border-bottom: 3px solid transparent; border-left: 0; flex: 0 0 auto; }
   .statsNav a.active{ border-bottom-color: #3df5ff; }
 }
+@media (max-width: 560px){
+  .arenaBoard{ display: block; max-width: 100%; overflow-x: auto; }
+  .arenaBoard td{ font-size: 12px; padding: 6px 7px; }
+  .actBoard h3 small, .arenaStats h3 small{ display: block; margin: 2px 0 0; }
+}
+.actBoards{ grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); }
+.actBoard{ min-width: 0; }
