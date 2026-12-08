@@ -3081,15 +3081,15 @@ body.lootDrawerOpen.subCompact #lootDrawerToggle{ top: 4px; }
 .raidBoss{ align-items: stretch; display: flex; gap: 16px; margin: 8px 0 12px; }
 .raidPic{ background: #000 center / cover no-repeat; border: 1px solid #1f6f7a; border-radius: 8px; flex: none; height: 150px; width: 150px; }
 .raidInfo{ display: flex; flex: 1 1 0; flex-direction: column; gap: 8px; justify-content: center; min-width: 0; }
-.raidName{ align-items: center; display: flex; flex-wrap: wrap; gap: 8px; }
+.raidName{ align-items: center; display: flex; flex-wrap: wrap; gap: 4px 8px; }
 .raidName b{ color: #fff; font-size: 18px; }
 .raidHp{ max-width: 380px; }
 .raidHpBar{ background: #1a0b0b; border: 1px solid #000; border-radius: 4px; display: block; height: 12px; overflow: hidden; }
 .raidHpFill{ background: linear-gradient(#e24a4a, #a01818); display: block; height: 100%; transition: width .4s; }
 .raidHpNum{ color: #c9ecf5; display: block; font-family: 'Courier New', monospace; font-size: 12px; margin-top: 3px; }
-.raidMine{ color: #9bb; font-size: 13px; }
-.raidMine b{ color: #ffd060; font-family: 'Courier New', monospace; margin: 0 6px 0 4px; }
-.raidMine span{ color: #6a9aa6; font-size: 11px; }
+.raidMine{ align-items: center; color: #9bb; display: flex; font-size: 13px; gap: 8px; line-height: 1; }
+.raidMine b{ color: #ffd060; font-family: 'Courier New', monospace; line-height: 1; margin: 0; }
+.raidMine span{ color: #6a9aa6; font-size: 11px; line-height: 1; }
 .raidBtns{ display: flex; flex-wrap: wrap; gap: 8px; }
 .raidBtn{ margin: 0; min-width: 96px; text-align: center; }
 .raidBtn.cooling, .raidBtn.disabled{ cursor: default; filter: grayscale(.7); opacity: .6; pointer-events: auto; }
