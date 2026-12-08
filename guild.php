@@ -86,53 +86,84 @@
         </div><br>';
 
 
-    // Guild acts list ------------- -->
+    // Guild acts list: Bibbage games of the guild (module/bibbage.php) ------------- -->
     echo '<div class="consolePanel compactPanel">
           <h2>Guild Activities</h2>
+          <p class="taskDescr"><b>Bibbage</b>: write fake answers, find the truth. Played at your own pace, 3 players or more.</p>';
 
-          <form id="addGuildActForm" method="post" action="">
-            <input type="hidden" name="sentAddGuildAct" value="1">
-            <input type="hidden" name="addGuildActId" id="addGuildActId" value="0">
-          </form>';
+    if (!bibbageReady($connect)) {
+      echo '<p class="taskDescr">Bibbage is not set up yet: run sql/bibbage.sql on the database.</p></div>';
+    } else {
+      $resultHosting = mysqli_query($connect, "SELECT gplayergame_ID FROM gplayergame WHERE spiritmanager_ID = $managerId AND mode = ".BIBBAGE_MODE_GUILD." AND active = 1 AND gameStatus_ID < ".BIBBAGE_DONE." LIMIT 1");
+      $hostGame = $resultHosting ? mysqli_fetch_assoc($resultHosting) : null;
 
-          // rooms waiting for players first, then the started ones, newest first
-          $getPgameList = "SELECT gpg.gplayergame_ID, gpg.title, gpg.gameStatus_ID, gpg.DateCreated, sm.ManagerName
+      echo '<div class="blockBt bibActions">';
+      if ($hostGame) {
+        echo '<a href="gameLobby.php?roomId='.(int)$hostGame['gplayergame_ID'].'" class="button1 small">Go to your game</a>';
+      } else {
+        echo '<form method="post" action="" class="formStyle"><input type="hidden" name="bibbageAction" value="create"><button type="submit" class="button1 small">Create a Bibbage game</button></form>';
+      }
+      echo '</div>';
+
+      // open games first (waiting for players), then the ones being played, newest first
+      $resultGames = mysqli_query($connect, "SELECT gpg.gplayergame_ID, gpg.title, gpg.gameStatus_ID, gpg.maxRounds, gpg.currentRound, gpg.DateCreated, sm.ManagerName
                            ,(SELECT COUNT(spiritmanager_ID) FROM gplayerjctmanager pjm WHERE gpg.gplayergame_ID = pjm.gplayergame_ID) as PlayerCount
                            ,(SELECT COUNT(spiritmanager_ID) FROM gplayerjctmanager pjm WHERE gpg.gplayergame_ID = pjm.gplayergame_ID AND pjm.spiritmanager_ID = $managerId) as isJoined
             FROM gplayergame gpg
             LEFT JOIN spiritmanager sm ON sm.SpiritManager_ID = gpg.spiritmanager_ID
-            WHERE gpg.active = 1 AND gpg.guild_ID = $guildId
-            ORDER BY (gpg.gameStatus_ID = 1) DESC, gpg.DateCreated DESC";
-          $resultPgameList = mysqli_query($connect, $getPgameList);
+            WHERE gpg.active = 1 AND gpg.mode = ".BIBBAGE_MODE_GUILD." AND gpg.guild_ID = $guildId AND gpg.gameStatus_ID < ".BIBBAGE_DONE."
+            ORDER BY (gpg.gameStatus_ID = 1) DESC, gpg.DateCreated DESC");
+      echo '<div class="cList">';
+      $nbActivities = 0;
+      while ($resultGames && ($row = mysqli_fetch_array($resultGames))) {
+        $nbActivities++;
+        $waiting = ((int)$row['gameStatus_ID'] == BIBBAGE_LOBBY);
+        $txt = $waiting ? 'Waiting for players' : 'Round '.(int)$row['currentRound'].' / '.(int)$row['maxRounds'];
 
-          echo '<div class="cList">';
+        echo '<div class="cRow cActivity">
+                <span class="cMain"><b>'.htmlspecialchars($row['title']).'</b><span class="cSub">by '.htmlspecialchars($row['ManagerName']).'</span></span>
+                <span class="cDate" title="'.date("Y-m-d - H:i", strtotime($row['DateCreated'])).'">'.date("M j, Y", strtotime($row['DateCreated'])).'</span>
+                <span class="cStatus '.($waiting ? 'waiting' : 'started').'">'.$txt.'</span>
+                <span class="cPts" title="Players">'.(int)$row['PlayerCount'].' player'.($row['PlayerCount'] == 1 ? '' : 's').'</span>
+                <span class="cAct">';
+        if ($row['isJoined'] > 0) {
+          echo '<a href="gameLobby.php?roomId='.(int)$row['gplayergame_ID'].'" class="button1 small">'.($waiting ? 'Go to Lobby' : 'Play').'</a>';
+        } else if ($waiting) {
+          echo bibbageForm(['gplayergame_ID' => $row['gplayergame_ID']], 'join', '', 'Join');
+        }
+        echo '</span></div>';
+      }
+      if (!$nbActivities) {
+        echo '<div class="cRow"><span class="cMain"><span class="cSub">No game right now. Create one and your guildmates can join it.</span></span></div>';
+      }
+      echo '</div>';
 
-          $nbActivities = 0;
-          while($resultPgameList && ($row = mysqli_fetch_array($resultPgameList))){
-            $nbActivities++;
-            $waiting = ($row['gameStatus_ID'] == 1);
-
-            echo '<div class="cRow cActivity">
-                    <span class="cMain"><b>'.htmlspecialchars($row['title']).'</b><span class="cSub">by '.htmlspecialchars($row['ManagerName']).'</span></span>
-                    <span class="cDate" title="'.date("Y-m-d - H:i", strtotime($row['DateCreated'])).'">'.date("M j, Y", strtotime($row['DateCreated'])).'</span>
-                    <span class="cStatus '.($waiting ? 'waiting' : 'started').'">'.($waiting ? 'Waiting for players' : 'Game started').'</span>
-                    <span class="cPts" title="Players">'.(int)$row['PlayerCount'].' player'.($row['PlayerCount'] == 1 ? '' : 's').'</span>
-                    <span class="cAct">';
-
-            if ($row['isJoined'] > 0) {
-              echo '<a href="gameLobby.php?roomId='.(int)$row['gplayergame_ID'].'" class="button1 small">Go to Lobby</a>';
-            }else if ($waiting) {
-              echo '<a href="javascript:;" rel="'.(int)$row['gplayergame_ID'].'" class="btJoin button1 small">Join</a>';
-            }
-
-            echo '</span></div>';
-          }
-
-          if (!$nbActivities) {
-            echo '<div class="cRow"><span class="cMain"><span class="cSub">No activities right now. Rooms started by your guildmates will show up here.</span></span></div>';
-          }
-
-    echo '</div></div>';
+      // history of the recent games of the guild, and the player's own lifetime stats
+      echo bibbageStatHtml($connect, $managerId);
+      $resultHistory = mysqli_query($connect, "SELECT gpg.gplayergame_ID, gpg.title, gpg.finishedDate, gpg.maxRounds,
+                           (SELECT COUNT(*) FROM gplayerresult rs WHERE rs.gplayergame_ID = gpg.gplayergame_ID) AS nbPlayers,
+                           (SELECT sm.ManagerName FROM gplayerresult rs INNER JOIN spiritmanager sm ON sm.SpiritManager_ID = rs.spiritmanager_ID
+                             WHERE rs.gplayergame_ID = gpg.gplayergame_ID AND rs.finalRank = 1 ORDER BY rs.score DESC, sm.ManagerName LIMIT 1) AS winner,
+                           (SELECT MAX(score) FROM gplayerresult rs WHERE rs.gplayergame_ID = gpg.gplayergame_ID) AS bestScore,
+                           (SELECT score FROM gplayerresult rs WHERE rs.gplayergame_ID = gpg.gplayergame_ID AND rs.spiritmanager_ID = $managerId) AS myScore
+            FROM gplayergame gpg
+            WHERE gpg.active = 1 AND gpg.mode = ".BIBBAGE_MODE_GUILD." AND gpg.guild_ID = $guildId AND gpg.gameStatus_ID = ".BIBBAGE_DONE."
+            ORDER BY gpg.finishedDate DESC, gpg.gplayergame_ID DESC LIMIT ".BIBBAGE_HISTORY_KEEP);
+      if ($resultHistory && mysqli_num_rows($resultHistory) > 0) {
+        echo '<h3>Recent games</h3><div class="cList">';
+        while ($row = mysqli_fetch_array($resultHistory)) {
+          echo '<div class="cRow cActivity">
+                  <span class="cMain"><b>'.htmlspecialchars($row['title']).'</b><span class="cSub">Winner: '.htmlspecialchars($row['winner'] ?? '-').' ('.(int)$row['bestScore'].' pts)</span></span>
+                  <span class="cDate" title="'.date("Y-m-d - H:i", strtotime($row['finishedDate'])).'">'.date("M j, Y", strtotime($row['finishedDate'])).'</span>
+                  <span class="cStatus started">'.($row['myScore'] !== null ? 'You: '.(int)$row['myScore'].' pts' : 'Not played').'</span>
+                  <span class="cPts">'.(int)$row['nbPlayers'].' players</span>
+                  <span class="cAct"><a href="gameLobby.php?roomId='.(int)$row['gplayergame_ID'].'" class="button1 small">Results</a></span>
+                </div>';
+        }
+        echo '</div>';
+      }
+      echo '</div>';
+    }
 
 
     // Guild raid ------------- -->
@@ -496,12 +527,6 @@
 
   $("#lvContinue").click(function(){ $("#guildLevelUp").remove(); });
 
-  $(".btJoin").click(function() {
-    var itemId = $(this).attr('rel');
-
-    $("#addGuildActId").val(itemId);
-    $("#addGuildActForm").submit();
-  });
 
 
   /* Guild raid: live timers on Bomb / Fight, tabs, fight popup */

@@ -3589,3 +3589,34 @@ html{ scroll-behavior: smooth; }
   .statsNav a{ border-bottom: 2px solid transparent; border-left: 0; flex: 0 0 auto; letter-spacing: 1px; padding: 9px 10px; }
   .statsNav a.active{ background: none; border-bottom-color: #b08cff; }
 }
+
+/* Bibbage */
+.bibForm{ align-items: center; display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
+.bibForm input[type=text]{ flex: 1 1 200px; min-width: 0; }
+.bibActions{ align-items: center; display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0; }
+.bibActions form{ margin: 0; }
+.bibSettings{ background: rgba(43,237,230,.08); border: 1px solid rgba(152,231,228,.35); margin-bottom: 10px; padding: 10px; }
+.bibSettings label{ align-items: center; color: #9fd8e6; display: flex; font-size: 13px; gap: 6px; }
+.bibQuestion{ background: linear-gradient(to bottom, rgba(43,237,230,.1), rgba(43,237,230,.2)); border: 1px solid #98e7e4; color: #fff; font-size: 17px; margin: 8px 0; padding: 12px 14px; }
+.bibRound{ color: #98e7e4; display: block; font-size: 11px; letter-spacing: 3px; margin-bottom: 4px; text-transform: uppercase; }
+.bibChoices{ display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); }
+.bibChoices form{ margin: 0; }
+.bibChoice{ background: rgba(43,237,230,.12); border: 1px solid #98e7e4; color: #e9fffe; cursor: pointer; font: inherit; padding: 12px; text-align: center; width: 100%; }
+.bibChoice:hover{ background: rgba(43,237,230,.28); }
+.bibStand{ margin: 8px 0; }
+.bibStandRow{ align-items: center; background: linear-gradient(to bottom, rgba(43,237,230,.1), rgba(43,237,230,.2)); border: 1px solid #98e7e4; border-top-width: 0; color: #98e7e4; display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 8px 10px; }
+.bibStandRow:first-child{ border-top-width: 1px; }
+.bibStandRow.me .bibName{ text-decoration: underline; }
+.bibPlace{ font-weight: bold; text-align: center; width: 26px; }
+.bibName{ flex: 1 1 120px; font-weight: bold; }
+.bibMeta{ color: #6fbab8; font-size: 12px; }
+.bibScore{ min-width: 70px; text-align: right; }
+.bibStandRow.podium{ border-left-width: 4px; font-weight: bold; }
+.bibStandRow.p1{ background: rgba(255,208,96,.16); border-color: rgba(255,208,96,.55); border-left-color: #ffd060; color: #ffd060; }
+.bibStandRow.p2{ background: rgba(220,232,248,.22); border-color: rgba(220,232,248,.7); border-left-color: #c8d6e5; color: #eef4fb; }
+.bibStandRow.p3{ background: rgba(190,95,35,.3); border-color: rgba(205,110,45,.75); border-left-color: #cd7f32; color: #f2a46c; }
+.bibReward{ background: rgba(45,255,77,.1); border: 1px solid rgba(45,255,77,.5); color: #b9ffc6; margin: 8px 0; padding: 8px 12px; }
+.bibRoundBox{ margin-top: 14px; }
+.bibAns{ border-left: 3px solid #3a6f7a; color: #9fd8e6; display: flex; flex-direction: column; margin: 4px 0; padding: 4px 10px; }
+.bibAns span{ color: #6fbab8; font-size: 12px; }
+.bibAns.truth{ border-left-color: #2dff4d; color: #b9ffc6; }

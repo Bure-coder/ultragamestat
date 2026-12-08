@@ -43,6 +43,7 @@
   // Functions, constants and lookup tables (rarity, stars, tokens, levels, power, upgrades ...)
   require_once __DIR__.'/functions.php';
   require_once __DIR__.'/trivia.php';
+  require_once __DIR__.'/bibbage.php';
 
 
   if ( isset($_GET["uuid"]) ){
@@ -163,24 +164,6 @@
       header("Location: rankings.php?surveyCat=$filterSurveyCat");
     }
 
-    
-  }
-
-
-  // Sent Survey GameRoom /////////
-  if ( isset($_POST["sentSurveyGame"]) ){
-    $surveyId = (int)$_POST["sentSurveyGame"];
-    $surveyAnswer = mysqli_real_escape_string($connect, $_POST["surveyAnswer"]);
-    $gameRoomId = (int)$_POST["gameRoom"];
-    $managerId = $_SESSION["ManagerId"];
-    
-
-    $queryAddSurveyAnswer = "INSERT INTO gplayeranswer (`gplayergameround_ID`, `spiritmanager_ID`, `textAnswer`) 
-            VALUES ('$gameRoomId', '$managerId', '$surveyAnswer');";
-    $resultAddSurveyAnswer = mysqli_query($connect, $queryAddSurveyAnswer);
-    
-
-    header("Location: gameLobby.php?roomId=$gameRoomId");
     
   }
 
@@ -1158,65 +1141,8 @@
     exit;
   }
 
-  /* Guild activities Join ------------------------------ */
-  if ( isset($_POST["sentAddGuildAct"]) ){
-    $managerId = $_SESSION["ManagerId"];
-    $itemId = (int)$_POST["addGuildActId"];
-    
-    $getGuildActCheck = "SELECT gplayergame_ID
-      FROM gplayerjctmanager
-      WHERE spiritmanager_ID = $managerId AND gplayergame_ID = $itemId";
-    $resultGuildActCheck = mysqli_query($connect, $getGuildActCheck);
-    $rowGuildActCheck = mysqli_fetch_array($resultGuildActCheck);
-
-
-    if ($resultGuildActCheck->num_rows == 0) {
-      $queryGuildActJoin = "INSERT INTO gplayerjctmanager (`gplayergame_ID`, `spiritmanager_ID`) 
-                    VALUES ('$itemId', '$managerId');";
-      $resultGuildActJoin = mysqli_query($connect, $queryGuildActJoin);
-
-      header("Location: guild.php");
-    }
-
-  }
-
-  /* Guild activities Ready ------------------------------ */
-  if ( isset($_POST["sentPlayerStatus"]) ){
-    $managerId = $_SESSION["ManagerId"];
-    $itemId = (int)$_POST["gameId"];
-    $statusId = 2; // Ready status
-
-    $queryUpdateStatus = "UPDATE gplayerjctmanager SET playerStatus = $statusId
-                          WHERE gplayergame_ID = $itemId AND SpiritManager_ID = $managerId;";
-    $resultUpdateStatus = mysqli_query($connect, $queryUpdateStatus);
-
-    header("Location: gameLobby.php?roomId=".$itemId);
-  }
-
-  if ( isset($_POST["sentStartGame"]) ){
-    $managerId = $_SESSION["ManagerId"];
-    $itemId = (int)$_POST["startGameId"];
-    $statusId = 2; // Started status
-
-    $queryUpdateGame = "UPDATE gplayergame SET gameStatus_ID = $statusId, DateEdit = NOW()
-                          WHERE gplayergame_ID = $itemId;";
-    $resultUpdateGame = mysqli_query($connect, $queryUpdateGame);
-
-    header("Location: gameLobby.php?roomId=".$itemId);
-  }
-
-  if ( isset($_POST["sentGameStatus"]) ){
-    $managerId = $_SESSION["ManagerId"];
-    $itemId = (int)$_GET["roomId"];
-    $statusId = (int)$_POST["gameStatusId"];
-    $statusIdNext = $statusId+1;
-
-    $queryUpdateGame = "UPDATE gplayergame SET gameStatus_ID = $statusIdNext, DateEdit = NOW()
-                          WHERE gplayergame_ID = $itemId;";
-    $resultUpdateGame = mysqli_query($connect, $queryUpdateGame);
-
-    header("Location: gameLobby.php?roomId=".$itemId);
-  }
+  /* Guild activities and the public Bibbage question (module/bibbage.php) */
+  bibbageHandle($connect);
 
 
 ?>

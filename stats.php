@@ -534,13 +534,10 @@ echo statsBoard('Trivia Master', 'questions answered right in a run', ['Best', '
   statsRows($connect, "SELECT sm.ManagerName, MAX(r.score) AS best, COUNT(*) AS runs, SUM(r.status = 2) AS won
                        FROM gtriviarun r INNER JOIN spiritmanager sm ON sm.SpiritManager_ID = r.spiritmanager_ID
                        GROUP BY sm.SpiritManager_ID, sm.ManagerName ORDER BY best DESC, won DESC, runs ASC LIMIT 10"));
-echo statsBoard('Bibbage', 'rooms played and lies written', ['Rooms', 'Lies'],
-  statsRows($connect, "SELECT sm.ManagerName, COUNT(DISTINCT g.gplayergame_ID) AS rooms,
-                              (SELECT COUNT(*) FROM gplayeranswer a WHERE a.spiritmanager_ID = sm.SpiritManager_ID) AS lies
-                       FROM gplayerjctmanager j
-                       INNER JOIN gplayergame g ON g.gplayergame_ID = j.gplayergame_ID AND g.galaxyactivity_ID = 12 AND g.gameStatus_ID >= 2
-                       INNER JOIN spiritmanager sm ON sm.SpiritManager_ID = j.spiritmanager_ID
-                       GROUP BY sm.SpiritManager_ID, sm.ManagerName ORDER BY rooms DESC, lies DESC LIMIT 10"));
+echo statsBoard('Bibbage', 'total points of finished games', ['Points', 'Games', 'Won', 'Fooled'],
+  statsRows($connect, "SELECT sm.ManagerName, st.points, st.games, st.wins, st.fooled
+                       FROM gplayerstat st INNER JOIN spiritmanager sm ON sm.SpiritManager_ID = st.spiritmanager_ID
+                       WHERE st.games > 0 ORDER BY st.points DESC, st.wins DESC, st.games ASC LIMIT 10"));
 echo statsBoard('Activity steps', 'started and completed', ['Completed', 'Started'],
   statsRows($connect, "SELECT sm.ManagerName, SUM(gam.complete + 0) AS done, COUNT(*) AS started
                        FROM gactivityjctmanager gam INNER JOIN spiritmanager sm ON sm.SpiritManager_ID = gam.spiritmanager_ID
@@ -557,10 +554,9 @@ $actSteps = statsRows($connect, "SELECT gas.galaxyactivitystep_ID, a.galaxyactiv
     WHERE gas.Active = 1 ORDER BY a.galaxyactivity_ID, gas.tierLevel, gas.galaxyactivitystep_ID");
 $actPlayed = [];   // step id => players that played, null = this activity does not save anything yet
 $feudPlayed = []; foreach (statsRows($connect, "SELECT galaxyactivitystep_ID, COUNT(DISTINCT spiritmanager_ID) FROM gfeudround GROUP BY galaxyactivitystep_ID") as $r) { $feudPlayed[(int)$r[0]] = (int)$r[1]; }
-// Bibbage keeps its rooms in gplayergame / gplayerjctmanager: players that joined a room that was started
+// Bibbage: players with at least one finished game (lifetime stats, kept when old games are pruned)
 $bibbagePlayed = 0;
-$q = statsRows($connect, "SELECT COUNT(DISTINCT j.spiritmanager_ID) FROM gplayerjctmanager j INNER JOIN gplayergame g ON g.gplayergame_ID = j.gplayergame_ID
-                          WHERE g.galaxyactivity_ID = 12 AND g.gameStatus_ID >= 2");
+$q = statsRows($connect, "SELECT COUNT(*) FROM gplayerstat WHERE games > 0");
 if ($q) { $bibbagePlayed = (int)$q[0][0]; }
 $triviaPlayed = []; foreach (statsRows($connect, "SELECT galaxyactivitystep_ID, COUNT(DISTINCT spiritmanager_ID) FROM gtriviarun GROUP BY galaxyactivitystep_ID") as $r) { $triviaPlayed[(int)$r[0]] = (int)$r[1]; }
 echo '<div class="consolePanel adminPanel arenaStats" id="activityList"><h2>Activities</h2>
