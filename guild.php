@@ -139,7 +139,8 @@
     $raidOk = raidReady($connect);
     echo '<div class="consolePanel compactPanel raidPanel">
           <h2>Guild Raid</h2>
-          <p class="taskDescr">Defeat the raid boss with your guildmates. Everyone who damaged it is rewarded when it falls, more for more damage, and players who threw a bomb in the last 24 hours get a base reward too.</p>
+          <p class="taskDescr">Defeat the raid boss with your guildmates.
+            <span class="helpTip"><button type="button" class="helpBtn" aria-label="More about rewards">?</button><span class="helpTxt" role="tooltip">Everyone who damaged the boss is rewarded when it falls, more for more damage. Players who threw a bomb in the last 24 hours also get a base reward, even if the boss falls fast. Each boss defeated gives the guild XP, and a higher guild level makes the bomb stronger.</span></span></p>
 
           <form id="addRaidForm" method="post" action="">
             <input type="hidden" name="sentAddRaid" value="1">
@@ -487,6 +488,9 @@
 
 
 <script type='text/javascript'>
+
+  $(".helpBtn").click(function(e){ e.stopPropagation(); $(this).closest(".helpTip").toggleClass("open"); });
+  $(document).click(function(){ $(".helpTip.open").removeClass("open"); });
 
   $("#lvContinue").click(function(){ $("#guildLevelUp").remove(); });
 

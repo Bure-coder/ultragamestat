@@ -3293,3 +3293,14 @@ a.button1.rfCancel:hover{ background: #7a2222 !important; border-color: #d04040 
 .lvBig b{ color: #7fdcee; font-size: 28px; }
 .lvBox p{ color: #c9ecf5; font-size: 16px; margin: 14px 0 20px; }
 .lvBox p b{ color: #ffd060; font-size: 20px; }
+
+/* Small ? button with a tooltip (hover on desktop, tap on mobile) */
+.helpTip{ display: inline-block; margin-left: 6px; position: relative; vertical-align: middle; }
+.helpBtn{ background: rgba(61,245,255,.1); border: 1px solid #3df5ff; border-radius: 50%; color: #7fdcee; cursor: pointer; font: bold 11px/1 Arial; height: 18px; padding: 0; width: 18px; }
+.helpBtn:hover, .helpTip.open .helpBtn{ background: #3df5ff; color: #041418; }
+.helpTxt{ background: #061418; border: 1px solid #3df5ff; border-radius: 8px; box-shadow: 0 0 14px rgba(0,0,0,.7); color: #c9ecf5; display: none; font-size: 13px; left: -8px; line-height: 1.4; padding: 10px 12px; position: absolute; top: 26px; width: 280px; z-index: 50; }
+.helpTip:hover .helpTxt, .helpTip.open .helpTxt{ display: block; }
+@media (max-width: 560px){ .helpTxt{ width: 240px; } }
+.raidPanel > p.taskDescr{ position: relative; }
+.raidPanel .helpTip{ position: static; }
+.raidPanel .helpTxt{ left: 0; right: 0; top: calc(100% + 4px); width: auto; }
