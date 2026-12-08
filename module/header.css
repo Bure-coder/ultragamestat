@@ -3518,3 +3518,12 @@ details[open] > summary.ptRow::before{ transform: rotate(90deg); }
 .misItem.done:not(.claimed) .misCheck{ background: transparent; border-color: #2dff4d; }
 .misItem.done:not(.claimed) .misCheck::after{ display: none; }
 .misNb{ justify-self: end; }
+/* Arena board: gold, silver and bronze for the first 3 places */
+.arenaBoard tr.podium td{ font-weight: bold; }
+.arenaBoard tr.podium td:first-child{ border-left-width: 4px; border-left-style: solid; text-align: center; }
+.arenaBoard tr.p1 td{ background: rgba(255,208,96,.16); border-color: rgba(255,208,96,.55); color: #ffd060; }
+.arenaBoard tr.p2 td{ background: rgba(220,232,248,.22); border-color: rgba(220,232,248,.7); color: #eef4fb; }
+.arenaBoard tr.p3 td{ background: rgba(190,95,35,.3); border-color: rgba(205,110,45,.75); color: #f2a46c; }
+.arenaBoard tr.p1 td:first-child{ border-left-color: #ffd060; }
+.arenaBoard tr.p2 td:first-child{ border-left-color: #c8d6e5; }
+.arenaBoard tr.p3 td:first-child{ border-left-color: #cd7f32; }

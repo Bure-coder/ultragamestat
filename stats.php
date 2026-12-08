@@ -413,7 +413,7 @@ if (!$arenaRows) {
     if (!$inLeague) { echo '<p class="taskDescr">Nobody yet.</p>'; continue; }
     echo '<table class="arenaBoard"><tr><td></td><td>Player</td><td>Wins</td><td>Lost</td><td>Draw</td><td>Battles</td><td>Win %</td></tr>';
     foreach ($inLeague as $r) {
-      echo '<tr><td>'.$r['place'].'</td><td>'.htmlspecialchars($r['ManagerName']).'</td><td><b>'.$r['wins'].'</b></td><td>'.$r['losses'].'</td><td>'.$r['draws'].'</td><td>'.$r['battles'].'</td><td>'.$r['rate'].'%</td></tr>';
+      echo '<tr'.($r['place'] <= 3 ? ' class="podium p'.$r['place'].'"' : '').'><td>'.$r['place'].'</td><td>'.htmlspecialchars($r['ManagerName']).'</td><td><b>'.$r['wins'].'</b></td><td>'.$r['losses'].'</td><td>'.$r['draws'].'</td><td>'.$r['battles'].'</td><td>'.$r['rate'].'%</td></tr>';
     }
     echo '</table>';
   }
