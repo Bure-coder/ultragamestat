@@ -3337,3 +3337,4 @@ a.button1.rfCancel:hover{ background: #7a2222 !important; border-color: #d04040 
 .raidMine{ min-height: 22px; }
 .raidMine > *{ align-items: center; display: inline-flex; height: 22px; }
 .raidMine .mineLbl .statIcon{ display: inline-flex; align-items: center; justify-content: center; }
+.raidMine b{ position: relative; top: -.5px; }
