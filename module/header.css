@@ -3527,3 +3527,7 @@ details[open] > summary.ptRow::before{ transform: rotate(90deg); }
 .arenaBoard tr.p1 td:first-child{ border-left-color: #ffd060; }
 .arenaBoard tr.p2 td:first-child{ border-left-color: #c8d6e5; }
 .arenaBoard tr.p3 td:first-child{ border-left-color: #cd7f32; }
+.actBoards{ display: grid; gap: 4px 24px; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+.actBoard h3 small{ color: #6a86a6; font-size: 12px; font-weight: normal; letter-spacing: 0; margin-left: 6px; }
+.actBoard .arenaBoard{ width: 100%; }
+#guildStats .arenaBoard{ width: 100%; }

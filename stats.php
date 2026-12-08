@@ -399,13 +399,10 @@ if ( isSuperAdmin() && isset($_POST["sentSendShard"]) ){
 // Arena (hero battle): top player and the league boards
 $arenaRows = arenaLeaderboard($connect);
 $arenaLeagueList = unserialize(ARENA_LEAGUES);
-echo '<div class="consolePanel adminPanel arenaStats" id="arenaStats"><h2>Arena</h2>';
+echo '<div class="consolePanel adminPanel arenaStats" id="arenaStats"><h2>Arena leagues</h2>';
 if (!$arenaRows) {
   echo '<p class="taskDescr">No finished hero battle yet.</p>';
 } else {
-  $arenaBest = $arenaRows[0];
-  echo '<div class="arenaTop"><span class="arenaTopLbl">Most wins</span><b>'.htmlspecialchars($arenaBest['ManagerName']).'</b>
-          <span>'.$arenaBest['wins'].' wins &middot; '.$arenaBest['battles'].' battles &middot; '.$arenaBest['rate'].'%</span></div>';
   $arenaNeed = ['Top league' => 'best third', 'Mid league' => 'middle third', 'Low league' => 'last third, '.ARENA_LOW_WINS.'+ wins', 'Beginners' => 'under '.ARENA_LOW_WINS.' wins'];
   foreach (array_merge($arenaLeagueList, ['Beginners']) as $lname) {
     $inLeague = array_values(array_filter($arenaRows, fn($r) => $r['league'] === $lname));
@@ -419,6 +416,80 @@ if (!$arenaRows) {
   }
 }
 echo '</div><br><br>';
+
+// Guilds: raid stats
+$guildRows = [];
+$resultGuilds = mysqli_query($connect, "SELECT g.guild_ID, g.Name, g.guildLvl,
+        (SELECT COUNT(*) FROM guildjctmanager gm WHERE gm.guild_ID = g.guild_ID) AS members,
+        (SELECT COALESCE(SUM(m.totalDamage), 0) FROM graidjctmanager m WHERE m.guild_ID = g.guild_ID) AS damage,
+        (SELECT COUNT(*) FROM graidjctmanager m WHERE m.guild_ID = g.guild_ID AND m.totalDamage > 0) AS fighters,
+        (SELECT COUNT(*) FROM guildjctraid r WHERE r.guild_ID = g.guild_ID AND r.currentHP <= 0) AS defeated
+    FROM guild g WHERE g.active = 1 ORDER BY damage DESC, g.Name");
+while ($resultGuilds && ($row = mysqli_fetch_assoc($resultGuilds))) { $guildRows[(int)$row['guild_ID']] = $row; }
+
+// boss being fought now (HP left) and the best damage dealer of each guild
+$guildBoss = []; $guildBest = [];
+$resultBoss = mysqli_query($connect, "SELECT r.guild_ID, gr.Name, r.currentHP, gr.maxHP FROM guildjctraid r
+                                      INNER JOIN galaxyraid gr ON gr.galaxyraid_ID = r.galaxyraid_ID WHERE r.currentHP > 0 ORDER BY r.guildjctraid_ID");
+while ($resultBoss && ($row = mysqli_fetch_assoc($resultBoss))) { $guildBoss[(int)$row['guild_ID']] ??= $row; }
+$resultBest = mysqli_query($connect, "SELECT m.guild_ID, sm.ManagerName, SUM(m.totalDamage) AS damage FROM graidjctmanager m
+                                      INNER JOIN spiritmanager sm ON sm.SpiritManager_ID = m.spiritmanager_ID
+                                      WHERE m.totalDamage > 0 GROUP BY m.guild_ID, sm.SpiritManager_ID, sm.ManagerName ORDER BY damage DESC");
+while ($resultBest && ($row = mysqli_fetch_assoc($resultBest))) { $guildBest[(int)$row['guild_ID']] ??= $row; }
+
+echo '<div class="consolePanel adminPanel arenaStats" id="guildStats"><h2>Guilds &middot; Raids</h2>';
+if (!$guildRows) {
+  echo '<p class="taskDescr">No guild yet.</p>';
+} else {
+  echo '<table class="arenaBoard"><tr><td></td><td>Guild</td><td>Lv</td><td>Members</td><td>Fighters</td><td>Damage</td><td>Bosses defeated</td><td>Current boss</td><td>Top fighter</td></tr>';
+  $place = 0;
+  foreach ($guildRows as $gid => $g) {
+    $place++;
+    $boss = $guildBoss[$gid] ?? null; $best = $guildBest[$gid] ?? null;
+    echo '<tr'.($place <= 3 && (int)$g['damage'] > 0 ? ' class="podium p'.$place.'"' : '').'><td>'.$place.'</td><td>'.htmlspecialchars($g['Name']).'</td><td>'.(int)$g['guildLvl'].'</td>
+          <td>'.(int)$g['members'].'</td><td>'.(int)$g['fighters'].'</td><td><b>'.number_format((int)$g['damage']).'</b></td><td>'.(int)$g['defeated'].'</td>
+          <td>'.($boss ? htmlspecialchars($boss['Name']).' '.number_format((int)$boss['currentHP']).' / '.number_format((int)$boss['maxHP']) : '-').'</td>
+          <td>'.($best ? htmlspecialchars($best['ManagerName']).' ('.number_format((int)$best['damage']).')' : '-').'</td></tr>';
+  }
+  echo '</table>';
+}
+echo '</div><br><br>';
+
+// Activity leaderboards: top 10 players of each activity
+function statsBoard($title, $note, $head, $rows) {
+  $html = '<div class="actBoard"><h3>'.$title.' <small>'.$note.'</small></h3>';
+  if (!$rows) { return $html.'<p class="taskDescr">Nobody yet.</p></div>'; }
+  $html .= '<table class="arenaBoard"><tr><td></td><td>Player</td>';
+  foreach ($head as $h) { $html .= '<td>'.$h.'</td>'; }
+  $html .= '</tr>';
+  foreach ($rows as $i => $r) {
+    $name = array_shift($r);
+    $html .= '<tr'.($i < 3 ? ' class="podium p'.($i + 1).'"' : '').'><td>'.($i + 1).'</td><td>'.htmlspecialchars($name).'</td>';
+    foreach ($r as $k => $v) { $html .= '<td>'.($k === 0 ? '<b>'.number_format((int)$v).'</b>' : number_format((int)$v)).'</td>'; }
+    $html .= '</tr>';
+  }
+  return $html.'</table></div>';
+}
+function statsRows($connect, $sql) {
+  $rows = [];
+  $r = @mysqli_query($connect, $sql);
+  while ($r && ($row = mysqli_fetch_row($r))) { $rows[] = $row; }
+  return $rows;
+}
+
+echo '<div class="consolePanel adminPanel arenaStats" id="activityStats"><h2>Activity leaderboards</h2><div class="actBoards">';
+echo statsBoard('Surveys answered', 'open questions', ['Answers'],
+  statsRows($connect, "SELECT sm.ManagerName, COUNT(*) AS n FROM surveyanswer sa INNER JOIN spiritmanager sm ON sm.SpiritManager_ID = sa.spiritmanager_ID
+                       WHERE sa.isFeud = 0 GROUP BY sm.SpiritManager_ID, sm.ManagerName ORDER BY n DESC, sm.ManagerName LIMIT 10"));
+echo statsBoard('Clan Feud', 'points', ['Points', 'Rounds', 'Misses'],
+  statsRows($connect, "SELECT sm.ManagerName, SUM(f.nbPoint) AS pts, COUNT(*) AS rounds, SUM(f.isMiss) AS misses
+                       FROM gfeudround f INNER JOIN spiritmanager sm ON sm.SpiritManager_ID = f.spiritmanager_ID
+                       GROUP BY sm.SpiritManager_ID, sm.ManagerName ORDER BY pts DESC, rounds ASC LIMIT 10"));
+echo statsBoard('Ranking support', 'total support given', ['Support', 'Choices', 'Tier 2+'],
+  statsRows($connect, "SELECT sm.ManagerName, SUM(gss.supportNb) AS support, COUNT(*) AS choices, SUM(gss.tierLevel >= 2) AS upgraded
+                       FROM galaxysurveysupport gss INNER JOIN spiritmanager sm ON sm.SpiritManager_ID = gss.spiritmanager_ID
+                       WHERE gss.surveychoice_ID > 0 GROUP BY sm.SpiritManager_ID, sm.ManagerName ORDER BY support DESC, choices DESC LIMIT 10"));
+echo '</div></div><br><br>';
 
 // Players
 
