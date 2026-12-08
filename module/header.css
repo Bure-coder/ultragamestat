@@ -3361,8 +3361,8 @@ a.button1.rfCancel:hover{ background: #7a2222 !important; border-color: #d04040 
 .svHead{ color: #6a9aa6; font-size: 10px; letter-spacing: 1px; margin-bottom: 4px; text-transform: uppercase; }
 .svHead span:nth-child(n+3), .svT{ text-align: center; }
 .svChoice{ border-top: 1px solid rgba(61,245,255,.1); padding: 6px 0; }
-.svName{ color: #fff; font-size: 14px; overflow-wrap: anywhere; }
-.svName b{ color: #7fdcee; display: inline-block; margin-right: 8px; min-width: 16px; }
+.svName{ color: #fff; font-size: 14px; overflow-wrap: anywhere; padding-left: 26px; position: relative; }
+.svName b{ color: #7fdcee; left: 0; min-width: 16px; position: absolute; top: 0; }
 .svBar{ background: rgba(0,0,0,.45); border-radius: 6px; height: 20px; overflow: hidden; }
 .svBar span{ align-items: center; background: linear-gradient(90deg, #17799f, #2dd5ff); box-sizing: border-box; color: #fff; display: flex; font-size: 12px; font-weight: bold; height: 100%; min-width: 26px; padding: 0 6px; }
 .svT{ color: #cfeff5; font-size: 13px; }
@@ -3397,3 +3397,6 @@ a.button1.rfCancel:hover{ background: #7a2222 !important; border-color: #d04040 
 .svLoreForm label{ color: #6a9aa6; display: flex; flex: 1 1 180px; flex-direction: column; font-size: 10px; gap: 3px; letter-spacing: 1px; text-transform: uppercase; }
 .svLoreForm select{ background: #04131a; border: 1px solid #1f6f7a; border-radius: 6px; box-sizing: border-box; color: #d4f4f7; font-size: 14px; height: 34px; letter-spacing: 0; padding: 0 8px; text-transform: none; width: 100%; }
 .svName .svChip{ margin-left: 6px; vertical-align: middle; }
+/* the + glyph sits high in its box: push it to the middle */
+.svPlus{ box-sizing: border-box; padding-top: 2.4px; }
+.svPlusSmall{ padding-top: 2.8px; }

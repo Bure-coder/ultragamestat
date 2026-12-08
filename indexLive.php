@@ -88,6 +88,7 @@ if ( isSuperAdmin() && isset($_POST["sentSendShard"]) ){
 
   if ( $rowShard ){
     probeGrantShards($connect, $toId, (int)$rowShard['galaxylore_ID'], 1);
+    shardLogAdd($connect, $toId, (int)$_SESSION["ManagerId"], $choiceId, (int)$rowShard['galaxylore_ID'], 1);
     $_SESSION["toast"] = "Sent 1 ".$rowShard['Title']." shard to ".$rowShard['ManagerName'].".";
   }else{
     $_SESSION["toast"] = "Link the choice to a lore entry first.";

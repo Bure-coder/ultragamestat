@@ -389,6 +389,7 @@
 
   // Guild raid (bomb + fight actions)
   require __DIR__.'/guildRaid.php';
+  require __DIR__.'/shardLog.php';
 
   // Probe Launcher (JSON action)
   require __DIR__.'/probe.php';
