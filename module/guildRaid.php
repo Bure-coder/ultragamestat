@@ -162,9 +162,28 @@
     raidGuildXp($connect, $guildId, RAID_GUILD_XP * $tier);
   }
 
-  function raidLog($connect, $managerId, $guildId, $raidId, $damage, $activityId) {
-    mysqli_query($connect, "INSERT INTO guildactivity (galaxyactivity_ID, activityItem_ID, spiritmanager_ID, guild_ID, totalDamage)
-                            VALUES (".(int)$activityId.", ".(int)$raidId.", ".(int)$managerId.", ".(int)$guildId.", ".(int)$damage.")");
+  // The raid log (guildactivity) is the guild's own log: its rows have a kind (sql/raid_log_kind.sql), not a story activity id.
+  // Without the kind column the old ids are used (16 bomb, 17 fight).
+  define('RAID_LOG_BOMB', 1);
+  define('RAID_LOG_FIGHT', 2);
+
+  function raidLogKindReady($connect) {
+    static $ready = null;
+    if ($ready === null) {
+      $r = mysqli_query($connect, "SHOW COLUMNS FROM guildactivity LIKE 'kind'");
+      $ready = ($r && mysqli_num_rows($r) > 0);
+    }
+    return $ready;
+  }
+
+  function raidLog($connect, $managerId, $guildId, $raidId, $damage, $kind) {
+    if (raidLogKindReady($connect)) {
+      mysqli_query($connect, "INSERT INTO guildactivity (galaxyactivity_ID, kind, activityItem_ID, spiritmanager_ID, guild_ID, totalDamage)
+                              VALUES (0, ".(int)$kind.", ".(int)$raidId.", ".(int)$managerId.", ".(int)$guildId.", ".(int)$damage.")");
+    } else {
+      mysqli_query($connect, "INSERT INTO guildactivity (galaxyactivity_ID, activityItem_ID, spiritmanager_ID, guild_ID, totalDamage)
+                              VALUES (".($kind == RAID_LOG_FIGHT ? 17 : 16).", ".(int)$raidId.", ".(int)$managerId.", ".(int)$guildId.", ".(int)$damage.")");
+    }
   }
 
   // The boss as a fight unit: the stats of the galaxyraid row, with a floor so the guild boss always hits and is tough.
@@ -204,7 +223,7 @@
         raidReleaseClaim($connect, $raidManagerId, $raidId);
         $msg = $boss['Name']." is already defeated.";
       } else {
-        raidLog($connect, $raidManagerId, $boss['guild_ID'], $raidId, $res['applied'], 16);
+        raidLog($connect, $raidManagerId, $boss['guild_ID'], $raidId, $res['applied'], RAID_LOG_BOMB);
         $msg = "You threw a bomb for ".$res['applied']." damage!";
         $skill = addSkillExp($raidManagerId, 13, "Raid", $connect);
         if ( $skill ) { $msg .= " ".$skill; }
@@ -280,7 +299,7 @@
     if ( $bossDmg > 0 ) {
       $res = raidApplyDamage($connect, $raidManagerId, $boss['guild_ID'], $raidId, $bossDmg);
       $removed = $res['applied'];
-      if ( $removed > 0 ) { raidLog($connect, $raidManagerId, $boss['guild_ID'], $raidId, $removed, 17); }
+      if ( $removed > 0 ) { raidLog($connect, $raidManagerId, $boss['guild_ID'], $raidId, $removed, RAID_LOG_FIGHT); }
       if ( $res['defeated'] ) { raidRewards($connect, $boss['guild_ID'], $raidId, $boss['tierLevel'], $boss['maxHP']); $defeated = true; }
     }
     $skill = addSkillExp($raidManagerId, 13, "Raid", $connect);

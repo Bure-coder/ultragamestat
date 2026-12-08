@@ -198,10 +198,11 @@
           while ($resultRank && ($r = mysqli_fetch_assoc($resultRank))) { $ranks[] = $r; $sumDamage += (int)$r['totalDamage']; }
           $topDamage = count($ranks) ? max(1, (int)$ranks[0]['totalDamage']) : 1;
 
-          $resultLog = mysqli_query($connect, "SELECT ga.galaxyactivity_ID, ga.totalDamage, ga.DateCreated, sm.ManagerName, sm.galaxycard_ID
+          $logKind = raidLogKindReady($connect);
+          $resultLog = mysqli_query($connect, "SELECT ".($logKind ? "ga.kind = ".RAID_LOG_FIGHT : "ga.galaxyactivity_ID = 17")." AS isFight, ga.totalDamage, ga.DateCreated, sm.ManagerName, sm.galaxycard_ID
                                                FROM guildactivity ga
                                                INNER JOIN spiritmanager sm ON sm.SpiritManager_ID = ga.spiritmanager_ID
-                                               WHERE ga.guild_ID = $guildId AND ga.galaxyactivity_ID IN (16, 17) AND ga.activityItem_ID = $raidId
+                                               WHERE ga.guild_ID = $guildId AND ".($logKind ? "ga.kind IN (".RAID_LOG_BOMB.", ".RAID_LOG_FIGHT.")" : "ga.galaxyactivity_ID IN (16, 17)")." AND ga.activityItem_ID = $raidId
                                                ORDER BY ga.DateCreated DESC LIMIT 25");
 
           echo '<div class="raidBoss'.($defeated ? ' defeated' : '').'" data-raid="'.$raidId.'">
@@ -239,7 +240,7 @@
             echo $l['galaxycard_ID'] > 0
               ? '<div class="cardItem cardAvatar mini" style="background-image: url(DATA/CARD/'.(int)$l['galaxycard_ID'].'_tn.jpg);"></div>'
               : '<div class="cardItem cardAvatar mini cardAvatarDefault" style="background:#000;"></div>';
-            echo '<span class="cMain"><b>'.htmlspecialchars($l['ManagerName']).'</b><span class="cSub">'.($l['galaxyactivity_ID'] == 17 ? 'Fought' : 'Threw a bomb at').' '.htmlspecialchars($row['Name']).'</span></span>
+            echo '<span class="cMain"><b>'.htmlspecialchars($l['ManagerName']).'</b><span class="cSub">'.($l['isFight'] ? 'Fought' : 'Threw a bomb at').' '.htmlspecialchars($row['Name']).'</span></span>
                   <span class="cPts">+'.(int)$l['totalDamage'].' DMG</span>
                   <span class="cDate" title="'.date("Y-m-d - H:i", strtotime($l['DateCreated'])).'">'.timeAgo($l['DateCreated']).'</span>
                 </div>';

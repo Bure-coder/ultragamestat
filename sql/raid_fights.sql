@@ -2,5 +2,5 @@
 -- Fights played before this change are rebuilt from the raid log (only the fights that hurt the boss were logged, id 17).
 UPDATE `graidjctmanager` m
    SET m.`totalFights` = (SELECT COUNT(*) FROM `guildactivity` ga
-                          WHERE ga.`galaxyactivity_ID` = 17 AND ga.`spiritmanager_ID` = m.`spiritmanager_ID` AND ga.`activityItem_ID` = m.`galaxyraid_ID`)
+                          WHERE ga.`kind` = 2 AND ga.`spiritmanager_ID` = m.`spiritmanager_ID` AND ga.`activityItem_ID` = m.`galaxyraid_ID`)
  WHERE m.`totalFights` = 0;
