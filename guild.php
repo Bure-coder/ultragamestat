@@ -140,7 +140,7 @@
     echo '<div class="consolePanel compactPanel raidPanel">
           <h2>Guild Raid</h2>
           <p class="taskDescr">Defeat the raid boss with your guildmates.
-            <span class="helpTip"><button type="button" class="helpBtn" aria-label="More about rewards">?</button><span class="helpTxt" role="tooltip">Everyone who damaged the boss is rewarded when it falls, more for more damage. Players who threw a bomb in the last 24 hours also get a base reward, even if the boss falls fast. Each boss defeated gives the guild XP, and a higher guild level makes the bomb stronger.</span></span></p>
+            <span class="helpTip"><button type="button" class="helpBtn" aria-label="More about rewards">?</button><span class="helpTxt" role="tooltip">Everyone who damages the boss earns rewards when it falls, more for more damage. Bomb daily for a base reward.</span></span></p>
 
           <form id="addRaidForm" method="post" action="">
             <input type="hidden" name="sentAddRaid" value="1">
@@ -238,7 +238,7 @@
             echo $l['galaxycard_ID'] > 0
               ? '<div class="cardItem cardAvatar mini" style="background-image: url(DATA/CARD/'.(int)$l['galaxycard_ID'].'_tn.jpg);"></div>'
               : '<div class="cardItem cardAvatar mini cardAvatarDefault" style="background:#000;"></div>';
-            echo '<span class="cMain"><b>'.htmlspecialchars($l['ManagerName']).'</b><span class="cSub">'.($l['galaxyactivity_ID'] == 17 ? 'fought' : 'threw a bomb at').' '.htmlspecialchars($row['Name']).'</span></span>
+            echo '<span class="cMain"><b>'.htmlspecialchars($l['ManagerName']).'</b><span class="cSub">'.($l['galaxyactivity_ID'] == 17 ? 'Fought' : 'Threw a bomb at').' '.htmlspecialchars($row['Name']).'</span></span>
                   <span class="cPts">+'.(int)$l['totalDamage'].' DMG</span>
                   <span class="cDate" title="'.date("Y-m-d - H:i", strtotime($l['DateCreated'])).'">'.timeAgo($l['DateCreated']).'</span>
                 </div>';
