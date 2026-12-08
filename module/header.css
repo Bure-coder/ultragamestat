@@ -3450,3 +3450,9 @@ details[open] > summary.ptRow::before{ transform: rotate(90deg); }
 .svPlus::after, .nodeEditBtn::after{ height: 12px; width: 2px; }
 .svPlusSmall::before, .nodeEditBtn::before{ width: 10px; }
 .svPlusSmall::after, .nodeEditBtn::after{ height: 10px; }
+.influencePlus{ font-size: 0; line-height: 0; padding: 0; position: relative; }
+.influencePlus::before, .influencePlus::after{ background: currentColor; border-radius: 1px; content: ''; left: 50%; position: absolute; top: 50%; transform: translate(-50%, -50%); }
+.influencePlus::before{ height: 2px; width: 12px; }
+.influencePlus::after{ height: 12px; width: 2px; }
+.influenceRow.compact .influencePlus::before{ width: 10px; }
+.influenceRow.compact .influencePlus::after{ height: 10px; }
