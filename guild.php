@@ -153,6 +153,16 @@
       $raidHeroCards = [];
       foreach ($myHeroes as $hero) { $raidHeroCards[] = heroUnit($connect, $hero); }
       $raidTeamSize = min(HERO_TEAM_SIZE, count($raidHeroCards));
+      $resultGl = mysqli_query($connect, "SELECT guildLvl, guildExp FROM guild WHERE guild_ID = $guildId");
+      $rowGl = $resultGl ? mysqli_fetch_assoc($resultGl) : ['guildLvl' => 1, 'guildExp' => 0];
+      $glLevel = max(1, (int)$rowGl['guildLvl']);
+      $glNeed = guildXpNeeded($glLevel);
+      $glPct = min(100, round((int)$rowGl['guildExp'] / $glNeed * 100));
+      $bombRange = raidBombRange($glLevel);
+      echo '<div class="guildLevel"><span class="glvName">Guild level <b>'.$glLevel.'</b></span>
+              <span class="glvBar"><span style="width:'.$glPct.'%"></span></span>
+              <span class="glvXp">'.(int)$rowGl['guildExp'].' / '.$glNeed.' XP</span>
+              <span class="glvBomb" title="Bomb damage grows with the guild level. Defeating bosses gives guild XP.">Bomb <b>'.$bombRange[0].'-'.$bombRange[1].'</b> dmg</span></div>';
       $raidToken = raidTokenInfo($connect, $managerId);
       $fightHtml = '';
 
@@ -205,7 +215,7 @@
             $fightDisabled = ($raidTeamSize == 0 || $raidToken['qty'] < 1);
             $fightTitle = $raidTeamSize == 0 ? 'You need a hero to fight' : ($raidToken['qty'] < 1 ? 'No Raid tokens left' : 'Send 3 heroes into a 3 turn battle (1 Raid token)');
             echo '<div class="raidBtns">
-                    <a href="javascript:;" class="button1 small raidBtn btAddRaid" data-kind="bomb" data-remain="'.(int)$row['bombRemain'].'" rel="'.$raidId.'" title="3-5 damage"><span class="raidBtnTxt">Bomb</span></a>
+                    <a href="javascript:;" class="button1 small raidBtn btAddRaid" data-kind="bomb" data-remain="'.(int)$row['bombRemain'].'" rel="'.$raidId.'" title="'.$bombRange[0].'-'.$bombRange[1].' damage"><span class="raidBtnTxt">Bomb</span></a>
                     <a href="javascript:;" class="button1 small raidBtn btFight'.($fightDisabled ? ' disabled' : '').'" data-kind="fight" data-remain="0" rel="'.$raidId.'" title="'.$fightTitle.'"><span class="raidBtnTxt">Fight</span></a>
                     <span class="raidTokens" title="Raid tokens: 1 every 10 hours, max 3">'.(int)$raidToken['qty'].' / '.(int)$raidToken['max'].' tokens</span>
                   </div>';
@@ -293,7 +303,17 @@
       }
     }
 
+    if (!empty($raidLevelUp)) {
+      echo '<div class="raidFight open" id="guildLevelUp"><div class="raidFightBox lvBox">
+              <div class="lvTitle">Guild level up!</div>
+              <div class="lvBig">'.htmlspecialchars($raidLevelUp['guild']).' reached level <b>'.(int)$raidLevelUp['level'].'</b></div>
+              <p>Your bomb now deals <b>'.$raidLevelUp['min'].'-'.$raidLevelUp['max'].'</b> damage.</p>
+              <a href="javascript:;" class="button1" id="lvContinue">Continue</a>
+            </div></div>';
+    }
+
     echo '</div>';
+
 
 
 
@@ -467,6 +487,8 @@
 
 
 <script type='text/javascript'>
+
+  $("#lvContinue").click(function(){ $("#guildLevelUp").remove(); });
 
   $(".btJoin").click(function() {
     var itemId = $(this).attr('rel');

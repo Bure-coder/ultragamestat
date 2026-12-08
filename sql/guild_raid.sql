@@ -37,3 +37,16 @@ INSERT INTO `galaxytokentype` (`galaxytokentype_ID`, `active`, `Name`) VALUES
 -- progress in proportion (e.g. 80 / 100 becomes 800 / 1000).
 UPDATE `guildjctraid` SET `currentHP` = `currentHP` * 10 WHERE `galaxyraid_ID` = 1 AND `currentHP` > 0;
 UPDATE `galaxyraid` SET `maxHP` = 1000 WHERE `galaxyraid_ID` = 1;
+
+-- Guild XP: guild.guildLvl / guild.guildExp already exist. A level up is announced to every member once.
+CREATE TABLE IF NOT EXISTS `guildnotice` (
+  `guildnotice_ID` int(11) NOT NULL AUTO_INCREMENT,
+  `guild_ID` int(11) NOT NULL,
+  `spiritmanager_ID` int(11) NOT NULL,
+  `kind` varchar(20) NOT NULL DEFAULT 'levelup',
+  `value` int(11) NOT NULL DEFAULT 0,
+  `seen` tinyint(1) NOT NULL DEFAULT 0,
+  `DateCreated` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`guildnotice_ID`),
+  KEY `idx_manager_seen` (`spiritmanager_ID`, `seen`)
+) ENGINE=InnoDB DEFAULT CHARSET=latin1;

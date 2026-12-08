@@ -10,10 +10,13 @@
        - Defeat: the request that brings the HP to 0 claims guildjctraid.rewarded and hands out the rewards once:
          everyone who damaged the boss gets credits/XP by damage share, and whoever threw a bomb in the last 24 hours
          gets a base reward too. Each reward is logged in guildraidreward (shown once as a toast).
+     Guild XP: a defeated boss gives the guild RAID_GUILD_XP x tier XP. Level N needs 100 x N XP. Each guild level makes the
+     bomb stronger (raidBombRange) and every member gets an alert on the guild page (table guildnotice).
      Tables: sql/guild_raid.sql. A new boss every Monday midnight is not done yet. */
 
-  const RAID_BOMB_MIN = 3;
-  const RAID_BOMB_MAX = 5;
+  const RAID_BOMB_BASE = [5, 8];       // bomb damage range of a level 1 guild...
+  const RAID_BOMB_PER_LEVEL = [2, 3];  // ...plus this per guild level above 1 (level 2: 7-11, level 3: 9-14...)
+  const RAID_GUILD_XP = 100;           // guild XP for a defeated boss, x boss tier
   const RAID_BOMB_HOURS = 12;          // x boss tier
   const RAID_TOKEN_HOURS = 10;         // 1 Raid token every 10 hours...
   const RAID_TOKEN_MAX = 3;            // ...up to 3; a fight costs 1
@@ -31,12 +34,38 @@
     return regenTokens($connect, $managerId, TOKEN_RAID, RAID_TOKEN_HOURS, RAID_TOKEN_MAX);
   }
 
+  function guildXpNeeded($level) { return 100 * max(1, (int)$level); }
+
+  // [min, max] damage of a bomb for a guild level
+  function raidBombRange($guildLevel) {
+    $up = max(0, (int)$guildLevel - 1);
+    return [RAID_BOMB_BASE[0] + RAID_BOMB_PER_LEVEL[0] * $up, RAID_BOMB_BASE[1] + RAID_BOMB_PER_LEVEL[1] * $up];
+  }
+
+  // Adds guild XP (only called by the request that claimed the defeat rewards). A level up is announced to every member.
+  function raidGuildXp($connect, $guildId, $xp) {
+    $guildId = (int)$guildId;
+    $result = mysqli_query($connect, "SELECT guildLvl, guildExp FROM guild WHERE guild_ID = $guildId");
+    $row = $result ? mysqli_fetch_assoc($result) : null;
+    if (!$row) { return; }
+    $level = max(1, (int)$row['guildLvl']);
+    $exp = (int)$row['guildExp'] + (int)$xp;
+    $before = $level;
+    while ($exp >= guildXpNeeded($level)) { $exp -= guildXpNeeded($level); $level++; }
+    mysqli_query($connect, "UPDATE guild SET guildLvl = $level, guildExp = $exp WHERE guild_ID = $guildId");
+    if ($level > $before) {
+      mysqli_query($connect, "INSERT INTO guildnotice (guild_ID, spiritmanager_ID, kind, value)
+                              SELECT $guildId, spiritmanager_ID, 'levelup', $level FROM guildjctmanager WHERE guild_ID = $guildId");
+    }
+  }
+
   function raidReady($connect) {
     static $ready = null;
     if ($ready === null) {
       $a = mysqli_query($connect, "SHOW COLUMNS FROM guildjctraid LIKE 'rewarded'");
       $b = mysqli_query($connect, "SHOW TABLES LIKE 'guildraidreward'");
-      $ready = ($a && mysqli_num_rows($a) > 0 && $b && mysqli_num_rows($b) > 0);
+      $c = mysqli_query($connect, "SHOW TABLES LIKE 'guildnotice'");
+      $ready = ($a && mysqli_num_rows($a) > 0 && $b && mysqli_num_rows($b) > 0 && $c && mysqli_num_rows($c) > 0);
     }
     return $ready;
   }
@@ -44,10 +73,11 @@
   // The guild boss of a member (null when the player is not in that guild or the boss is not assigned)
   function raidBoss($connect, $managerId, $raidId) {
     $managerId = (int)$managerId; $raidId = (int)$raidId;
-    $result = mysqli_query($connect, "SELECT gr.*, gjr.guild_ID, gjr.currentHP
+    $result = mysqli_query($connect, "SELECT gr.*, gjr.guild_ID, gjr.currentHP, g.guildLvl
                                       FROM guildjctmanager gjm
                                       INNER JOIN guildjctraid gjr ON gjr.guild_ID = gjm.guild_ID AND gjr.galaxyraid_ID = $raidId
                                       INNER JOIN galaxyraid gr ON gr.galaxyraid_ID = gjr.galaxyraid_ID AND gr.Active = 1
+                                      INNER JOIN guild g ON g.guild_ID = gjr.guild_ID
                                       WHERE gjm.spiritmanager_ID = $managerId LIMIT 1");
     return $result ? mysqli_fetch_assoc($result) : null;
   }
@@ -128,6 +158,8 @@
       mysqli_query($connect, "INSERT INTO guildraidreward (guild_ID, galaxyraid_ID, spiritmanager_ID, damage, credits, exp, activeBonus)
                               VALUES ($guildId, $raidId, $id, $damage, $credits, $exp, ".((int)$p['active'] ? 1 : 0).")");
     }
+
+    raidGuildXp($connect, $guildId, RAID_GUILD_XP * $tier);
   }
 
   function raidLog($connect, $managerId, $guildId, $raidId, $damage, $activityId) {
@@ -165,7 +197,8 @@
     } else if ( !raidClaim($connect, $raidManagerId, $boss['guild_ID'], $raidId, RAID_BOMB_HOURS * max(1, (int)$boss['tierLevel'])) ) {
       $msg = "Your bomb is not ready yet.";
     } else {
-      $dmg = rand(RAID_BOMB_MIN, RAID_BOMB_MAX);
+      $range = raidBombRange($boss['guildLvl']);
+      $dmg = rand($range[0], $range[1]);
       $res = raidApplyDamage($connect, $raidManagerId, $boss['guild_ID'], $raidId, $dmg);
       if ( $res['applied'] < 1 ) {
         raidReleaseClaim($connect, $raidManagerId, $raidId);
@@ -264,5 +297,20 @@
       mysqli_query($connect, "UPDATE guildraidreward SET seen = 1 WHERE guildraidreward_ID IN (".implode(',', $ids).")");
       $note = "The guild boss was defeated! Your reward: ".number_format($credits)." credits and ".number_format($exp)." XP.";
       $_SESSION["toast"] = empty($_SESSION["toast"]) ? $note : $_SESSION["toast"]." ".$note;
+    }
+  }
+
+  /* Guild level ups waiting to be announced (alert on the guild page, shown once) */
+  $raidLevelUp = null;
+  if ( isset($_SESSION["ManagerId"]) && basename($_SERVER['SCRIPT_NAME'] ?? '') == 'guild.php' && raidReady($connect) ){
+    $noticeManagerId = (int)$_SESSION["ManagerId"];
+    $result = mysqli_query($connect, "SELECT n.guildnotice_ID, n.value, g.Name FROM guildnotice n INNER JOIN guild g ON g.guild_ID = n.guild_ID
+                                      WHERE n.spiritmanager_ID = $noticeManagerId AND n.kind = 'levelup' AND n.seen = 0 ORDER BY n.guildnotice_ID");
+    $ids = []; $top = null;
+    while ($result && ($row = mysqli_fetch_assoc($result))) { $ids[] = (int)$row['guildnotice_ID']; $top = $row; }
+    if ( count($ids) ){
+      mysqli_query($connect, "UPDATE guildnotice SET seen = 1 WHERE guildnotice_ID IN (".implode(',', $ids).")");
+      $range = raidBombRange((int)$top['value']);
+      $raidLevelUp = ['guild' => $top['Name'], 'level' => (int)$top['value'], 'min' => $range[0], 'max' => $range[1]];
     }
   }

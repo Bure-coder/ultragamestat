@@ -3277,3 +3277,19 @@ a.button1.rfCancel:hover{ background: #7a2222 !important; border-color: #d04040 
 .rfXpGain i{ color: #ffd060; display: block; font-size: 11px; font-style: normal; letter-spacing: 1px; text-transform: uppercase; }
 .rfHero.xpMode .heroPickImg{ position: relative; }
 @media (max-width: 560px){ .rfHero .heroPickImg{ height: 96px; } }
+
+/* Guild level (raid panel) and the level up alert */
+.guildLevel{ align-items: center; background: rgba(127,220,238,.06); border: 1px solid rgba(127,220,238,.25); border-radius: 6px; display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 6px 0 12px; padding: 8px 12px; }
+.glvName{ color: #c9ecf5; }
+.glvName b{ color: #7fdcee; font-size: 18px; }
+.glvBar{ background: #0b1722; border: 1px solid #1f6f7a; border-radius: 4px; display: block; flex: 1 1 120px; height: 10px; max-width: 260px; overflow: hidden; }
+.glvBar span{ background: linear-gradient(90deg, #2a6fd6, #3df5ff); display: block; height: 100%; }
+.glvXp{ color: #9bb; font-family: 'Courier New', monospace; font-size: 12px; }
+.glvBomb{ color: #9bb; font-size: 13px; margin-left: auto; }
+.glvBomb b{ color: #ffd060; font-family: 'Courier New', monospace; }
+.lvBox{ max-width: 420px; text-align: center; }
+.lvTitle{ color: #ffd060; font-size: 26px; font-weight: bold; letter-spacing: 3px; margin: 6px 0 12px; text-transform: uppercase; }
+.lvBig{ color: #fff; font-size: 18px; }
+.lvBig b{ color: #7fdcee; font-size: 28px; }
+.lvBox p{ color: #c9ecf5; font-size: 16px; margin: 14px 0 20px; }
+.lvBox p b{ color: #ffd060; font-size: 20px; }
