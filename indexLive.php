@@ -77,21 +77,48 @@ if ( isSuperAdmin() && isset($_POST["sentSendShard"]) ){
   $choiceId = (int)$_POST["surveyChoice_ID"];
   $toId = (int)$_POST["spiritmanager_ID"];
 
-  // the choice must be linked to a lore entry and the player must really support it
-  $resultShard = mysqli_query($connect, "SELECT sc.galaxylore_ID, gl.Title, sm.ManagerName
+  // the player must really support the choice; the choice gives lore shards, else NPC shards, else hero (card) shards
+  $resultShard = mysqli_query($connect, "SELECT sc.galaxylore_ID, sc.npcImg_ID, sc.galaxycard_ID, sm.ManagerName
                                          FROM surveychoice sc
-                                         INNER JOIN galaxylore gl ON gl.galaxylore_ID = sc.galaxylore_ID
                                          INNER JOIN galaxysurveysupport gss ON gss.surveychoice_ID = sc.surveyChoice_ID AND gss.spiritmanager_ID = $toId
                                          INNER JOIN spiritmanager sm ON sm.SpiritManager_ID = gss.spiritmanager_ID
-                                         WHERE sc.surveyChoice_ID = $choiceId AND sc.galaxylore_ID > 0");
+                                         WHERE sc.surveyChoice_ID = $choiceId");
   $rowShard = $resultShard ? mysqli_fetch_assoc($resultShard) : null;
+  $kind = ''; $targetId = 0; $targetName = '';
 
   if ( $rowShard ){
-    probeGrantShards($connect, $toId, (int)$rowShard['galaxylore_ID'], 1);
-    shardLogAdd($connect, $toId, (int)$_SESSION["ManagerId"], $choiceId, (int)$rowShard['galaxylore_ID'], 1);
-    $_SESSION["toast"] = "Sent 1 ".$rowShard['Title']." shard to ".$rowShard['ManagerName'].".";
+    $loreId = (int)$rowShard['galaxylore_ID'];
+    $npcId = (int)$rowShard['npcImg_ID'];
+    $cardId = (int)$rowShard['galaxycard_ID'];
+
+    if ( $loreId > 0 ){
+      $r = mysqli_query($connect, "SELECT Title FROM galaxylore WHERE galaxylore_ID = $loreId");
+      $t = $r ? mysqli_fetch_assoc($r) : null;
+      if ( $t ){ $kind = 'lore'; $targetId = $loreId; $targetName = $t['Title']; probeGrantShards($connect, $toId, $loreId, 1); }
+    }
+    if ( $kind == '' && $npcId > 0 ){
+      $r = mysqli_query($connect, "SELECT galaxynpc_ID, tierLevel, Dmg, Stamina, npcName FROM galaxynpc WHERE galaxynpc_ID = $npcId");
+      $npc = $r ? mysqli_fetch_assoc($r) : null;
+      if ( $npc ){ $kind = 'npc'; $targetId = $npcId; $targetName = $npc['npcName']; giveNpcShards($connect, $toId, $npc, 1); }
+    }
+    if ( $kind == '' && $cardId > 0 ){
+      $r = mysqli_query($connect, "SELECT galaxycard_ID, cardName FROM galaxycard WHERE galaxycard_ID = $cardId");
+      $card = $r ? mysqli_fetch_assoc($r) : null;
+      if ( $card ){
+        $kind = 'card'; $targetId = $cardId; $targetName = $card['cardName'];
+        mysqli_query($connect, "UPDATE gshardjctmanager SET Qty = Qty + 1, totalClaim = totalClaim + 1, DateLastClaim = NOW() WHERE galaxyshard_ID = $cardId AND spiritmanager_ID = $toId");
+        if ( mysqli_affected_rows($connect) < 1 ){
+          mysqli_query($connect, "INSERT INTO gshardjctmanager (`galaxyshard_ID`, `spiritmanager_ID`, `Qty`, `totalClaim`) VALUES ('$cardId', '$toId', 1, 1)");
+        }
+      }
+    }
+  }
+
+  if ( $kind != '' ){
+    shardLogAdd($connect, $toId, (int)$_SESSION["ManagerId"], $choiceId, $kind, $targetId, 1);
+    $_SESSION["toast"] = "Sent 1 ".$targetName." shard to ".$rowShard['ManagerName'].".";
   }else{
-    $_SESSION["toast"] = "Link the choice to a lore entry first.";
+    $_SESSION["toast"] = "Link the choice to a lore entry, NPC or card first.";
   }
 
   header("Location: ".$indexPage."#surveyOverview");
@@ -1443,10 +1470,19 @@ if ( isset($_POST["sentAdminSurvey"]) ){
             ORDER BY support DESC, sc.Title");
         while ($rowC = mysqli_fetch_assoc($resultSvChoices)) { $svChoices[(int)$rowC['survey_ID']][] = $rowC; }
 
-        // lore entry each choice is linked to (column from sql/survey_choice_lore.sql, ignored until it exists)
-        $svLoreLink = [];
-        $resultSvLink = mysqli_query($connect, "SELECT surveyChoice_ID, galaxylore_ID FROM surveychoice WHERE galaxylore_ID > 0");
-        while ($resultSvLink && ($rowL = mysqli_fetch_assoc($resultSvLink))) { $svLoreLink[(int)$rowL['surveyChoice_ID']] = (int)$rowL['galaxylore_ID']; }
+        // what each choice is linked to: lore entry (sql/survey_choice_lore.sql, ignored until it exists), NPC or card
+        $svLoreLink = []; $svOtherLink = [];
+        $resultSvLink = mysqli_query($connect, "SELECT sc.surveyChoice_ID, sc.galaxylore_ID, sc.npcImg_ID, sc.galaxycard_ID, gn.npcName, gc.cardName
+                                                FROM surveychoice sc
+                                                LEFT JOIN galaxynpc gn ON gn.galaxynpc_ID = sc.npcImg_ID AND sc.npcImg_ID > 0
+                                                LEFT JOIN galaxycard gc ON gc.galaxycard_ID = sc.galaxycard_ID AND sc.galaxycard_ID > 0
+                                                WHERE sc.galaxylore_ID > 0 OR sc.npcImg_ID > 0 OR sc.galaxycard_ID > 0");
+        while ($resultSvLink && ($rowL = mysqli_fetch_assoc($resultSvLink))) {
+          $cid = (int)$rowL['surveyChoice_ID'];
+          $svLoreLink[$cid] = (int)$rowL['galaxylore_ID'];
+          if (!empty($rowL['npcName'])) { $svOtherLink[$cid] = ['NPC', $rowL['npcName']]; }
+          elseif (!empty($rowL['cardName'])) { $svOtherLink[$cid] = ['Card', $rowL['cardName']]; }
+        }
 
         $svLore = [];
         $resultSvLore = mysqli_query($connect, "SELECT galaxylore_ID, Title FROM galaxylore WHERE Active = 1 AND parentLore_ID = 0 ORDER BY Title");
@@ -1539,7 +1575,7 @@ if ( isset($_POST["sentAdminSurvey"]) ){
               $cid = (int)$c['surveyChoice_ID'];
               echo '<div class="svChoice">
                       <div class="svChoiceRow">
-                        <span class="svName"><b>'.($i + 1).'</b>'.$h($c['Title']).(isset($svLore[$svLoreLink[$cid] ?? 0]) ? ' <span class="svChip">Lore: '.$h($svLore[$svLoreLink[$cid]]).'</span>' : '').'</span>
+                        <span class="svName"><b>'.($i + 1).'</b>'.$h($c['Title']).(isset($svLore[$svLoreLink[$cid] ?? 0]) ? ' <span class="svChip">Lore: '.$h($svLore[$svLoreLink[$cid]]).'</span>' : '').(isset($svOtherLink[$cid]) ? ' <span class="svChip">'.$h($svOtherLink[$cid][0]).': '.$h($svOtherLink[$cid][1]).'</span>' : '').'</span>
                         <span class="svBar"><span style="width:'.round((int)$c['support'] / $max * 100).'%">'.(int)$c['support'].'</span></span>
                         <span class="svT" title="Supporters at tier 1">'.(int)$c['t1'].'</span>
                         <span class="svT" title="Supporters at tier 2">'.(int)$c['t2'].'</span>
@@ -1562,9 +1598,9 @@ if ( isset($_POST["sentAdminSurvey"]) ){
               }
               foreach ($svSupporters[$cid] ?? [] as $sup) {
                 echo '<div class="svSup"><span>'.$h($sup['ManagerName']).'</span><span><b>'.(int)$sup['supportNb'].'</b> support</span><span class="svChip">Tier '.(int)$sup['tierLevel'].'</span>
-                        '.(($svLoreLink[$cid] ?? 0) > 0
+                        '.((($svLoreLink[$cid] ?? 0) > 0 || isset($svOtherLink[$cid]))
                           ? '<form action="" method="post" onsubmit="return confirm(\'Send 1 shard to '.$h(addslashes($sup['ManagerName'])).'?\')"><input type="hidden" name="sentSendShard" value="1"><input type="hidden" name="surveyChoice_ID" value="'.$cid.'"><input type="hidden" name="spiritmanager_ID" value="'.(int)$sup['spiritmanager_ID'].'"><button type="submit" class="button1 small">Send shard</button></form>'
-                          : '<button type="button" class="button1 small" disabled title="Link this choice to a lore entry first">Send shard</button>').'</div>';
+                          : '<button type="button" class="button1 small" disabled title="Link this choice to a lore entry, NPC or card first">Send shard</button>').'</div>';
               }
               echo '  <div class="svNew">
                         <button type="button" class="button1 small svPrefill" data-cat="'.$cat.'" data-type="2" data-title="Best '.$h($c['Title']).'">New question about '.$h($c['Title']).'</button>
