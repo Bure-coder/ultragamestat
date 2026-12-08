@@ -58,14 +58,22 @@ if ( isSuperAdmin() && isset($_POST["sentAddChoice"]) ){
 
 if ( isSuperAdmin() && isset($_POST["sentSetChoiceLore"]) ){
   $choiceId = (int)$_POST["surveyChoice_ID"];
-  $loreId = (int)$_POST["galaxylore_ID"];
+  $link = (string)($_POST["choiceLink"] ?? '');   // "lore:6", "npc:5", "card:12" or empty to remove the link
 
   if ( $choiceId > 0 ){
-    // 0 clears the link, otherwise the entry must exist
-    $resultLoreCheck = $loreId > 0 ? mysqli_query($connect, "SELECT galaxylore_ID FROM galaxylore WHERE galaxylore_ID = $loreId") : null;
-    if ( $loreId == 0 || ($resultLoreCheck && mysqli_num_rows($resultLoreCheck) > 0) ){
-      mysqli_query($connect, "UPDATE surveychoice SET galaxylore_ID = $loreId WHERE surveyChoice_ID = $choiceId");
-      $_SESSION["toast"] = $loreId ? "Lore linked." : "Lore link removed.";
+    $loreId = 0; $npcId = 0; $cardId = 0; $valid = ($link === '');
+    if ( preg_match('/^(lore|npc|card):(\d+)$/', $link, $m) ){
+      $id = (int)$m[2];
+      $table = ['lore' => ['galaxylore', 'galaxylore_ID'], 'npc' => ['galaxynpc', 'galaxynpc_ID'], 'card' => ['galaxycard', 'galaxycard_ID']][$m[1]];
+      $r = mysqli_query($connect, "SELECT {$table[1]} FROM {$table[0]} WHERE {$table[1]} = $id");
+      if ( $r && mysqli_num_rows($r) > 0 ){
+        $valid = true;
+        if ( $m[1] == 'lore' ){ $loreId = $id; } elseif ( $m[1] == 'npc' ){ $npcId = $id; } else { $cardId = $id; }
+      }
+    }
+    if ( $valid ){
+      mysqli_query($connect, "UPDATE surveychoice SET galaxylore_ID = $loreId, npcImg_ID = $npcId, galaxycard_ID = $cardId WHERE surveyChoice_ID = $choiceId");
+      $_SESSION["toast"] = $link === '' ? "Link removed." : "Choice linked.";
     }
   }
 
@@ -1484,9 +1492,13 @@ if ( isset($_POST["sentAdminSurvey"]) ){
           elseif (!empty($rowL['cardName'])) { $svOtherLink[$cid] = ['Card', $rowL['cardName']]; }
         }
 
-        $svLore = [];
+        $svLore = []; $svNpcs = []; $svCards = [];
         $resultSvLore = mysqli_query($connect, "SELECT galaxylore_ID, Title FROM galaxylore WHERE Active = 1 AND parentLore_ID = 0 ORDER BY Title");
         while ($resultSvLore && ($rowL = mysqli_fetch_assoc($resultSvLore))) { $svLore[(int)$rowL['galaxylore_ID']] = $rowL['Title']; }
+        $resultSvNpcs = mysqli_query($connect, "SELECT galaxynpc_ID, npcName FROM galaxynpc WHERE active = 1 ORDER BY npcName");
+        while ($resultSvNpcs && ($rowL = mysqli_fetch_assoc($resultSvNpcs))) { $svNpcs[(int)$rowL['galaxynpc_ID']] = $rowL['npcName']; }
+        $resultSvCards = mysqli_query($connect, "SELECT galaxycard_ID, cardName FROM galaxycard WHERE active = 1 ORDER BY cardName");
+        while ($resultSvCards && ($rowL = mysqli_fetch_assoc($resultSvCards))) { $svCards[(int)$rowL['galaxycard_ID']] = $rowL['cardName']; }
 
         // top 8 supporters of every choice
         $svSupporters = [];
@@ -1585,14 +1597,23 @@ if ( isset($_POST["sentAdminSurvey"]) ){
                       <div class="svSupporters" hidden>
                         <form action="" method="post" class="svLoreForm">
                           <input type="hidden" name="sentSetChoiceLore" value="1">
-                          <input type="hidden" name="surveyChoice_ID" value="'.$cid.'">
-                          <label>Lore entry <select name="galaxylore_ID"><option value="0">- None -</option>';
-              foreach ($svLore as $lid => $ltitle) {
-                echo '<option value="'.$lid.'"'.(($svLoreLink[$cid] ?? 0) === $lid ? ' selected' : '').'>'.$h($ltitle).'</option>';
+                          <input type="hidden" name="surveyChoice_ID" value="'.$cid.'">';
+              if (($svLoreLink[$cid] ?? 0) > 0 || isset($svOtherLink[$cid])) {
+                // linked: show what it is linked to, an empty choiceLink removes the link
+                $linkedName = isset($svOtherLink[$cid]) ? $svOtherLink[$cid][0].': '.$svOtherLink[$cid][1] : 'Lore: '.($svLore[$svLoreLink[$cid]] ?? '#'.$svLoreLink[$cid]);
+                echo '<span class="svLinked">Linked to <b>'.$h($linkedName).'</b></span>
+                          <button type="submit" class="button1 small">Remove link</button>';
+              } else {
+                echo '<label>Link to <select name="choiceLink"><option value="">- Choose -</option>';
+                foreach (['Lore' => ['lore', $svLore], 'NPC' => ['npc', $svNpcs], 'Card' => ['card', $svCards]] as $group => $g) {
+                  echo '<optgroup label="'.$group.'">';
+                  foreach ($g[1] as $lid => $ltitle) { echo '<option value="'.$g[0].':'.$lid.'">'.$h($ltitle).'</option>'; }
+                  echo '</optgroup>';
+                }
+                echo '</select></label>
+                          <button type="submit" class="button1 small">Save</button>';
               }
-              echo '</select></label>
-                          <button type="submit" class="button1 small">Save</button>
-                        </form>';
+              echo '</form>';
               if (empty($svSupporters[$cid])) {
                 echo '<p class="svEmpty">No supporters yet.</p>';
               }

@@ -3400,3 +3400,6 @@ a.button1.rfCancel:hover{ background: #7a2222 !important; border-color: #d04040 
 /* the + glyph sits high in its box: push it to the middle */
 .svPlus{ box-sizing: border-box; padding-top: 2.4px; }
 .svPlusSmall{ padding-top: 2.8px; }
+.svLinked{ color: #9bb; flex: 1 1 180px; font-size: 13px; }
+.svLinked b{ color: #fff; }
+.svLoreForm optgroup{ color: #7fdcee; font-style: normal; }
