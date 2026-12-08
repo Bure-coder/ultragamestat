@@ -3322,3 +3322,15 @@ a.button1.rfCancel:hover{ background: #7a2222 !important; border-color: #d04040 
 .helpBtn{ padding: 0; }
 .helpBtn svg{ display: block; height: 14px; width: 14px; }
 .helpBtn svg{ transform: translateY(.3px); }
+
+/* Less plain text: DMG label with icon, token gem, log toggle as a small button, damage dealt on the boss bar */
+.mineLbl{ align-items: center; color: #9bb; display: inline-flex; gap: 4px; letter-spacing: 1px; }
+.mineLbl .statIcon{ color: #ffb03a; display: inline-block; height: 12px; width: 12px; }
+.mineLbl .statIcon svg{ height: 100%; width: 100%; }
+.raidTokens{ align-items: center; display: inline-flex; gap: 6px; }
+.tkGem{ background: radial-gradient(circle at 35% 30%, #aef9ff, #3df5ff 55%, #1f8da0); clip-path: polygon(25% 5%, 75% 5%, 100% 50%, 75% 95%, 25% 95%, 0 50%); display: inline-block; height: 14px; width: 14px; }
+.rfLogToggle{ background: rgba(61,245,255,.08); border: 1px solid #1f6f7a; border-radius: 6px; color: #7fdcee; display: block; font-size: 11px; letter-spacing: 1px; margin: 0 0 8px auto; padding: 3px 10px; text-decoration: none; text-transform: uppercase; width: fit-content; }
+.rfLogToggle:hover{ background: rgba(61,245,255,.18); border-color: #3df5ff; color: #fff; }
+.rfBar.boss{ background: #1a0b0b; overflow: hidden; position: relative; }
+.rfBar.boss .hpFill{ background: linear-gradient(#e24a4a, #a01818); height: 100%; left: 0; position: absolute; top: 0; transition: width .4s; width: 100%; }
+.rfBar.boss .hpLost{ background: linear-gradient(90deg, #fff, rgba(255,255,255,.4)); height: 100%; position: absolute; top: 0; transition: left .4s, width .4s; width: 0; }

@@ -136,6 +136,7 @@
 
 
     // Guild raid ------------- -->
+    require_once __DIR__.'/module/arenaHelpers.php';
     $raidOk = raidReady($connect);
     echo '<div class="consolePanel compactPanel raidPanel">
           <h2>Guild Raid</h2>
@@ -160,10 +161,10 @@
       $glNeed = guildXpNeeded($glLevel);
       $glPct = min(100, round((int)$rowGl['guildExp'] / $glNeed * 100));
       $bombRange = raidBombRange($glLevel);
-      echo '<div class="guildLevel"><span class="glvName">Guild level <b>'.$glLevel.'</b></span>
+      echo '<div class="guildLevel"><span class="glvName">Guild Lv <b>'.$glLevel.'</b></span>
               <span class="glvBar"><span style="width:'.$glPct.'%"></span></span>
               <span class="glvXp">'.(int)$rowGl['guildExp'].' / '.$glNeed.' XP</span>
-              <span class="glvBomb" title="Bomb damage grows with the guild level. Defeating bosses gives guild XP.">Bomb <b>'.$bombRange[0].'-'.$bombRange[1].'</b> dmg</span></div>';
+              <span class="glvBomb" title="Bomb damage grows with the guild level. Defeating bosses gives guild XP.">Bomb <b>'.$bombRange[0].'-'.$bombRange[1].'</b></span></div>';
       $raidToken = raidTokenInfo($connect, $managerId);
       $fightHtml = '';
 
@@ -208,7 +209,7 @@
                   <div class="raidInfo">
                     <div class="raidName"><b>'.htmlspecialchars($row['Name']).'</b><span class="cCat">Tier '.(int)$row['tierLevel'].'</span>'.($defeated ? '<span class="cStatus defeated">Defeated</span>' : '').'</div>
                     <div class="raidHp"><span class="raidHpBar"><span class="raidHpFill" style="width:'.$pct.'%;"></span></span><span class="raidHpNum">'.number_format($hp).' / '.number_format($maxHp).' HP</span></div>
-                    <div class="raidMine">Your damage <b>'.number_format((int)$row['myDamage']).'</b>'.($sumDamage > 0 && $row['myDamage'] > 0 ? '<span>'.round($row['myDamage'] / $sumDamage * 100).'% of the guild</span>' : '').'</div>';
+                    <div class="raidMine"><span class="mineLbl" title="Your damage">'.arenaIcon('dmg').' DMG</span> <b>'.number_format((int)$row['myDamage']).'</b>'.($sumDamage > 0 && $row['myDamage'] > 0 ? '<span title="Share of the guild damage">'.round($row['myDamage'] / $sumDamage * 100).'%</span>' : '').'</div>';
 
           if ($defeated) {
             echo '<div class="raidDone">The guild defeated this boss. The rewards were shared between everyone who damaged it.</div>';
@@ -218,7 +219,7 @@
             echo '<div class="raidBtns">
                     <a href="javascript:;" class="button1 small raidBtn btAddRaid" data-kind="bomb" data-remain="'.(int)$row['bombRemain'].'" rel="'.$raidId.'" title="'.$bombRange[0].'-'.$bombRange[1].' damage"><span class="raidBtnTxt">Bomb</span></a>
                     <a href="javascript:;" class="button1 small raidBtn btFight'.($fightDisabled ? ' disabled' : '').'" data-kind="fight" data-remain="0" rel="'.$raidId.'" title="'.$fightTitle.'"><span class="raidBtnTxt">Fight</span></a>
-                    <span class="raidTokens" title="Raid tokens: 1 every 10 hours, max 3">'.(int)$raidToken['qty'].' / '.(int)$raidToken['max'].' tokens</span>
+                    <span class="raidTokens" title="Raid tokens: 1 every 10 hours, max 3"><span class="tkGem"></span>'.(int)$raidToken['qty'].' / '.(int)$raidToken['max'].'</span>
                   </div>';
           }
           echo '  </div>
@@ -293,7 +294,7 @@
                   <div class="rfTop"><span id="rfTurn">Turn 1 / '.RAID_FIGHT_TURNS.'</span><span id="rfDealt"></span></div>
                   <div class="rfField" id="rfField">
                     <div class="rfBoss rfUnit" id="rf_e0"><div class="rfBossPic" id="rfBossPic"></div><b id="rfBossName"></b>
-                      <div class="rfBar boss"><span style="width:100%"></span></div><div class="rfHp" id="rfBossHp"></div></div>
+                      <div class="rfBar boss"><span class="hpFill"></span><span class="hpLost"></span></div><div class="rfHp" id="rfBossHp"></div></div>
                     <div class="rfHeroes" id="rfHeroes"></div>
                   </div>
                   <a href="javascript:;" class="rfLogToggle hidden" id="rfLogToggle">Show log</a>
@@ -599,7 +600,14 @@
       $("#rfBossName").text(d.boss.name); setDealt(0);
       $("#rfBossPic").css("background-image", $(".raidBoss[data-raid=\""+fightRaid+"\"] .raidPic").css("background-image"));
       var $boss = $("#rf_e0");
-      function bossBar(){ $boss.find(".rfBar span").css("width", Math.max(0, bossHp / bossMax * 100) + "%"); $("#rfBossHp").text(Math.max(0, Math.round(bossHp)) + " / " + bossMax + " HP"); }
+      var startPct = bossHp / bossMax * 100;
+      // red = HP left, white gradient = the HP removed by this fight
+      function bossBar(){
+        var pct = Math.max(0, bossHp / bossMax * 100);
+        $boss.find(".hpFill").css("width", pct + "%");
+        $boss.find(".hpLost").css({left: pct + "%", width: Math.max(0, startPct - pct) + "%"});
+        $("#rfBossHp").text(Math.max(0, Math.round(bossHp)) + " / " + bossMax + " HP");
+      }
       bossBar();
       var $heroes = $("#rfHeroes").empty();
       d.heroes.forEach(function(h){
@@ -637,7 +645,7 @@
           await sleep(150);
         }
       }
-      var r = d.rewards, h = '<h3>'+(d.knockedOut ? 'Your team was knocked out!' : esc(d.boss.name)+' retreats!')+'</h3><p>'+(d.defeated ? "Your attack finished the boss!" : "You removed <b>"+d.removed+"</b> HP from the boss.")+'</p>'
+      var r = d.rewards, h = '<h3>'+(d.knockedOut ? 'Your team was knocked out!' : esc(d.boss.name)+' retreats!')+'</h3><p>'+(d.defeated ? "Boss defeated!" : "Boss <b>&minus;"+d.removed+"</b> HP")+'</p>'
         + '<p class="rfDealtLine">'+dmgIcon+' Damage <b>'+d.dealt+'</b></p><p>+<b>'+r.credits+'</b> credits &middot; +<b>'+r.playerXp+'</b> XP</p>';
       h += '<a href="javascript:;" class="button1" id="rfDone">Done</a>';
 
