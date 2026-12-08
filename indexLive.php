@@ -131,32 +131,30 @@ if ( isSuperAdmin() && isset($_POST["sentSendShard"]) ){
     $npcId = (int)$rowShard['npcImg_ID'];
     $cardId = (int)$rowShard['galaxycard_ID'];
 
+    // what the choice gives: lore shards, else NPC shards, else hero (card) shards
     if ( $loreId > 0 ){
       $r = mysqli_query($connect, "SELECT Title FROM galaxylore WHERE galaxylore_ID = $loreId");
       $t = $r ? mysqli_fetch_assoc($r) : null;
-      if ( $t ){ $kind = 'lore'; $targetId = $loreId; $targetName = $t['Title']; probeGrantShards($connect, $toId, $loreId, 1); }
+      if ( $t ){ $kind = 'lore'; $targetId = $loreId; $targetName = $t['Title']; }
     }
     if ( $kind == '' && $npcId > 0 ){
-      $r = mysqli_query($connect, "SELECT galaxynpc_ID, tierLevel, Dmg, Stamina, npcName FROM galaxynpc WHERE galaxynpc_ID = $npcId");
+      $r = mysqli_query($connect, "SELECT npcName FROM galaxynpc WHERE galaxynpc_ID = $npcId");
       $npc = $r ? mysqli_fetch_assoc($r) : null;
-      if ( $npc ){ $kind = 'npc'; $targetId = $npcId; $targetName = $npc['npcName']; giveNpcShards($connect, $toId, $npc, 1); }
+      if ( $npc ){ $kind = 'npc'; $targetId = $npcId; $targetName = $npc['npcName']; }
     }
     if ( $kind == '' && $cardId > 0 ){
-      $r = mysqli_query($connect, "SELECT galaxycard_ID, cardName FROM galaxycard WHERE galaxycard_ID = $cardId");
+      $r = mysqli_query($connect, "SELECT cardName FROM galaxycard WHERE galaxycard_ID = $cardId");
       $card = $r ? mysqli_fetch_assoc($r) : null;
-      if ( $card ){
-        $kind = 'card'; $targetId = $cardId; $targetName = $card['cardName'];
-        mysqli_query($connect, "UPDATE gshardjctmanager SET Qty = Qty + 1, totalClaim = totalClaim + 1, DateLastClaim = NOW() WHERE galaxyshard_ID = $cardId AND spiritmanager_ID = $toId");
-        if ( mysqli_affected_rows($connect) < 1 ){
-          mysqli_query($connect, "INSERT INTO gshardjctmanager (`galaxyshard_ID`, `spiritmanager_ID`, `Qty`, `totalClaim`) VALUES ('$cardId', '$toId', 1, 1)");
-        }
-      }
+      if ( $card ){ $kind = 'card'; $targetId = $cardId; $targetName = $card['cardName']; }
     }
   }
 
   if ( $kind != '' ){
-    shardLogAdd($connect, $toId, (int)$_SESSION["ManagerId"], $choiceId, $kind, $targetId, 1, $targetName);
-    $_SESSION["toast"] = "Sent 1 ".$targetName." shard to ".$rowShard['ManagerName'].".";
+    // with the notices table the player gets the shard when they open the notice in the bell menu, otherwise it is given now
+    $pending = playerNoticeRewardsReady($connect);
+    if ( !$pending ){ grantShardReward($connect, $toId, $kind, $targetId, 1); }
+    shardLogAdd($connect, $toId, (int)$_SESSION["ManagerId"], $choiceId, $kind, $targetId, 1, $targetName, $pending);
+    $_SESSION["toast"] = "Sent 1 ".$targetName." shard to ".$rowShard['ManagerName'].($pending ? ". They get it when they open the notice." : ".");
   }else{
     $_SESSION["toast"] = "Link the choice to a lore entry, NPC or card first.";
   }

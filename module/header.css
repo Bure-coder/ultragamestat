@@ -3476,3 +3476,7 @@ details[open] > summary.ptRow::before{ transform: rotate(90deg); }
 .notText{ line-height: 1.35; }
 .notAgo{ color: #6a86a6; font-size: 11px; grid-column: 2; }
 .notEmpty{ color: #6a86a6; font-size: 13px; padding: 16px 14px; }
+#lootDrawer .lootClaimAll{ margin-bottom: 4px; }
+.ctnCardDetail.boxAlert .boxAlertList{ list-style: none; margin: 12px 0 0; padding: 0; text-align: left; }
+.ctnCardDetail.boxAlert .boxAlertList li{ border-top: 1px solid rgba(255,255,255,.12); padding: 8px 4px; }
+.notClaim{ background: rgba(45,255,77,.15); border-radius: 6px; box-shadow: inset 0 0 0 1px rgba(45,255,77,.5); color: #2dff4d; display: inline-block; font-size: 10px; letter-spacing: 1px; margin-left: 6px; padding: 1px 6px; text-transform: uppercase; white-space: nowrap; }

@@ -11,11 +11,30 @@ function shardLogReady($connect) {
   return $ready;
 }
 
-// $kind: 'lore' (galaxylore), 'npc' (galaxynpc) or 'card' (galaxycard, hero shards); $targetId is that table's id
-function shardLogAdd($connect, $toId, $sentById, $choiceId, $kind, $targetId, $nbShard, $targetName = '') {
+// Gives shards: 'lore' (Codex intel shards), 'npc' (NPC shards) or 'card' (hero shards). $targetId is that table's id.
+function grantShardReward($connect, $toId, $kind, $targetId, $nbShard) {
+  $toId = (int)$toId; $targetId = (int)$targetId; $nbShard = max(1, (int)$nbShard);
+  if ($kind === 'lore') {
+    probeGrantShards($connect, $toId, $targetId, $nbShard);
+  } elseif ($kind === 'npc') {
+    $r = mysqli_query($connect, "SELECT galaxynpc_ID, tierLevel, Dmg, Stamina FROM galaxynpc WHERE galaxynpc_ID = $targetId");
+    $npc = $r ? mysqli_fetch_assoc($r) : null;
+    if ($npc) { giveNpcShards($connect, $toId, $npc, $nbShard); }
+  } elseif ($kind === 'card') {
+    mysqli_query($connect, "UPDATE gshardjctmanager SET Qty = Qty + $nbShard, totalClaim = totalClaim + 1, DateLastClaim = NOW() WHERE galaxyshard_ID = $targetId AND spiritmanager_ID = $toId");
+    if (mysqli_affected_rows($connect) < 1) {
+      mysqli_query($connect, "INSERT INTO gshardjctmanager (`galaxyshard_ID`, `spiritmanager_ID`, `Qty`, `totalClaim`) VALUES ('$targetId', '$toId', $nbShard, 1)");
+    }
+  }
+}
+
+// Logs a shard sent by an admin. $pending = true: the shards are NOT given yet, the notice in the player's bell menu gives them when opened.
+// $kind: 'lore' (galaxylore), 'npc' (galaxynpc) or 'card' (galaxycard); $targetId is that table's id.
+function shardLogAdd($connect, $toId, $sentById, $choiceId, $kind, $targetId, $nbShard, $targetName = '', $pending = false) {
   // the player finds it in the bell menu of the sticky bar (unread until opened)
   if ($targetName !== '' && function_exists('playerNoticeAdd')) {
-    playerNoticeAdd($connect, $toId, 'shard', 'You received '.(int)$nbShard.' '.$targetName.' shard'.((int)$nbShard > 1 ? 's' : '').' for your support.', 0);
+    playerNoticeAdd($connect, $toId, 'shard', 'Reward for your support: '.(int)$nbShard.' '.$targetName.' shard'.((int)$nbShard > 1 ? 's' : '').'.', 0,
+                    $pending ? [$kind, $targetId, $nbShard] : null);
   }
   if (!shardLogReady($connect)) { return; }
   $kind = mysqli_real_escape_string($connect, $kind);

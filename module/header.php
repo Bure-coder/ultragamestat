@@ -392,10 +392,13 @@
 
   // Guild raid (bomb + fight actions)
   require __DIR__.'/guildRaid.php';
-  require __DIR__.'/shardLog.php';
 
   // Probe Launcher (JSON action)
   require __DIR__.'/probe.php';
+
+  // Shards sent by an admin: given when the player opens the notice in the bell menu
+  require __DIR__.'/shardLog.php';
+  playerNoticeHandle($connect);
 
   // Codex research (JSON action)
   require __DIR__.'/codexResearch.php';
@@ -508,13 +511,10 @@
      Handled here, before any output, then redirected (Post/Redirect/Get): the page reloads with the new
      credits/tokens, and refreshing can't repeat the action. The result popup waits in the session
      and is shown by module/drawer.php. */
-  if ( isset($_SESSION["ManagerId"]) && ( isset($_POST["sentAddLootBox"]) || isset($_POST["sentOpenLootBox"]) ) ){
-    $managerId = $_SESSION["ManagerId"];
-    $lootPopup = '';
-
-    if ( isset($_POST["sentAddLootBox"]) ){
-      $itemId = (int)$_POST["addLootBoxId"];
-
+  /* Claims the free box $itemId for the player (same rules as the Claim Free Box button): returns the text of the result */
+  function lootBoxClaim($connect, $managerId, $itemId) {
+    $managerId = (int)$managerId;
+    $itemId = (int)$itemId;
       $getLootBoxCheck = "SELECT lbjm.gLootboxJctManager_ID, lbjm.Qty, lbjm.totalClaim, lbjm.DateNextClaim, 
                                  glb.tierLevel, glb.Name, glb.galaxytokentype_ID
         FROM glootboxjctmanager lbjm
@@ -664,6 +664,18 @@
         $resultAddText = "You can't claim this box right now.";
       }
 
+    return $resultAddText;
+  }
+
+  if ( isset($_SESSION["ManagerId"]) && ( isset($_POST["sentAddLootBox"]) || isset($_POST["sentOpenLootBox"]) ) ){
+    $managerId = $_SESSION["ManagerId"];
+    $lootPopup = '';
+
+    if ( isset($_POST["sentAddLootBox"]) ){
+      $itemId = (int)$_POST["addLootBoxId"];
+
+      $resultAddText = lootBoxClaim($connect, $managerId, $itemId);
+
       $lootPopup .= '<div class="ctnFxdWindow alertX" id="ctnFxd">
               <div class="ctnCardDetail boxAlert">
                 <button class="close-btn">&times;</button>
@@ -671,6 +683,26 @@
               </div>
             </div>';
 
+    }
+
+    // Claim all: every free box that is ready, the results in one window
+    if ( isset($_POST["sentClaimAllLootBoxes"]) ){
+      $lines = [];
+      $resultAllBoxes = mysqli_query($connect, "SELECT glb.galaxylootbox_ID FROM galaxylootbox glb WHERE glb.Active = 1 AND glb.hidden = 0 ORDER BY glb.galaxylootbox_ID");
+      while ( $resultAllBoxes && ($rowBox = mysqli_fetch_assoc($resultAllBoxes)) ){
+        $boxId = (int)$rowBox['galaxylootbox_ID'];
+        $resultNext = mysqli_query($connect, "SELECT DateNextClaim FROM glootboxjctmanager WHERE SpiritManager_ID = ".(int)$managerId." AND galaxylootbox_ID = $boxId");
+        $rowNext = $resultNext ? mysqli_fetch_assoc($resultNext) : null;
+        if ( $rowNext && strtotime($rowNext['DateNextClaim']) - time() > 0 ){ continue; }   // not ready yet
+        $lines[] = lootBoxClaim($connect, $managerId, $boxId);
+      }
+      $lootPopup .= '<div class="ctnFxdWindow alertX" id="ctnFxd">
+              <div class="ctnCardDetail boxAlert">
+                <button class="close-btn">&times;</button>'
+                .( $lines ? '<h3>You claimed '.count($lines).' box'.(count($lines) > 1 ? 'es' : '').'</h3><ul class="boxAlertList"><li>'.implode('</li><li>', array_map('htmlspecialchars', $lines)).'</li></ul>'
+                          : '<h3>Nothing to claim right now.</h3>' ).'
+              </div>
+            </div>';
     }
 
     if ( isset($_POST["sentOpenLootBox"]) ){

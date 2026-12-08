@@ -132,12 +132,27 @@
     <input type="hidden" name="addLootBoxId" id="addLootBoxId" value="0">
   </form>
 
+  <form id="claimAllLootBoxesForm" method="post" action="">
+    <input type="hidden" name="sentClaimAllLootBoxes" value="1">
+  </form>
+
   <form id="openLootBoxForm" method="post" action="">
     <input type="hidden" name="sentOpenLootBox" value="1">
     <input type="hidden" name="openLootBoxId" id="openLootBoxId" value="0">
   </form>
   
   <?php 
+
+    // free boxes that are ready to claim: no countdown running (one query, the list below shows each box)
+    $readyBoxes = 0;
+    if ( $resultReady = mysqli_query($connect, "SELECT COUNT(*) AS n FROM galaxylootbox glb
+            LEFT JOIN glootboxjctmanager lbjm ON lbjm.galaxylootbox_ID = glb.galaxylootbox_ID AND lbjm.SpiritManager_ID = $managerId
+            WHERE glb.Active = 1 AND glb.hidden = 0 AND (lbjm.gLootboxJctManager_ID IS NULL OR lbjm.DateNextClaim <= NOW())") ){
+      $readyBoxes = (int)mysqli_fetch_assoc($resultReady)['n'];
+    }
+    if ( $readyBoxes > 1 ){
+      echo '<div class="boxListItem lootClaimAll"><div><a href="javascript:;" class="btClaimAll">Claim all ('.$readyBoxes.')</a></div></div>';
+    }
 
     if ( $resultCardLootBox = mysqli_query($connect, $getCardLootBox) ){
       while($row = mysqli_fetch_array($resultCardLootBox)){
@@ -273,11 +288,12 @@
     }
 
     document.addEventListener("click", function(e){
-      var t = e.target.closest ? e.target.closest(".btAddBox, .btOpenBox, .btSummon, .btSummonClaim, #lootPopups .close-btn") : null;
+      var t = e.target.closest ? e.target.closest(".btAddBox, .btClaimAll, .btOpenBox, .btSummon, .btSummonClaim, #lootPopups .close-btn") : null;
       if (!t) return;
 
       var rel = t.getAttribute("rel");
       if (t.classList.contains("btAddBox"))           submitWith("addLootBoxId", "addLootBoxForm", rel);
+      else if (t.classList.contains("btClaimAll"))   submitWith(null, "claimAllLootBoxesForm");
       else if (t.classList.contains("btOpenBox"))     submitWith("openLootBoxId", "openLootBoxForm", rel);
       else if (t.classList.contains("btSummon"))      submitWith("addSummonId", "summonCardForm", rel);
       else if (t.classList.contains("btSummonClaim")) submitWith(null, "summonClaimForm");
