@@ -816,13 +816,18 @@ if ($filterSurveyCat == 8) {
       echo '<h2>Survey</h2>';
       echo '<span class="tokenCtn tRank '.$actTokenClass.'"><b>'.$actTokenName.':&nbsp;</b> '.$nbSurveyToken.'<span></span></span>';
       echo '<div class="surveyIntro"><b>'.$actTitle.'</b><br>'.$actDescr.'</div>';
-      if ($activityId != FEUD_ACTIVITY_ID) echo '<div class="surveyProgressWrap">
+      if ($activityId != FEUD_ACTIVITY_ID && $activityId != TRIVIA_ACTIVITY_ID) echo '<div class="surveyProgressWrap">
               <div class="surveyBar"><div class="surveyBarFill'.($surveyPct >= 100 ? ' full' : '').'" style="width:'.$surveyPct.'%"></div>'
               .($surveyTick ? '<div class="surveyBarTick" style="left:'.$surveyTick.'%" title="Minimum '.(int)$minProgress.'"></div>' : '').'</div>
               <span class="surveyBarText">'.(int)$surveyProgress.' / '.(int)$maxProgress.'</span>
             </div>';
 
-      if ($activityId == 9 || $activityId == 12 || $activityId == 13 || $activityId == 17) {
+      if ($activityId == TRIVIA_ACTIVITY_ID) {
+        /* Trivia Master: ladder of questions, lives (module/trivia.php) */
+        echo triviaPanelHtml($connect, $managerId, (int)$activityStepId, $nbSurveyToken);
+      }
+
+      if ($activityId == 9 || $activityId == 12 || $activityId == 13) {
         /* Survey Quest ---------------------------------------------- */
         $getSurvey = "SELECT s.survey_ID, s.Title, s.Question, sa.surveyanswer_ID, sa.textAnswer
               FROM survey s
@@ -948,7 +953,7 @@ if ($filterSurveyCat == 8) {
 
 
       /* Button */
-      if ($rowActivityInfo['complete'] == 0 && $activityId != FEUD_ACTIVITY_ID) {
+      if ($rowActivityInfo['complete'] == 0 && $activityId != FEUD_ACTIVITY_ID && $activityId != TRIVIA_ACTIVITY_ID) {
         if ($surveyProgress == $maxProgress) {
           echo '<a href="javascript:;" class="button1 btCheckAct" rel="'.$activityStepId.'">Complete</a>';
 

@@ -3531,3 +3531,8 @@ details[open] > summary.ptRow::before{ transform: rotate(90deg); }
 .actBoard h3 small{ color: #6a86a6; font-size: 12px; font-weight: normal; letter-spacing: 0; margin-left: 6px; }
 .actBoard .arenaBoard{ width: 100%; }
 #guildStats .arenaBoard{ width: 100%; }
+
+/* Trivia Master (module/trivia.php) */
+.triviaQ{ color: #fff; font-size: 17px; line-height: 1.4; margin: 6px 0 14px; }
+.triviaOpts{ display: grid; gap: 10px; max-width: 520px; }
+.triviaOpts .button1{ box-sizing: border-box; text-align: left; white-space: normal; width: 100%; }

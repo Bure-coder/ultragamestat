@@ -42,6 +42,7 @@
 
   // Functions, constants and lookup tables (rarity, stars, tokens, levels, power, upgrades ...)
   require_once __DIR__.'/functions.php';
+  require_once __DIR__.'/trivia.php';
 
 
   if ( isset($_GET["uuid"]) ){
@@ -91,6 +92,17 @@
     $feudStepId = (int)$_GET["surveyAct"];
     feudPickCategory($connect, $_SESSION["ManagerId"], $feudStepId, $_POST["feudPickCat"]);
     header("Location: rankings.php?surveyAct=$feudStepId");
+    exit;
+  }
+
+  // Trivia Master: start a run / answer the question of the run (module/trivia.php) /////////
+  if ( isset($_SESSION["ManagerId"]) && isset($_GET["surveyAct"]) && (isset($_POST["triviaStart"]) || isset($_POST["triviaAnswer"])) ){
+    $triviaStepId = (int)$_GET["surveyAct"];
+    $triviaMsg = isset($_POST["triviaStart"])
+      ? triviaStart($connect, (int)$_SESSION["ManagerId"], $triviaStepId)
+      : triviaAnswer($connect, (int)$_SESSION["ManagerId"], $triviaStepId, (int)($_POST["triviaRun"] ?? 0), (string)$_POST["triviaAnswer"]);
+    if ($triviaMsg !== ''){ $_SESSION["toast"] = $triviaMsg; }
+    header("Location: rankings.php?surveyAct=$triviaStepId");
     exit;
   }
 

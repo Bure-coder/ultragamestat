@@ -491,6 +491,10 @@ echo statsBoard('Ranking support', 'total support given', ['Support', 'Choices',
   statsRows($connect, "SELECT sm.ManagerName, SUM(gss.supportNb) AS support, COUNT(*) AS choices, SUM(gss.tierLevel >= 2) AS upgraded
                        FROM galaxysurveysupport gss INNER JOIN spiritmanager sm ON sm.SpiritManager_ID = gss.spiritmanager_ID
                        WHERE gss.surveychoice_ID > 0 GROUP BY sm.SpiritManager_ID, sm.ManagerName ORDER BY support DESC, choices DESC LIMIT 10"));
+echo statsBoard('Trivia Master', 'questions answered right in a run', ['Best', 'Runs', 'Top reached'],
+  statsRows($connect, "SELECT sm.ManagerName, MAX(r.score) AS best, COUNT(*) AS runs, SUM(r.status = 2) AS won
+                       FROM gtriviarun r INNER JOIN spiritmanager sm ON sm.SpiritManager_ID = r.spiritmanager_ID
+                       GROUP BY sm.SpiritManager_ID, sm.ManagerName ORDER BY best DESC, won DESC, runs ASC LIMIT 10"));
 echo statsBoard('Activity steps', 'started and completed', ['Completed', 'Started'],
   statsRows($connect, "SELECT sm.ManagerName, SUM(gam.complete + 0) AS done, COUNT(*) AS started
                        FROM gactivityjctmanager gam INNER JOIN spiritmanager sm ON sm.SpiritManager_ID = gam.spiritmanager_ID
