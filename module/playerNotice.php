@@ -1,0 +1,127 @@
+<?php
+/* Player notices: the bell menu of the sticky header (sql/player_notice.sql). Everything here does nothing until the table exists.
+   - playerNoticeAdd(): adds a notice. seen = 0 waits in the menu until the player opens it (shards sent by an admin).
+   - playerToast(): sets the toast for the next page AND keeps it in the list (already shown, so seen = 1).
+   - Opening an unread notice (POST noticeAction=open) marks it seen and the page shows its text as the alert. */
+
+define('NOTICE_KEEP', 15);   // notices shown in the menu
+
+function playerNoticeReady($connect) {
+  static $ready = null;
+  if ($ready === null) {
+    $r = mysqli_query($connect, "SHOW TABLES LIKE 'playernotice'");
+    $ready = ($r && mysqli_num_rows($r) > 0);
+  }
+  return $ready;
+}
+
+function playerNoticeAdd($connect, $managerId, $kind, $text, $seen = 0) {
+  if (!playerNoticeReady($connect)) { return false; }
+  $kind = mysqli_real_escape_string($connect, substr($kind, 0, 20));
+  $text = mysqli_real_escape_string($connect, mb_substr($text, 0, 255));
+  mysqli_query($connect, "INSERT INTO playernotice (`spiritmanager_ID`, `kind`, `text`, `seen`) VALUES (".(int)$managerId.", '$kind', '$text', ".($seen ? 1 : 0).")");
+  return true;
+}
+
+function playerToast($connect, $managerId, $kind, $text) {
+  $_SESSION["toast"] = empty($_SESSION["toast"]) ? $text : $_SESSION["toast"]." ".$text;
+  playerNoticeAdd($connect, $managerId, $kind, $text, 1);
+}
+
+function playerNoticeAgo($date) {
+  $s = max(0, time() - strtotime($date));
+  if ($s < 90) { return 'now'; }
+  if ($s < 3600) { return floor($s / 60).' min ago'; }
+  if ($s < 86400) { return floor($s / 3600).' h ago'; }
+  return floor($s / 86400).' d ago';
+}
+
+/* JSON actions of the menu */
+if ( isset($_POST["noticeAction"]) && isset($_SESSION["ManagerId"]) ){
+  header('Content-Type: application/json');
+  $noticeManagerId = (int)$_SESSION["ManagerId"];
+  if ( !playerNoticeReady($connect) ){ echo json_encode(['ok' => false]); exit; }
+
+  if ( $_POST["noticeAction"] === 'open' ){
+    $nid = (int)($_POST["id"] ?? 0);
+    $r = mysqli_query($connect, "SELECT text FROM playernotice WHERE playernotice_ID = $nid AND spiritmanager_ID = $noticeManagerId");
+    $row = $r ? mysqli_fetch_assoc($r) : null;
+    if ( !$row ){ echo json_encode(['ok' => false]); exit; }
+    mysqli_query($connect, "UPDATE playernotice SET seen = 1 WHERE playernotice_ID = $nid AND spiritmanager_ID = $noticeManagerId");
+  }elseif ( $_POST["noticeAction"] === 'readAll' ){
+    mysqli_query($connect, "UPDATE playernotice SET seen = 1 WHERE spiritmanager_ID = $noticeManagerId AND seen = 0");
+  }
+  $r = mysqli_query($connect, "SELECT COUNT(*) AS n FROM playernotice WHERE spiritmanager_ID = $noticeManagerId AND seen = 0");
+  echo json_encode(['ok' => true, 'unread' => $r ? (int)mysqli_fetch_assoc($r)['n'] : 0]);
+  exit;
+}
+
+/* The menu itself (echoed by module/header.php inside the sticky bar) */
+function playerNoticeMenu($connect, $managerId) {
+  if (!playerNoticeReady($connect)) { return ''; }
+  $managerId = (int)$managerId;
+  $r = mysqli_query($connect, "SELECT playernotice_ID, kind, text, seen, DateCreated FROM playernotice
+                               WHERE spiritmanager_ID = $managerId ORDER BY playernotice_ID DESC LIMIT ".NOTICE_KEEP);
+  $items = ''; $unread = 0;
+  while ($r && ($row = mysqli_fetch_assoc($r))) {
+    $new = !(int)$row['seen'];
+    if ($new) { $unread++; }
+    $items .= '<li class="notItem'.($new ? ' new' : '').'" data-id="'.(int)$row['playernotice_ID'].'" data-text="'.htmlspecialchars($row['text'], ENT_QUOTES).'">
+                 <span class="notDot"></span><span class="notText">'.htmlspecialchars($row['text']).'</span>
+                 <span class="notAgo">'.playerNoticeAgo($row['DateCreated']).'</span>
+               </li>';
+  }
+  // a total of unread beyond the ones listed still counts on the bell
+  $r = mysqli_query($connect, "SELECT COUNT(*) AS n FROM playernotice WHERE spiritmanager_ID = $managerId AND seen = 0");
+  $unread = $r ? (int)mysqli_fetch_assoc($r)['n'] : $unread;
+
+  return '<div class="hudSeg hudBell" id="noticeBell">
+            <button type="button" class="bellBtn" id="bellBtn" aria-haspopup="true" aria-expanded="false" aria-label="Notices">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 22a2.5 2.5 0 0 0 2.4-1.8h-4.8A2.5 2.5 0 0 0 12 22zm7-6.5V11a7 7 0 0 0-5.5-6.8V3.5a1.5 1.5 0 0 0-3 0v.7A7 7 0 0 0 5 11v4.5L3 17.5V19h18v-1.5z"/></svg>
+              <span class="bellCount" id="bellCount"'.($unread ? '' : ' hidden').'>'.($unread > 9 ? '9+' : $unread).'</span>
+            </button>
+            <div class="noticeMenu" id="noticeMenu" hidden>
+              <div class="noticeHead"><b>Notices</b><a href="javascript:;" id="noticeReadAll"'.($unread ? '' : ' hidden').'>Mark all read</a></div>
+              <ul class="noticeList">'.($items !== '' ? $items : '<li class="notEmpty">Nothing yet.</li>').'</ul>
+            </div>
+          </div>
+          <script>
+            (function(){
+              var bell = document.getElementById("noticeBell"), btn = document.getElementById("bellBtn"), menu = document.getElementById("noticeMenu"),
+                  count = document.getElementById("bellCount"), all = document.getElementById("noticeReadAll");
+              function setUnread(n){ count.hidden = !n; count.textContent = n > 9 ? "9+" : n; all.hidden = !n; }
+              function post(data){
+                var fd = new FormData(); for (var k in data) fd.append(k, data[k]);
+                return fetch("", {method: "POST", body: fd, credentials: "same-origin"}).then(function(r){ return r.json(); });
+              }
+              function alertText(text){
+                var t = document.createElement("div");
+                t.className = "toast"; t.setAttribute("role", "status"); t.textContent = text;
+                document.body.appendChild(t);
+                requestAnimationFrame(function(){ t.classList.add("show"); });
+                var hide = function(){ t.classList.remove("show"); setTimeout(function(){ t.remove(); }, 400); };
+                setTimeout(hide, 5000); t.addEventListener("click", hide);
+              }
+              btn.addEventListener("click", function(e){ e.stopPropagation(); menu.hidden = !menu.hidden; btn.setAttribute("aria-expanded", String(!menu.hidden)); });
+              document.addEventListener("click", function(e){ if (!bell.contains(e.target)) { menu.hidden = true; btn.setAttribute("aria-expanded", "false"); } });
+              document.addEventListener("keydown", function(e){ if (e.key === "Escape") { menu.hidden = true; } });
+              menu.addEventListener("click", function(e){
+                var li = e.target.closest(".notItem");
+                if (!li) return;
+                if (li.classList.contains("new")) {
+                  post({noticeAction: "open", id: li.dataset.id}).then(function(res){
+                    if (!res.ok) return;
+                    li.classList.remove("new"); setUnread(res.unread); alertText(li.dataset.text);
+                  });
+                } else { alertText(li.dataset.text); }
+              });
+              all.addEventListener("click", function(){
+                post({noticeAction: "readAll"}).then(function(res){
+                  if (!res.ok) return;
+                  menu.querySelectorAll(".notItem.new").forEach(function(i){ i.classList.remove("new"); });
+                  setUnread(res.unread);
+                });
+              });
+            })();
+          </script>';
+}

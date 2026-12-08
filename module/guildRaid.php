@@ -296,7 +296,7 @@
     if ( count($ids) ){
       mysqli_query($connect, "UPDATE guildraidreward SET seen = 1 WHERE guildraidreward_ID IN (".implode(',', $ids).")");
       $note = "The guild boss was defeated! Your reward: ".number_format($credits)." credits and ".number_format($exp)." XP.";
-      $_SESSION["toast"] = empty($_SESSION["toast"]) ? $note : $_SESSION["toast"]." ".$note;
+      playerToast($connect, $raidManagerId, 'raid', $note);
     }
   }
 
@@ -312,5 +312,6 @@
       mysqli_query($connect, "UPDATE guildnotice SET seen = 1 WHERE guildnotice_ID IN (".implode(',', $ids).")");
       $range = raidBombRange((int)$top['value']);
       $raidLevelUp = ['guild' => $top['Name'], 'level' => (int)$top['value'], 'min' => $range[0], 'max' => $range[1]];
+      playerNoticeAdd($connect, $noticeManagerId, 'guild', $top['Name'].' reached level '.(int)$top['value'].': bombs do '.$range[0].'-'.$range[1].' damage now.', 1);
     }
   }

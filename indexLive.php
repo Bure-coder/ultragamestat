@@ -155,7 +155,7 @@ if ( isSuperAdmin() && isset($_POST["sentSendShard"]) ){
   }
 
   if ( $kind != '' ){
-    shardLogAdd($connect, $toId, (int)$_SESSION["ManagerId"], $choiceId, $kind, $targetId, 1);
+    shardLogAdd($connect, $toId, (int)$_SESSION["ManagerId"], $choiceId, $kind, $targetId, 1, $targetName);
     $_SESSION["toast"] = "Sent 1 ".$targetName." shard to ".$rowShard['ManagerName'].".";
   }else{
     $_SESSION["toast"] = "Link the choice to a lore entry, NPC or card first.";

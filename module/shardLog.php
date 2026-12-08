@@ -12,7 +12,11 @@ function shardLogReady($connect) {
 }
 
 // $kind: 'lore' (galaxylore), 'npc' (galaxynpc) or 'card' (galaxycard, hero shards); $targetId is that table's id
-function shardLogAdd($connect, $toId, $sentById, $choiceId, $kind, $targetId, $nbShard) {
+function shardLogAdd($connect, $toId, $sentById, $choiceId, $kind, $targetId, $nbShard, $targetName = '') {
+  // the player finds it in the bell menu of the sticky bar (unread until opened)
+  if ($targetName !== '' && function_exists('playerNoticeAdd')) {
+    playerNoticeAdd($connect, $toId, 'shard', 'You received '.(int)$nbShard.' '.$targetName.' shard'.((int)$nbShard > 1 ? 's' : '').' for your support.', 0);
+  }
   if (!shardLogReady($connect)) { return; }
   $kind = mysqli_real_escape_string($connect, $kind);
   mysqli_query($connect, "INSERT INTO shardlog (`spiritmanager_ID`, `sentBy_ID`, `surveyChoice_ID`, `kind`, `target_ID`, `nbShard`)
@@ -20,7 +24,7 @@ function shardLogAdd($connect, $toId, $sentById, $choiceId, $kind, $targetId, $n
 }
 
 /* Shards waiting to be announced: one toast line for all of them */
-if ( isset($_SESSION["ManagerId"]) && shardLogReady($connect) ){
+if ( isset($_SESSION["ManagerId"]) && shardLogReady($connect) && !playerNoticeReady($connect) ){   // with the bell menu, shards wait there instead
   $shardManagerId = (int)$_SESSION["ManagerId"];
   $result = mysqli_query($connect, "SELECT l.shardlog_ID, l.nbShard, COALESCE(gl.Title, gn.npcName, gc.cardName) AS Title FROM shardlog l
                                     LEFT JOIN galaxylore gl ON l.kind = 'lore' AND gl.galaxylore_ID = l.target_ID

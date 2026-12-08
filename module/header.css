@@ -3456,3 +3456,23 @@ details[open] > summary.ptRow::before{ transform: rotate(90deg); }
 .influencePlus::after{ height: 12px; width: 2px; }
 .influenceRow.compact .influencePlus::before{ width: 10px; }
 .influenceRow.compact .influencePlus::after{ height: 10px; }
+
+/* Notices: bell menu of the sticky bar (module/playerNotice.php) */
+.hudBell{ align-items: center; justify-content: center; position: relative; }
+.bellBtn{ align-items: center; background: none; border: 0; color: #9db4d0; cursor: pointer; display: flex; height: 100%; justify-content: center; padding: 0 4px; position: relative; }
+.bellBtn:hover, .bellBtn[aria-expanded="true"]{ color: #fff; }
+.bellBtn svg{ height: 20px; width: 20px; }
+.bellCount{ background: #e0382e; border-radius: 8px; box-sizing: border-box; color: #fff; font-size: 10px; font-weight: bold; height: 16px; line-height: 16px; min-width: 16px; padding: 0 4px; position: absolute; right: -4px; text-align: center; top: 6px; }
+.bellCount[hidden], .noticeMenu[hidden], .noticeHead a[hidden]{ display: none; }
+.noticeMenu{ background: #0b1322; border: 1px solid #2a3f5f; border-radius: 0 0 10px 10px; box-shadow: 0 8px 24px rgba(0,0,0,.6); box-sizing: border-box; max-width: 92vw; position: absolute; right: 0; top: 100%; width: 340px; z-index: 950; }
+.noticeHead{ align-items: center; border-bottom: 1px solid #2a3f5f; color: #e0f0ff; display: flex; font-size: 13px; justify-content: space-between; letter-spacing: 1px; padding: 10px 14px; text-transform: uppercase; }
+.noticeHead a{ color: #3df5ff; font-size: 12px; letter-spacing: 0; text-transform: none; }
+.noticeList{ list-style: none; margin: 0; max-height: 60vh; overflow-y: auto; padding: 0; }
+.notItem{ align-items: flex-start; border-bottom: 1px solid rgba(42,63,95,.6); color: #aebfd6; cursor: pointer; display: grid; font-size: 13px; gap: 2px 10px; grid-template-columns: 8px 1fr; padding: 10px 14px; }
+.notItem:hover{ background: rgba(61,245,255,.06); }
+.notItem.new{ background: rgba(61,245,255,.1); color: #fff; }
+.notDot{ background: transparent; border-radius: 50%; height: 8px; margin-top: 5px; width: 8px; }
+.notItem.new .notDot{ background: #3df5ff; box-shadow: 0 0 6px #3df5ff; }
+.notText{ line-height: 1.35; }
+.notAgo{ color: #6a86a6; font-size: 11px; grid-column: 2; }
+.notEmpty{ color: #6a86a6; font-size: 13px; padding: 16px 14px; }
