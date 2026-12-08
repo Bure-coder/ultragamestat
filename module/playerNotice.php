@@ -93,8 +93,8 @@ function playerNoticeMenu($connect, $managerId) {
     if ($new) { $unread++; }
     $reward = $new && !empty($row['rewardKind']);
     $items .= '<li class="notItem'.($new ? ' new' : '').($reward ? ' reward' : '').'" data-id="'.(int)$row['playernotice_ID'].'" data-text="'.htmlspecialchars($row['text'], ENT_QUOTES).'">
-                 <span class="notDot"></span><span class="notText">'.htmlspecialchars($row['text']).($reward ? ' <span class="notClaim">Tap to claim</span>' : '').'</span>
-                 <span class="notAgo">'.playerNoticeAgo($row['DateCreated']).'</span>
+                 <span class="notDot"></span><span class="notText">'.htmlspecialchars($row['text']).'</span>
+                 <span class="notAgo">'.playerNoticeAgo($row['DateCreated']).'</span>'.($reward ? '<span class="notClaim">Tap to claim</span>' : '').'
                </li>';
   }
   // a total of unread beyond the ones listed still counts on the bell
