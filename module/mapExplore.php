@@ -3,14 +3,26 @@
    Every player has a drone (spiritmanager.dPosX / dPosY). Once per turn the player picks a direction (up, right, down, left): the drone
    moves one space and, when the space was never explored, scans it (MAP_ROCK_CHANCE % to find Rock). The move of the turn is saved in
    gturnchoice (one row per player and turn_ID), so the drone cannot move again until the turn changes.
+   What a new space holds depends on its distance from the station at the centre (0, 0): the further, the better the chances of a Rock
+   (to mine) and of Deep Space Intel (shards of the Codex entry, as the Probe Launcher). The space MAP_ANOMALY is a fixed spatial anomaly:
+   whoever moves the drone there gets Spatial Anomaly and Deep Space Intel shards (module/probe.php).
    Mining the loot of the space under the drone gives credits and Mining exp. POST mapAction = explore (dir) | mine. The result of an
    action is kept in $_SESSION['mapResult'] and shown once in a popup. */
 
 const MAP_TURN = 4;               // current turn: gturnchoice.turn_ID (moved by hand for now)
-const MAP_ROCK_CHANCE = 25;       // % that a newly scanned space has a Rock
-const MAP_MINE_CREDITS = 20;
+const MAP_ROCK_CHANCE = [15, 5, 50];     // % of a Rock in a new space: [at the station, more per space of distance, max]
+const MAP_INTEL_CHANCE = [10, 8, 60];    // % of 1 Deep Space Intel shard when a new space is scanned
+const MAP_ANOMALY = [3, 3];              // the fixed spatial anomaly
+const MAP_ANOMALY_INTEL = 2;             // Deep Space Intel shards of the anomaly (+ 1 Spatial Anomaly shard)
+const MAP_MINE_CREDITS = [15, 5, 50];    // credits of a mined Rock: [at the station, more per space of distance, max]
 const MAP_SKILL_MINING = 12;
 const MAP_DIRS = [1 => ['up', 0, 1], 2 => ['right', 1, 0], 3 => ['down', 0, -1], 4 => ['left', -1, 0]];   // dir => [name, dx, dy]
+
+// Distance from the station (spaces, diagonals count as 1)
+function mapDistance($x, $y) { return max(abs((int)$x), abs((int)$y)); }
+
+function mapScaled($rule, $x, $y) { return min($rule[2], $rule[0] + $rule[1] * mapDistance($x, $y)); }
+function mapIsAnomaly($x, $y) { return ((int)$x == MAP_ANOMALY[0] && (int)$y == MAP_ANOMALY[1]); }
 
 function mapDrone($connect, $managerId) {
   $r = mysqli_query($connect, "SELECT SpiritManager_ID, ManagerName, dPosX, dPosY FROM spiritmanager WHERE SpiritManager_ID = ".(int)$managerId);
@@ -63,16 +75,25 @@ function mapExplore($connect, $managerId, $dir) {
   $lines = ["Moved $dirName from $x, $y to $nx, $ny."];
   $tile = mapTile($connect, $nx, $ny);
   if (!$tile) {
-    $loot = (mt_rand(1, 100) <= MAP_ROCK_CHANCE) ? 1 : 0;
+    $loot = (mt_rand(1, 100) <= mapScaled(MAP_ROCK_CHANCE, $nx, $ny)) ? 1 : 0;
     mysqli_query($connect, "INSERT INTO galaxymap (galaxyworld_ID, PosX, PosY, tierLevel, galaxyStruct_ID, galaxyLoot_ID, SpiritManager_ID)
                             SELECT 0, $nx, $ny, 1, 0, $loot, ".(int)$managerId." FROM DUAL
                             WHERE NOT EXISTS (SELECT 1 FROM galaxymap WHERE galaxyworld_ID = 0 AND PosX = $nx AND PosY = $ny)");
     $lines[] = 'New space scanned!';
-    $lines[] = $loot ? 'Found: Tier 1 Rock. You can mine it.' : 'Result: empty void.';
+    $lines[] = $loot ? 'Found: Tier 1 Rock. You can mine it.' : 'Nothing to mine here.';
+    if (mt_rand(1, 100) <= mapScaled(MAP_INTEL_CHANCE, $nx, $ny)) {
+      probeGrantShards($connect, $managerId, probeIntelLoreId($connect), 1);
+      $lines[] = 'Intel: +1 Deep Space Intel shard.';
+    }
   } else {
     mysqli_query($connect, "UPDATE galaxymap SET SpiritManager_ID = ".(int)$managerId." WHERE galaxymap_ID = ".(int)$tile['galaxymap_ID']);
     $lines[] = 'Already explored space.';
     if ((int)$tile['galaxyLoot_ID'] > 0) { $lines[] = 'There is still '.$tile['lootName'].' here. You can mine it.'; }
+  }
+  if (mapIsAnomaly($nx, $ny)) {   // fixed: every visit of the space
+    probeGrantShards($connect, $managerId, probeAnomalyLoreId($connect), 1);
+    probeGrantShards($connect, $managerId, probeIntelLoreId($connect), MAP_ANOMALY_INTEL);
+    $lines[] = 'A spatial anomaly! +1 Spatial Anomaly shard, +'.MAP_ANOMALY_INTEL.' Deep Space Intel shards.';
   }
   return ['title' => $title, 'lines' => $lines, 'ok' => true];
 }
@@ -86,9 +107,10 @@ function mapMine($connect, $managerId) {
   // the loot is taken first: two clicks cannot mine it twice
   mysqli_query($connect, "UPDATE galaxymap SET galaxyLoot_ID = 0 WHERE galaxymap_ID = ".(int)$tile['galaxymap_ID']." AND galaxyLoot_ID = ".(int)$tile['galaxyLoot_ID']);
   if (mysqli_affected_rows($connect) < 1) { return ['title' => $title, 'lines' => ['There is nothing to mine here.'], 'ok' => false]; }
-  mysqli_query($connect, "UPDATE spiritmanager SET nbCredit = nbCredit + ".MAP_MINE_CREDITS.", DateUpdated = NOW() WHERE SpiritManager_ID = ".(int)$managerId);
+  $credits = mapScaled(MAP_MINE_CREDITS, $drone['dPosX'], $drone['dPosY']);
+  mysqli_query($connect, "UPDATE spiritmanager SET nbCredit = nbCredit + $credits, DateUpdated = NOW() WHERE SpiritManager_ID = ".(int)$managerId);
   $skill = addSkillExp($managerId, MAP_SKILL_MINING, 'Mining', $connect);
-  return ['title' => $title, 'lines' => ['Mined tier '.(int)$tile['lootTier'].' '.$tile['lootName'].'.', 'Sold for '.MAP_MINE_CREDITS.' credits.', $skill], 'ok' => true];
+  return ['title' => $title, 'lines' => ['Mined tier '.(int)$tile['lootTier'].' '.$tile['lootName'].'.', 'Sold for '.$credits.' credits.', $skill], 'ok' => true];
 }
 
 function mapHandle($connect) {
@@ -138,12 +160,29 @@ function mapHtml($connect, $managerId) {
     $label = $isStruct ? $t['structAbrv'] : $t['lootAbrv'];
     $bg = ((int)$t['SpiritManager_ID'] > 0 && $t['mapColor']) ? 'background:#'.htmlspecialchars($t['mapColor']).';' : '';
     $name = $isStruct ? $t['structName'] : ('Tier '.(int)$t['tierLevel'].' '.($t['lootName'] ?: 'empty space'));
-    $html .= '<div class="gObj gTile'.($isStruct ? ' gStruct' : '').'" style="'.$pos($t['PosX'], $t['PosY']).$bg.'" title="'.htmlspecialchars($t['PosX'].', '.$t['PosY']."\n".$name).'">'.htmlspecialchars($label ?? '').'</div>';
+    if (!$isStruct && mapIsAnomaly($t['PosX'], $t['PosY'])) { $label = '!'; $name = 'Spatial anomaly'; }
+    $html .= '<div class="gObj gTile'.($isStruct ? ' gStruct' : '').(!$isStruct && mapIsAnomaly($t['PosX'], $t['PosY']) ? ' gAnomaly' : '').'" style="'.$pos($t['PosX'], $t['PosY']).$bg.'" title="'.htmlspecialchars($t['PosX'].', '.$t['PosY']."\n".$name).'">'.htmlspecialchars($label ?? '').'</div>';
   }
   foreach ($structs as $t) {
     $html .= '<div class="gObj gTile gStruct" style="'.$pos($t['PosX'], $t['PosY']).'" title="'.htmlspecialchars($t['PosX'].', '.$t['PosY']."\n".$t['structName']).'">'.htmlspecialchars($t['structAbrv']).'</div>';
   }
+  // the 4 spaces around the drone: a tooltip with what is known about them (the drone popup only has the directions)
   $me = null;
+  foreach ($drones as $d) { if ((int)$d['SpiritManager_ID'] == (int)$managerId) { $me = $d; } }
+  if ($me) {
+    $known = [];
+    foreach ($tiles as $t) { $known[$t['PosX'].','.$t['PosY']] = $t; }
+    foreach (MAP_DIRS as $dir => $dd) {
+      $tx = (int)$me['dPosX'] + $dd[1]; $ty = (int)$me['dPosY'] + $dd[2];
+      $t = $known[$tx.','.$ty] ?? null;
+      if ($t) {
+        $tip = mapIsAnomaly($tx, $ty) ? 'Spatial anomaly' : ((int)$t['galaxyLoot_ID'] > 0 ? 'Explored: '.$t['lootName'] : 'Explored: nothing to mine');
+      } else {
+        $tip = 'Unexplored: '.mapScaled(MAP_ROCK_CHANCE, $tx, $ty).'% rock, '.mapScaled(MAP_INTEL_CHANCE, $tx, $ty).'% intel';
+      }
+      $html .= '<div class="gObj gAdj" style="'.$pos($tx, $ty).'" data-tip="'.htmlspecialchars($tx.', '.$ty.' · '.$tip, ENT_QUOTES).'"></div>';
+    }
+  }
   foreach ($drones as $d) {
     if ((int)$d['SpiritManager_ID'] == (int)$managerId) { $me = $d; continue; }
     $html .= '<div class="gObj gDrone" style="'.$pos($d['dPosX'], $d['dPosY']).'" title="'.htmlspecialchars($d['ManagerName']).'"></div>';
@@ -154,7 +193,7 @@ function mapHtml($connect, $managerId) {
   return '<div class="gmapView" id="gmapView"><div class="gmap" id="gmap" style="--cols:'.($maxX - $minX + 1).';--rows:'.($maxY - $minY + 1).'">'.$html.'</div></div>';
 }
 
-// Popup of the drone: a button per direction with what is known about that space, once per turn
+// Popup of the drone: only the 4 directions (what is around is shown on the map as tooltips), once per turn
 function mapDronePopupHtml($connect, $managerId) {
   $drone = mapDrone($connect, $managerId);
   if (!$drone) { return ''; }
@@ -162,28 +201,22 @@ function mapDronePopupHtml($connect, $managerId) {
   $moved = (!$choice || (int)$choice['droneDir'] > 0);
   $x = (int)$drone['dPosX']; $y = (int)$drone['dPosY'];
   $arrows = [1 => '&uarr;', 2 => '&rarr;', 3 => '&darr;', 4 => '&larr;'];
-  $html = '<div class="ctnFxdWindow" id="ctnDrone"><div class="ctnCardDetail droneDetail">
-            <h3>Drone scout</h3>
-            <p class="droneInfo">Position <b>'.$x.', '.$y.'</b> &middot; Turn '.MAP_TURN.'</p>';
+  $html = '<div class="ctnFxdWindow" id="ctnDrone"><div class="ctnCardDetail droneDetail compact">
+            <h3>Drone scout <small>'.$x.', '.$y.'</small></h3>';
   $under = mapTile($connect, $x, $y);
   if ($under && (int)$under['galaxyLoot_ID'] > 0) {
-    $html .= '<form method="post" action="" class="formStyle"><input type="hidden" name="mapAction" value="mine"><button type="submit" class="button1 small">Mine '.htmlspecialchars($under['lootName']).' (+'.MAP_MINE_CREDITS.' cr)</button></form>';
+    $html .= '<form method="post" action="" class="formStyle"><input type="hidden" name="mapAction" value="mine"><button type="submit" class="button1 small">Mine '.htmlspecialchars($under['lootName']).' (+'.mapScaled(MAP_MINE_CREDITS, $x, $y).' cr)</button></form>';
   }
   if ($moved) {
-    $html .= '<p class="droneInfo">Your drone already moved this turn. Wait for the next turn to explore again.</p>';
+    $html .= '<p class="droneInfo">Already moved this turn. Come back next turn.</p><div class="blockBt"><a href="javascript:;" class="button1 small droneClose">Close</a></div>';
   } else {
-    $html .= '<p class="droneInfo">Choose a direction. The drone moves one space and scans it if it is new. One move per turn.</p>
-              <form method="post" action="" id="droneForm" class="formStyle"><input type="hidden" name="mapAction" value="explore"><input type="hidden" name="dir" id="droneDir" value="0">
+    $html .= '<form method="post" action="" id="droneForm" class="formStyle"><input type="hidden" name="mapAction" value="explore"><input type="hidden" name="dir" id="droneDir" value="0">
               <div class="droneDirs">';
     foreach (MAP_DIRS as $dir => $d) {
-      $tx = $x + $d[1]; $ty = $y + $d[2];
-      $t = mapTile($connect, $tx, $ty);
-      $res = $t ? 'Explored'.((int)$t['galaxyLoot_ID'] > 0 ? ' &middot; '.htmlspecialchars($t['lootName']) : ' &middot; empty') : 'Unexplored &middot; '.MAP_ROCK_CHANCE.'% Tier 1 Rock';
-      $html .= '<button type="button" class="droneDir dir'.$dir.'" data-dir="'.$dir.'"><span class="arrow">'.$arrows[$dir].'</span><b>'.$tx.', '.$ty.'</b><small>'.$res.'</small></button>';
+      $html .= '<button type="button" class="droneDir dir'.$dir.'" data-dir="'.$dir.'" title="Go '.$d[0].' to '.($x + $d[1]).', '.($y + $d[2]).'">'.$arrows[$dir].'</button>';
     }
-    $html .= '</div><div class="blockBt"><a href="javascript:;" class="button1 btCancel droneClose">Close</a><button type="submit" class="button1" id="droneGo" disabled>Move</button></div></form>';
+    $html .= '</div><div class="blockBt"><a href="javascript:;" class="button1 small btCancel droneClose">Close</a><button type="submit" class="button1 small" id="droneGo" disabled>Move</button></div></form>';
   }
-  if ($moved) { $html .= '<div class="blockBt"><a href="javascript:;" class="button1 droneClose">Close</a></div>'; }
   return $html.'</div></div>';
 }
 
