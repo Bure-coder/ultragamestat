@@ -422,7 +422,7 @@ if ( isset($_POST["sentSupportJob"]) ){
 
   <?php 
 
-    if ( isAdmin() ){
+    if ( isAdmin() || (int)$storyProgress >= 1 ){
 
       echo '<div class="consolePanel">
               <h2>Jobs</h2>
@@ -434,7 +434,7 @@ if ( isset($_POST["sentSupportJob"]) ){
               FROM galaxyjob gj
               LEFT JOIN galaxyjobsupport gjs ON gjs.galaxyJob_ID = gj.galaxyJob_ID
 
-              WHERE gj.Active = 1 AND tierLevel = 1
+              WHERE gj.Active = 1 AND tierLevel = 1 ".(isAdmin() ? "" : "AND gj.galaxyworld_ID > 0")."
               GROUP BY gj.galaxyJob_ID
               ORDER BY gj.galaxyJob_ID
               ";

@@ -57,13 +57,13 @@ function getMapLoot($managerId, $connect) {
 
 
 if (isset($_GET["mapId"]) ){
-	$mapId = $_GET["mapId"];
+	$mapId = (int)$_GET["mapId"];
 }else{
 	$mapId = 0;
 }
 
 if (isset($_GET["zoom"]) ){
-	$mapZoom = $_GET["zoom"];
+	$mapZoom = max(2, min(10, (int)$_GET["zoom"]));
 }else{
 	$mapZoom = 10;
 }
@@ -93,7 +93,7 @@ if ( isset($_GET["uuid"]) ){
 
 if ( isset($_GET["cid1"]) ){
 
-	$choiceId = $_GET["cid1"];
+	$choiceId = (int)$_GET["cid1"];
 	$managerId = $_SESSION["ManagerId"];
 
 	$getDronePos = "SELECT SpiritManager_ID, droneDir, dPosX, dPosY
@@ -179,7 +179,7 @@ if ( isset($_GET["cid1"]) ){
 
 if ( isset($_GET["cid3"]) ){
 
-	$choiceId = $_GET["cid3"];
+	$choiceId = (int)$_GET["cid3"];
 	$managerId = $_SESSION["ManagerId"];
 
 	$getSkillName = "SELECT galaxyskill_ID, Name as skillName
@@ -277,7 +277,7 @@ if ( isset($_GET["cid3"]) ){
 
 if ( isset($_GET["cid4"]) ){
 
-	$choiceId = $_GET["cid4"];
+	$choiceId = (int)$_GET["cid4"];
 	$managerId = $_SESSION["ManagerId"];
 
 	$getLootName = "SELECT galaxyloot_ID, Name as lootName, tierLevel
@@ -381,6 +381,19 @@ $resultGmapSector = mysqli_query($connect, $getGmapSector);
 
 ?>
 
+<?php if ($mapId > 0) {
+	/* Map of a job world: scan and dig (module/mining.php) */
+	if (!miningReady($connect) || $mapId != miningWorldId($connect)) {
+		echo '<div class="consolePanel"><h2>Galaxy Map</h2><p class="taskDescr">This map is not available.</p><a href="galaxymap.php" class="button1 small">Galaxy Map</a> <a href="story.php" class="button1 small">Back to the jobs</a></div>';
+	} else {
+		$hasSel = isset($_GET['x']) && isset($_GET['y']);
+		$selX = (int)($_GET['x'] ?? 0); $selY = (int)($_GET['y'] ?? 0);
+		echo '<div class="consolePanel mineCtn"><h2>Golra digging</h2>
+			<p class="taskDescr">MinePeon is looking for drone operators. Scan the unknown spaces around the base, dig dirt and rock, and look for iron ore. The map is shared with every player.</p>
+			<div class="mineLayout">'.miningMapHtml($connect, $managerId, $mapId, $selX, $selY, $hasSel).miningPanelHtml($connect, $managerId, $mapId, $selX, $selY, $hasSel).'</div>
+			<a href="story.php" class="button1 small">Back to the jobs</a></div>';
+	}
+} else { ?>
 <div class="tableSmash">
 
 <div class="mapContainer">
@@ -526,7 +539,7 @@ $resultGmapSector = mysqli_query($connect, $getGmapSector);
 	</div>
 </div>
 
-
+<?php } ?>
 
 </body>
 </html> 

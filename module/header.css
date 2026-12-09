@@ -3620,3 +3620,16 @@ html{ scroll-behavior: smooth; }
 .bibAns{ border-left: 3px solid #3a6f7a; color: #9fd8e6; display: flex; flex-direction: column; margin: 4px 0; padding: 4px 10px; }
 .bibAns span{ color: #6fbab8; font-size: 12px; }
 .bibAns.truth{ border-left-color: #2dff4d; color: #b9ffc6; }
+
+/* Golra digging map */
+.mineLayout{ align-items: flex-start; display: flex; flex-wrap: wrap; gap: 18px; margin: 10px 0; }
+.mineMap{ display: grid; gap: 2px; grid-template-columns: repeat(var(--cols), 44px); max-width: 100%; overflow: auto; padding: 4px; }
+.mineTile{ align-items: center; background: #05080f; border: 1px solid rgba(255,255,255,.18); box-sizing: border-box; color: #fff; display: flex; font-size: 13px; font-weight: bold; height: 44px; justify-content: center; text-decoration: none; text-shadow: 0 0 3px #000; width: 44px; }
+.mineTile.void{ border-color: transparent; }
+.mineTile.unknown{ background: #0d1626; border-style: dashed; color: #98e7e4; }
+.mineTile.base{ background: #999; }
+.mineTile.empty{ filter: grayscale(.8) brightness(.55); }
+.mineTile:not(.void):hover{ outline: 2px solid #98e7e4; }
+.mineTile.sel{ box-shadow: 0 0 10px 3px rgba(255,255,255,.8); outline: 2px solid #fff; position: relative; z-index: 1; }
+.mineSide{ flex: 1 1 240px; min-width: 0; }
+@media (max-width: 560px){ .mineMap{ grid-template-columns: repeat(var(--cols), 38px); } .mineTile{ height: 38px; width: 38px; } }

@@ -44,6 +44,7 @@
   require_once __DIR__.'/functions.php';
   require_once __DIR__.'/trivia.php';
   require_once __DIR__.'/bibbage.php';
+  require_once __DIR__.'/mining.php';
 
 
   if ( isset($_GET["uuid"]) ){
@@ -1143,6 +1144,9 @@
 
   /* Guild activities and the public Bibbage question (module/bibbage.php) */
   bibbageHandle($connect);
+
+  /* Golra digging: scan, dig, sell (module/mining.php) */
+  miningHandle($connect);
 
 
 ?>
