@@ -3500,7 +3500,8 @@ html{ scroll-behavior: smooth; }
 .gmap{ margin: 0 auto; --s: 50px; --R: 10; --cx: 0; --cy: 0; background-color: #000;
   background-image: linear-gradient(rgba(255,255,255,.14) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.14) 1px, transparent 1px);
   background-size: var(--s) var(--s); height: calc((2 * var(--R) + 1) * var(--s)); position: relative; width: calc((2 * var(--R) + 1) * var(--s)); }
-.gmap[data-layer="sys"] .gSub, .gmap[data-layer="sub"] .gSys{ display: none; }
+.gmap[data-layer="sys"] .gObj:not(.gSys), .gmap[data-layer="sub"] .gObj:not(.gSub), .gmap[data-layer="cl"] .gObj:not(.gLcl),
+.gmap[data-layer="sec"] .gObj:not(.gLsec), .gmap[data-layer="quad"] .gObj:not(.gLquad), .gmap[data-layer="gal"] .gObj:not(.gLgal){ display: none; }
 .gObj{ box-sizing: border-box; height: var(--s); left: calc((var(--wx) - var(--cx) + var(--R)) * var(--s)); position: absolute; top: calc((var(--cy) - var(--wy) + var(--R)) * var(--s)); width: var(--s); }
 .gTile{ align-items: center; background: #333; color: #fff; display: flex; font-size: calc(var(--s) * .32); justify-content: center; outline: 1px solid rgba(255,255,255,.5); outline-offset: -1px; }
 .gTile.gStruct{ background: #999; color: #000; font-weight: bold; }
@@ -3527,7 +3528,7 @@ html{ scroll-behavior: smooth; }
 .droneWin .urChange{ font-size: 12px; letter-spacing: 2px; margin: 6px 0; }
 .droneMine{ margin: 0 0 14px; }
 .droneDirs{ display: grid; gap: 6px; grid-template-areas: ". up ." "left . right" ". down ."; grid-template-columns: repeat(3, 52px); justify-content: center; margin: 0 0 16px; }
-.droneDir{ background: #0b1417; border: 0; box-shadow: inset 0 0 0 1px rgba(127,220,238,.4); color: #7fdcee; cursor: pointer; font: 24px/1 Arial; height: 52px; transition: background .2s, color .2s; }
+.droneDir{ align-items: center; display: flex; justify-content: center; padding: 0; background: #0b1417; border: 0; box-shadow: inset 0 0 0 1px rgba(127,220,238,.4); color: #7fdcee; cursor: pointer; font: 24px/1 Arial; height: 52px; transition: background .2s, color .2s; }
 .droneDir.dir1{ grid-area: up; } .droneDir.dir2{ grid-area: right; } .droneDir.dir3{ grid-area: down; } .droneDir.dir4{ grid-area: left; }
 .droneDir:hover{ background: rgba(127,220,238,.15); color: #fff; }
 .droneDir.sel{ background: #ff9f2e; box-shadow: 0 0 14px rgba(255,159,46,.6); color: #1a0f00; }
@@ -3535,7 +3536,8 @@ html{ scroll-behavior: smooth; }
 .droneWin form{ margin: 0; }
 .droneDetail{ box-sizing: border-box; max-width: min(92vw, 420px); }
 
-.droneWin .button1.mapSmall{ font-size: 12px; letter-spacing: 2px; min-width: 0; padding: 7px 22px; }
+.droneWin .button1.mapSmall{ font-size: 12px; letter-spacing: 2px; line-height: 1; min-width: 0; height: 30px; padding: 0 22px; }
+.droneDir svg{ display: block; }
 .droneWin .droneMine{ margin: 0 0 10px; }
 .droneWin .droneDirs{ grid-template-columns: repeat(3, 40px); margin-bottom: 12px; }
 .droneWin .droneDir{ font-size: 20px; height: 40px; }

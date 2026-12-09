@@ -29,9 +29,13 @@ function mapRockChance($x, $y) { return min(MAP_ROCK_CHANCE[3], MAP_ROCK_CHANCE[
 /* Zoom levels of the map: [layer, size of a space in px, radius shown around the centre, name]. The window keeps its size: zooming out
    shows more spaces (each one smaller). Layer 'sys': a space is a planetary system (room for moons and stations), the map is centred on
    the player's drone. Layer 'sub': a space is a solar system, centred on the home system, with the structures of the sub-sector.
-   More layers (sector with star clusters, several sectors, quadrant, galaxy) can be appended here later. */
+   Layers 'cl' (star clusters), 'sec' (sectors), 'quad' (quadrants) and 'gal' (the whole galaxy) group the structures of the sub-sector
+   in cells of MAP_GROUPS[layer] sub-sector spaces (cell 0 is centred on the home system). */
+const MAP_GROUPS = ['cl' => ['Star cluster', 8], 'sec' => ['Sector', 64], 'quad' => ['Quadrant', 512], 'gal' => ['Galaxy', 4096]];
 const MAP_LEVELS = [['sys', 50, 10, 'System view'], ['sys', 25, 20, 'System view'], ['sys', 10, 40, 'System view'],
-                    ['sub', 50, 10, 'Sub-sector view'], ['sub', 25, 20, 'Sub-sector view'], ['sub', 10, 40, 'Sub-sector view']];
+                    ['sub', 50, 10, 'Sub-sector view'], ['sub', 25, 20, 'Sub-sector view'], ['sub', 10, 40, 'Sub-sector view'],
+                    ['cl', 50, 10, 'Cluster view'], ['cl', 20, 25, 'Cluster view'], ['sec', 50, 10, 'Sector view'], ['sec', 20, 25, 'Sector view'],
+                    ['quad', 50, 10, 'Quadrant view'], ['quad', 20, 25, 'Quadrant view'], ['gal', 50, 10, 'Galaxy view'], ['gal', 20, 25, 'Galaxy view']];
 function mapIsAnomaly($x, $y) { return ((int)$x == MAP_ANOMALY[0] && (int)$y == MAP_ANOMALY[1]); }
 
 function mapDrone($connect, $managerId) {
@@ -104,7 +108,7 @@ function mapExplore($connect, $managerId, $dir) {
   } else {
     mysqli_query($connect, "UPDATE galaxymap SET SpiritManager_ID = ".(int)$managerId." WHERE galaxymap_ID = ".(int)$tile['galaxymap_ID']);
     $lines[] = 'Already explored space.';
-    if ((int)$tile['galaxyLoot_ID'] > 0) { $lines[] = (int)$tile['cooldown'] > 0 ? $tile['lootName'].' here is recharging ('.mapCooldownText($tile['cooldown']).').' : $tile['lootName'].' here. You can mine it.'; }
+    if ((int)$tile['galaxyLoot_ID'] > 0) { $lines[] = (int)$tile['cooldown'] > 0 ? $tile['lootName'].' here: mining cooldown ('.mapCooldownText($tile['cooldown']).').' : $tile['lootName'].' here. You can mine it.'; }
   }
   if (mapIsAnomaly($nx, $ny)) {   // fixed: every visit of the space
     probeGrantShards($connect, $managerId, probeAnomalyLoreId($connect), 1);
@@ -206,6 +210,24 @@ function mapHtml($connect, $managerId) {
     $html .= '<div class="gObj gSub gTile gStruct'.($home ? ' gHome' : '').'" style="'.$pos($t['PosX'], $t['PosY']).'" title="'.htmlspecialchars($t['PosX'].', '.$t['PosY']."\n".$t['names']).'">'.($home ? 'OM' : htmlspecialchars($t['abrv'])).'</div>';
   }
 
+  /* grouped layers: the structures of every sector, grouped in cells of group size */
+  $structs = [];
+  $r = mysqli_query($connect, "SELECT galaxySector_ID, PosX, PosY, structName, structAbrv FROM galaxystruct WHERE Active = 1 ORDER BY galaxyStruct_ID");
+  while ($r && ($t = mysqli_fetch_assoc($r))) { $structs[] = $t; }
+  foreach (MAP_GROUPS as $layer => $g) {
+    $cells = [];
+    foreach ($structs as $t) {
+      $cx = (int)floor(($t['PosX'] + $g[1] / 2) / $g[1]); $cy = (int)floor(($t['PosY'] + $g[1] / 2) / $g[1]);
+      $k = $cx.','.$cy;
+      if (!isset($cells[$k])) { $cells[$k] = ['x' => $cx, 'y' => $cy, 'home' => false, 'abrv' => $t['structAbrv'], 'names' => []]; }
+      $cells[$k]['names'][] = $t['structName'];
+      if ((int)$t['galaxySector_ID'] == 1) { $cells[$k]['home'] = true; }
+    }
+    foreach ($cells as $c) {
+      $html .= '<div class="gObj gL'.$layer.' gTile gStruct'.($c['home'] ? ' gHome' : '').'" style="'.$pos($c['x'], $c['y']).'" title="'.htmlspecialchars($g[0].' '.$c['x'].', '.$c['y']."\n".implode(', ', $c['names'])).'">'.($c['home'] ? 'OM' : htmlspecialchars($c['abrv'])).'</div>';
+    }
+  }
+
   return '<div class="gmapView" id="gmapView"><div class="gmap" id="gmap" data-layer="sys" data-dx="'.($me ? (int)$me['dPosX'] : 0).'" data-dy="'.($me ? (int)$me['dPosY'] : 0).'" data-levels="'.htmlspecialchars(json_encode(MAP_LEVELS), ENT_QUOTES).'">'.$html.'</div></div>';
 }
 
@@ -216,14 +238,14 @@ function mapDronePopupHtml($connect, $managerId) {
   $choice = mapTurnChoice($connect, $managerId, $drone);
   $moved = (!$choice || (int)$choice['droneDir'] > 0);
   $x = (int)$drone['dPosX']; $y = (int)$drone['dPosY'];
-  $arrows = [1 => '&uarr;', 2 => '&rarr;', 3 => '&darr;', 4 => '&larr;'];
+  $rot = [1 => 0, 2 => 90, 3 => 180, 4 => 270];   // one up arrow, rotated
   $html = '<div class="ctnFxdWindow" id="ctnDrone"><div class="ctnCardDetail upgradeResult droneWin">
             <button type="button" class="close-btn droneClose">&times;</button>
             <div class="urLabel">Drone scout</div>
             <div class="urSub">Position '.$x.', '.$y.' &middot; Turn '.MAP_TURN.'</div>';
   $under = mapTile($connect, $x, $y);
   if ($under && (int)$under['galaxyLoot_ID'] > 0) {
-    if ((int)$under['cooldown'] > 0) { $html .= '<div class="urChange">'.htmlspecialchars($under['lootName']).' recharging: '.mapCooldownText($under['cooldown']).'</div>'; }
+    if ((int)$under['cooldown'] > 0) { $html .= '<div class="urChange">'.htmlspecialchars($under['lootName']).' mining cooldown: '.mapCooldownText($under['cooldown']).'</div>'; }
     else $html .= '<form method="post" action="" class="droneMine"><input type="hidden" name="mapAction" value="mine"><button type="submit" class="button1 mapSmall">Mine '.htmlspecialchars($under['lootName']).' +'.mapScaled(MAP_MINE_CREDITS, $x, $y).' cr</button></form>';
   }
   if ($moved) {
@@ -232,7 +254,7 @@ function mapDronePopupHtml($connect, $managerId) {
     $html .= '<form method="post" action="" id="droneForm"><input type="hidden" name="mapAction" value="explore"><input type="hidden" name="dir" id="droneDir" value="0">
               <div class="droneDirs">';
     foreach (MAP_DIRS as $dir => $d) {
-      $html .= '<button type="button" class="droneDir dir'.$dir.'" data-dir="'.$dir.'" title="Go '.$d[0].' to '.($x + $d[1]).', '.($y + $d[2]).'">'.$arrows[$dir].'</button>';
+      $html .= '<button type="button" class="droneDir dir'.$dir.'" data-dir="'.$dir.'" title="Go '.$d[0].' to '.($x + $d[1]).', '.($y + $d[2]).'"><svg viewBox="0 0 24 24" width="20" height="20" style="transform:rotate('.$rot[$dir].'deg)"><path d="M12 20V5M5 11.5l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"/></svg></button>';
     }
     $html .= '</div><button type="submit" class="button1 mapSmall" id="droneGo" disabled>Move</button></form>';
   }
