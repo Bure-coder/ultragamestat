@@ -20,10 +20,10 @@ INSERT INTO `galaxystruct` (`galaxystructType_ID`, `galaxySector_ID`, `Active`, 
 -- star system view (the stations near the top)
 (1, 1, 1, 'Omega Station', 'OM',  0, 8, 'star', 1, 1),
 (1, 1, 1, 'Old Junkyard',  'JY', -1, 7, 'star', 1, 0),
-(2, 1, 1, 'Epheria',       '',    0, 5, 'star', 1, 0),
-(3, 1, 1, 'Epheria I',     'I',  -2, 5, 'star', 1, 0),
-(3, 1, 1, 'Epheria II',    'II',  2, 4, 'star', 1, 0),
-(3, 1, 1, 'Epheria III',   'III',-1, 3, 'star', 1, 0),
+(2, 1, 1, 'Epheria',       '',    0, 0, 'star', 1, 0),
+(3, 1, 1, 'Epheria I',     'I',  -4, -1, 'star', 1, 0),
+(3, 1, 1, 'Epheria II',    'II',  4, -4, 'star', 1, 0),
+(3, 1, 1, 'Epheria III',   'III',-1, -6, 'star', 1, 0),
 -- sub-sector view: Q3 Outer Rim 2-2, Epheria (Omega Station) near the top middle
 (4, 1, 1, 'Epheria system (Omega Station)', 'EP', 0, 8, 'sub', 1, 1),
 -- galaxy picture: Omega Station, Q3, outer rim
