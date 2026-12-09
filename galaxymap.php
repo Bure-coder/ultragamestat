@@ -181,6 +181,9 @@ if ( isset($_GET["cid3"]) ){
 	try { var z = parseInt(localStorage.getItem('gmapZoom'), 10); if (z >= 0 && z < levels.length) { zoom = z; } } catch(e) {}
 	function apply() {
 		var l = levels[zoom], sys = (l[0] === 'sys');
+		var gal = (l[0] === 'gal'), galEl = document.getElementById('gGalaxy');
+		if (galEl) { galEl.style.display = gal ? 'block' : 'none'; }
+		view.style.display = gal ? 'none' : '';
 		map.dataset.layer = l[0];
 		map.style.setProperty('--s', l[1] + 'px');
 		map.style.setProperty('--R', l[2]);
@@ -190,6 +193,7 @@ if ( isset($_GET["cid3"]) ){
 		document.getElementById('gZoomIn').disabled = (zoom <= 0);
 		document.getElementById('gZoomOut').disabled = (zoom >= levels.length - 1);
 		try { localStorage.setItem('gmapZoom', zoom); } catch(e) {}
+		if (gal) { return; }
 		view.scrollLeft = (map.offsetWidth - view.clientWidth) / 2;
 		view.scrollTop = (map.offsetHeight - view.clientHeight) / 2;
 	}

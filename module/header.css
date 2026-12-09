@@ -3500,9 +3500,8 @@ html{ scroll-behavior: smooth; }
 .gmap{ margin: 0 auto; --s: 50px; --R: 10; --cx: 0; --cy: 0; background-color: #000;
   background-image: linear-gradient(rgba(255,255,255,.14) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.14) 1px, transparent 1px);
   background-size: var(--s) var(--s); height: calc((2 * var(--R) + 1) * var(--s)); position: relative; width: calc((2 * var(--R) + 1) * var(--s)); }
-.gmap[data-layer="sys"] .gObj:not(.gSys), .gmap[data-layer="sub"] .gObj:not(.gSub), .gmap[data-layer="cl"] .gObj:not(.gLcl),
-.gmap[data-layer="sec"] .gObj:not(.gLsec), .gmap[data-layer="quad"] .gObj:not(.gLquad), .gmap[data-layer="gal"] .gObj:not(.gLgal){ display: none; }
-.gObj{ box-sizing: border-box; height: var(--s); left: calc((var(--wx) - var(--cx) + var(--R)) * var(--s)); position: absolute; top: calc((var(--cy) - var(--wy) + var(--R)) * var(--s)); width: var(--s); }
+.gmap[data-layer="sys"] .gObj:not(.gSys), .gmap[data-layer="star"] .gObj:not(.gStar), .gmap[data-layer="sub"] .gObj:not(.gSub){ display: none; }
+.gObj{ --n: 1; box-sizing: border-box; height: calc(var(--n) * var(--s)); left: calc((var(--wx) - var(--cx) + var(--R) - (var(--n) - 1) / 2) * var(--s)); position: absolute; top: calc((var(--cy) - var(--wy) + var(--R) - (var(--n) - 1) / 2) * var(--s)); width: calc(var(--n) * var(--s)); }
 .gTile{ align-items: center; background: #333; color: #fff; display: flex; font-size: calc(var(--s) * .32); justify-content: center; outline: 1px solid rgba(255,255,255,.5); outline-offset: -1px; }
 .gTile.gStruct{ background: #999; color: #000; font-weight: bold; }
 .gTile.gHome{ background: #7fdcee; }
@@ -3541,3 +3540,18 @@ html{ scroll-behavior: smooth; }
 .droneWin .droneMine{ margin: 0 0 10px; }
 .droneWin .droneDirs{ grid-template-columns: repeat(3, 40px); margin-bottom: 12px; }
 .droneWin .droneDir{ font-size: 20px; height: 40px; }
+
+/* places: stars, planets, systems (galaxyplace) */
+.gPlace.gKstar{ background: radial-gradient(circle, #fff6b0 0%, #ffc233 55%, #d9791a 100%); border-radius: 50%; box-shadow: 0 0 18px #ffb52e; color: #3b1f00; outline: 0; }
+.gPlace.gKplanet{ background: radial-gradient(circle at 35% 35%, #7fb8ff, #2a5fa8 70%); border-radius: 50%; outline: 0; }
+.gPlace.gKsystem{ background: #2a3340; box-shadow: inset 0 0 8px #ffc233; color: #ffe29a; }
+.gPlace.gHome{ background: #7fdcee; color: #000; }
+.gPlace.gUncharted{ background: #111; color: #667; font-weight: bold; outline-style: dashed; }
+/* galaxy view: placeholder picture */
+.gGalaxy{ background: #000; border: 1px solid rgba(127,220,238,.35); margin: 0 auto; max-width: min(100%, 72vh); }
+.gGalaxy svg{ display: block; width: 100%; }
+.gGalaxy .gRing{ fill: none; stroke: rgba(127,220,238,.45); stroke-width: .25; }
+.gGalaxy .gOuter{ fill: rgba(127,220,238,.06); } .gGalaxy .gVoid{ fill: #000; stroke-dasharray: 1 1; } .gGalaxy .gInner{ fill: rgba(255,159,46,.08); } .gGalaxy .gCentre{ fill: rgba(255,159,46,.14); } .gGalaxy .gCore{ fill: rgba(255,214,120,.45); stroke: #ffd678; }
+.gGalaxy .gAxis{ stroke: rgba(255,255,255,.18); stroke-width: .2; }
+.gGalaxy .gLbl{ fill: #7fdcee; font: 3.2px Arial; letter-spacing: .3px; } .gGalaxy .gSm{ fill: rgba(201,236,245,.6); font-size: 2.2px; }
+.gGalaxy .gDot{ fill: #ff9f2e; stroke: #fff; stroke-width: .3; }

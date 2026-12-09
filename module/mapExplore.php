@@ -27,15 +27,24 @@ function mapScaled($rule, $x, $y) { return min($rule[2], $rule[0] + $rule[1] * m
 function mapRockChance($x, $y) { return min(MAP_ROCK_CHANCE[3], MAP_ROCK_CHANCE[0] + MAP_ROCK_CHANCE[1] * intdiv(mapDistance($x, $y), MAP_ROCK_CHANCE[2])); }
 
 /* Zoom levels of the map: [layer, size of a space in px, radius shown around the centre, name]. The window keeps its size: zooming out
-   shows more spaces (each one smaller). Layer 'sys': a space is a planetary system (room for moons and stations), the map is centred on
-   the player's drone. Layer 'sub': a space is a solar system, centred on the home system, with the structures of the sub-sector.
-   Layers 'cl' (star clusters), 'sec' (sectors), 'quad' (quadrants) and 'gal' (the whole galaxy) group the structures of the sub-sector
-   in cells of MAP_GROUPS[layer] sub-sector spaces (cell 0 is centred on the home system). */
-const MAP_GROUPS = ['cl' => ['Star cluster', 8], 'sec' => ['Sector', 64], 'quad' => ['Quadrant', 512], 'gal' => ['Galaxy', 4096]];
-const MAP_LEVELS = [['sys', 50, 10, 'System view'], ['sys', 25, 20, 'System view'], ['sys', 10, 40, 'System view'],
-                    ['sub', 50, 10, 'Sub-sector view'], ['sub', 25, 20, 'Sub-sector view'], ['sub', 10, 40, 'Sub-sector view'],
-                    ['cl', 50, 10, 'Cluster view'], ['cl', 20, 25, 'Cluster view'], ['sec', 50, 10, 'Sector view'], ['sec', 20, 25, 'Sector view'],
-                    ['quad', 50, 10, 'Quadrant view'], ['quad', 20, 25, 'Quadrant view'], ['gal', 50, 10, 'Galaxy view'], ['gal', 20, 25, 'Galaxy view']];
+   shows more spaces (each one smaller). The layers are (the places shown on them are rows of the table galaxyplace, see sql/galaxyplace.sql):
+   'sys'  Planetary view: a space is a planetary system (room for moons and stations); centred on the player's drone.
+   'star' Star system view: the whole star system, centred on the home station.
+   'sub'  Sub-sector view: a grid of about 50x50 spaces (a space is about a solar system).
+   'gal'  Galaxy view: a picture of the whole galaxy with dots on the important places (placeholder drawing for now).
+   A layer without any place is skipped when zooming (mapLevels). */
+const MAP_LEVELS = [['sys', 50, 10, 'Planetary view'], ['sys', 25, 20, 'Planetary view'], ['sys', 10, 40, 'Planetary view'],
+                    ['star', 50, 10, 'Star system view'], ['star', 25, 20, 'Star system view'], ['star', 10, 40, 'Star system view'],
+                    ['sub', 25, 25, 'Sub-sector view'], ['sub', 12, 25, 'Sub-sector view'],
+                    ['gal', 0, 0, 'Galaxy view']];
+const MAP_LAYER_CLASS = ['sys' => 'gSys', 'star' => 'gStar', 'sub' => 'gSub'];
+// The zoom levels that have something to show: the planetary layer always, the others when galaxyplace has a place on them
+function mapLevels($connect) {
+  $has = [];
+  $r = mysqli_query($connect, "SELECT DISTINCT layer FROM galaxyplace");
+  while ($r && ($t = mysqli_fetch_assoc($r))) { $has[$t['layer']] = true; }
+  return array_values(array_filter(MAP_LEVELS, function($l) use ($has) { return $l[0] == 'sys' || isset($has[$l[0]]); }));
+}
 function mapIsAnomaly($x, $y) { return ((int)$x == MAP_ANOMALY[0] && (int)$y == MAP_ANOMALY[1]); }
 
 function mapDrone($connect, $managerId) {
@@ -202,33 +211,31 @@ function mapHtml($connect, $managerId) {
     $html .= '<button type="button" class="gObj gSys gDrone gMe" id="gMe" style="'.$pos($me['dPosX'], $me['dPosY']).'" title="Your drone: click to explore"></button>';
   }
 
-  /* sub-sector layer: the home system at 0, 0 (all the stations of sector 1) and the structures of sector 2 at their position */
-  $r = mysqli_query($connect, "SELECT PosX, PosY, galaxySector_ID, GROUP_CONCAT(structName ORDER BY galaxyStruct_ID SEPARATOR ', ') AS names, MIN(structAbrv) AS abrv
-                               FROM galaxystruct WHERE Active = 1 AND galaxySector_ID IN (1, 2) GROUP BY galaxySector_ID, PosX, PosY");
+  /* places of the other layers (galaxyplace): size = spaces covered (odd), home = where the player's station is, charted 0 = uncharted */
+  $r = mysqli_query($connect, "SELECT layer, kind, name, abrv, PosX, PosY, size, home, charted FROM galaxyplace WHERE layer IN ('sys', 'star', 'sub') ORDER BY place_ID");
   while ($r && ($t = mysqli_fetch_assoc($r))) {
-    $home = ((int)$t['galaxySector_ID'] == 1);
-    $html .= '<div class="gObj gSub gTile gStruct'.($home ? ' gHome' : '').'" style="'.$pos($t['PosX'], $t['PosY']).'" title="'.htmlspecialchars($t['PosX'].', '.$t['PosY']."\n".$t['names']).'">'.($home ? 'OM' : htmlspecialchars($t['abrv'])).'</div>';
+    $charted = ((int)$t['charted'] == 1);
+    $n = max(1, (int)$t['size']);
+    $html .= '<div class="gObj '.MAP_LAYER_CLASS[$t['layer']].' gTile gStruct gPlace gK'.preg_replace('/[^a-z]/', '', strtolower($t['kind'])).((int)$t['home'] ? ' gHome' : '').(!$charted ? ' gUncharted' : '').'" style="'.$pos($t['PosX'], $t['PosY']).'--n:'.$n.';" title="'.htmlspecialchars($t['PosX'].', '.$t['PosY']."\n".($charted ? $t['name'] : 'Uncharted space')).'">'.($charted ? htmlspecialchars($t['abrv']) : '?').'</div>';
   }
 
-  /* grouped layers: the structures of every sector, grouped in cells of group size */
-  $structs = [];
-  $r = mysqli_query($connect, "SELECT galaxySector_ID, PosX, PosY, structName, structAbrv FROM galaxystruct WHERE Active = 1 ORDER BY galaxyStruct_ID");
-  while ($r && ($t = mysqli_fetch_assoc($r))) { $structs[] = $t; }
-  foreach (MAP_GROUPS as $layer => $g) {
-    $cells = [];
-    foreach ($structs as $t) {
-      $cx = (int)floor(($t['PosX'] + $g[1] / 2) / $g[1]); $cy = (int)floor(($t['PosY'] + $g[1] / 2) / $g[1]);
-      $k = $cx.','.$cy;
-      if (!isset($cells[$k])) { $cells[$k] = ['x' => $cx, 'y' => $cy, 'home' => false, 'abrv' => $t['structAbrv'], 'names' => []]; }
-      $cells[$k]['names'][] = $t['structName'];
-      if ((int)$t['galaxySector_ID'] == 1) { $cells[$k]['home'] = true; }
-    }
-    foreach ($cells as $c) {
-      $html .= '<div class="gObj gL'.$layer.' gTile gStruct'.($c['home'] ? ' gHome' : '').'" style="'.$pos($c['x'], $c['y']).'" title="'.htmlspecialchars($g[0].' '.$c['x'].', '.$c['y']."\n".implode(', ', $c['names'])).'">'.($c['home'] ? 'OM' : htmlspecialchars($c['abrv'])).'</div>';
-    }
-  }
+  return '<div class="gmapView" id="gmapView"><div class="gmap" id="gmap" data-layer="sys" data-dx="'.($me ? (int)$me['dPosX'] : 0).'" data-dy="'.($me ? (int)$me['dPosY'] : 0).'" data-levels="'.htmlspecialchars(json_encode(mapLevels($connect)), ENT_QUOTES).'">'.$html.'</div></div>'.mapGalaxyHtml($connect);
+}
 
-  return '<div class="gmapView" id="gmapView"><div class="gmap" id="gmap" data-layer="sys" data-dx="'.($me ? (int)$me['dPosX'] : 0).'" data-dy="'.($me ? (int)$me['dPosY'] : 0).'" data-levels="'.htmlspecialchars(json_encode(MAP_LEVELS), ENT_QUOTES).'">'.$html.'</div></div>';
+// Galaxy view: placeholder drawing (4 quadrants, the rings, Exo-Space around) with a dot for every place of the layer 'gal' (x, y in % of the picture)
+function mapGalaxyHtml($connect) {
+  $dots = '';
+  $r = mysqli_query($connect, "SELECT name, PosX, PosY FROM galaxyplace WHERE layer = 'gal' ORDER BY place_ID");
+  while ($r && ($t = mysqli_fetch_assoc($r))) {
+    $dots .= '<circle cx="'.(float)$t['PosX'].'" cy="'.(float)$t['PosY'].'" r="1.2" class="gDot"><title>'.htmlspecialchars($t['name']).'</title></circle>';
+  }
+  return '<div class="gGalaxy" id="gGalaxy" style="display:none"><svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+    <circle cx="50" cy="50" r="47" class="gRing gOuter"/><circle cx="50" cy="50" r="38" class="gRing gVoid"/><circle cx="50" cy="50" r="30" class="gRing gInner"/>
+    <circle cx="50" cy="50" r="19" class="gRing gCentre"/><circle cx="50" cy="50" r="9" class="gRing gCore"/>
+    <path d="M50 0V100M0 50H100" class="gAxis"/>
+    <text x="3" y="6" class="gLbl">Q1</text><text x="97" y="6" class="gLbl" text-anchor="end">Q2</text><text x="3" y="98" class="gLbl">Q3</text><text x="97" y="98" class="gLbl" text-anchor="end">Q4</text>
+    <text x="50" y="52" class="gLbl gSm" text-anchor="middle">Core</text><text x="50" y="35" class="gLbl gSm" text-anchor="middle">Inner rim</text>
+    <text x="50" y="7" class="gLbl gSm" text-anchor="middle">Outer rim</text><text x="50" y="99.5" class="gLbl gSm" text-anchor="middle">Exo-Space</text>'.$dots.'</svg></div>';
 }
 
 // Popup of the drone (window style of the upgrade results): only the 4 directions (what is around is shown on the map as tooltips), once per turn
