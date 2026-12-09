@@ -3555,3 +3555,22 @@ html{ scroll-behavior: smooth; }
 .gGalaxy .gAxis{ stroke: rgba(255,255,255,.18); stroke-width: .2; }
 .gGalaxy .gLbl{ fill: #7fdcee; font: 3.2px Arial; letter-spacing: .3px; } .gGalaxy .gSm{ fill: rgba(201,236,245,.6); font-size: 2.2px; }
 .gGalaxy .gDot{ fill: #ff9f2e; stroke: #fff; stroke-width: .3; }
+
+/* Admin tools (admin.php, module/adminTools.php): left menu like the stats page, generic editors */
+.admNavGroup{ color: #b08cff; font-size: 10px; letter-spacing: 3px; margin: 14px 0 2px 3px; opacity: .8; text-transform: uppercase; }
+.admPanel{ margin: 0 0 14px; }
+.admFields{ display: grid; gap: 10px 14px; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); margin: 8px 0 12px; }
+.admField{ display: flex; flex-direction: column; font-size: 12px; gap: 4px; min-width: 0; }
+.admField > span{ color: #9bb4d4; letter-spacing: 1px; text-transform: uppercase; }
+.admField.wide{ grid-column: 1 / -1; }
+.admField input[type=text], .admField input[type=number], .admField input[type=search], .admField select, .admField textarea{ background: #0b1417; border: 1px solid rgba(127,220,238,.4); box-sizing: border-box; color: #e8f6fb; font: 14px Arial, sans-serif; max-width: 100%; padding: 7px 8px; width: 100%; }
+.admField input[type=checkbox]{ height: 20px; width: 20px; }
+.admField input[readonly]{ color: #7f93a8; }
+.admBtns{ align-items: center; display: flex; gap: 10px; }
+.admBar{ margin: 4px 0 10px; }
+.admBar .admField{ min-width: 160px; }
+.admNote{ color: #9bb4d4; font-size: 13px; margin: 8px 0; }
+.admLink{ background: #0b1417; border: 1px solid rgba(127,220,238,.4); box-sizing: border-box; color: #e8f6fb; margin-top: 4px; max-width: 100%; padding: 7px 8px; width: min(520px, 100%); }
+.admDelete{ background: #3a1010; border-color: #a33; color: #f99; margin-top: 8px; }
+@media (max-width: 560px){ .admNavGroup{ display: none; } .admNav a{ font-size: 11px; } }
+.admList .statRow > span, .admList .statRow > span.lead{ text-align: left !important; }

@@ -1,0 +1,376 @@
+<?php
+/* Admin tools (admin.php): a left menu of sections, each one a small generic editor of a database table
+   (list with search / filter / paging, edit form, add form, optional delete) plus the player manager with invite links.
+   The editors are described by adminConfig(): add a table there to get a new editor. Columns that do not exist in the
+   database (a migration not run yet) are skipped. Everything is POST + CSRF token + redirect, admins only. */
+
+// A field of an editor: type = text | textarea | int | bool | select | readonly. 'lookup' => [table, id column, label column] or 'opts' => [value => label].
+function admF($label, $type = 'text', $extra = []) { return array_merge(['label' => $label, 'type' => $type], $extra); }
+function admLookup($table, $id, $label) { return ['lookup' => [$table, $id, $label]]; }
+
+function adminConfig() {
+  static $c = null;
+  if ($c !== null) { return $c; }
+  $cat = admLookup('surveycat', 'surveyCat_ID', 'Title');
+  $card = admLookup('galaxycard', 'galaxycard_ID', 'cardName');
+  $faction = admLookup('galaxyfaction', 'galaxyfaction_ID', 'Name');
+  $dmg = admLookup('damagetype', 'damagetype_ID', 'damageName');
+  $token = admLookup('galaxytokentype', 'galaxytokentype_ID', 'Name');
+  $c = [
+    'surveys' => ['title' => 'Surveys & rankings', 'items' => [
+      'survey' => ['label' => 'Surveys / rankings', 'table' => 'survey', 'pk' => 'survey_ID', 'order' => 'survey_ID DESC', 'search' => ['Title', 'Question'],
+        'list' => ['survey_ID', 'Title', 'surveyCat_ID', 'surveyType_ID', 'tierLevel', 'active'], 'filter' => 'surveyCat_ID',
+        'fields' => ['Title' => admF('Title'), 'Question' => admF('Question'), 'surveyCat_ID' => admF('Category', 'select', $cat), 'surveyType_ID' => admF('Type id', 'int'),
+                     'surveyParent_ID' => admF('Parent survey id', 'int'), 'tierLevel' => admF('Tier', 'int', ['default' => 1]), 'trueAnswer' => admF('True answer'), 'active' => admF('Active', 'bool', ['default' => 1])]],
+      'surveycat' => ['label' => 'Categories', 'table' => 'surveycat', 'pk' => 'surveyCat_ID', 'order' => 'tierLevel, surveyCat_ID', 'search' => ['Title'],
+        'list' => ['surveyCat_ID', 'Title', 'tierLevel', 'active'],
+        'fields' => ['Title' => admF('Title'), 'tierLevel' => admF('Tier', 'int', ['default' => 1]), 'active' => admF('Active', 'bool', ['default' => 1])]],
+      'surveychoice' => ['label' => 'Choices', 'table' => 'surveychoice', 'pk' => 'surveyChoice_ID', 'order' => 'surveyChoice_ID DESC', 'search' => ['Title'], 'delete' => true,
+        'list' => ['surveyChoice_ID', 'Title', 'survey_ID', 'nbPoint', 'rank'], 'filter' => 'survey_ID',
+        'fields' => ['survey_ID' => admF('Survey', 'select', admLookup('survey', 'survey_ID', 'Title')), 'Title' => admF('Title'), 'nbPoint' => admF('Points', 'int'), 'rank' => admF('Rank', 'int'),
+                     'series_ID' => admF('Series id', 'int'), 'galaxycard_ID' => admF('Card', 'select', $card), 'npcImg_ID' => admF('NPC image id', 'int'),
+                     'externalImg' => admF('External image'), 'externalLink' => admF('External link')]],
+      'galaxytree' => ['label' => 'Ranking tree', 'table' => 'galaxytree', 'pk' => 'galaxytree_ID', 'order' => 'galaxytreeParent_ID, lstOrder', 'search' => ['title'],
+        'list' => ['galaxytree_ID', 'title', 'galaxytreeParent_ID', 'lstOrder', 'tierLevel', 'survey_ID', 'active'],
+        'fields' => ['title' => admF('Title'), 'galaxytreeParent_ID' => admF('Parent node id', 'int'), 'lstOrder' => admF('Order', 'int', ['default' => 999]), 'tierLevel' => admF('Tier', 'int', ['default' => 1]),
+                     'survey_ID' => admF('Survey', 'select', admLookup('survey', 'survey_ID', 'Title')), 'surveyRank_ID' => admF('Ranking survey id', 'int'), 'active' => admF('Active', 'bool', ['default' => 1])]],
+    ]],
+    'heroes' => ['title' => 'Heroes & cards', 'items' => [
+      'ghero' => ['label' => 'Heroes', 'table' => 'ghero', 'pk' => 'ghero_ID', 'order' => 'ghero_ID', 'search' => ['name', 'title'],
+        'list' => ['ghero_ID', 'name', 'title', 'tierLevel', 'galaxyfaction_ID', 'basePower', 'active'], 'filter' => 'galaxyfaction_ID',
+        'fields' => ['name' => admF('Name'), 'title' => admF('Title'), 'tierLevel' => admF('Tier', 'int', ['default' => 1]), 'galaxycard_ID' => admF('Card', 'select', $card), 'galaxyfaction_ID' => admF('Faction', 'select', $faction),
+                     'basePower' => admF('Base power', 'int'), 'health' => admF('Health', 'int'), 'armor' => admF('Armor', 'int'), 'damage' => admF('Damage', 'int'), 'movement' => admF('Movement', 'int'),
+                     'm_hits' => admF('Melee hits', 'int'), 'm_damagetype_ID' => admF('Melee damage type', 'select', $dmg), 'r_hits' => admF('Ranged hits', 'int'), 'r_damagetype_ID' => admF('Ranged damage type', 'select', $dmg),
+                     'note' => admF('Note'), 'active' => admF('Active', 'bool', ['default' => 1])]],
+      'galaxycard' => ['label' => 'Cards', 'table' => 'galaxycard', 'pk' => 'galaxycard_ID', 'order' => 'galaxycard_ID', 'search' => ['cardName', 'className', 'perk'],
+        'list' => ['galaxycard_ID', 'cardName', 'className', 'tierLevel', 'galaxyFaction_ID', 'Cost', 'Dmg', 'active'], 'filter' => 'galaxyFaction_ID',
+        'fields' => ['cardName' => admF('Name'), 'className' => admF('Class'), 'tierLevel' => admF('Tier / rarity', 'int', ['default' => 1]), 'galaxyFaction_ID' => admF('Faction', 'select', $faction),
+                     'perkActivation' => admF('Perk activation'), 'perk' => admF('Perk'), 'Cost' => admF('Cost', 'int'), 'Dmg' => admF('Damage', 'int'), 'active' => admF('Active', 'bool', ['default' => 1])]],
+      'galaxyfaction' => ['label' => 'Factions', 'table' => 'galaxyfaction', 'pk' => 'galaxyfaction_ID', 'order' => 'galaxyfaction_ID', 'search' => ['Name'],
+        'list' => ['galaxyfaction_ID', 'Name', 'Abrv', 'tierLevel', 'Parent_ID', 'Active'],
+        'fields' => ['Name' => admF('Name'), 'Abrv' => admF('Abbreviation'), 'tierLevel' => admF('Tier', 'int', ['default' => 1]), 'tierRank' => admF('Tier rank'), 'Parent_ID' => admF('Parent faction id', 'int'), 'Active' => admF('Active', 'bool', ['default' => 1])]],
+    ]],
+    'story' => ['title' => 'Story & jobs', 'items' => [
+      'galaxystorycat' => ['label' => 'Story chapters', 'table' => 'galaxystorycat', 'pk' => 'galaxystoryCat_ID', 'order' => 'galaxystoryCat_ID', 'search' => ['Title'],
+        'list' => ['galaxystoryCat_ID', 'Title', 'Active'],
+        'fields' => ['Title' => admF('Title'), 'Descr' => admF('Description', 'textarea'), 'Active' => admF('Active', 'bool', ['default' => 1])]],
+      'galaxystory' => ['label' => 'Story steps', 'table' => 'galaxystory', 'pk' => 'galaxystory_ID', 'order' => 'galaxystoryCat_ID, Tier, galaxystory_ID', 'search' => ['Title', 'Descr', 'speakerName'],
+        'list' => ['galaxystory_ID', 'Title', 'galaxystoryCat_ID', 'Tier', 'speakerName', 'Active'], 'filter' => 'galaxystoryCat_ID',
+        'fields' => ['galaxystoryCat_ID' => admF('Chapter', 'select', admLookup('galaxystorycat', 'galaxystoryCat_ID', 'Title')), 'Tier' => admF('Step number', 'int', ['default' => 1]), 'Title' => admF('Title'),
+                     'speakerName' => admF('Speaker'), 'Descr' => admF('Text', 'textarea'), 'Active' => admF('Active', 'bool', ['default' => 1])]],
+      'galaxystorychoice' => ['label' => 'Story choices', 'table' => 'galaxystorychoice', 'pk' => 'galaxystorychoice_ID', 'order' => 'galaxystory_ID, galaxystorychoice_ID', 'search' => ['btText', 'fcnText'], 'delete' => true,
+        'list' => ['galaxystorychoice_ID', 'galaxystory_ID', 'btText', 'galaxyskill_ID', 'Active'], 'filter' => 'galaxystory_ID',
+        'fields' => ['galaxystory_ID' => admF('Story step', 'select', admLookup('galaxystory', 'galaxystory_ID', 'Title')), 'btText' => admF('Button text'), 'fcnText' => admF('Result text'),
+                     'galaxyskill_ID' => admF('Skill', 'select', admLookup('galaxyskill', 'galaxyskill_ID', 'Name')), 'Active' => admF('Active', 'bool', ['default' => 1])]],
+      'galaxyactivity' => ['label' => 'Activities', 'table' => 'galaxyactivity', 'pk' => 'galaxyactivity_ID', 'order' => 'parent_ID, lstOrder', 'search' => ['title', 'descr'],
+        'list' => ['galaxyactivity_ID', 'title', 'parent_ID', 'lstOrder', 'galaxytokentype_ID', 'active'],
+        'fields' => ['title' => admF('Title'), 'descr' => admF('Description', 'textarea'), 'parent_ID' => admF('Parent activity id', 'int'), 'lstOrder' => admF('Order', 'int', ['default' => 999]),
+                     'galaxytokentype_ID' => admF('Token type', 'select', $token), 'active' => admF('Active', 'bool', ['default' => 1])]],
+      'galaxyactivitystep' => ['label' => 'Activity steps', 'table' => 'galaxyactivitystep', 'pk' => 'galaxyactivitystep_ID', 'order' => 'galaxyactivity_ID, listOrder', 'search' => ['title', 'descr'],
+        'list' => ['galaxyactivitystep_ID', 'title', 'galaxyactivity_ID', 'listOrder', 'minProgress', 'maxProgress', 'Active'], 'filter' => 'galaxyactivity_ID',
+        'fields' => ['galaxyactivity_ID' => admF('Activity', 'select', admLookup('galaxyactivity', 'galaxyactivity_ID', 'title')), 'title' => admF('Title'), 'descr' => admF('Description', 'textarea'),
+                     'surveyCat_ID' => admF('Survey category', 'select', $cat), 'surveyType_ID' => admF('Survey type id', 'int'), 'listOrder' => admF('Order', 'int', ['default' => 1]), 'tierLevel' => admF('Tier', 'int', ['default' => 1]),
+                     'minProgress' => admF('Min story progress', 'int'), 'maxProgress' => admF('Max story progress', 'int', ['default' => 99]), 'Active' => admF('Active', 'bool', ['default' => 1])]],
+      'galaxyjob' => ['label' => 'Jobs', 'table' => 'galaxyjob', 'pk' => 'galaxyJob_ID', 'order' => 'galaxyJob_ID', 'search' => ['Name', 'descr'],
+        'list' => ['galaxyJob_ID', 'Name', 'Abrv', 'tierLevel', 'Parent_ID', 'galaxyworld_ID', 'Active'],
+        'fields' => ['Name' => admF('Name'), 'Abrv' => admF('Abbreviation'), 'descr' => admF('Description', 'textarea'), 'bonus' => admF('Bonus'), 'tierLevel' => admF('Tier', 'int', ['default' => 1]),
+                     'Parent_ID' => admF('Parent job id', 'int'), 'galaxyworld_ID' => admF('Map (world id, 0 = none)', 'int'), 'Active' => admF('Active', 'bool', ['default' => 1])]],
+    ]],
+    'economy' => ['title' => 'Loot, tokens & summons', 'items' => [
+      'galaxylootbox' => ['label' => 'Loot boxes', 'table' => 'galaxylootbox', 'pk' => 'galaxylootbox_ID', 'order' => 'galaxylootbox_ID', 'search' => ['Name'],
+        'list' => ['galaxylootbox_ID', 'Name', 'galaxylootboxCat_ID', 'nbHour', 'lootAmount', 'galaxytokentype_ID', 'hidden', 'Active'],
+        'fields' => ['Name' => admF('Name'), 'Abrv' => admF('Abbreviation'), 'galaxylootboxCat_ID' => admF('Category id', 'int', ['default' => 1]), 'tierLevel' => admF('Tier', 'int', ['default' => 1]),
+                     'nbHour' => admF('Hours between claims', 'int', ['default' => 6]), 'lootAmount' => admF('Loot amount', 'int', ['default' => 1]), 'minCredit' => admF('Min credits', 'int'), 'maxCredit' => admF('Max credits', 'int'),
+                     'galaxytokentype_ID' => admF('Token type', 'select', $token), 'hidden' => admF('Hidden (setting only)', 'bool'), 'Active' => admF('Active', 'bool', ['default' => 1])]],
+      'galaxytokentype' => ['label' => 'Special tokens', 'table' => 'galaxytokentype', 'pk' => 'galaxytokentype_ID', 'order' => 'galaxytokentype_ID', 'search' => ['Name'],
+        'list' => ['galaxytokentype_ID', 'Name', 'active'],
+        'fields' => ['Name' => admF('Name'), 'active' => admF('Active', 'bool', ['default' => 1])]],
+      'gsummon' => ['label' => 'Summons', 'table' => 'gsummon', 'pk' => 'gsummon_ID', 'order' => 'gsummon_ID DESC', 'delete' => true, 'search' => [],
+        'list' => ['gsummon_ID', 'spiritmanager_ID', 'galaxycard_ID', 'Qty', 'totalClaim', 'nbSummoned'], 'filter' => 'spiritmanager_ID',
+        'fields' => ['spiritmanager_ID' => admF('Player', 'select', admLookup('spiritmanager', 'SpiritManager_ID', 'ManagerName')), 'galaxycard_ID' => admF('Card', 'select', $card),
+                     'galaxySummonType_ID' => admF('Summon type id', 'int', ['default' => 1]), 'Qty' => admF('Summons waiting', 'int'), 'totalClaim' => admF('Total claimed', 'int'), 'nbSummoned' => admF('Already summoned', 'int'),
+                     'pending' => admF('Pending notice', 'bool')]],
+    ]],
+    'players' => ['title' => 'Players', 'super' => true, 'items' => [
+      'spiritmanager' => ['label' => 'Players', 'table' => 'spiritmanager', 'pk' => 'SpiritManager_ID', 'order' => 'SpiritManager_ID', 'search' => ['ManagerName', 'uuid'], 'invite' => true,
+        'list' => ['SpiritManager_ID', 'ManagerName', 'nbCredit', 'nbExp', 'storyProgress', 'DateLogin', 'Active'],
+        'fields' => ['ManagerName' => admF('Name'), 'Active' => admF('Active', 'bool', ['default' => 1]), 'nbCredit' => admF('Credits', 'int'), 'nbExp' => admF('Experience', 'int'),
+                     'nbEnergy' => admF('Energy', 'int'), 'maxEnergy' => admF('Max energy', 'int', ['default' => 50]), 'nbToken' => admF('Tokens', 'int'), 'storyProgress' => admF('Story progress', 'int'),
+                     'galaxycard_ID' => admF('Main card', 'select', $card), 'galaxyOrigin_ID' => admF('Origin', 'select', admLookup('galaxyorigin', 'galaxyOrigin_ID', 'Name')),
+                     'mapColor' => admF('Map color (hex, no #)'), 'uuid' => admF('Login id', 'readonly'), 'DateLogin' => admF('Last login', 'readonly'), 'DateAdded' => admF('Created', 'readonly')]],
+    ]],
+  ];
+  return $c;
+}
+
+function adminCsrf() {
+  if (empty($_SESSION['adminCsrf'])) { $_SESSION['adminCsrf'] = bin2hex(random_bytes(16)); }
+  return $_SESSION['adminCsrf'];
+}
+
+// The sections the current user may open
+function adminSections() {
+  $out = [];
+  foreach (adminConfig() as $key => $sec) {
+    if (!empty($sec['super']) && !isSuperAdmin()) { continue; }
+    $out[$key] = $sec;
+  }
+  return $out;
+}
+
+// editor key => [section key, config]
+function adminFindEditor($key) {
+  foreach (adminSections() as $sk => $sec) { if (isset($sec['items'][$key])) { return [$sk, $sec['items'][$key]]; } }
+  return null;
+}
+
+// The columns that really exist in the table (cached)
+function adminColumns($connect, $table) {
+  static $cache = [];
+  if (!isset($cache[$table])) {
+    $cache[$table] = [];
+    $r = mysqli_query($connect, "SHOW COLUMNS FROM `".preg_replace('/[^A-Za-z0-9_]/', '', $table)."`");
+    while ($r && ($t = mysqli_fetch_assoc($r))) { $cache[$table][strtolower($t['Field'])] = ['name' => $t['Field'], 'type' => $t['Type']]; }
+  }
+  return $cache[$table];
+}
+
+// The config with only the existing columns
+function adminPrepare($connect, $cfg) {
+  $cols = adminColumns($connect, $cfg['table']);
+  $fields = [];
+  foreach ($cfg['fields'] as $f => $spec) { if (isset($cols[strtolower($f)])) { $fields[$cols[strtolower($f)]['name']] = $spec; } }
+  $cfg['fields'] = $fields;
+  $cfg['list'] = array_values(array_filter($cfg['list'], function($c) use ($cols) { return isset($cols[strtolower($c)]); }));
+  $cfg['search'] = array_values(array_filter($cfg['search'], function($c) use ($cols) { return isset($cols[strtolower($c)]); }));
+  if (!empty($cfg['filter']) && !isset($cols[strtolower($cfg['filter'])])) { unset($cfg['filter']); }
+  $cfg['cols'] = $cols;
+  return $cfg;
+}
+
+// [id => label] of a lookup, or the fixed options
+function adminOptions($connect, $spec) {
+  static $cache = [];
+  if (isset($spec['opts'])) { return $spec['opts']; }
+  if (empty($spec['lookup'])) { return []; }
+  list($t, $id, $label) = $spec['lookup'];
+  $k = $t.'.'.$id.'.'.$label;
+  if (!isset($cache[$k])) {
+    $cache[$k] = [];
+    $r = mysqli_query($connect, "SELECT `$id` AS i, `$label` AS l FROM `$t` ORDER BY `$label` LIMIT 2000");
+    while ($r && ($row = mysqli_fetch_assoc($r))) { $cache[$k][$row['i']] = (string)$row['l']; }
+  }
+  return $cache[$k];
+}
+
+function adminIsBit($cfg, $col) { $c = $cfg['cols'][strtolower($col)] ?? null; return $c && stripos($c['type'], 'bit') === 0; }
+
+// SELECT list: bit columns are cast to numbers
+function adminSelect($cfg) {
+  $cols = array_unique(array_merge([$cfg['pk']], $cfg['list'], array_keys($cfg['fields'])));
+  $sel = [];
+  foreach ($cols as $c) { $sel[] = adminIsBit($cfg, $c) ? "(`$c` + 0) AS `$c`" : "`$c`"; }
+  return implode(', ', $sel);
+}
+
+function adminToast($msg) { $_SESSION['toast'] = $msg; }
+
+function adminBackUrl($editor, $extra = []) {
+  return 'admin.php?'.http_build_query(array_merge(['e' => $editor], $extra));
+}
+
+// POST: save / delete / invite
+function adminHandle($connect) {
+  if (!isset($_POST['adminAction']) || !isAdmin()) { return; }
+  if (!hash_equals(adminCsrf(), (string)($_POST['csrf'] ?? ''))) { adminToast('Session expired, try again.'); header('Location: admin.php'); exit; }
+  $action = $_POST['adminAction'];
+  $key = (string)($_POST['e'] ?? '');
+  $found = adminFindEditor($key);
+  if (!$found) { header('Location: admin.php'); exit; }
+  $cfg = adminPrepare($connect, $found[1]);
+  $back = adminBackUrl($key, array_filter(['q' => $_POST['q'] ?? '', 'fv' => $_POST['fv'] ?? '']));
+
+  if ($action == 'invite' && !empty($cfg['invite'])) {
+    $name = trim((string)($_POST['inviteName'] ?? ''));
+    $name = mysqli_real_escape_string($connect, $name === '' ? 'New player' : mb_substr($name, 0, 60));
+    $uuid = bin2hex(random_bytes(8));
+    // the other columns that have no default in the table get a start value (a random map color, position 0)
+    $cols = adminColumns($connect, 'spiritmanager');
+    $ins = ['ManagerName' => "'$name'", 'uuid' => "'$uuid'", 'mapColor' => "'".substr(bin2hex(random_bytes(3)), 0, 6)."'"];
+    foreach (['PosX', 'PosY', 'DposX', 'DposY', 'droneDir'] as $c) { $ins[$c] = '0'; }
+    foreach (array_keys($ins) as $c) { if (!isset($cols[strtolower($c)])) { unset($ins[$c]); } }
+    mysqli_query($connect, "INSERT INTO spiritmanager (`".implode('`, `', array_keys($ins))."`) VALUES (".implode(', ', $ins).")");
+    if (mysqli_affected_rows($connect) > 0) { $_SESSION['adminInvite'] = ['id' => mysqli_insert_id($connect), 'uuid' => $uuid]; adminToast('Invite created.'); }
+    else { adminToast('Could not create the player: '.mysqli_error($connect)); }
+    header('Location: '.$back); exit;
+  }
+
+  if ($action == 'delete' && !empty($cfg['delete'])) {
+    $id = (int)($_POST['id'] ?? 0);
+    if ($id > 0) { mysqli_query($connect, "DELETE FROM `{$cfg['table']}` WHERE `{$cfg['pk']}` = $id LIMIT 1"); adminToast('Deleted.'); }
+    header('Location: '.$back); exit;
+  }
+
+  if ($action == 'save') {
+    $id = (int)($_POST['id'] ?? 0);
+    $vals = [];
+    foreach ($cfg['fields'] as $col => $spec) {
+      if ($spec['type'] == 'readonly') { continue; }
+      $raw = $_POST['f'][$col] ?? '';
+      if ($spec['type'] == 'bool') { $vals[$col] = isset($_POST['f'][$col]) ? '1' : '0'; }
+      elseif ($spec['type'] == 'int' || ($spec['type'] == 'select' && !isset($spec['opts']))) { $vals[$col] = (string)(int)$raw; }
+      else { $vals[$col] = "'".mysqli_real_escape_string($connect, (string)$raw)."'"; }
+    }
+    if (!$vals) { header('Location: '.$back); exit; }
+    if ($id > 0) {
+      $set = [];
+      foreach ($vals as $col => $v) { $set[] = "`$col` = $v"; }
+      mysqli_query($connect, "UPDATE `{$cfg['table']}` SET ".implode(', ', $set)." WHERE `{$cfg['pk']}` = $id LIMIT 1");
+      adminToast(mysqli_errno($connect) ? 'Error: '.mysqli_error($connect) : 'Saved.');
+    } else {
+      $cn = []; foreach (array_keys($vals) as $col) { $cn[] = "`$col`"; }
+      mysqli_query($connect, "INSERT INTO `{$cfg['table']}` (".implode(', ', $cn).") VALUES (".implode(', ', $vals).")");
+      adminToast(mysqli_errno($connect) ? 'Error: '.mysqli_error($connect) : 'Added.');
+      $id = mysqli_errno($connect) ? 0 : (int)mysqli_insert_id($connect);
+    }
+    header('Location: '.adminBackUrl($key, array_filter(['q' => $_POST['q'] ?? '', 'fv' => $_POST['fv'] ?? '', 'edit' => $id > 0 ? $id : ''])));
+    exit;
+  }
+  header('Location: '.$back); exit;
+}
+
+function adminInviteLink($uuid) {
+  global $indexPage;
+  $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
+  $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
+  $dir = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/')), '/');
+  return ($https ? 'https' : 'http').'://'.$host.$dir.'/'.($indexPage ?? 'index.php').'?uuid='.urlencode($uuid);
+}
+
+function adminCell($connect, $cfg, $col, $val) {
+  $h = function($s) { return htmlspecialchars((string)$s, ENT_QUOTES); };
+  $spec = $cfg['fields'][$col] ?? null;
+  if ($spec && $spec['type'] == 'bool') { return $val ? 'Yes' : 'No'; }
+  if ($spec && $spec['type'] == 'select') { $o = adminOptions($connect, $spec); return isset($o[$val]) ? $h($o[$val]).' <small>('.(int)$val.')</small>' : $h($val); }
+  $s = (string)$val;
+  return $h(mb_strlen($s) > 70 ? mb_substr($s, 0, 70).'…' : $s);
+}
+
+function adminMenuHtml($current) {
+  $html = '<nav class="statsNav admNav" aria-label="Admin sections"><div class="statsNavTitle">Admin</div>';
+  foreach (adminSections() as $sec) {
+    $html .= '<div class="admNavGroup">'.htmlspecialchars($sec['title']).'</div>';
+    foreach ($sec['items'] as $key => $it) {
+      $html .= '<a href="'.adminBackUrl($key).'"'.($key === $current ? ' class="active"' : '').'>'.htmlspecialchars($it['label']).'</a>';
+    }
+  }
+  return $html.'</nav>';
+}
+
+function adminFormHtml($connect, $cfg, $key, $row, $hidden) {
+  $h = function($s) { return htmlspecialchars((string)$s, ENT_QUOTES); };
+  $id = $row ? (int)$row[$cfg['pk']] : 0;
+  $html = '<form method="post" action="" class="admEdit"><input type="hidden" name="adminAction" value="save"><input type="hidden" name="csrf" value="'.adminCsrf().'"><input type="hidden" name="e" value="'.$h($key).'"><input type="hidden" name="id" value="'.$id.'">'.$hidden.'<div class="admFields">';
+  foreach ($cfg['fields'] as $col => $spec) {
+    $val = $row ? ($row[$col] ?? '') : ($spec['default'] ?? '');
+    $html .= '<label class="admField'.($spec['type'] == 'textarea' ? ' wide' : '').'"><span>'.$h($spec['label']).'</span>';
+    if ($spec['type'] == 'bool') { $html .= '<input type="checkbox" name="f['.$h($col).']" value="1"'.($val ? ' checked' : '').'>'; }
+    elseif ($spec['type'] == 'textarea') { $html .= '<textarea name="f['.$h($col).']" rows="4">'.$h($val).'</textarea>'; }
+    elseif ($spec['type'] == 'int') { $html .= '<input type="number" name="f['.$h($col).']" value="'.$h($val).'">'; }
+    elseif ($spec['type'] == 'readonly') { $html .= '<input type="text" value="'.$h($val).'" readonly>'; }
+    elseif ($spec['type'] == 'select') {
+      $html .= '<select name="f['.$h($col).']"><option value="0">- none -</option>';
+      foreach (adminOptions($connect, $spec) as $k => $l) { $html .= '<option value="'.$h($k).'"'.((string)$k === (string)$val ? ' selected' : '').'>'.$h($l).' ('.$h($k).')</option>'; }
+      $html .= '</select>';
+    } else { $html .= '<input type="text" name="f['.$h($col).']" value="'.$h($val).'">'; }
+    $html .= '</label>';
+  }
+  $html .= '</div><div class="admBtns"><button type="submit" class="button1 small">'.($id ? 'Save' : 'Add').'</button>';
+  $html .= '<a href="'.$h(adminBackUrl($key, array_filter(['q' => $_GET['q'] ?? '', 'fv' => $_GET['fv'] ?? '']))).'" class="button1 small">Close</a></div></form>';
+  if ($id && !empty($cfg['delete'])) {
+    $html .= '<form method="post" action="" onsubmit="return confirm(\'Delete this row for good?\')"><input type="hidden" name="adminAction" value="delete"><input type="hidden" name="csrf" value="'.adminCsrf().'"><input type="hidden" name="e" value="'.$h($key).'"><input type="hidden" name="id" value="'.$id.'">'.$hidden.'<button type="submit" class="button1 small admDelete">Delete</button></form>';
+  }
+  if ($id && $key == 'spiritmanager' && !empty($row['uuid'])) {
+    $html .= '<p class="admNote">Login link: <input type="text" class="admLink" value="'.$h(adminInviteLink($row['uuid'])).'" readonly onclick="this.select()"></p>';
+  }
+  return $html;
+}
+
+// The editor page content
+function adminEditorHtml($connect, $key, $cfg) {
+  $h = function($s) { return htmlspecialchars((string)$s, ENT_QUOTES); };
+  $q = trim((string)($_GET['q'] ?? ''));
+  $fv = (isset($_GET['fv']) && $_GET['fv'] !== '') ? (int)$_GET['fv'] : '';
+  $page = max(0, (int)($_GET['p'] ?? 0)); $per = 40;
+  $hidden = '<input type="hidden" name="q" value="'.$h($q).'"><input type="hidden" name="fv" value="'.$h($fv).'">';
+
+  $where = [];
+  if ($q !== '') {
+    $like = mysqli_real_escape_string($connect, str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $q));
+    $or = [];
+    foreach ($cfg['search'] as $c) { $or[] = "`$c` LIKE '%$like%'"; }
+    if (ctype_digit($q)) { $or[] = "`{$cfg['pk']}` = ".(int)$q; }
+    if ($or) { $where[] = '('.implode(' OR ', $or).')'; }
+  }
+  if (!empty($cfg['filter']) && $fv !== '') { $where[] = "`{$cfg['filter']}` = $fv"; }
+  $wsql = $where ? ' WHERE '.implode(' AND ', $where) : '';
+
+  $html = '<h2>'.$h($cfg['label']).'</h2>';
+
+  // the row being edited, or a new one
+  if (isset($_GET['edit'])) {
+    $eid = (int)$_GET['edit']; $row = null;
+    if ($eid > 0) {
+      $r = mysqli_query($connect, "SELECT ".adminSelect($cfg)." FROM `{$cfg['table']}` WHERE `{$cfg['pk']}` = $eid LIMIT 1");
+      $row = $r ? mysqli_fetch_assoc($r) : null;
+    }
+    if ($eid == 0 || $row) {
+      $html .= '<div class="consolePanel admPanel"><h3>'.($row ? 'Edit #'.$eid : 'Add').'</h3>'.adminFormHtml($connect, $cfg, $key, $row, $hidden).'</div>';
+    }
+  }
+
+  if (!empty($cfg['invite'])) {
+    $html .= '<div class="consolePanel admPanel"><h3>Invite a new player</h3><form method="post" action="" class="adminForm"><input type="hidden" name="adminAction" value="invite"><input type="hidden" name="csrf" value="'.adminCsrf().'"><input type="hidden" name="e" value="'.$h($key).'">'.$hidden.'
+      <label class="admField"><span>Player name</span><input type="text" name="inviteName" maxlength="60" placeholder="New player"></label><button type="submit" class="button1 small">Create invite link</button></form>';
+    if (!empty($_SESSION['adminInvite'])) {
+      $inv = $_SESSION['adminInvite']; unset($_SESSION['adminInvite']);
+      $html .= '<p class="admNote">Player #'.(int)$inv['id'].' created. Send this link, it logs the player in: <input type="text" class="admLink" value="'.$h(adminInviteLink($inv['uuid'])).'" readonly onclick="this.select()"></p>';
+    }
+    $html .= '</div>';
+  }
+
+  // search / filter bar
+  $html .= '<form method="get" action="" class="adminForm admBar"><input type="hidden" name="e" value="'.$h($key).'">
+    <label class="admField"><span>Search</span><input type="search" name="q" value="'.$h($q).'" placeholder="Name, text or id"></label>';
+  if (!empty($cfg['filter'])) {
+    $fspec = $cfg['fields'][$cfg['filter']] ?? null;
+    if ($fspec && $fspec['type'] == 'select') {
+      $html .= '<label class="admField"><span>'.$h($fspec['label']).'</span><select name="fv"><option value="">All</option>';
+      foreach (adminOptions($connect, $fspec) as $k => $l) { $html .= '<option value="'.$h($k).'"'.((string)$k === (string)$fv ? ' selected' : '').'>'.$h($l).' ('.$h($k).')</option>'; }
+      $html .= '</select></label>';
+    }
+  }
+  $html .= '<button type="submit" class="button1 small">Filter</button><a class="button1 small" href="'.$h(adminBackUrl($key, ['edit' => 0, 'q' => $q, 'fv' => $fv])).'">+ Add</a></form>';
+
+  // list
+  $total = 0;
+  $r = mysqli_query($connect, "SELECT COUNT(*) AS n FROM `{$cfg['table']}`$wsql");
+  if ($r && ($t = mysqli_fetch_assoc($r))) { $total = (int)$t['n']; }
+  $r = mysqli_query($connect, "SELECT ".adminSelect($cfg)." FROM `{$cfg['table']}`$wsql ORDER BY {$cfg['order']} LIMIT $per OFFSET ".($page * $per));
+  $cols = $cfg['list'];
+  $tpl = '56px repeat('.max(1, count($cols) - 1).', minmax(90px, 1fr)) 60px';
+  $html .= '<div class="statList admList" style="--cols: '.$tpl.'"><div class="statRow statHead">';
+  foreach ($cols as $c) { $html .= '<span>'.$h(isset($cfg['fields'][$c]) ? $cfg['fields'][$c]['label'] : 'ID').'</span>'; }
+  $html .= '<span></span></div>';
+  while ($r && ($row = mysqli_fetch_assoc($r))) {
+    $html .= '<div class="statRow">';
+    foreach ($cols as $c) { $html .= '<span class="lead">'.adminCell($connect, $cfg, $c, $row[$c]).'</span>'; }
+    $html .= '<span><a href="'.$h(adminBackUrl($key, array_filter(['edit' => (int)$row[$cfg['pk']], 'q' => $q, 'fv' => $fv, 'p' => $page ?: '']))).'">Edit</a></span></div>';
+  }
+  $html .= '</div>';
+  $pages = (int)ceil($total / $per);
+  $html .= '<p class="admNote">'.$total.' row'.($total == 1 ? '' : 's').($pages > 1 ? ' &middot; page '.($page + 1).' / '.$pages : '');
+  if ($page > 0) { $html .= ' &middot; <a href="'.$h(adminBackUrl($key, array_filter(['q' => $q, 'fv' => $fv, 'p' => $page - 1 ?: '']))).'">Previous</a>'; }
+  if ($page + 1 < $pages) { $html .= ' &middot; <a href="'.$h(adminBackUrl($key, array_filter(['q' => $q, 'fv' => $fv, 'p' => $page + 1]))).'">Next</a>'; }
+  return $html.'</p>';
+}
