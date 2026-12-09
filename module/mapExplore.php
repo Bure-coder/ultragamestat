@@ -12,7 +12,7 @@
 const MAP_TURN = 4;               // current turn: gturnchoice.turn_ID (moved by hand for now)
 const MAP_ROCK_CHANCE = [25, 25, 3, 75]; // % of a Rock in a new space: [at the station, more per band, spaces per band, max]
 const MAP_INTEL_CHANCE = [10, 8, 60];    // % of 1 Deep Space Intel shard when a new space is scanned
-const MAP_ANOMALY = [3, 3];              // the fixed spatial anomaly
+const MAP_ANOMALY = [-3, 3];              // the fixed spatial anomaly
 const MAP_ANOMALY_INTEL = 2;             // Deep Space Intel shards of the anomaly (+ 1 Spatial Anomaly shard)
 const MAP_MINE_COOLDOWN_H = 24;           // hours before a mined Rock can be mined again
 const MAP_MINE_CREDITS = [15, 5, 50];    // credits of a mined Rock: [at the station, more per space of distance, max]
