@@ -3488,57 +3488,47 @@ html{ scroll-behavior: smooth; }
 @media (max-width: 560px){ .mineMap{ grid-template-columns: repeat(var(--cols), 38px); } .mineTile{ height: 38px; width: 38px; } }
 
 
-/* Galaxy Map (world 0): grid background in one element, objects placed with --x / --y (in spaces), zoom = --s */
+/* Galaxy Map (world 0): the grid is the background of one element; objects are placed by world coordinates (--wx, --wy) around the centre
+   (--cx, --cy). The zoom sets --s (size of a space) and --R (radius shown): zooming out shows more spaces in the same window. */
 .gmapBar{ align-items: center; display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; margin-bottom: 8px; }
-.gmapZoom{ display: flex; gap: 6px; }
-.gmapZoom .button1{ min-width: 38px; }
-.gmapView{ background: #000; border: 1px solid rgba(152,231,228,.4); max-height: 70vh; overflow: auto; }
-.gmap{ --s: 44px; background-color: #000;
+.gmapZoom{ align-items: center; display: flex; gap: 6px; }
+.gLevel{ color: #ff9f2e; font-size: 12px; letter-spacing: 2px; margin-right: 6px; text-transform: uppercase; }
+.mapBtn{ background: #0b1417; border: 0; box-shadow: inset 0 0 0 1px rgba(127,220,238,.45); color: #7fdcee; cursor: pointer; font: bold 18px/1 Arial; height: 32px; width: 36px; transition: background .2s, color .2s; }
+.mapBtn:hover:not(:disabled){ background: #ff9f2e; box-shadow: none; color: #1a0f00; }
+.mapBtn:disabled{ opacity: .35; cursor: default; }
+.gmapView{ background: #000; border: 1px solid rgba(127,220,238,.35); max-height: 72vh; max-width: 100%; overflow: auto; width: fit-content; }
+.gmap{ --s: 50px; --R: 10; --cx: 0; --cy: 0; background-color: #000;
   background-image: linear-gradient(rgba(255,255,255,.14) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.14) 1px, transparent 1px);
-  background-size: var(--s) var(--s); height: calc(var(--rows) * var(--s)); position: relative; width: calc(var(--cols) * var(--s)); }
-.gObj{ box-sizing: border-box; left: calc(var(--x) * var(--s)); position: absolute; top: calc(var(--y) * var(--s)); height: var(--s); width: var(--s); }
+  background-size: var(--s) var(--s); height: calc((2 * var(--R) + 1) * var(--s)); position: relative; width: calc((2 * var(--R) + 1) * var(--s)); }
+.gmap[data-layer="sys"] .gSub, .gmap[data-layer="sub"] .gSys{ display: none; }
+.gObj{ box-sizing: border-box; height: var(--s); left: calc((var(--wx) - var(--cx) + var(--R)) * var(--s)); position: absolute; top: calc((var(--cy) - var(--wy) + var(--R)) * var(--s)); width: var(--s); }
 .gTile{ align-items: center; background: #333; color: #fff; display: flex; font-size: calc(var(--s) * .32); justify-content: center; outline: 1px solid rgba(255,255,255,.5); outline-offset: -1px; }
 .gTile.gStruct{ background: #999; color: #000; font-weight: bold; }
+.gTile.gHome{ background: #7fdcee; }
+.gTile.gAnomaly{ background: #4b2a7a; box-shadow: inset 0 0 8px #b08cff; color: #e5c9ff; font-weight: bold; }
+/* other players' drones: a small dot in the top right corner of the space; the own drone is the big pulsing dot */
 .gDrone{ background: none; border: 0; padding: 0; pointer-events: none; }
-.gDrone::after{ background: #fff; border-radius: 50%; content: ''; height: 28%; left: 36%; position: absolute; top: 36%; width: 28%; }
+.gDrone::after{ background: #fff; border-radius: 50%; content: ''; height: 22%; position: absolute; right: 8%; top: 8%; width: 22%; }
 .gDrone.gMe{ cursor: pointer; pointer-events: auto; z-index: 3; }
+.gDrone.gMe::after{ height: 28%; left: 36%; right: auto; top: 36%; width: 28%; }
 .gDrone.gMe::before{ animation: gPulse 1.6s ease-out infinite; border: 2px solid #fff; border-radius: 50%; content: ''; inset: 12%; position: absolute; }
-.gDrone.gMe:hover::after{ background: #98e7e4; }
+.gDrone.gMe:hover::after{ background: #7fdcee; }
 @keyframes gPulse{ from{ opacity: 1; transform: scale(.7); } to{ opacity: 0; transform: scale(1.5); } }
-.droneDetail{ max-width: min(92vw, 420px); }
-.droneDetail h3{ margin: 0 0 8px; }
-.droneInfo{ margin: 6px 0; text-align: center; }
-.droneInfo.first{ color: #fff; font-weight: bold; }
-.droneDirs{ display: grid; gap: 8px; grid-template-areas: ". up ." "left . right" ". down ."; grid-template-columns: repeat(3, 1fr); margin: 10px 0; }
-.droneDir{ background: rgba(43,237,230,.12); border: 1px solid #98e7e4; color: #e9fffe; cursor: pointer; display: flex; flex-direction: column; font: inherit; gap: 2px; padding: 8px 6px; }
-.droneDir small{ color: #9fd8e6; font-size: 11px; }
-.droneDir .arrow{ font-size: 22px; line-height: 1; }
-.droneDir.dir1{ grid-area: up; } .droneDir.dir2{ grid-area: right; } .droneDir.dir3{ grid-area: down; } .droneDir.dir4{ grid-area: left; }
-.droneDir:hover, .droneDir.sel{ background: rgba(43,237,230,.35); }
-.droneDir.sel{ box-shadow: 0 0 8px rgba(152,231,228,.8); }
-#droneGo:disabled{ opacity: .45; }
-@media (max-width: 560px){ .droneDirs{ gap: 6px; } .droneDir small{ font-size: 10px; } }
-
-.droneDetail{ box-sizing: border-box; width: min(92vw, 420px); }
-.droneDetail form{ display: block; width: 100%; }
-.droneDetail .blockBt{ justify-content: center; margin-top: 10px; }
-.droneDetail > form + p, .droneDetail > form:first-of-type{ text-align: center; }
-
-/* Drone popup, compact: a small direction pad */
-.droneDetail.compact{ padding: 14px 16px; width: auto; min-width: 0; }
-.droneDetail.compact h3{ font-size: 17px; margin: 0 0 8px; }
-.droneDetail.compact h3 small{ color: #9fd8e6; font-size: 12px; font-weight: normal; margin-left: 6px; }
-.droneDetail.compact .droneDirs{ gap: 4px; grid-template-columns: repeat(3, 46px); justify-content: center; margin: 4px 0 10px; }
-.droneDetail.compact .droneDir{ align-items: center; height: 46px; justify-content: center; padding: 0; }
-.droneDetail.compact .droneDir .arrow{ font-size: 22px; }
-.droneDetail.compact .blockBt{ gap: 10px; margin-top: 6px; }
-.droneDetail.compact .droneInfo{ font-size: 13px; }
-.droneDetail.compact form{ margin: 0; }
-/* the 4 spaces around the drone: dashed outline + tooltip */
-.gAdj{ border: 1px dashed rgba(152,231,228,.8); cursor: help; z-index: 2; }
-.gAdj:hover{ background: rgba(152,231,228,.18); z-index: 6; }
-.gAdj::after{ background: #052a2a; border: 1px solid #98e7e4; bottom: 100%; color: #e9fffe; content: attr(data-tip); display: none; font-size: 12px; left: 50%; padding: 4px 8px; pointer-events: none; position: absolute; transform: translateX(-50%); white-space: nowrap; }
+/* the 4 spaces around the drone: dashed outline + tooltip (same look as the help tooltips) */
+.gAdj{ border: 1px dashed rgba(127,220,238,.85); cursor: help; z-index: 2; }
+.gAdj:hover{ background: rgba(127,220,238,.16); z-index: 6; }
+.gAdj::after{ background: #061418; border: 1px solid #3df5ff; border-radius: 8px; bottom: calc(100% + 6px); box-shadow: 0 0 14px rgba(0,0,0,.7); color: #c9ecf5; content: attr(data-tip); display: none; font-size: 13px; left: 50%; line-height: 1.4; padding: 8px 12px; pointer-events: none; position: absolute; transform: translateX(-50%); white-space: nowrap; }
 .gAdj:hover::after{ display: block; }
-.gTile.gAnomaly{ background: #4b2a7a; color: #e5c9ff; font-weight: bold; box-shadow: inset 0 0 8px #b08cff; }
-.gmapView{ max-width: 100%; width: fit-content; }
-.gDrone:not(.gMe)::after{ height: 22%; left: auto; right: 8%; top: auto; bottom: 8%; width: 22%; }
+/* Drone popup: window of the upgrade results (orange top line, uppercase label, orange cut buttons) */
+.droneWin .urSub{ margin-bottom: 12px; }
+.droneWin .urName{ font-size: 17px; margin-bottom: 4px; }
+.droneWin .urChange{ font-size: 12px; letter-spacing: 2px; margin: 6px 0; }
+.droneMine{ margin: 0 0 14px; }
+.droneDirs{ display: grid; gap: 6px; grid-template-areas: ". up ." "left . right" ". down ."; grid-template-columns: repeat(3, 52px); justify-content: center; margin: 0 0 16px; }
+.droneDir{ background: #0b1417; border: 0; box-shadow: inset 0 0 0 1px rgba(127,220,238,.4); color: #7fdcee; cursor: pointer; font: 24px/1 Arial; height: 52px; transition: background .2s, color .2s; }
+.droneDir.dir1{ grid-area: up; } .droneDir.dir2{ grid-area: right; } .droneDir.dir3{ grid-area: down; } .droneDir.dir4{ grid-area: left; }
+.droneDir:hover{ background: rgba(127,220,238,.15); color: #fff; }
+.droneDir.sel{ background: #ff9f2e; box-shadow: 0 0 14px rgba(255,159,46,.6); color: #1a0f00; }
+#droneGo:disabled{ filter: grayscale(1) brightness(.5); cursor: default; }
+.droneWin form{ margin: 0; }
+.droneDetail{ box-sizing: border-box; max-width: min(92vw, 420px); }

@@ -167,7 +167,7 @@ if ( isset($_GET["cid3"]) ){
 		<h2>Galaxy Map</h2>
 		<div class="gmapBar">
 			<span class="taskDescr">Turn '.MAP_TURN.' &middot; '.((!$droneChoice || (int)$droneChoice['droneDir'] > 0) ? 'your drone moved, wait for the next turn' : 'click your drone (white dot) to explore').'</span>
-			<span class="gmapZoom"><button type="button" class="button1 small" id="gZoomOut" title="Zoom out">&minus;</button><button type="button" class="button1 small" id="gZoomIn" title="Zoom in">+</button></span>
+			<span class="gmapZoom"><span class="gLevel" id="gLevel"></span><button type="button" class="mapBtn" id="gZoomOut" title="Zoom out">&minus;</button><button type="button" class="mapBtn" id="gZoomIn" title="Zoom in">+</button></span>
 		</div>'.mapHtml($connect, $managerId).'</div>';
 	echo mapDronePopupHtml($connect, $managerId);
 	echo mapResultHtml();
@@ -175,32 +175,33 @@ if ( isset($_GET["cid3"]) ){
 ?>
 <script>
 (function(){
-	var view = document.getElementById('gmapView'), map = document.getElementById('gmap'), me = document.getElementById('gMe');
+	var view = document.getElementById('gmapView'), map = document.getElementById('gmap');
 	if (!view || !map) { return; }
-	var sizes = [8, 14, 22, 32, 44, 60], zoom = 4;
-	try { var z = parseInt(localStorage.getItem('gmapZoom'), 10); if (z >= 0 && z < sizes.length) { zoom = z; } } catch(e) {}
-	function center() {
-		if (!me) { return; }
-		var s = sizes[zoom];
-		view.scrollLeft = (parseInt(me.dataset.x, 10) + 0.5) * s - view.clientWidth / 2;
-		view.scrollTop = (parseInt(me.dataset.y, 10) + 0.5) * s - view.clientHeight / 2;
-	}
+	var levels = JSON.parse(map.dataset.levels), zoom = 0;
+	try { var z = parseInt(localStorage.getItem('gmapZoom'), 10); if (z >= 0 && z < levels.length) { zoom = z; } } catch(e) {}
 	function apply() {
-		map.style.setProperty('--s', sizes[zoom] + 'px');
-		document.getElementById('gZoomIn').disabled = (zoom >= sizes.length - 1);
-		document.getElementById('gZoomOut').disabled = (zoom <= 0);
+		var l = levels[zoom], sys = (l[0] === 'sys');
+		map.dataset.layer = l[0];
+		map.style.setProperty('--s', l[1] + 'px');
+		map.style.setProperty('--R', l[2]);
+		map.style.setProperty('--cx', sys ? map.dataset.dx : 0);
+		map.style.setProperty('--cy', sys ? map.dataset.dy : 0);
+		document.getElementById('gLevel').textContent = l[3];
+		document.getElementById('gZoomIn').disabled = (zoom <= 0);
+		document.getElementById('gZoomOut').disabled = (zoom >= levels.length - 1);
 		try { localStorage.setItem('gmapZoom', zoom); } catch(e) {}
-		center();
+		view.scrollLeft = (map.offsetWidth - view.clientWidth) / 2;
+		view.scrollTop = (map.offsetHeight - view.clientHeight) / 2;
 	}
-	document.getElementById('gZoomIn').onclick = function(){ if (zoom < sizes.length - 1) { zoom++; apply(); } };
-	document.getElementById('gZoomOut').onclick = function(){ if (zoom > 0) { zoom--; apply(); } };
+	document.getElementById('gZoomIn').onclick = function(){ if (zoom > 0) { zoom--; apply(); } };
+	document.getElementById('gZoomOut').onclick = function(){ if (zoom < levels.length - 1) { zoom++; apply(); } };
 	apply();
 
 	/* drone popup */
-	var pop = document.getElementById('ctnDrone');
+	var me = document.getElementById('gMe'), pop = document.getElementById('ctnDrone');
 	if (me && pop) { me.onclick = function(){ pop.style.display = 'block'; }; }
 	Array.prototype.forEach.call(document.querySelectorAll('.droneClose'), function(b){
-		b.onclick = function(){ var w = b.closest('.ctnFxdWindow'); w.classList.remove('alert'); w.style.display = 'none'; };
+		b.onclick = function(){ var w = b.closest('.ctnFxdWindow'); w.classList.remove('alert', 'alertX'); w.style.display = 'none'; };
 	});
 	var go = document.getElementById('droneGo'), dirInput = document.getElementById('droneDir');
 	Array.prototype.forEach.call(document.querySelectorAll('.droneDir'), function(b){
