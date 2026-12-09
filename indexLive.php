@@ -137,7 +137,7 @@ if ( isset($_POST["sentAdminSurvey"]) ){
 
     <div class="codexStats profileStats">
       <div><span>Credits</span><b><?= number_format((int)$rowPlayerInfo["nbCredit"]); ?></b></div>
-      <div><span>Energy</span><b><?= (int)$rowPlayerInfo["nbEnergy"]; ?> / 100</b></div>
+      <div><span>Energy</span><b><?= (int)$rowPlayerInfo["nbEnergy"]; ?> / <?= (int)($energyInfo["max"] ?? ENERGY_MAX); ?></b></div>
       <div><span>Tokens</span><b><?= (int)$rowPlayerInfo["nbToken"]; ?></b></div>
       <div><span>Total XP</span><b><?= number_format((int)$rowPlayerInfo["nbExp"]); ?> XP</b></div>
     </div>

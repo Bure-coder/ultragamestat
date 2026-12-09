@@ -45,6 +45,7 @@
   require_once __DIR__.'/trivia.php';
   require_once __DIR__.'/bibbage.php';
   require_once __DIR__.'/mining.php';
+  require_once __DIR__.'/mapExplore.php';
 
 
   if ( isset($_GET["uuid"]) ){
@@ -1148,6 +1149,9 @@
   /* Golra digging: scan, dig, sell (module/mining.php) */
   miningHandle($connect);
 
+  /* Galaxy map: drone move and mining (module/mapExplore.php) */
+  mapHandle($connect);
+
 
 ?>
 
@@ -1273,7 +1277,7 @@ $resultGuildCheck = mysqli_query($connect, $getGuildCheck);
 document.addEventListener('DOMContentLoaded', function() {
   var timer = document.getElementById('energyTimer');
   if (!timer) { return; }
-  var valEl = document.querySelector('.hudEnergy .hudVal'), max = <?= (int)ENERGY_MAX; ?>, step = <?= (int)ENERGY_REGEN_SECONDS; ?>;
+  var valEl = document.querySelector('.hudEnergy .hudVal'), max = <?= (int)($energyInfo['max'] ?? ENERGY_MAX); ?>, step = <?= (int)ENERGY_REGEN_SECONDS; ?>;
   var left = parseInt(timer.dataset.next, 10) || 0;
   function energy() { return parseInt(valEl.firstChild.nodeValue, 10) || 0; }
   var txt = document.getElementById('energyTimerTxt');
@@ -1305,7 +1309,8 @@ document.addEventListener('DOMContentLoaded', function() {
 <div class="subMenu" id="subMenu">
   <?php if ($managerId > 0){
     $energy = (int)($rowPlayerInfo['nbEnergy'] ?? 0);
-    $energyClass = ($energy <= 20) ? 'crit' : (($energy <= 50) ? 'warn' : '');
+    $energyMaxHud = (int)($energyInfo['max'] ?? ENERGY_MAX);
+    $energyClass = ($energy <= $energyMaxHud * 0.2) ? 'crit' : (($energy <= $energyMaxHud * 0.5) ? 'warn' : '');
   ?>
     <div class="hudSeg hudCredits" title="Credits">
       <span class="hudLbl">Credits</span>
@@ -1313,7 +1318,7 @@ document.addEventListener('DOMContentLoaded', function() {
     </div>
     <div class="hudSeg hudEnergy" title="Energy<?= !empty($energyInfo['next']) ? ' · +1 in '.probeTimeText($energyInfo['next']) : ''; ?>">
       <span class="hudLbl">Energy</span>
-      <span class="hudRow"><svg class="hudIcon energyIcon <?= $energyClass; ?>" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13 2 4 14h7l-2 8 11-13h-7z"/></svg><span class="hudVal"><?= $energy; ?><span class="dim"> / 100</span></span></span>
+      <span class="hudRow"><svg class="hudIcon energyIcon <?= $energyClass; ?>" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13 2 4 14h7l-2 8 11-13h-7z"/></svg><span class="hudVal"><?= $energy; ?><span class="dim"> / <?= $energyMaxHud; ?></span></span></span>
       <span class="energyTimer" id="energyTimer" data-next="<?= (int)($energyInfo['next'] ?? 0); ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h12v2h-1v3.5L13.2 12l3.8 4.5V20h1v2H6v-2h1v-3.5l3.8-4.5L7 7.5V4H6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9.5 18.5h5L12 15.5z" fill="currentColor"/></svg><span id="energyTimerTxt"></span></span>
     </div>
     <div class="hudSeg hudXp" title="<?= (int)$playerLv['exp']; ?> / <?= (int)$playerLv['need']; ?> XP to next level">

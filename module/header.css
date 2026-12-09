@@ -269,10 +269,6 @@ a{ color:#000; text-decoration:none; }
 
 /* Galaxy Map ------------------------------------------------- */
 
-.mapContainer{ font-family: 'Arial'; position: relative; }
-.mapContainerInt{ display: flex; flex-wrap: wrap; position: relative; margin: auto; width: 1050px; }
-.mapContainerInt.mapZoom9, .mapContainerInt.mapZoom6, .mapContainerInt.mapZoom3{ width: 1025px; }
-.mapContainerInt.mapZoom8, .mapContainerInt.mapZoom5, .mapContainerInt.mapZoom2{ width: 810px; }
 
 .managerMenu{ position: absolute; left: 70px; }
 
@@ -482,149 +478,6 @@ a{ color:#000; text-decoration:none; }
 }
 
 
-.mapBlock{ 
-	background: #000;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  width: 50px;
-  height: 50px;
-  outline: 1px solid #BBB;
-
-  font-size: 14px;
-  text-align: center;
-  position: relative;
-}
-
-.mapBlock.mapBlockCenter{
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  z-index: 1;
-}
-
-.mapContainerInt.mapZoom9 .mapBlock, .mapContainerInt.mapZoom6 .mapBlock, .mapContainerInt.mapZoom3 .mapBlock
-{ font-size: 8px; width: 25px; height: 25px; }
-.mapContainerInt.mapZoom8 .mapBlock, .mapContainerInt.mapZoom5 .mapBlock, .mapContainerInt.mapZoom2 .mapBlock
-{ font-size: 0; width: 10px; height: 10px; }
-
-.mapObject{
-  background: #333;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  outline: 1px solid #BBB;
-
-  height: 98%;
-  width: 98%;
-  position: absolute;
-  top: 0;
-  left: 0;
-  z-index: 1;
-}
-
-.mapObject.currentPos{
-  box-shadow: 0px 0px 14px 6px rgba(255, 255, 255, 0.7);
-  outline: 2px solid #ffffff;
-  transition: all 0.3s;
-  z-index: 2;
-}
-
-.mapObject.currentPos:hover{
-  cursor: pointer;
-  box-shadow: 0px 0px 24px 14px rgba(255, 255, 255, 0.7);
-}
-
-.mapContainerInt.mapZoom8 .mapObject{ width: 94%; height: 94%; }
-
-.mapPlayer{
-	background: #FFF;
-	border-radius: 100%;
-	height: 10px;
-	width: 10px;
-	position: absolute;
-	top: 0;
-	left: 0;
-	z-index: 5;
-}
-
-.mapStruct{
-	background: #999;
-}
-
-.btNav{
-	position: absolute;
-	left: 0; top: 0;
-}
-
-.btNav .mapBlock{
-  color: #FFF;
-  font-size: 30px;
-  font-weight: bold;
-  width: 50px;
-  height: 50px;
-}
-.btNav .mapBlock:hover{ color: #888; }
-.btNav .mapBlock.btDezoom{ padding-bottom: 10px; height: 40px; }
-
-.btNav .mapBlock.active{ background: #3c8b3c; }
-
-.btNav .mapBlock.disabled{
-  background: #1e1e1e;
-  color: #555855;
-}
-
-.currentDay{
-	position: absolute;
-	left: 0;
-	top: 100px;
-}
-
-.btNav.menuAction{
-	top: 170px;
-}
-
-.btNav.menuAction .mapBlock{
-	width: auto;
-	padding: 0 15px;
-	font: 20px 'Arial';
-}
-
-.btNav.menuAction ul{
-	list-style: none;
-	margin: 0;
-	padding-left: 0;
-}
-
-.btNav.menuAction ul ul{
-	padding-left: 30px;
-}
-
-
-.resultBlock{
-	background: #111;
-	border: 2px solid #FFF;
-	padding: 10px 20px;
-	max-width: 500px;
-	min-width: 300px;
-	margin: 0 auto;
-	
-	position: absolute;
-	z-index: 1;
-	left: 50%;
-	transform: translateX(-50%);
-}
-
-.resultBlock h3{
-  color: #3c8b3c;
-  font-size: 21px;
-  margin: 0 0 20px;
-  text-align: center;
-}
-
-.resultBlock h4{ font-size: 18px; margin: 18px 0; }
-.resultBlock h5{ font-size: 15px; margin: 12px 0; }
 
 
 /*Galaxy Jobs */
@@ -3633,3 +3486,40 @@ html{ scroll-behavior: smooth; }
 .mineTile.sel{ box-shadow: 0 0 10px 3px rgba(255,255,255,.8); outline: 2px solid #fff; position: relative; z-index: 1; }
 .mineSide{ flex: 1 1 240px; min-width: 0; }
 @media (max-width: 560px){ .mineMap{ grid-template-columns: repeat(var(--cols), 38px); } .mineTile{ height: 38px; width: 38px; } }
+
+
+/* Galaxy Map (world 0): grid background in one element, objects placed with --x / --y (in spaces), zoom = --s */
+.gmapBar{ align-items: center; display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; margin-bottom: 8px; }
+.gmapZoom{ display: flex; gap: 6px; }
+.gmapZoom .button1{ min-width: 38px; }
+.gmapView{ background: #000; border: 1px solid rgba(152,231,228,.4); max-height: 70vh; overflow: auto; }
+.gmap{ --s: 44px; background-color: #000;
+  background-image: linear-gradient(rgba(255,255,255,.14) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.14) 1px, transparent 1px);
+  background-size: var(--s) var(--s); height: calc(var(--rows) * var(--s)); position: relative; width: calc(var(--cols) * var(--s)); }
+.gObj{ box-sizing: border-box; left: calc(var(--x) * var(--s)); position: absolute; top: calc(var(--y) * var(--s)); height: var(--s); width: var(--s); }
+.gTile{ align-items: center; background: #333; color: #fff; display: flex; font-size: calc(var(--s) * .32); justify-content: center; outline: 1px solid rgba(255,255,255,.5); outline-offset: -1px; }
+.gTile.gStruct{ background: #999; color: #000; font-weight: bold; }
+.gDrone{ background: none; border: 0; padding: 0; pointer-events: none; }
+.gDrone::after{ background: #fff; border-radius: 50%; content: ''; height: 28%; left: 36%; position: absolute; top: 36%; width: 28%; }
+.gDrone.gMe{ cursor: pointer; pointer-events: auto; z-index: 3; }
+.gDrone.gMe::before{ animation: gPulse 1.6s ease-out infinite; border: 2px solid #fff; border-radius: 50%; content: ''; inset: 12%; position: absolute; }
+.gDrone.gMe:hover::after{ background: #98e7e4; }
+@keyframes gPulse{ from{ opacity: 1; transform: scale(.7); } to{ opacity: 0; transform: scale(1.5); } }
+.droneDetail{ max-width: min(92vw, 420px); }
+.droneDetail h3{ margin: 0 0 8px; }
+.droneInfo{ margin: 6px 0; text-align: center; }
+.droneInfo.first{ color: #fff; font-weight: bold; }
+.droneDirs{ display: grid; gap: 8px; grid-template-areas: ". up ." "left . right" ". down ."; grid-template-columns: repeat(3, 1fr); margin: 10px 0; }
+.droneDir{ background: rgba(43,237,230,.12); border: 1px solid #98e7e4; color: #e9fffe; cursor: pointer; display: flex; flex-direction: column; font: inherit; gap: 2px; padding: 8px 6px; }
+.droneDir small{ color: #9fd8e6; font-size: 11px; }
+.droneDir .arrow{ font-size: 22px; line-height: 1; }
+.droneDir.dir1{ grid-area: up; } .droneDir.dir2{ grid-area: right; } .droneDir.dir3{ grid-area: down; } .droneDir.dir4{ grid-area: left; }
+.droneDir:hover, .droneDir.sel{ background: rgba(43,237,230,.35); }
+.droneDir.sel{ box-shadow: 0 0 8px rgba(152,231,228,.8); }
+#droneGo:disabled{ opacity: .45; }
+@media (max-width: 560px){ .droneDirs{ gap: 6px; } .droneDir small{ font-size: 10px; } }
+
+.droneDetail{ box-sizing: border-box; width: min(92vw, 420px); }
+.droneDetail form{ display: block; width: 100%; }
+.droneDetail .blockBt{ justify-content: center; margin-top: 10px; }
+.droneDetail > form + p, .droneDetail > form:first-of-type{ text-align: center; }
