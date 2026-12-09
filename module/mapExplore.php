@@ -27,21 +27,22 @@ function mapScaled($rule, $x, $y) { return min($rule[2], $rule[0] + $rule[1] * m
 function mapRockChance($x, $y) { return min(MAP_ROCK_CHANCE[3], MAP_ROCK_CHANCE[0] + MAP_ROCK_CHANCE[1] * intdiv(mapDistance($x, $y), MAP_ROCK_CHANCE[2])); }
 
 /* Zoom levels of the map: [layer, size of a space in px, radius shown around the centre, name]. The window keeps its size: zooming out
-   shows more spaces (each one smaller). The layers are (the places shown on them are rows of the table galaxyplace, see sql/galaxyplace.sql):
+   shows more spaces (each one smaller). The layers are (the places shown on them are rows of galaxystruct with a layer, see sql/galaxystruct_layers.sql):
    'sys'  Planetary view: a space is a planetary system (room for moons and stations); centred on the player's drone.
    'star' Star system view: the whole star system, centred on the home station.
-   'sub'  Sub-sector view: a grid of about 50x50 spaces (a space is about a solar system).
+   'sub'  Sub-sector view: same grid sizes as the others, a space is about a solar system.
    'gal'  Galaxy view: a picture of the whole galaxy with dots on the important places (placeholder drawing for now).
    A layer without any place is skipped when zooming (mapLevels). */
 const MAP_LEVELS = [['sys', 50, 10, 'Planetary view'], ['sys', 25, 20, 'Planetary view'], ['sys', 10, 40, 'Planetary view'],
                     ['star', 50, 10, 'Star system view'], ['star', 25, 20, 'Star system view'], ['star', 10, 40, 'Star system view'],
-                    ['sub', 25, 25, 'Sub-sector view'], ['sub', 12, 25, 'Sub-sector view'],
+                    ['sub', 50, 10, 'Sub-sector view'], ['sub', 25, 20, 'Sub-sector view'], ['sub', 10, 40, 'Sub-sector view'],
                     ['gal', 0, 0, 'Galaxy view']];
+const MAP_STRUCT_KIND = [1 => 'station', 2 => 'star', 3 => 'planet', 4 => 'system'];   // galaxystructType_ID
 const MAP_LAYER_CLASS = ['sys' => 'gSys', 'star' => 'gStar', 'sub' => 'gSub'];
-// The zoom levels that have something to show: the planetary layer always, the others when galaxyplace has a place on them
+// The zoom levels that have something to show: the planetary layer always, the others when galaxystruct has a place on them
 function mapLevels($connect) {
   $has = [];
-  $r = mysqli_query($connect, "SELECT DISTINCT layer FROM galaxyplace");
+  $r = mysqli_query($connect, "SELECT DISTINCT layer FROM galaxystruct WHERE Active = 1 AND layer <> ''");
   while ($r && ($t = mysqli_fetch_assoc($r))) { $has[$t['layer']] = true; }
   return array_values(array_filter(MAP_LEVELS, function($l) use ($has) { return $l[0] == 'sys' || isset($has[$l[0]]); }));
 }
@@ -211,21 +212,25 @@ function mapHtml($connect, $managerId) {
     $html .= '<button type="button" class="gObj gSys gDrone gMe" id="gMe" style="'.$pos($me['dPosX'], $me['dPosY']).'" title="Your drone: click to explore"></button>';
   }
 
-  /* places of the other layers (galaxyplace): size = spaces covered (odd), home = where the player's station is, charted 0 = uncharted */
-  $r = mysqli_query($connect, "SELECT layer, kind, name, abrv, PosX, PosY, size, home, charted FROM galaxyplace WHERE layer IN ('sys', 'star', 'sub') ORDER BY place_ID");
+  /* places of the other layers (galaxystruct): size = spaces covered (odd), home = where the player's station is, charted 0 = uncharted */
+  $r = mysqli_query($connect, "SELECT layer, galaxystructType_ID AS kind, structName AS name, structAbrv AS abrv, PosX, PosY, size, home, charted
+                               FROM galaxystruct WHERE Active = 1 AND layer IN ('sys', 'star', 'sub') ORDER BY galaxyStruct_ID");
   while ($r && ($t = mysqli_fetch_assoc($r))) {
     $charted = ((int)$t['charted'] == 1);
     $n = max(1, (int)$t['size']);
-    $html .= '<div class="gObj '.MAP_LAYER_CLASS[$t['layer']].' gTile gStruct gPlace gK'.preg_replace('/[^a-z]/', '', strtolower($t['kind'])).((int)$t['home'] ? ' gHome' : '').(!$charted ? ' gUncharted' : '').'" style="'.$pos($t['PosX'], $t['PosY']).'--n:'.$n.';" title="'.htmlspecialchars($t['PosX'].', '.$t['PosY']."\n".($charted ? $t['name'] : 'Uncharted space')).'">'.($charted ? htmlspecialchars($t['abrv']) : '?').'</div>';
+    $html .= '<div class="gObj '.MAP_LAYER_CLASS[$t['layer']].' gTile gStruct gPlace gK'.(MAP_STRUCT_KIND[(int)$t['kind']] ?? 'station').((int)$t['home'] ? ' gHome' : '').(!$charted ? ' gUncharted' : '').'" style="'.$pos($t['PosX'], $t['PosY']).'--n:'.$n.';" title="'.htmlspecialchars($t['PosX'].', '.$t['PosY']."\n".($charted ? $t['name'] : 'Uncharted space')).'">'.($charted ? htmlspecialchars($t['abrv']) : '?').'</div>';
   }
 
-  return '<div class="gmapView" id="gmapView"><div class="gmap" id="gmap" data-layer="sys" data-dx="'.($me ? (int)$me['dPosX'] : 0).'" data-dy="'.($me ? (int)$me['dPosY'] : 0).'" data-levels="'.htmlspecialchars(json_encode(mapLevels($connect)), ENT_QUOTES).'">'.$html.'</div></div>'.mapGalaxyHtml($connect);
+  $homes = [];   // the view of a layer opens centred on its home place
+  $r = mysqli_query($connect, "SELECT layer, PosX, PosY FROM galaxystruct WHERE Active = 1 AND home = 1 AND layer IN ('star', 'sub') ORDER BY galaxyStruct_ID DESC");
+  while ($r && ($t = mysqli_fetch_assoc($r))) { $homes[$t['layer']] = [(int)$t['PosX'], (int)$t['PosY']]; }
+  return '<div class="gmapView" id="gmapView"><div class="gmap" id="gmap" data-homes="'.htmlspecialchars(json_encode((object)$homes), ENT_QUOTES).'" data-layer="sys" data-dx="'.($me ? (int)$me['dPosX'] : 0).'" data-dy="'.($me ? (int)$me['dPosY'] : 0).'" data-levels="'.htmlspecialchars(json_encode(mapLevels($connect)), ENT_QUOTES).'">'.$html.'</div></div>'.mapGalaxyHtml($connect);
 }
 
 // Galaxy view: placeholder drawing (4 quadrants, the rings, Exo-Space around) with a dot for every place of the layer 'gal' (x, y in % of the picture)
 function mapGalaxyHtml($connect) {
   $dots = '';
-  $r = mysqli_query($connect, "SELECT name, PosX, PosY FROM galaxyplace WHERE layer = 'gal' ORDER BY place_ID");
+  $r = mysqli_query($connect, "SELECT structName AS name, PosX, PosY FROM galaxystruct WHERE Active = 1 AND layer = 'gal' ORDER BY galaxyStruct_ID");
   while ($r && ($t = mysqli_fetch_assoc($r))) {
     $dots .= '<circle cx="'.(float)$t['PosX'].'" cy="'.(float)$t['PosY'].'" r="1.2" class="gDot"><title>'.htmlspecialchars($t['name']).'</title></circle>';
   }

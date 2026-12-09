@@ -177,7 +177,7 @@ if ( isset($_GET["cid3"]) ){
 (function(){
 	var view = document.getElementById('gmapView'), map = document.getElementById('gmap');
 	if (!view || !map) { return; }
-	var levels = JSON.parse(map.dataset.levels), zoom = 0;
+	var levels = JSON.parse(map.dataset.levels), homes = JSON.parse(map.dataset.homes), zoom = 0;
 	try { var z = parseInt(localStorage.getItem('gmapZoom'), 10); if (z >= 0 && z < levels.length) { zoom = z; } } catch(e) {}
 	function apply() {
 		var l = levels[zoom], sys = (l[0] === 'sys');
@@ -194,8 +194,10 @@ if ( isset($_GET["cid3"]) ){
 		document.getElementById('gZoomOut').disabled = (zoom >= levels.length - 1);
 		try { localStorage.setItem('gmapZoom', zoom); } catch(e) {}
 		if (gal) { return; }
-		view.scrollLeft = (map.offsetWidth - view.clientWidth) / 2;
-		view.scrollTop = (map.offsetHeight - view.clientHeight) / 2;
+		var h = homes[l[0]], px = l[1];
+		var hx = h ? h[0] : 0, hy = h ? h[1] : 0;
+		view.scrollLeft = (hx + l[2] + .5) * px - view.clientWidth / 2;
+		view.scrollTop = (l[2] - hy + .5) * px - view.clientHeight / 2;
 	}
 	document.getElementById('gZoomIn').onclick = function(){ if (zoom > 0) { zoom--; apply(); } };
 	document.getElementById('gZoomOut').onclick = function(){ if (zoom < levels.length - 1) { zoom++; apply(); } };
