@@ -18,7 +18,7 @@ function adminConfig() {
   $token = admLookup('galaxytokentype', 'galaxytokentype_ID', 'Name');
   $c = [
     'surveys' => ['title' => 'Surveys & rankings', 'items' => [
-      'survey' => ['label' => 'Surveys / rankings', 'table' => 'survey', 'pk' => 'survey_ID', 'order' => 'survey_ID DESC', 'search' => ['Title', 'Question'],
+      'survey' => ['label' => 'Surveys / rankings', 'table' => 'survey', 'pk' => 'survey_ID', 'order' => 'survey_ID', 'search' => ['Title', 'Question'], 'tree' => 'surveyParent_ID',
         'list' => ['survey_ID', 'Title', 'surveyCat_ID', 'surveyType_ID', 'tierLevel', 'active'], 'filter' => 'surveyCat_ID',
         'fields' => ['Title' => admF('Title'), 'Question' => admF('Question'), 'surveyCat_ID' => admF('Category', 'select', $cat), 'surveyType_ID' => admF('Type id', 'int'),
                      'surveyParent_ID' => admF('Parent survey', 'select', admLookup('survey', 'survey_ID', 'Title')), 'tierLevel' => admF('Tier', 'int', ['default' => 1]), 'trueAnswer' => admF('True answer'), 'active' => admF('Active', 'bool', ['default' => 1])]],
