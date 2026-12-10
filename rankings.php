@@ -285,7 +285,7 @@
 
           if (!empty($rowA['externalImg'])) {
             $imagePath = $rowA['externalImg'];
-            echo ' <span class="smallIcon">🔎︎ <img src="'.$rowA['externalImg'].'"></span>';
+            echo ' <span class="smallIcon" tabindex="0" title="Picture"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="10" cy="10" r="6" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15 15l6 6" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg><img src="'.htmlspecialchars($rowA['externalImg'], ENT_QUOTES).'" alt=""></span>';
           }
 
           echo '</td></div>';
@@ -670,30 +670,7 @@ if ($filterSurveyCat == 8) {
               <span class="cRank">'.$rowCount.'</span>
               <span class="cMain"><b>'.htmlspecialchars($row['choiceTitle']).'</b><span class="cSub">'.htmlspecialchars($row['surveyTitle']).'</span></span>
               <span class="cBar"><span class="statBar tier'.(int)$row['tierLevel'].'" style="width:'.$statWidth.'%">'.(int)$nbAnswer.'</span></span>
-              <span class="cAct">';
-
-              if ($nbAnswer >= 3){
-                echo '<div class="btIconCtn">
-                        <a href="javascript:;" class="button1 small btIcon">+</a>
-                        <div class="btSubmenu tierr'.(int)$row['tierLevel'].'">';
-
-                        if ($row['tierLevel'] == 1) {
-                          if ($nbCredit >= 25) {
-                            echo '<a href="javascript:;" class="button1 small btUpgradeRank" rel="'.$surveyChoiceId.'" data-rank="2">Upgrade Tier (25cr)</a>';
-                          }else{
-                            echo '<a title="Not enough credits" class="button1 small disabled">Upgrade Tier (25cr)</a>';
-                          }
-                        }
-
-                        if ($row['tierLevel'] >= 2) {
-                          echo '<a href="javascript:;" class="button1 small btSurveyStat" rel="'.$surveyChoiceId.'">Details</a>';
-                        }
-
-                echo '  </div>
-                      </div>';
-              }
-
-          echo '</span></div>';
+            </div>';
         }
 
       if (!$rowCount) { echo '<div class="cRow"><span class="cMain"><span class="cSub">No favorites yet: support a choice to see it here.</span></span></div>'; }

@@ -3769,3 +3769,27 @@ img, svg, video, canvas{ max-width: 100%; }
 
 /* nothing is drawn outside the grid of the current zoom: places further away appear when zooming out */
 .gmap{ overflow: hidden; }
+
+/* "+" submenus (Upgrade, Details): the buttons are aligned to the right edge of the "+" button */
+.btIconCtn:hover .btSubmenu{ align-items: flex-end; display: flex; flex-direction: column; gap: 6px; }
+.btIconCtn .btSubmenu{ min-width: 0; width: max-content; }
+.btIconCtn .btSubmenu .button1{ white-space: nowrap; }
+
+/* magnifier next to a choice: an icon that always renders, the picture opens under it (hover, or tap / focus on a phone) and stays inside the panel */
+.smallIcon{ color: #7fdcee; cursor: zoom-in; display: inline-block; font-size: 0; margin-left: 6px; outline: 0; position: relative; vertical-align: middle; }
+.smallIcon svg{ display: block; }
+.smallIcon:hover, .smallIcon:focus{ color: #fff; }
+.smallIcon img{ background: #000; border: 1px solid rgba(61,245,255,.6); border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,.7); height: auto; left: 0; max-height: 260px; max-width: min(260px, 70vw); top: calc(100% + 6px); transform: none; width: auto; z-index: 30; }
+.smallIcon:hover img, .smallIcon:focus img, .smallIcon:focus-within img{ display: block; }
+
+/* Rankings table on a phone: the columns have to fit, the Support button and its "+" were pushed past the screen edge */
+@media (max-width: 560px){
+  .rankingList{ min-width: 0; }
+  .rankingList table{ width: 100%; }
+  .rankingList .colStatBar{ width: 56px; }
+  .rankingList .colStatBar.small{ width: 40px; }
+  .rankingList td, .rankingList th{ padding-left: 4px; padding-right: 4px; }
+  .rankingList .choiceBlock .cardItem.cardAvatar{ display: none; }
+  .rankingList .button1.small{ min-width: 0; padding-left: 10px; padding-right: 10px; }
+  .rankingList form.formStyle{ flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+}
