@@ -14,7 +14,8 @@
   function heroTeamAvatars($team) {
     $html = '<div class="heroTeam">';
     foreach ($team as $unit) {
-      $html .= arenaAvatar((int)$unit['img'], 'mini', 'title="'.htmlspecialchars($unit['name']).'"');
+      if ((int)$unit['img'] > 0) { $html .= arenaAvatar((int)$unit['img'], 'mini', 'title="'.htmlspecialchars($unit['name']).'"'); }
+      else { $html .= '<div class="cardItem cardAvatar mini" title="'.htmlspecialchars($unit['name']).'" style="background-image: url(DATA/CARD/defender_tn.jpg);"></div>'; }
     }
     return $html.'</div>';
   }

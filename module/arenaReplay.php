@@ -10,6 +10,7 @@
   function arenaImg(c) {
     var img = (c.img !== undefined) ? c.img : c.id;
     // portrait cards: the big picture (_mid), the square thumbnail only as a fallback if it is missing
+    if (!img) { img = 'defender'; }   // heroes without a card (Station Defenders) get the placeholder picture
     return img ? 'background-image:url(DATA/CARD/' + img + '_mid.jpg),url(DATA/CARD/' + img + '_tn.jpg);' : '';
   }
 
