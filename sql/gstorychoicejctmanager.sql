@@ -1,6 +1,6 @@
 -- Remembers which choice a player made in each story scene, so older chapters can be replayed
 -- with "Your choice" shown instead of the choice buttons.
--- Run once on the game database (same naming pattern as gskilljctmanager, glootboxjctmanager).
+-- Safe to run twice on the game database (same naming pattern as gskilljctmanager, glootboxjctmanager).
 CREATE TABLE IF NOT EXISTS gstorychoicejctmanager (
   gStoryChoiceJctManager_ID INT NOT NULL AUTO_INCREMENT,
   galaxystory_ID            INT NOT NULL,

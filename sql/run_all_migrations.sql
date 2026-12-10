@@ -1,0 +1,542 @@
+-- ALL the database migrations of the game in one file, in dependency order, on top of sql/ultragamestat-04-12-2026.sql.
+-- Safe to run more than once: columns and tables are only added when missing, starting rows are inserted once and one-time data
+-- changes are guarded. Run it on the live database after deploying. (Changelog text: sql/news_alpha_0_5.sql, run separately.)
+-- Contents: codex_lore_tiers, codex_factions, survey_choice_lore, probe_launcher, probe_intel_tiers, special_tokens, energy_regen, energy_max, hero_battle, hero_battle_xp, understation, guild_raid, raid_log_kind, raid_fights, clan_feud, trivia_master, missions, shard_log, player_notice, gstorychoicejctmanager, drop_galaxystory_completed, bibbage, golra_dig, map_mine_cooldown, galaxystruct_layers, summon_types
+
+-- ============ codex_lore_tiers ============
+-- Codex lore tiers: a higher tier text can be attached to the first entry of the same subject.
+-- The tier 2 entry is no longer a tile of its own: it is shown under the tier 1 text in the same window
+-- and unlocks with its own intel shards (tier 2 = 2 shards, tier 3 = 4 ...).
+ALTER TABLE `galaxylore` ADD COLUMN IF NOT EXISTS `parentLore_ID` int(10) NOT NULL DEFAULT 0 AFTER `galaxylorecat_ID`;
+
+-- From the current data: "Malikwa's location" (7, tier 2) goes under "Malikwa" (6, tier 1)
+UPDATE `galaxylore` SET `parentLore_ID` = 6 WHERE `galaxylore_ID` = 7 AND `parentLore_ID` = 0;
+
+-- ============ codex_factions ============
+-- Codex factions: a lore entry can belong to a faction (galaxyfaction_ID). When the player unlocks that entry with
+-- intel shards (tier 1 = 1 shard, tier 2 = 2, tier 3 = 4 ...), the faction is unlocked in the Codex, its description
+-- is the lore text, and a main faction's branches (sub-factions) appear after it.
+ALTER TABLE `galaxylore` ADD COLUMN IF NOT EXISTS `galaxyfaction_ID` int(10) NOT NULL DEFAULT 0 AFTER `galaxylorecat_ID`;
+
+-- Example: an intel entry for The Galactic Order (category 5 = Factions), tier 1
+-- INSERT INTO `galaxylore` (`Active`, `galaxylorecat_ID`, `galaxyfaction_ID`, `Tier`, `Title`, `Descr`)
+-- VALUES (b'1', 5, 1, 1, 'The Galactic Order', 'Write the faction description here.');
+
+-- ============ survey_choice_lore ============
+-- A ranking choice can point to the galaxylore entry it is about (0 = none).
+-- Used by the admin survey overview; rewards will use it later to know which lore subject to give shards for.
+-- Safe to run twice (after codex_lore_tiers.sql).
+ALTER TABLE `surveychoice` ADD COLUMN IF NOT EXISTS `galaxylore_ID` int(10) NOT NULL DEFAULT 0 AFTER `galaxycard_ID`;
+
+-- ============ probe_launcher ============
+-- Probe Launcher (module/probe.php): one row per launched probe. The row also keeps the recharge:
+-- the basic probe is free once a day (recharges at midnight), a sponsored probe recharges per sponsor (12 hours),
+-- a lucky probe recharges after `rechargeHours` (24 hours minus what the die saved).
+CREATE TABLE IF NOT EXISTS `gprobelaunch` (
+  `gprobelaunch_ID` int(11) NOT NULL AUTO_INCREMENT,
+  `spiritmanager_ID` int(11) NOT NULL,
+  `probeType` tinyint(4) NOT NULL DEFAULT 1,       -- 1 basic, 2 sponsored, 3 lucky
+  `sponsor_ID` int(11) NOT NULL DEFAULT 0,         -- surveychoice_ID of the Tier 2+ choice that sponsored the probe
+  `direction` tinyint(4) NOT NULL DEFAULT 1,       -- 1 left, 2 up, 3 right
+  `range` tinyint(4) NOT NULL DEFAULT 1,           -- spaces scanned
+  `credits` int(11) NOT NULL DEFAULT 0,
+  `intel` int(11) NOT NULL DEFAULT 0,
+  `rechargeHours` int(11) NOT NULL DEFAULT 0,      -- lucky probe only
+  `result` text NULL,                              -- JSON of the scanned spaces
+  `DateCreated` datetime NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`gprobelaunch_ID`),
+  KEY `idx_manager_type` (`spiritmanager_ID`, `probeType`, `DateCreated`),
+  KEY `idx_manager_sponsor` (`spiritmanager_ID`, `sponsor_ID`, `DateCreated`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Deep Space Intel shards traded for station location intel (module/probe.php): one row per trade
+CREATE TABLE IF NOT EXISTS `gprobeintelspent` (
+  `gprobeintelspent_ID` int(11) NOT NULL AUTO_INCREMENT,
+  `spiritmanager_ID` int(11) NOT NULL,
+  `shards` int(11) NOT NULL DEFAULT 0,             -- Deep Space Intel shards paid
+  `lore_ID` int(11) NOT NULL DEFAULT 0,            -- galaxylore entry that got the location shard
+  `DateCreated` datetime NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`gprobeintelspent_ID`),
+  KEY `idx_manager` (`spiritmanager_ID`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Already ran the first version of this file? Add the column:
+ALTER TABLE `gprobelaunch` ADD COLUMN IF NOT EXISTS `rechargeHours` int(11) NOT NULL DEFAULT 0 AFTER `intel`;
+
+-- The generic intel entry that the probe scans give shards of is created by the game the first time it is needed
+-- (galaxylore, category Intel, title "Deep Space Intel"): nothing else to run.
+
+-- ============ probe_intel_tiers ============
+-- Deep Space Intel: the Codex entry of the probe scans, with 3 more tier texts (tier 2 = 2 shards, tier 3 = 4, tier 4 = 8).
+-- Probe shards fill the tiers in order. Run sql/codex_lore_tiers.sql first (galaxylore.parentLore_ID).
+-- The texts can be edited in galaxylore afterwards.
+INSERT INTO `galaxylore` (`Active`, `galaxylorecat_ID`, `Tier`, `Title`, `Descr`)
+SELECT 1, 1, 1, 'Deep Space Intel', 'Scans of the void between the stars, gathered by probes. Every scan adds a little to what we know about deep space.' FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `galaxylore` WHERE `Title` = 'Deep Space Intel');
+
+INSERT INTO `galaxylore` (`Active`, `galaxylorecat_ID`, `parentLore_ID`, `Tier`, `Title`, `Descr`)
+SELECT 1, 1, (SELECT `galaxylore_ID` FROM `galaxylore` WHERE `Title` = 'Deep Space Intel' ORDER BY `galaxylore_ID` LIMIT 1), 2, 'Deep Space Intel: Drift Lanes',
+       'Repeated scans show that the void is not empty: drifting rock fields gather along old trade lanes, and the densest ones sit closest to the stations of the Outer Rim.' FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `galaxylore` WHERE `Title` = 'Deep Space Intel: Drift Lanes');
+
+INSERT INTO `galaxylore` (`Active`, `galaxylorecat_ID`, `parentLore_ID`, `Tier`, `Title`, `Descr`)
+SELECT 1, 1, (SELECT `galaxylore_ID` FROM `galaxylore` WHERE `Title` = 'Deep Space Intel' ORDER BY `galaxylore_ID` LIMIT 1), 3, 'Deep Space Intel: Moved Rock',
+       'Patterns in the probe data suggest some of the rocks were moved, not scattered. Something large passed through this stretch of space long ago, and the readings it left behind are still fading.' FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `galaxylore` WHERE `Title` = 'Deep Space Intel: Moved Rock');
+
+INSERT INTO `galaxylore` (`Active`, `galaxylorecat_ID`, `parentLore_ID`, `Tier`, `Title`, `Descr`)
+SELECT 1, 1, (SELECT `galaxylore_ID` FROM `galaxylore` WHERE `Title` = 'Deep Space Intel' ORDER BY `galaxylore_ID` LIMIT 1), 4, 'Deep Space Intel: The Pulse',
+       'Cross-checked scans reveal a faint, regular pulse from beyond the edge of the charted galaxy, too steady to be natural. No one has claimed it yet.' FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `galaxylore` WHERE `Title` = 'Deep Space Intel: The Pulse');
+
+-- ============ special_tokens ============
+-- Special tokens: Request (ranking category "Request") and BattleCard (BattleCard battles, refills over time).
+-- The ids must match TOKEN_REQUEST / TOKEN_BATTLECARD in module/header.php. If 8 or 9 is already used in your
+-- galaxytokentype table, pick free ids here and change the two defines.
+INSERT INTO `galaxytokentype` (`galaxytokentype_ID`, `active`, `Name`)
+SELECT 8, b'0000000001', 'Request' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `galaxytokentype` WHERE `galaxytokentype_ID` = 8);
+INSERT INTO `galaxytokentype` (`galaxytokentype_ID`, `active`, `Name`)
+SELECT 9, b'0000000001', 'BattleCard' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `galaxytokentype` WHERE `galaxytokentype_ID` = 9);
+
+-- BattleCard tokens refill by themselves (1 every nbHour hours, like Arena tokens): this hidden loot box row is only the setting.
+INSERT INTO `galaxylootbox` (`galaxylootboxCat_ID`, `Active`, `Name`, `Abrv`, `tierLevel`, `nbHour`, `lootAmount`, `minCredit`, `maxCredit`, `galaxytokentype_ID`, `hidden`)
+SELECT 4, b'1', 'BattleCard Tokens', '', 1, 6, 1, 0, 0, 9, 1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `galaxylootbox` WHERE `galaxytokentype_ID` = 9);
+
+-- Request tokens come from a loot box in the drawer, like the other ranking tokens (change nbHour / lootAmount as you like).
+INSERT INTO `galaxylootbox` (`galaxylootboxCat_ID`, `Active`, `Name`, `Abrv`, `tierLevel`, `nbHour`, `lootAmount`, `minCredit`, `maxCredit`, `galaxytokentype_ID`, `hidden`)
+SELECT 4, b'1', 'Request Tokens (+3)', '', 1, 6, 3, 0, 0, 8, 0 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `galaxylootbox` WHERE `galaxytokentype_ID` = 8);
+
+-- ============ energy_regen ============
+-- Player energy refills 1 point every 5 minutes until full (regenEnergy() in module/functions.php).
+-- energyUpdated is the start of the current 5 minute step.
+ALTER TABLE `spiritmanager` ADD COLUMN IF NOT EXISTS `energyUpdated` datetime NULL DEFAULT NULL;
+
+-- ============ energy_max ============
+-- Max energy of a player (module/functions.php: energyMax()). Players start with 50; it can be raised later (upgrades, level).
+-- Existing players above the new max are brought down to it.
+ALTER TABLE `spiritmanager` ADD COLUMN IF NOT EXISTS `maxEnergy` int(11) NOT NULL DEFAULT 50;
+UPDATE `spiritmanager` SET `nbEnergy` = LEAST(`nbEnergy`, `maxEnergy`);
+ALTER TABLE `spiritmanager` MODIFY `nbEnergy` int(10) NOT NULL DEFAULT 50;
+
+-- ============ hero_battle ============
+-- Hero Battle: one row per battle, the teams' stats are saved as JSON so replays never change
+CREATE TABLE IF NOT EXISTS `gherobattle` (
+  `gherobattle_ID` int(11) NOT NULL AUTO_INCREMENT,
+  `active` tinyint(1) NOT NULL DEFAULT 1,
+  `battleStatus` int(11) NOT NULL DEFAULT 1,      -- 1 choose team, 2 ready to fight, 3 done
+  `challenger_ID` int(11) NOT NULL,
+  `spiritmanager_ID` int(11) NOT NULL DEFAULT 0,  -- opponent, 0 = Station Defenders (NPC)
+  `myTeam` text NULL,
+  `oppTeam` text NULL,
+  `result` int(11) NOT NULL DEFAULT 0,            -- 1 won, 2 lost, 3 draw (challenger's side)
+  `rewards` text NULL,                            -- XP given to each hero (result screen)
+  `DateCreated` datetime NOT NULL DEFAULT current_timestamp(),
+  `DateEdit` datetime NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`gherobattle_ID`),
+  KEY `idx_challenger_status` (`challenger_ID`, `battleStatus`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Arena tokens now refill automatically (1 token every nbHour hours): the Arena token loot box (id 7)
+-- is kept as the setting and hidden from the drawer.
+UPDATE `galaxylootbox` SET `hidden` = 1, `nbHour` = 6, `lootAmount` = 1 WHERE `galaxylootbox_ID` = 7 AND `hidden` = 0;   -- only the first time (keeps later edits of the setting)
+
+-- ============ hero_battle_xp ============
+-- Only if sql/hero_battle.sql was run before the XP rewards existed: adds the column the result screen reads
+ALTER TABLE `gherobattle` ADD COLUMN IF NOT EXISTS `rewards` text NULL AFTER `result`;
+
+-- ============ understation ============
+-- UnderStation dungeon crawler (understation.php, module/underDungeon.php). Run after sql/hero_battle.sql.
+-- Enemies come from the galaxyraid table: Name, maxHP, damage, expGain (existing) + the battle columns below.
+-- Image of an enemy: DATA/RAID/<galaxyraid_ID>.png
+
+ALTER TABLE `galaxyraid` ADD COLUMN IF NOT EXISTS `armor` int(11) NOT NULL DEFAULT 0;
+ALTER TABLE `galaxyraid` ADD COLUMN IF NOT EXISTS `m_hits` int(11) NOT NULL DEFAULT 1;
+ALTER TABLE `galaxyraid` ADD COLUMN IF NOT EXISTS `m_damagetype_ID` int(11) NOT NULL DEFAULT 3;   -- damagetype table: pierce % (3 Bolt 20, 7 Shrapnel 50, 9 Heavy Round 55)
+ALTER TABLE `galaxyraid` ADD COLUMN IF NOT EXISTS `r_hits` int(11) NOT NULL DEFAULT 0;
+ALTER TABLE `galaxyraid` ADD COLUMN IF NOT EXISTS `r_damagetype_ID` int(11) NOT NULL DEFAULT 3;
+ALTER TABLE `galaxyraid` ADD COLUMN IF NOT EXISTS `spread` tinyint(1) NOT NULL DEFAULT 0;         -- 1: melee hits are spread over all heroes (raid boss)
+
+-- Starting values for the 3 enemies of floor 1 (set only while armor is still 0, so running the file twice keeps your edits) (Grunt, F-Grunt, Praetor). Edit freely: balance is a first guess.
+-- Heroes have about 100-180 HP, 20-45 armor, 20-60 damage; a hit does max(damage - armor, damage x pierce %).
+UPDATE `galaxyraid` SET `maxHP` = 110, `damage` = 36, `armor` = 12, `m_hits` = 2, `m_damagetype_ID` = 7 WHERE `galaxyraid_ID` = 3 AND `armor` = 0;                                   -- Grunt
+UPDATE `galaxyraid` SET `maxHP` = 80,  `damage` = 30, `armor` = 5,  `m_hits` = 1, `m_damagetype_ID` = 7, `r_hits` = 2, `r_damagetype_ID` = 3 WHERE `galaxyraid_ID` = 4 AND `armor` = 0;    -- F-Grunt
+UPDATE `galaxyraid` SET `maxHP` = 300, `damage` = 32, `armor` = 15, `m_hits` = 4, `m_damagetype_ID` = 9, `spread` = 1, `expGain` = 20 WHERE `galaxyraid_ID` = 6 AND `armor` = 0;          -- Praetor (boss)
+
+-- One row per dungeon run. state = JSON (heroes, enemies, turn, acted, rewards...). version stops a double click
+-- or a second tab from playing the same action twice. status: 1 active, 2 closed.
+CREATE TABLE IF NOT EXISTS `gunderrun` (
+  `gunderrun_ID` int(11) NOT NULL AUTO_INCREMENT,
+  `spiritmanager_ID` int(11) NOT NULL,
+  `floor` int(11) NOT NULL DEFAULT 1,
+  `status` tinyint(1) NOT NULL DEFAULT 1,
+  `version` int(11) NOT NULL DEFAULT 0,
+  `state` mediumtext NULL,
+  `DateCreated` datetime NOT NULL DEFAULT current_timestamp(),
+  `DateEdit` datetime NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`gunderrun_ID`),
+  KEY `idx_manager_status` (`spiritmanager_ID`, `status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Highest floor a player can enter (floor N+1 opens when the boss of floor N falls)
+CREATE TABLE IF NOT EXISTS `gunderprogress` (
+  `spiritmanager_ID` int(11) NOT NULL,
+  `maxFloor` int(11) NOT NULL DEFAULT 1,
+  PRIMARY KEY (`spiritmanager_ID`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- UnderStation token: refills by itself (1 every 10 hours, max 3), the amounts are constants in module/underDungeon.php
+INSERT INTO `galaxytokentype` (`galaxytokentype_ID`, `active`, `Name`)
+SELECT 10, b'0000000001', 'UnderStation' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `galaxytokentype` WHERE `galaxytokentype_ID` = 10);
+
+-- ============ guild_raid ============
+-- Guild raid: defeat rewards, fight cooldown and the reward notices.
+-- Safe to run twice.
+
+ALTER TABLE `guildjctraid` ADD COLUMN IF NOT EXISTS `rewarded` tinyint(1) NOT NULL DEFAULT 0 COMMENT '1 once the defeat rewards were handed out';
+ALTER TABLE `guildjctraid` ADD COLUMN IF NOT EXISTS `DateDefeated` timestamp NULL DEFAULT NULL;
+
+-- a boss that is already at 0 HP does not pay out again
+UPDATE `guildjctraid` SET `rewarded` = 1 WHERE `currentHP` <= 0 AND `rewarded` = 0 AND `DateDefeated` IS NULL;
+
+ALTER TABLE `graidjctmanager` ADD COLUMN IF NOT EXISTS `totalFights` int(11) NOT NULL DEFAULT 0;
+ALTER TABLE `graidjctmanager` ADD UNIQUE KEY IF NOT EXISTS `uq_raid_manager` (`galaxyraid_ID`, `spiritmanager_ID`);   -- fails if a player has 2 rows for one boss: merge them first
+
+-- One row per player and boss defeat; `seen` = 0 until the player has been told about it (toast on the guild page)
+CREATE TABLE IF NOT EXISTS `guildraidreward` (
+  `guildraidreward_ID` int(11) NOT NULL AUTO_INCREMENT,
+  `guild_ID` int(11) NOT NULL,
+  `galaxyraid_ID` int(11) NOT NULL,
+  `spiritmanager_ID` int(11) NOT NULL,
+  `damage` int(11) NOT NULL DEFAULT 0,
+  `credits` int(11) NOT NULL DEFAULT 0,
+  `exp` int(11) NOT NULL DEFAULT 0,
+  `activeBonus` tinyint(1) NOT NULL DEFAULT 0 COMMENT '1 = threw a bomb in the 24 hours before the defeat',
+  `seen` tinyint(1) NOT NULL DEFAULT 0,
+  `DateCreated` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`guildraidreward_ID`),
+  KEY `idx_manager_seen` (`spiritmanager_ID`, `seen`)
+) ENGINE=InnoDB DEFAULT CHARSET=latin1;
+
+-- Raid token: fights cost 1, it refills by itself (1 every 10 hours, max 3; the amounts are constants in module/guildRaid.php).
+-- The id must match TOKEN_RAID in module/functions.php.
+INSERT INTO `galaxytokentype` (`galaxytokentype_ID`, `active`, `Name`)
+SELECT 11, b'0000000001', 'Raid' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `galaxytokentype` WHERE `galaxytokentype_ID` = 11);
+
+-- The first boss has 1000 HP (everyone in the guild fights it, over many fights). Guilds that already hit it keep their
+-- progress in proportion (e.g. 80 / 100 becomes 800 / 1000).
+-- (only while the boss still has its old max HP, so running the file twice does not multiply again)
+UPDATE `guildjctraid` SET `currentHP` = `currentHP` * 10 WHERE `galaxyraid_ID` = 1 AND `currentHP` > 0 AND (SELECT `maxHP` FROM `galaxyraid` WHERE `galaxyraid_ID` = 1) < 1000;
+UPDATE `galaxyraid` SET `maxHP` = 1000 WHERE `galaxyraid_ID` = 1 AND `maxHP` < 1000;
+
+-- Guild XP: guild.guildLvl / guild.guildExp already exist. A level up is announced to every member once.
+CREATE TABLE IF NOT EXISTS `guildnotice` (
+  `guildnotice_ID` int(11) NOT NULL AUTO_INCREMENT,
+  `guild_ID` int(11) NOT NULL,
+  `spiritmanager_ID` int(11) NOT NULL,
+  `kind` varchar(20) NOT NULL DEFAULT 'levelup',
+  `value` int(11) NOT NULL DEFAULT 0,
+  `seen` tinyint(1) NOT NULL DEFAULT 0,
+  `DateCreated` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`guildnotice_ID`),
+  KEY `idx_manager_seen` (`spiritmanager_ID`, `seen`)
+) ENGINE=InnoDB DEFAULT CHARSET=latin1;
+
+-- ============ raid_log_kind ============
+-- The raid log (guildactivity) is the guild's own log, not a story activity: rows get a kind (1 bomb, 2 fight)
+-- and no longer use galaxyactivity ids (16 and 17 clashed with Guild Raid / Trivia Master in galaxyactivity).
+-- Safe to run twice. Run before sql/raid_fights.sql (which now reads kind).
+ALTER TABLE `guildactivity` ADD COLUMN IF NOT EXISTS `kind` tinyint(4) NOT NULL DEFAULT 0 AFTER `galaxyactivity_ID`;
+UPDATE `guildactivity` SET `kind` = 1 WHERE `galaxyactivity_ID` = 16;
+UPDATE `guildactivity` SET `kind` = 2 WHERE `galaxyactivity_ID` = 17;
+UPDATE `guildactivity` SET `galaxyactivity_ID` = 0 WHERE `kind` > 0;
+
+-- ============ raid_fights ============
+-- Raid fights are counted in graidjctmanager.totalFights (column from sql/guild_raid.sql) each time a player fights a boss.
+-- Fights played before this change are rebuilt from the raid log (only the fights that hurt the boss were logged, id 17).
+UPDATE `graidjctmanager` m
+   SET m.`totalFights` = (SELECT COUNT(*) FROM `guildactivity` ga
+                          WHERE ga.`kind` = 2 AND ga.`spiritmanager_ID` = m.`spiritmanager_ID` AND ga.`activityItem_ID` = m.`galaxyraid_ID`)
+ WHERE m.`totalFights` = 0;
+
+-- ============ clan_feud ============
+-- Clan Feud: one row per played round (score gained or miss), plus a "Movie / TV" ranking category.
+-- Safe to run twice. The surveycat id 12 must match feudCategories() in module/functions.php (change both if 12 is taken).
+CREATE TABLE IF NOT EXISTS `gfeudround` (
+  `gfeudround_ID` int(11) NOT NULL AUTO_INCREMENT,
+  `spiritmanager_ID` int(11) NOT NULL,
+  `galaxyactivitystep_ID` int(11) NOT NULL,
+  `roundNo` int(11) NOT NULL DEFAULT 1,
+  `surveyCat_ID` int(11) NOT NULL DEFAULT 0,
+  `survey_ID` int(11) NOT NULL,
+  `surveyanswer_ID` int(11) NOT NULL DEFAULT 0,
+  `textAnswer` varchar(255) NOT NULL DEFAULT '',
+  `nbPoint` int(11) NOT NULL DEFAULT 0,
+  `isMiss` tinyint(1) NOT NULL DEFAULT 0,
+  `DateCreated` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`gfeudround_ID`),
+  KEY `manager_step` (`spiritmanager_ID`,`galaxyactivitystep_ID`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+INSERT INTO `surveycat` (`surveyCat_ID`, `active`, `tierLevel`, `Title`)
+SELECT 12, 1, 1, 'Movie / TV Ranking' FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `surveycat` WHERE `surveyCat_ID` = 12);
+
+-- ============ trivia_master ============
+-- Trivia Master (activity 17): a run climbs a ladder of TRIVIA_STEPS steps, one question per step, TRIVIA_LIVES lives.
+-- Questions are surveys of the step's survey category with survey.trueAnswer filled in (same as Bibbage); the wrong options
+-- are the survey's surveychoice titles. survey.tierLevel is the step the question belongs to (1-5).
+-- Safe to run twice. See module/trivia.php.
+CREATE TABLE IF NOT EXISTS `gtriviarun` (
+  `gtriviarun_ID` int(11) NOT NULL AUTO_INCREMENT,
+  `spiritmanager_ID` int(11) NOT NULL,
+  `galaxyactivitystep_ID` int(11) NOT NULL,
+  `status` tinyint(4) NOT NULL DEFAULT 1 COMMENT '1 playing, 2 won (all steps), 3 out of lives',
+  `step` int(11) NOT NULL DEFAULT 1 COMMENT 'step being played',
+  `lives` int(11) NOT NULL DEFAULT 3,
+  `score` int(11) NOT NULL DEFAULT 0 COMMENT 'questions answered right',
+  `currentSurvey_ID` int(11) NOT NULL DEFAULT 0,
+  `DateCreated` timestamp NOT NULL DEFAULT current_timestamp(),
+  `DateEdit` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`gtriviarun_ID`),
+  KEY `idx_manager_step` (`spiritmanager_ID`, `galaxyactivitystep_ID`, `status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `gtriviaround` (
+  `gtriviaround_ID` int(11) NOT NULL AUTO_INCREMENT,
+  `gtriviarun_ID` int(11) NOT NULL,
+  `spiritmanager_ID` int(11) NOT NULL,
+  `step` int(11) NOT NULL DEFAULT 1,
+  `survey_ID` int(11) NOT NULL,
+  `textAnswer` varchar(255) NOT NULL DEFAULT '',
+  `isCorrect` tinyint(1) NOT NULL DEFAULT 0,
+  `DateCreated` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`gtriviaround_ID`),
+  KEY `idx_run` (`gtriviarun_ID`),
+  KEY `idx_manager_survey` (`spiritmanager_ID`, `survey_ID`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Rewards of a finished run (credits and player XP), kept for the result window and the stats.
+-- Already ran the first version of this file? This adds the columns:
+ALTER TABLE `gtriviarun` ADD COLUMN IF NOT EXISTS `rewardCredits` int(11) NOT NULL DEFAULT 0;
+ALTER TABLE `gtriviarun` ADD COLUMN IF NOT EXISTS `rewardXp` int(11) NOT NULL DEFAULT 0;
+
+-- ============ missions ============
+-- Mission rewards: one row per claimed mission (module/missions.php). The unique key lets a mission be claimed once.
+-- Mission XP = SUM(xp) of the player's rows, the mission level comes from it.
+CREATE TABLE IF NOT EXISTS `playermission` (
+  `playermission_ID` int(11) NOT NULL AUTO_INCREMENT,
+  `spiritmanager_ID` int(11) NOT NULL,
+  `missionKey` varchar(30) NOT NULL,
+  `xp` int(11) NOT NULL DEFAULT 0,
+  `credits` int(11) NOT NULL DEFAULT 0,
+  `DateClaimed` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`playermission_ID`),
+  UNIQUE KEY `uq_mission_manager` (`spiritmanager_ID`, `missionKey`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ============ shard_log ============
+-- Shards an admin sends to a supporter from the survey overview (indexLive.php).
+-- kind: 'lore' (galaxylore), 'npc' (galaxynpc) or 'card' (galaxycard, hero shards); target_ID is that table's id.
+-- seen = 0 until the player was told (a toast on the next page).
+CREATE TABLE IF NOT EXISTS `shardlog` (
+  `shardlog_ID` int(11) NOT NULL AUTO_INCREMENT,
+  `spiritmanager_ID` int(11) NOT NULL COMMENT 'player who got the shards',
+  `sentBy_ID` int(11) NOT NULL COMMENT 'admin who sent them',
+  `surveyChoice_ID` int(11) NOT NULL DEFAULT 0,
+  `kind` varchar(10) NOT NULL DEFAULT 'lore',
+  `target_ID` int(11) NOT NULL DEFAULT 0,
+  `nbShard` int(11) NOT NULL DEFAULT 1,
+  `seen` tinyint(1) NOT NULL DEFAULT 0,
+  `DateCreated` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`shardlog_ID`),
+  KEY `idx_shardlog_player` (`spiritmanager_ID`, `seen`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- If the first version of this table already exists (it had galaxylore_ID instead), run these instead:
+-- ALTER TABLE `shardlog` ADD COLUMN `kind` varchar(10) NOT NULL DEFAULT 'lore' AFTER `surveyChoice_ID`, ADD COLUMN `target_ID` int(11) NOT NULL DEFAULT 0 AFTER `kind`;
+-- UPDATE `shardlog` SET `target_ID` = `galaxylore_ID`;
+-- ALTER TABLE `shardlog` DROP COLUMN `galaxylore_ID`;
+
+-- ============ player_notice ============
+-- Player notices: the list behind the bell in the sticky header (module/playerNotice.php).
+-- Things a player should not miss: shards sent by an admin, raid rewards, guild level ups. Not every XP gain.
+-- seen = 0: not opened yet (counts on the bell); a notice with a reward (shards sent by an admin) gives it when the player opens it; notices that were already shown as a toast are stored with seen = 1.
+CREATE TABLE IF NOT EXISTS `playernotice` (
+  `playernotice_ID` int(11) NOT NULL AUTO_INCREMENT,
+  `spiritmanager_ID` int(11) NOT NULL,
+  `kind` varchar(20) NOT NULL DEFAULT 'info',
+  `text` varchar(255) NOT NULL,
+  `rewardKind` varchar(10) NOT NULL DEFAULT '' COMMENT 'lore, npc or card shards given when the player opens the notice',
+  `rewardTarget` int(11) NOT NULL DEFAULT 0,
+  `rewardQty` int(11) NOT NULL DEFAULT 0,
+  `seen` tinyint(1) NOT NULL DEFAULT 0,
+  `DateCreated` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`playernotice_ID`),
+  KEY `idx_playernotice_player` (`spiritmanager_ID`, `playernotice_ID`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- If the first version of this table already exists (without the reward columns), run this instead:
+-- ALTER TABLE `playernotice` ADD COLUMN `rewardKind` varchar(10) NOT NULL DEFAULT '' AFTER `text`, ADD COLUMN `rewardTarget` int(11) NOT NULL DEFAULT 0 AFTER `rewardKind`, ADD COLUMN `rewardQty` int(11) NOT NULL DEFAULT 0 AFTER `rewardTarget`;
+
+-- ============ gstorychoicejctmanager ============
+-- Remembers which choice a player made in each story scene, so older chapters can be replayed
+-- with "Your choice" shown instead of the choice buttons.
+-- Safe to run twice on the game database (same naming pattern as gskilljctmanager, glootboxjctmanager).
+CREATE TABLE IF NOT EXISTS gstorychoicejctmanager (
+  gStoryChoiceJctManager_ID INT NOT NULL AUTO_INCREMENT,
+  galaxystory_ID            INT NOT NULL,
+  galaxystorychoice_ID      INT NOT NULL,
+  SpiritManager_ID          INT NOT NULL,
+  DateChosen                DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (gStoryChoiceJctManager_ID),
+  UNIQUE KEY uq_player_scene (SpiritManager_ID, galaxystory_ID)
+);
+
+-- ============ drop_galaxystory_completed ============
+-- The "completed" column of galaxystory is not used anymore: chapters can be replayed from the story page.
+-- Safe to run twice.
+
+ALTER TABLE galaxystory DROP COLUMN IF EXISTS completed;
+
+-- Optional: row 17 was only the old "completed" summary entry ('Battle Station Alpha', inactive, completed = 1).
+-- DELETE FROM galaxystory WHERE galaxystory_ID = 17;
+
+-- ============ bibbage ============
+-- Bibbage: asynchronous guild games (mode 1) and the public question of the week (mode 2). See module/bibbage.php.
+-- gameStatus_ID: 1 lobby, 2 writing lies, 3 picking the truth, 4 finished. Safe to run twice.
+-- Marker table for one-time data changes of the migration files.
+CREATE TABLE IF NOT EXISTS `gmigration` (`name` varchar(80) NOT NULL, `DateRun` timestamp NOT NULL DEFAULT current_timestamp(), PRIMARY KEY (`name`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+-- Bibbage already set up (its tables exist)? Then the old rooms were handled: mark it before the tables are created below.
+INSERT IGNORE INTO `gmigration` (`name`) SELECT 'bibbage_close_old_rooms' FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'gplayerpick';
+
+ALTER TABLE `gplayergame` ADD COLUMN IF NOT EXISTS `maxRounds` tinyint(4) NOT NULL DEFAULT 1 COMMENT '1 to 3 rounds';
+ALTER TABLE `gplayergame` ADD COLUMN IF NOT EXISTS `mode` tinyint(4) NOT NULL DEFAULT 1 COMMENT '1 guild room, 2 public question of the week';
+ALTER TABLE `gplayergame` ADD COLUMN IF NOT EXISTS `deadline` datetime DEFAULT NULL COMMENT 'public mode: end of the current phase';
+ALTER TABLE `gplayergame` ADD COLUMN IF NOT EXISTS `finishedDate` datetime DEFAULT NULL;
+
+-- gplayeranswer.gplayergameround_ID is the id of the round (not of the room); one lie per player and round
+ALTER TABLE `gplayeranswer` ADD UNIQUE KEY IF NOT EXISTS `uq_round_manager` (`gplayergameround_ID`, `spiritmanager_ID`);
+
+-- A pick: pickAnswer_ID 0 = the true answer, else the gplayeranswer (lie) that was chosen
+CREATE TABLE IF NOT EXISTS `gplayerpick` (
+  `gplayerpick_ID` int(11) NOT NULL AUTO_INCREMENT,
+  `gplayergameround_ID` int(11) NOT NULL,
+  `spiritmanager_ID` int(11) NOT NULL,
+  `pickAnswer_ID` int(11) NOT NULL DEFAULT 0,
+  `DateCreated` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`gplayerpick_ID`),
+  UNIQUE KEY `uq_round_manager` (`gplayergameround_ID`, `spiritmanager_ID`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Result of a finished game for each player (recent history: only the latest games of a guild are kept)
+CREATE TABLE IF NOT EXISTS `gplayerresult` (
+  `gplayerresult_ID` int(11) NOT NULL AUTO_INCREMENT,
+  `gplayergame_ID` int(11) NOT NULL,
+  `spiritmanager_ID` int(11) NOT NULL,
+  `score` int(11) NOT NULL DEFAULT 0,
+  `truthFound` int(11) NOT NULL DEFAULT 0,
+  `fooled` int(11) NOT NULL DEFAULT 0,
+  `finalRank` int(11) NOT NULL DEFAULT 0,
+  `rewardCredits` int(11) NOT NULL DEFAULT 0,
+  `rewardXp` int(11) NOT NULL DEFAULT 0,
+  PRIMARY KEY (`gplayerresult_ID`),
+  UNIQUE KEY `uq_game_manager` (`gplayergame_ID`, `spiritmanager_ID`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Lifetime stats, kept when the detail of old games is deleted: games, wins (games won ratio), total points, players fooled
+CREATE TABLE IF NOT EXISTS `gplayerstat` (
+  `spiritmanager_ID` int(11) NOT NULL,
+  `games` int(11) NOT NULL DEFAULT 0,
+  `wins` int(11) NOT NULL DEFAULT 0,
+  `points` int(11) NOT NULL DEFAULT 0,
+  `truthFound` int(11) NOT NULL DEFAULT 0,
+  `fooled` int(11) NOT NULL DEFAULT 0,
+  PRIMARY KEY (`spiritmanager_ID`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Rooms started before this file have their rounds linked by room id: they are not finished by the new flow, close them. Done only once (a marker row).
+UPDATE `gplayergame` SET `active` = 0 WHERE `mode` = 1 AND `gameStatus_ID` IN (2, 3) AND NOT EXISTS (SELECT 1 FROM `gmigration` WHERE `name` = 'bibbage_close_old_rooms');
+INSERT IGNORE INTO `gmigration` (`name`) VALUES ('bibbage_close_old_rooms');
+
+-- ============ golra_dig ============
+-- Golra digging job: players scan tiles of the job's world map and dig dirt / rock, with a chance to find iron ore. See module/mining.php.
+-- galaxymap tile (galaxyworld_ID > 0): blockMaterial_ID = what it is made of (2 Dirt, 3 Stone are diggable), digsLeft = digs before it is empty.
+ALTER TABLE `galaxymap` ADD COLUMN IF NOT EXISTS `digsLeft` int(11) NOT NULL DEFAULT 0;
+
+CREATE TABLE IF NOT EXISTS `galaxyresource` (
+  `galaxyResource_ID` int(11) NOT NULL,
+  `Name` varchar(100) NOT NULL,
+  `sellPrice` int(11) NOT NULL DEFAULT 1,
+  PRIMARY KEY (`galaxyResource_ID`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+INSERT IGNORE INTO `galaxyresource` (`galaxyResource_ID`, `Name`, `sellPrice`) VALUES (1, 'Dirt', 2), (2, 'Rock', 5), (3, 'Iron Ore', 40);
+
+CREATE TABLE IF NOT EXISTS `gresourcejctmanager` (
+  `spiritmanager_ID` int(11) NOT NULL,
+  `galaxyResource_ID` int(11) NOT NULL,
+  `qty` int(11) NOT NULL DEFAULT 0,
+  `totalFound` int(11) NOT NULL DEFAULT 0,
+  PRIMARY KEY (`spiritmanager_ID`, `galaxyResource_ID`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Golra Digging has a fixed map written in this table: scanned = 1 when a player uncovered it (the base is uncovered from the start),
+-- digsLeft = how many times a Dirt / Stone tile can be dug. Tiles scanned before this column existed stay uncovered.
+ALTER TABLE `galaxymap` ADD COLUMN IF NOT EXISTS `scanned` tinyint(1) NOT NULL DEFAULT 0;
+UPDATE `galaxymap` SET `scanned` = 1 WHERE `galaxyworld_ID` > 0 AND (`galaxyStruct_ID` > 0 OR `SpiritManager_ID` > 0);
+
+-- ============ map_mine_cooldown ============
+-- Map 0: a Rock stays in its space and can be mined again 24h after it was last mined (MAP_MINE_COOLDOWN_H in module/mapExplore.php).
+ALTER TABLE `galaxymap` ADD COLUMN IF NOT EXISTS `minedAt` datetime DEFAULT NULL;
+
+-- ============ galaxystruct_layers ============
+-- Places on the zoom layers of the map 0 (module/mapExplore.php), stored in galaxystruct. The new columns:
+--   layer   = the zoom view the row is drawn on: 'sys' planetary view (grid relative to the home station, 1 space = a planetary system),
+--             'star' star system view (same centre), 'sub' sub-sector view (same grid sizes, 1 space = about a solar system),
+--             'gal' galaxy picture (PosX / PosY = % of the picture, y going down).
+--             '' (the default, the existing stations) = not drawn from this table: they are shown through the galaxymap spaces of the planetary view.
+--   size    = number of spaces covered (odd number), home = the player's home place, charted 0 = shown as uncharted space (?).
+-- galaxystructType_ID: 1 station, 2 star, 3 planet, 4 star system. A layer without any row is skipped when zooming.
+-- The coordinates below are PLACEHOLDERS to adjust.
+ALTER TABLE `galaxystruct` ADD COLUMN IF NOT EXISTS `layer` varchar(8) NOT NULL DEFAULT '';
+ALTER TABLE `galaxystruct` ADD COLUMN IF NOT EXISTS `size` tinyint(4) NOT NULL DEFAULT 1;
+ALTER TABLE `galaxystruct` ADD COLUMN IF NOT EXISTS `home` tinyint(1) NOT NULL DEFAULT 0;
+ALTER TABLE `galaxystruct` ADD COLUMN IF NOT EXISTS `charted` tinyint(1) NOT NULL DEFAULT 1;
+
+-- Placeholder rows (inserted only once):
+INSERT INTO `galaxystruct` (`galaxystructType_ID`, `galaxySector_ID`, `Active`, `structName`, `structAbrv`, `PosX`, `PosY`, `layer`, `size`, `home`)
+SELECT * FROM (
+SELECT 2 AS t, 1 AS sec, 1 AS act, 'Epheria' AS nm, '' AS ab, 0 AS px, -17 AS py, 'sys' AS lay, 3 AS sz, 0 AS hm
+UNION ALL SELECT 3, 1, 1, 'Epheria I',   'I',  -10, -14, 'sys', 1, 0
+UNION ALL SELECT 3, 1, 1, 'Epheria II',  'II',   9, -20, 'sys', 1, 0
+UNION ALL SELECT 3, 1, 1, 'Epheria III', 'III', -3, -25, 'sys', 1, 0
+UNION ALL SELECT 1, 1, 1, 'Omega Station', 'OM',  0, 8, 'star', 1, 1
+UNION ALL SELECT 1, 1, 1, 'Old Junkyard',  'JY', -1, 7, 'star', 1, 0
+UNION ALL SELECT 2, 1, 1, 'Epheria',       '',    0, 0, 'star', 1, 0
+UNION ALL SELECT 3, 1, 1, 'Epheria I',     'I',  -4, -1, 'star', 1, 0
+UNION ALL SELECT 3, 1, 1, 'Epheria II',    'II',  4, -4, 'star', 1, 0
+UNION ALL SELECT 3, 1, 1, 'Epheria III',   'III',-1, -6, 'star', 1, 0
+UNION ALL SELECT 4, 1, 1, 'Epheria system (Omega Station)', 'EP', 0, 8, 'sub', 1, 1
+UNION ALL SELECT 1, 1, 1, 'Omega Station (Q3 OR 2-2)', 'OM', 17, 74, 'gal', 1, 1
+) AS new_places
+WHERE NOT EXISTS (SELECT 1 FROM `galaxystruct` WHERE `layer` <> '');   -- only when no layered place exists yet (safe to run twice)
+
+-- ============ summon_types ============
+-- Summon types: each one has its own token type and cost per summon (admin tools > Loot, tokens & summons > Summon types).
+-- The drawer shows one Summon row per active type. Without this table the game keeps the old single summon (token type 5, cost 1).
+CREATE TABLE IF NOT EXISTS `galaxysummontype` (
+  `galaxySummonType_ID` int(11) NOT NULL AUTO_INCREMENT,
+  `active` tinyint(1) NOT NULL DEFAULT 1,
+  `lstOrder` int(11) NOT NULL DEFAULT 999,
+  `Name` varchar(255) NOT NULL,
+  `galaxytokentype_ID` int(11) NOT NULL DEFAULT 5,
+  `tokenCost` int(11) NOT NULL DEFAULT 1,
+  PRIMARY KEY (`galaxySummonType_ID`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Own odds and card pool per type (all optional): rarityWeights "5=3,4=10,3=20,2=30,1=37" (empty = default odds),
+-- galaxyFaction_ID / className limit the cards that can be summoned (0 / empty = all cards).
+ALTER TABLE `galaxysummontype` ADD COLUMN IF NOT EXISTS `rarityWeights` varchar(255) NOT NULL DEFAULT '';
+ALTER TABLE `galaxysummontype` ADD COLUMN IF NOT EXISTS `galaxyFaction_ID` int(11) NOT NULL DEFAULT 0;
+ALTER TABLE `galaxysummontype` ADD COLUMN IF NOT EXISTS `className` varchar(255) NOT NULL DEFAULT '';
+
+INSERT INTO `galaxysummontype` (`galaxySummonType_ID`, `active`, `lstOrder`, `Name`, `galaxytokentype_ID`, `tokenCost`)
+SELECT 1, 1, 1, 'Battle Cards', 5, 1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `galaxysummontype` WHERE `galaxySummonType_ID` = 1);

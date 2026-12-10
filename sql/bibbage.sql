@@ -1,5 +1,10 @@
 -- Bibbage: asynchronous guild games (mode 1) and the public question of the week (mode 2). See module/bibbage.php.
--- gameStatus_ID: 1 lobby, 2 writing lies, 3 picking the truth, 4 finished. Run once.
+-- gameStatus_ID: 1 lobby, 2 writing lies, 3 picking the truth, 4 finished. Safe to run twice.
+-- Marker table for one-time data changes of the migration files.
+CREATE TABLE IF NOT EXISTS `gmigration` (`name` varchar(80) NOT NULL, `DateRun` timestamp NOT NULL DEFAULT current_timestamp(), PRIMARY KEY (`name`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+-- Bibbage already set up (its tables exist)? Then the old rooms were handled: mark it before the tables are created below.
+INSERT IGNORE INTO `gmigration` (`name`) SELECT 'bibbage_close_old_rooms' FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'gplayerpick';
+
 ALTER TABLE `gplayergame` ADD COLUMN IF NOT EXISTS `maxRounds` tinyint(4) NOT NULL DEFAULT 1 COMMENT '1 to 3 rounds';
 ALTER TABLE `gplayergame` ADD COLUMN IF NOT EXISTS `mode` tinyint(4) NOT NULL DEFAULT 1 COMMENT '1 guild room, 2 public question of the week';
 ALTER TABLE `gplayergame` ADD COLUMN IF NOT EXISTS `deadline` datetime DEFAULT NULL COMMENT 'public mode: end of the current phase';
@@ -45,5 +50,6 @@ CREATE TABLE IF NOT EXISTS `gplayerstat` (
   PRIMARY KEY (`spiritmanager_ID`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- Rooms started before this file have their rounds linked by room id: they are not finished by the new flow, close them.
-UPDATE `gplayergame` SET `active` = 0 WHERE `mode` = 1 AND `gameStatus_ID` IN (2, 3);
+-- Rooms started before this file have their rounds linked by room id: they are not finished by the new flow, close them. Done only once (a marker row).
+UPDATE `gplayergame` SET `active` = 0 WHERE `mode` = 1 AND `gameStatus_ID` IN (2, 3) AND NOT EXISTS (SELECT 1 FROM `gmigration` WHERE `name` = 'bibbage_close_old_rooms');
+INSERT IGNORE INTO `gmigration` (`name`) VALUES ('bibbage_close_old_rooms');

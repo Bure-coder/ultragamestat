@@ -1,7 +1,7 @@
 -- Trivia Master (activity 17): a run climbs a ladder of TRIVIA_STEPS steps, one question per step, TRIVIA_LIVES lives.
 -- Questions are surveys of the step's survey category with survey.trueAnswer filled in (same as Bibbage); the wrong options
 -- are the survey's surveychoice titles. survey.tierLevel is the step the question belongs to (1-5).
--- Run once. See module/trivia.php.
+-- Safe to run twice. See module/trivia.php.
 CREATE TABLE IF NOT EXISTS `gtriviarun` (
   `gtriviarun_ID` int(11) NOT NULL AUTO_INCREMENT,
   `spiritmanager_ID` int(11) NOT NULL,

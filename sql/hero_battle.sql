@@ -17,4 +17,4 @@ CREATE TABLE IF NOT EXISTS `gherobattle` (
 
 -- Arena tokens now refill automatically (1 token every nbHour hours): the Arena token loot box (id 7)
 -- is kept as the setting and hidden from the drawer.
-UPDATE `galaxylootbox` SET `hidden` = 1, `nbHour` = 6, `lootAmount` = 1 WHERE `galaxylootbox_ID` = 7;
+UPDATE `galaxylootbox` SET `hidden` = 1, `nbHour` = 6, `lootAmount` = 1 WHERE `galaxylootbox_ID` = 7 AND `hidden` = 0;   -- only the first time (keeps later edits of the setting)
