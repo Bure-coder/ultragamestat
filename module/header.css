@@ -3899,3 +3899,4 @@ img, svg, video, canvas{ max-width: 100%; }
 #gScanPop{ background: #061418; border: 1px solid #3df5ff; border-radius: 8px; box-shadow: 0 0 14px rgba(0,0,0,.7); color: #c9ecf5; display: none; font-size: 13px; line-height: 1.4; padding: 8px 12px; position: fixed; transform: translateX(-50%); white-space: nowrap; z-index: 950; }
 #gScanPop b{ color: #fff; display: block; margin-bottom: 4px; }
 #gScanPop form{ margin: 0; }
+#gScanPop .button1{ font: inherit; font-size: 13px; font-weight: bold; height: 26px; min-width: 0; padding: 0 14px; }

@@ -237,7 +237,7 @@ function mapHtml($connect, $managerId) {
   foreach ($drones as $d) {
     if ((int)$d['SpiritManager_ID'] == (int)$managerId) { continue; }
     $known = isset($scanned[(int)$d['SpiritManager_ID']]);
-    $html .= '<button type="button" class="gObj gSys gDrone gOther" style="'.$pos($d['dPosX'], $d['dPosY']).'" data-id="'.(int)$d['SpiritManager_ID'].'" data-name="'.($known ? htmlspecialchars($d['ManagerName'], ENT_QUOTES) : '').'" aria-label="'.($known ? htmlspecialchars($d['ManagerName'], ENT_QUOTES) : 'Unknown drone').'"></button>';
+    $html .= '<button type="button" class="gObj gSys gDrone gOther" style="'.$pos($d['dPosX'], $d['dPosY']).'" data-id="'.(int)$d['SpiritManager_ID'].'" data-name="'.($known ? htmlspecialchars($d['ManagerName'], ENT_QUOTES) : '').'" title="'.($known ? htmlspecialchars($d['ManagerName'], ENT_QUOTES) : 'Unknown drone').'" aria-label="'.($known ? htmlspecialchars($d['ManagerName'], ENT_QUOTES) : 'Unknown drone').'"></button>';
   }
   if ($me) {
     $html .= '<button type="button" class="gObj gSys gDrone gMe" id="gMe" style="'.$pos($me['dPosX'], $me['dPosY']).'" title="Your drone: click to explore"></button>';
