@@ -215,7 +215,9 @@ function adminHandle($connect) {
       if ($chk && mysqli_num_rows($chk) > 0) { mysqli_query($connect, "UPDATE galaxysurveysupport SET tokenNb = tokenNb + 1, supportNb = supportNb + 1, DateEdit = NOW() WHERE spiritmanager_ID = $me AND surveyanswer_ID = $answerId"); }
       else { mysqli_query($connect, "INSERT INTO galaxysurveysupport (surveyanswer_ID, spiritmanager_ID, tokenNb, supportNb) VALUES ($answerId, $me, 1, 1)"); }
       mysqli_query($connect, "UPDATE spiritmanager SET DateUpdated = NOW(), nbExp = nbExp + 1 WHERE SpiritManager_ID = $me");
-      adminToast('Request approved.');
+      addSkillExp($me, 14, 'Ranking', $connect);
+      $sk = addSkillExp($me, ADMIN_SKILL_ID, 'Admin', $connect);
+      adminToast('Request approved. '.$sk);
     }
     header('Location: '.adminBackUrl('requests')); exit;
   }
@@ -346,6 +348,7 @@ function adminFormHtml($connect, $cfg, $key, $row, $hidden) {
 }
 
 // The editor page content
+const ADMIN_SKILL_ID = 15;       // galaxyskill 'Admin' (sql/admin_skill.sql)
 const ADMIN_APPROVE_ENERGY = 5;   // energy paid to approve one request
 function adminRequestsHtml($connect) {
   $h = function($s) { return htmlspecialchars((string)$s, ENT_QUOTES); };
