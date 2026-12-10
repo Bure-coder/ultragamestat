@@ -3663,3 +3663,20 @@ img, svg, video, canvas{ max-width: 100%; }
 .heroPickHi{ background: center top / cover no-repeat; inset: 0; position: absolute; }
 .heroPickImg .heroOrder, .heroPickImg .heroLevel{ z-index: 1; }
 @media (max-width: 560px){ .heroPickImg{ aspect-ratio: 1; } .heroPickHi{ display: none; } }
+
+/* Stats: boards need room for their columns, so fewer per row (no sideways scrolling on desktop) */
+.actBoards{ grid-template-columns: repeat(auto-fit, minmax(min(500px, 100%), 1fr)); }
+.statList{ overflow-x: visible; }
+
+/* A stats list that does not fit its panel (narrow desktop window) switches to the same stacked rows as on a phone */
+.statList.compact{ overflow: visible; }
+.statList.compact .statRow.statHead{ display: none; }
+.statList.compact .statRow{ display: flex; flex-wrap: wrap; gap: 4px 14px; min-width: 0; padding: 8px 10px; }
+.statList.compact .statRow:not(.statHead){ border-top-width: 1px; margin-bottom: 6px; }
+.statList.compact .statRow > span, .statList.compact .statRow > span:not(.lead){ text-align: left; }
+.statList.compact .statRow > span.lead{ font-size: 14px; }
+.statList.compact .statRow > span.lead:first-child{ flex: 0 0 auto; text-align: left; }
+.statList.compact .statRow > span.lead:nth-child(2){ flex: 1 1 40%; min-width: 90px; }
+.statList.compact .statRow > span:not(.lead){ flex: 0 0 auto; }
+.statList.compact .statRow > span:not(.lead)::before{ color: #6fbab8; content: attr(data-label) ' '; font-size: 11px; font-weight: normal; }
+.statList.compact .statRow > span:not(.lead):empty{ display: none; }

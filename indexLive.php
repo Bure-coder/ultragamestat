@@ -8,23 +8,6 @@
   }
 
 
-// Super Admin Insert /////////
-// Each form redirects to its own anchor so the page stays on the form that was just used
-if ( isSuperAdmin() && isset($_POST["sentAddPlayer"]) ){
-  $addPlayer = mysqli_real_escape_string($connect, trim($_POST["addPlayer"]));
-  $addUuid = bin2hex(random_bytes(8));
-
-  if ( $addPlayer !== '' ){
-    mysqli_query($connect, "INSERT INTO spiritmanager (`ManagerName`, `uuid`) VALUES ('$addPlayer', '$addUuid')");
-    $_SESSION["toast"] = "Player added.";
-  }
-
-  header("Location: ".$indexPage."#contentTools");
-  exit;
-}
-
-
-
 // Set Main Card /////////
 if ( isset($_POST["sentMainCard"]) ){
   $managerId = $_SESSION["ManagerId"];
@@ -43,59 +26,6 @@ if ( isset($_POST["sentMainCard"]) ){
 
 
 
-// Sent Admin Survey - Request processing /////////
-if ( isset($_POST["sentAdminSurvey"]) ){
-  $surveyAnswerId = $_POST["sentAdminSurvey"];
-  $managerId = $_SESSION["ManagerId"];
-  $tokenNb = 1;
-  $supportNb = 1;
-
-
-  $getSupportCheck = "SELECT galaxySurveySupport_ID, SpiritManager_ID, surveyanswer_ID, tokenNb, supportNb
-    FROM galaxysurveysupport
-    WHERE SpiritManager_ID = $managerId AND surveyanswer_ID = $surveyAnswerId";
-  $resultSupportCheck = mysqli_query($connect, $getSupportCheck);
-  $rowSupportCheck = mysqli_fetch_array($resultSupportCheck);
-  
-
-  if ( isset($rowSupportCheck["galaxySurveySupport_ID"]) == 0 ){
-
-    $queryAddSurveySupport = "INSERT INTO galaxysurveysupport (`surveyanswer_ID`, `spiritmanager_ID`, `tokenNb`, `supportNb`) 
-          VALUES ('$surveyAnswerId', '$managerId', '$tokenNb', '$supportNb');";
-    $resultAddSurveySupport = mysqli_query($connect, $queryAddSurveySupport);
-
-  }else{
-    $NbToken = $rowSupportCheck['tokenNb']+1;
-    $NbSupport = $rowSupportCheck['supportNb']+1;
-
-    $queryUpdateSupport = "UPDATE galaxysurveysupport SET tokenNb = $NbToken, supportNb = $NbSupport, DateEdit = NOW()
-                        WHERE surveyanswer_ID = $surveyAnswerId AND SpiritManager_ID = $managerId;";
-    $resultUpdateSupport = mysqli_query($connect, $queryUpdateSupport);
-
-  }
-
-  
-  //Add exp / token
-  $getUserExp = "SELECT sm.SpiritManager_ID, sm.nbExp, sm.nbToken
-        FROM spiritmanager sm
-        WHERE sm.SpiritManager_ID = '$managerId'
-        ";
-  $resultUserExp = mysqli_query($connect, $getUserExp);
-  $rowUserExp = mysqli_fetch_array($resultUserExp);
-
-  $newExp = $rowUserExp["nbExp"]+1;
-  $newToken = $rowUserExp["nbToken"]-1;
-  
-
-  $queryUpdateUser = "UPDATE spiritmanager 
-              SET DateUpdated = now() 
-                          ,nbExp = $newExp
-                          ,nbToken = $newToken
-                      WHERE SpiritManager_ID = $managerId;";
-  $resultUpdateUser = mysqli_query($connect, $queryUpdateUser);
-
-  header("Location: ".$indexPage);
-}
 
 ?>
 
@@ -615,63 +545,12 @@ if ( isset($_POST["sentAdminSurvey"]) ){
   ?>
 </div>
 
-<?php 
-  //admin only
-  if ( isAdmin() ){
-
-  
-
-  } //admin
-?>
   
   
   <?php 
 
       
 
-      /* Admin request processing */
-      if ( isAdmin() ){
-
-        echo '<div class="consolePanel adminPanel">
-                <h2>Admin <span class="adminBeta">beta</span></h2>
-                <h3>Request processing</h3>
-                <p class="taskDescr">Choose one of the 3 requests below. Spend a token to approve the request as an admin.</p>
-                <div class="taskList adminList">';
-
-        $getSurvey = "SELECT s.survey_ID, s.Title, s.Question, sa.surveyanswer_ID, sa.textAnswer, sm.ManagerName,
-                      (SELECT SUM(supportNb) FROM galaxysurveysupport gss WHERE gss.surveyanswer_ID = sa.surveyanswer_ID) as SupportCount
-              FROM survey s
-
-              INNER JOIN surveyanswer sa ON sa.survey_ID = s.survey_ID
-              INNER JOIN spiritmanager sm ON sm.SpiritManager_ID = sa.SpiritManager_ID AND sa.SpiritManager_ID != '$managerId'
-
-              WHERE s.active = 1 AND surveyCat_ID = 2 AND surveyType_ID = 1
-              ORDER BY RAND()
-              LIMIT 3
-              ";
-        $resultSurvey = mysqli_query($connect, $getSurvey);
-
-        $adminRows = 0;
-        while($row = mysqli_fetch_array($resultSurvey)){
-          $adminRows++;
-          echo '<div class="taskRow adminRow">
-                  <div class="taskInfo">
-                    <span class="taskTitle">'.htmlspecialchars($row['textAnswer']).'</span>
-                    <span class="taskDescr">'.htmlspecialchars($row['Question']).' &middot; by '.htmlspecialchars($row['ManagerName']).'</span>
-                  </div>
-                  <div class="adminSupport" title="Support points"><span>Support</span><b>'.(int)$row['SupportCount'].'</b></div>
-                  <form id="adminPForm'.(int)$row['survey_ID'].'" method="post" action="" class="taskActions">
-                    <input type="hidden" name="sentAdminSurvey" value="'.(int)$row['surveyanswer_ID'].'">
-                    <button type="submit" class="button1 small">Approve</button>
-                  </form>
-                </div>';
-        }
-        if (!$adminRows){ echo '<p class="taskDescr">No request to process right now.</p>'; }
-        echo '  </div>
-              </div>';
-        
-
-      }
       //Admin request
       
       
@@ -771,37 +650,6 @@ if ( isset($_POST["sentAdminSurvey"]) ){
       });
     });
   </script>
-  
-  <?php
-  	if ( isSuperAdmin() ){
-  ?>
-  
-  <h2>- Admin -</h2>
-
-  <?php ///////////////////////////////////////////////////////////////////////////////////////
-  
-  ?>
-  
-  <div class="consolePanel adminPanel adminForms" id="contentTools">
-    <h2>Content tools</h2>
-    <p class="taskDescr">Super admin only. After a submit the page comes back here.</p>
-
-    <h3>New player</h3>
-    <form action="" method="post" class="adminForm">
-      <input type="hidden" name="sentAddPlayer" value="1">
-      <label class="afField afWide">Player name<input type="text" name="addPlayer" placeholder="Name" required></label>
-      <button type="submit" class="button1 small">Add player</button>
-    </form>
-  </div>
-
-  
-  <?php ///////////////////////////////////////////////////////////////////////////////////////
-    }
-  
-  
-  ?>
-  
-  
   
 <script type="text/javascript">
 

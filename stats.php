@@ -185,7 +185,6 @@ if ( isSuperAdmin() && isset($_POST["sentSendShard"]) ){
   <a href="#playersStats">Players</a>
   <a href="#surveyTree">Branches</a>
   <a href="#surveyOverview">Survey overview</a>
-  <a href="#questionsStats">Questions</a>
   <a href="#contentTools">Survey tools</a>
 </nav>
 <div class="statsMain">
@@ -473,7 +472,7 @@ if (!$guildRows) {
                'cls' => ($place <= 3 && (int)$g['damage'] > 0) ? 'podium p'.$place : ''];
   }
   echo statsList(['', 'Guild', 'Lv', 'Members', 'Fighters', 'Fights', 'Bombs', 'Damage', 'Defeated', 'Current boss', 'Top fighter'], $list,
-                 '38px minmax(120px, 1.5fr) 44px repeat(6, minmax(76px, .7fr)) minmax(150px, 1.3fr) minmax(130px, 1.2fr)');
+                 '38px minmax(110px, 1.5fr) 40px repeat(6, minmax(58px, .6fr)) minmax(120px, 1.3fr) minmax(110px, 1.2fr)');
 }
 echo '</div><br><br>';
 
@@ -1091,45 +1090,7 @@ echo '</div></div><br><br>';
 
 
         
-        // Question List + Details
-        $getSurveyQ = "SELECT s.survey_ID, s.Title, COUNT(sa.textAnswer) AS textAnswer_count 
-				    FROM survey s
-            LEFT OUTER JOIN surveyanswer sa ON sa.survey_ID = s.survey_ID
-				    WHERE 1=1
-            GROUP BY s.survey_ID, s.Title
-            ORDER BY textAnswer_count DESC
-            LIMIT 50
-				";
-        $resultSurveyQ = mysqli_query($connect, $getSurveyQ);
-        $rowCount = 0;
-        
-        echo '<br><br><table id="questionsStats">';
-        echo '<tr><td colspan="3">Questions</td></tr>';
 
-        while($row = mysqli_fetch_array($resultSurveyQ)){
-          $surveyId = $row['survey_ID'];
-
-          $getQAnswer = "SELECT sa.textAnswer, sa.SpiritManager_ID, sm.ManagerName
-                FROM surveyanswer sa
-                INNER JOIN spiritmanager sm ON sm.SpiritManager_ID = sa.SpiritManager_ID
-                WHERE sa.survey_ID = '$surveyId'
-                ORDER BY sa.textAnswer
-          ";
-          $resultQAnswer = mysqli_query($connect, $getQAnswer);
-
-        	$rowCount++;
-
-          echo '<tr><td>'.$rowCount.'</td>';
-          echo '<td>'.$row['Title'].' <a href="" id="btOpenQ">+</a><br>';
-
-          while($rowA = mysqli_fetch_array($resultQAnswer)){
-            echo '<span> - '.$rowA['textAnswer'].' - '.$rowA['ManagerName'].'</span><br>';
-          }
-
-          echo '</td><td>'.$row['textAnswer_count'].'</td>';
-        }
-
-        echo '</table>';
 ?>
 
 <?php
@@ -1290,6 +1251,19 @@ $('#tree').on('click', '.row.has-kids', function(e){
     $kids.stop(true, true).slideToggle(200);
     $(this).find('.toggle').toggleClass('open', opening);
   });
+</script>
+
+<script>
+  // A list whose columns do not fit its panel (narrow window) switches to stacked rows, so nothing scrolls sideways
+  (function(){
+    var lists = [].slice.call(document.querySelectorAll(".statList"));
+    function fit(){
+      lists.forEach(function(l){ l.classList.remove("compact"); });
+      lists.forEach(function(l){ if (l.scrollWidth > l.clientWidth + 1) { l.classList.add("compact"); } });
+    }
+    fit();
+    var t; window.addEventListener("resize", function(){ clearTimeout(t); t = setTimeout(fit, 120); });
+  })();
 </script>
 
 </body>
