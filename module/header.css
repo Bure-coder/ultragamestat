@@ -3766,3 +3766,6 @@ img, svg, video, canvas{ max-width: 100%; }
 
 /* Rule of the map: no star and no planet in the planetary view, under any circumstance (also hides them if such an element ever reaches the page) */
 .gmap[data-layer="sys"] .gKstar, .gmap[data-layer="sys"] .gKplanet, .gmap[data-layer="sys"] .gPlace.gSys:not(.gKstation){ display: none !important; }
+
+/* nothing is drawn outside the grid of the current zoom: places further away appear when zooming out */
+.gmap{ overflow: hidden; }

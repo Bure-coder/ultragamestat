@@ -187,16 +187,16 @@ if ( isset($_GET["cid3"]) ){
 		map.dataset.layer = l[0];
 		map.style.setProperty('--s', l[1] + 'px');
 		map.style.setProperty('--R', l[2]);
-		map.style.setProperty('--cx', sys ? map.dataset.dx : 0);
-		map.style.setProperty('--cy', sys ? map.dataset.dy : 0);
+		// every view is centred on our position: the drone in the planetary view, the home place in the others
+		var h = homes[l[0]], px = l[1];
+		map.style.setProperty('--cx', sys ? map.dataset.dx : (h ? h[0] : 0));
+		map.style.setProperty('--cy', sys ? map.dataset.dy : (h ? h[1] : 0));
 		document.getElementById('gLevel').textContent = l[3];
 		document.getElementById('gZoomIn').disabled = (zoom <= 0);
 		document.getElementById('gZoomOut').disabled = (zoom >= levels.length - 1);
 		if (gal) { return; }
-		var h = homes[l[0]], px = l[1];
-		var hx = h ? h[0] : 0, hy = h ? h[1] : 0;
-		view.scrollLeft = (hx + l[2] + .5) * px - view.clientWidth / 2;
-		view.scrollTop = (l[2] - hy + .5) * px - view.clientHeight / 2;
+		view.scrollLeft = (l[2] + .5) * px - view.clientWidth / 2;
+		view.scrollTop = (l[2] + .5) * px - view.clientHeight / 2;
 	}
 	document.getElementById('gZoomIn').onclick = function(){ if (zoom > 0) { zoom--; apply(); } };
 	document.getElementById('gZoomOut').onclick = function(){ if (zoom < levels.length - 1) { zoom++; apply(); } };
