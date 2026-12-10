@@ -177,7 +177,7 @@ if ( isset($_GET["cid3"]) ){
 (function(){
 	var view = document.getElementById('gmapView'), map = document.getElementById('gmap');
 	if (!view || !map) { return; }
-	var levels = JSON.parse(map.dataset.levels), homes = JSON.parse(map.dataset.homes), zoom = 0;
+	var WORLD_R = 20, levels = JSON.parse(map.dataset.levels), homes = JSON.parse(map.dataset.homes), zoom = 0;
 	// always opens on the closest view (the planetary view); the player zooms out from there
 	function apply() {
 		var l = levels[zoom], sys = (l[0] === 'sys');
@@ -186,17 +186,20 @@ if ( isset($_GET["cid3"]) ){
 		view.style.display = gal ? 'none' : '';
 		map.dataset.layer = l[0];
 		map.style.setProperty('--s', l[1] + 'px');
-		map.style.setProperty('--R', l[2]);
-		// every view is centred on our position: the drone in the planetary view, the home place in the others
-		var h = homes[l[0]], px = l[1];
-		map.style.setProperty('--cx', sys ? map.dataset.dx : (h ? h[0] : 0));
-		map.style.setProperty('--cy', sys ? map.dataset.dy : (h ? h[1] : 0));
+		// planetary view: a window of l[2] spaces around the drone. The star system and sub-sector views are fixed maps (WORLD_R spaces around
+		// the centre): zooming out shrinks the spaces, the grid never grows past the edge of the map
+		var px = l[1], R = sys ? l[2] : WORLD_R;
+		map.style.setProperty('--R', R);
+		map.style.setProperty('--cx', sys ? map.dataset.dx : 0);
+		map.style.setProperty('--cy', sys ? map.dataset.dy : 0);
 		document.getElementById('gLevel').textContent = l[3];
 		document.getElementById('gZoomIn').disabled = (zoom <= 0);
 		document.getElementById('gZoomOut').disabled = (zoom >= levels.length - 1);
 		if (gal) { return; }
-		view.scrollLeft = (l[2] + .5) * px - view.clientWidth / 2;
-		view.scrollTop = (l[2] + .5) * px - view.clientHeight / 2;
+		// keep our position in view (centred when the map is big enough, otherwise as close as the edge of the map allows)
+		var h = sys ? null : homes[l[0]], hx = h ? h[0] : 0, hy = h ? h[1] : 0;
+		view.scrollLeft = (hx + R + .5) * px - view.clientWidth / 2;
+		view.scrollTop = (R - hy + .5) * px - view.clientHeight / 2;
 	}
 	document.getElementById('gZoomIn').onclick = function(){ if (zoom > 0) { zoom--; apply(); } };
 	document.getElementById('gZoomOut').onclick = function(){ if (zoom < levels.length - 1) { zoom++; apply(); } };
