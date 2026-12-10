@@ -10,8 +10,9 @@
   function arenaImg(c) {
     var img = (c.img !== undefined) ? c.img : c.id;
     // portrait cards: the big picture (_mid), the square thumbnail only as a fallback if it is missing
-    if (!img) { img = 'defender'; }   // heroes without a card (Station Defenders) get the placeholder picture
-    return img ? 'background-image:url(DATA/CARD/' + img + '_mid.jpg),url(DATA/CARD/' + img + '_tn.jpg);' : '';
+    // heroes without a card (Station Defenders) get the default picture from gx/ (built-in graphics, not editable content)
+    if (!img) { return 'background-image:url(gx/defender_mid.jpg),url(gx/defender_tn.jpg);'; }
+    return 'background-image:url(DATA/CARD/' + img + '_mid.jpg),url(DATA/CARD/' + img + '_tn.jpg);';
   }
 
   function arenaRenderSide(sel, discardSel, state, hpOverride, clashLabel) {
