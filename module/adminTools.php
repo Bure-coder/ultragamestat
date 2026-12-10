@@ -21,7 +21,7 @@ function adminConfig() {
       'survey' => ['label' => 'Surveys / rankings', 'table' => 'survey', 'pk' => 'survey_ID', 'order' => 'survey_ID DESC', 'search' => ['Title', 'Question'],
         'list' => ['survey_ID', 'Title', 'surveyCat_ID', 'surveyType_ID', 'tierLevel', 'active'], 'filter' => 'surveyCat_ID',
         'fields' => ['Title' => admF('Title'), 'Question' => admF('Question'), 'surveyCat_ID' => admF('Category', 'select', $cat), 'surveyType_ID' => admF('Type id', 'int'),
-                     'surveyParent_ID' => admF('Parent survey id', 'int'), 'tierLevel' => admF('Tier', 'int', ['default' => 1]), 'trueAnswer' => admF('True answer'), 'active' => admF('Active', 'bool', ['default' => 1])]],
+                     'surveyParent_ID' => admF('Parent survey', 'select', admLookup('survey', 'survey_ID', 'Title')), 'tierLevel' => admF('Tier', 'int', ['default' => 1]), 'trueAnswer' => admF('True answer'), 'active' => admF('Active', 'bool', ['default' => 1])]],
       'surveycat' => ['label' => 'Categories', 'table' => 'surveycat', 'pk' => 'surveyCat_ID', 'order' => 'tierLevel, surveyCat_ID', 'search' => ['Title'],
         'list' => ['surveyCat_ID', 'Title', 'tierLevel', 'active'],
         'fields' => ['Title' => admF('Title'), 'tierLevel' => admF('Tier', 'int', ['default' => 1]), 'active' => admF('Active', 'bool', ['default' => 1])]],
@@ -32,7 +32,7 @@ function adminConfig() {
                      'externalImg' => admF('External image'), 'externalLink' => admF('External link')]],
       'galaxytree' => ['label' => 'Ranking tree', 'table' => 'galaxytree', 'pk' => 'galaxytree_ID', 'order' => 'galaxytreeParent_ID, lstOrder', 'search' => ['title'], 'tree' => 'galaxytreeParent_ID',
         'list' => ['galaxytree_ID', 'title', 'galaxytreeParent_ID', 'lstOrder', 'tierLevel', 'survey_ID', 'active'],
-        'fields' => ['title' => admF('Title'), 'galaxytreeParent_ID' => admF('Parent node id', 'int'), 'lstOrder' => admF('Order', 'int', ['default' => 999]), 'tierLevel' => admF('Tier', 'int', ['default' => 1]),
+        'fields' => ['title' => admF('Title'), 'galaxytreeParent_ID' => admF('Parent node', 'select', admLookup('galaxytree', 'galaxytree_ID', 'title')), 'lstOrder' => admF('Order', 'int', ['default' => 999]), 'tierLevel' => admF('Tier', 'int', ['default' => 1]),
                      'survey_ID' => admF('Survey', 'select', admLookup('survey', 'survey_ID', 'Title')), 'surveyRank_ID' => admF('Ranking survey id', 'int'), 'active' => admF('Active', 'bool', ['default' => 1])]],
       'requests' => ['label' => 'Request processing', 'custom' => 'requests'],
     ]],
@@ -66,7 +66,7 @@ function adminConfig() {
                      'galaxyskill_ID' => admF('Skill', 'select', admLookup('galaxyskill', 'galaxyskill_ID', 'Name')), 'Active' => admF('Active', 'bool', ['default' => 1])]],
       'galaxyactivity' => ['label' => 'Activities', 'table' => 'galaxyactivity', 'pk' => 'galaxyactivity_ID', 'order' => 'parent_ID, lstOrder', 'search' => ['title', 'descr'], 'tree' => 'parent_ID',
         'list' => ['galaxyactivity_ID', 'title', 'parent_ID', 'lstOrder', 'galaxytokentype_ID', 'active'],
-        'fields' => ['title' => admF('Title'), 'descr' => admF('Description', 'textarea'), 'parent_ID' => admF('Parent activity id', 'int'), 'lstOrder' => admF('Order', 'int', ['default' => 999]),
+        'fields' => ['title' => admF('Title'), 'descr' => admF('Description', 'textarea'), 'parent_ID' => admF('Parent activity', 'select', admLookup('galaxyactivity', 'galaxyactivity_ID', 'title')), 'lstOrder' => admF('Order', 'int', ['default' => 999]),
                      'galaxytokentype_ID' => admF('Token type', 'select', $token), 'active' => admF('Active', 'bool', ['default' => 1])]],
       'galaxyactivitystep' => ['label' => 'Activity steps', 'table' => 'galaxyactivitystep', 'pk' => 'galaxyactivitystep_ID', 'order' => 'galaxyactivity_ID, listOrder', 'search' => ['title', 'descr'],
         'list' => ['galaxyactivitystep_ID', 'title', 'galaxyactivity_ID', 'listOrder', 'minProgress', 'maxProgress', 'Active'], 'filter' => 'galaxyactivity_ID',
@@ -76,7 +76,7 @@ function adminConfig() {
       'galaxyjob' => ['label' => 'Jobs', 'table' => 'galaxyjob', 'pk' => 'galaxyJob_ID', 'order' => 'galaxyJob_ID', 'search' => ['Name', 'descr'], 'tree' => 'Parent_ID',
         'list' => ['galaxyJob_ID', 'Name', 'Abrv', 'tierLevel', 'Parent_ID', 'galaxyworld_ID', 'Active'],
         'fields' => ['Name' => admF('Name'), 'Abrv' => admF('Abbreviation'), 'descr' => admF('Description', 'textarea'), 'bonus' => admF('Bonus'), 'tierLevel' => admF('Tier', 'int', ['default' => 1]),
-                     'Parent_ID' => admF('Parent job id', 'int'), 'galaxyworld_ID' => admF('Map (world id, 0 = none)', 'int'), 'Active' => admF('Active', 'bool', ['default' => 1])]],
+                     'Parent_ID' => admF('Parent job', 'select', admLookup('galaxyjob', 'galaxyJob_ID', 'Name')), 'galaxyworld_ID' => admF('Map (world id, 0 = none)', 'int'), 'Active' => admF('Active', 'bool', ['default' => 1])]],
     ]],
     'economy' => ['title' => 'Loot, tokens & summons', 'items' => [
       'galaxylootbox' => ['label' => 'Loot boxes', 'table' => 'galaxylootbox', 'pk' => 'galaxylootbox_ID', 'order' => 'galaxylootbox_ID', 'search' => ['Name'],
@@ -253,6 +253,17 @@ function adminHandle($connect) {
       else { $vals[$col] = "'".mysqli_real_escape_string($connect, (string)$raw)."'"; }
     }
     if (!$vals) { header('Location: '.$back); exit; }
+    foreach ($vals as $col => $v) {   // a parent column must not point at the row itself or at one of its own descendants
+      if ($id > 0 && stripos($col, 'parent') !== false && ((int)$v) > 0) {
+        $walk = (int)$v; $guard = 0; $loop = false;
+        while ($walk > 0 && $guard++ < 50) {
+          if ($walk === $id) { $loop = true; break; }
+          $up = mysqli_query($connect, "SELECT `$col` AS p FROM `{$cfg['table']}` WHERE `{$cfg['pk']}` = $walk LIMIT 1");
+          $walk = ($up && ($u = mysqli_fetch_assoc($up))) ? (int)$u['p'] : 0;
+        }
+        if ($loop) { adminToast('Not saved: the parent cannot be the row itself or one of its own children.'); header('Location: '.$back); exit; }
+      }
+    }
     if ($id > 0) {
       $set = [];
       foreach ($vals as $col => $v) { $set[] = "`$col` = $v"; }
@@ -310,11 +321,11 @@ function adminFormHtml($connect, $cfg, $key, $row, $hidden) {
     elseif ($spec['type'] == 'int') { $html .= '<input type="number" name="f['.$h($col).']" value="'.$h($val).'">'; }
     elseif ($spec['type'] == 'readonly') { $html .= '<input type="text" value="'.$h($val).'" readonly>'; }
     elseif ($spec['type'] == 'select') {
-      $isParent = (!empty($cfg['tree']) && $col === $cfg['tree']);
+      $isParent = (stripos($col, 'parent') !== false);   // a parent column: no "none" wording of a normal list, a row is never its own parent
       $html .= '<select name="f['.$h($col).']"><option value="0">'.($isParent ? '- none (top level) -' : '- none -').'</option>';
       foreach (adminOptions($connect, $spec) as $k => $l) {
-        if ($isParent && (int)$k === $id) { continue; }   // a row cannot be its own parent
-        $html .= '<option value="'.$h($k).'"'.((string)$k === (string)$val ? ' selected' : '').'>'.$h($l).($isParent ? '' : ' ('.$h($k).')').'</option>';
+        if ($isParent && (int)$k === $id) { continue; }
+        $html .= '<option value="'.$h($k).'"'.((string)$k === (string)$val ? ' selected' : '').'>'.$h($l).(($isParent && !empty($cfg['bare'])) ? '' : ' ('.$h($k).')').'</option>';
       }
       $html .= '</select>';
     } else { $html .= '<input type="text" name="f['.$h($col).']" value="'.$h($val).'">'; }
