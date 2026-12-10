@@ -1,4 +1,11 @@
-﻿<?php 
+﻿<?php
+  function guildAvatar($cardId){
+    $id = (int)$cardId;
+    return $id > 0
+      ? '<span class="cAvatar" style="background-image: url(DATA/CARD/'.$id.'_mid.jpg), url(DATA/CARD/'.$id.'_tn.jpg);"></span>'
+      : '<span class="cAvatar cAvatarDefault"></span>';
+  }
+ 
   $httpHost = $_SERVER['HTTP_HOST'] ?? $_SERVER['SERVER_NAME'];
 
   if ($httpHost == "localhost"){
@@ -53,7 +60,7 @@
       $memberLv = playerLevelInfo($row['nbExp'])['level'];
       $memberPower = playerTotalPower($connect, $row['spiritmanager_ID']);
 
-      echo '<div class="cRow cMember">';
+      echo '<div class="cRow cMember">'.guildAvatar($row['galaxycard_ID']);
 
       echo '<span class="cMain">
               <span class="cMemName"><b>'.htmlspecialchars($row['ManagerName']).'</b>'.($row["guildrole"] == 1 ? '<span class="cCat">Leader</span>' : '').'</span>
@@ -261,7 +268,7 @@
           $nbLog = 0;
           while ($resultLog && ($l = mysqli_fetch_assoc($resultLog))) {
             $nbLog++;
-            echo '<div class="cRow cLog cLogAct">';
+            echo '<div class="cRow cLog cLogAct">'.guildAvatar($l['galaxycard_ID']);
             echo '<span class="cMain"><b>'.htmlspecialchars($l['ManagerName']).'</b><span class="cSub">'.($l['isFight'] ? 'Fought' : 'Threw a bomb at').' '.htmlspecialchars($row['Name']).'</span></span>
                   <span class="cPts">+'.(int)$l['totalDamage'].' DMG</span>
                   <span class="cDate" title="'.date("Y-m-d - H:i", strtotime($l['DateCreated'])).'">'.timeAgo($l['DateCreated']).'</span>
@@ -274,7 +281,7 @@
           foreach ($ranks as $i => $r) {
             $w = max(6, round($r['totalDamage'] / $topDamage * 100));
             echo '<div class="cRow cLog'.((int)$r['spiritmanager_ID'] == (int)$managerId ? ' cMe' : '').'">
-                    <span class="cRank rank'.($i + 1).'">'.($i + 1).'</span>';
+                    <span class="cRank rank'.($i + 1).'">'.($i + 1).'</span>'.guildAvatar($r['galaxycard_ID']);
             echo '  <span class="cMain"><b>'.htmlspecialchars($r['ManagerName']).'</b><span class="cSub">'.(int)$r['totalClaim'].' bomb'.($r['totalClaim'] == 1 ? '' : 's').' &middot; '.(int)$r['totalFights'].' fight'.($r['totalFights'] == 1 ? '' : 's').'</span></span>
                     <span class="cBar"><span class="statBar" style="width:'.$w.'%">'.number_format((int)$r['totalDamage']).'</span></span>
                     <span class="cDate">'.round($r['totalDamage'] / max(1, $sumDamage) * 100).'%</span>
