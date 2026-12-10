@@ -18,7 +18,7 @@
       var c = arenaCard(state.field[i].id);
       var hp = (i == 0 && hpOverride !== null) ? hpOverride : state.field[i].hp;
       html += '<div class="cardItem cardSmall arenaCard ' + (i == 0 ? 'arenaFront' : 'arenaBehind') + '" style="' + arenaImg(c) + '">'
-            + '<div class="cardCost' + (i == 0 && hpOverride !== null ? ' withDmg' : '') + '">' + hp + '</div><div class="cardDmg">' + c.dmg + '</div><div class="cardName">' + c.name + '</div></div>';
+            + '<div class="cardCost' + (hp < c.hp ? ' withDmg' : '') + '">' + hp + '</div><div class="cardDmg">' + c.dmg + '</div><div class="cardName">' + c.name + '</div></div>';
     }
     if (!state.field.length) { html = '<span class="arenaEmpty">' + ($(sel).closest('.heroField').length ? 'No hero left' : 'No card left') + '</span>'; }
     $(sel).html(html);
@@ -109,8 +109,8 @@
       arenaPop(field, hit.x - gap, hit.y - r1.height / 2, '-' + oppDmg, 'mine');
       arenaPop(field, hit.x + gap, hit.y - r2.height / 2, '-' + myDmg, 'theirs');
 
-      $(elMy).find('.cardCost').text(t.my.hpAfter).addClass('withDmg');
-      $(elOpp).find('.cardCost').text(t.opp.hpAfter).addClass('withDmg');
+      $(elMy).find('.cardCost').text(t.my.hpAfter).toggleClass('withDmg', t.my.hpAfter < arenaCard(t.my.id).hp);
+      $(elOpp).find('.cardCost').text(t.opp.hpAfter).toggleClass('withDmg', t.opp.hpAfter < arenaCard(t.opp.id).hp);
       elMy.classList.add('arenaHit');
       elOpp.classList.add('arenaHit');
 

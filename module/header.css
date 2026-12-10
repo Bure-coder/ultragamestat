@@ -3642,3 +3642,10 @@ img, svg, video, canvas{ max-width: 100%; }
 .button1.btSquare{ padding: 0; }
 .button1.btSquare svg{ display: block; flex: none; height: 24px; width: 24px; }
 .avatarForm .button1.btSquare{ height: 44px; width: 44px; }
+
+/* Hero battle: your front hero is on the right, facing the enemy's front hero on the left (the others line up behind) */
+.heroField #arenaMy{ flex-direction: row-reverse; }
+.heroField .arenaSide:first-child h4{ text-align: right; }
+.heroField .arenaSide:first-child .arenaEmpty{ margin-left: auto; }
+/* a hero that lost HP keeps its red number */
+.cardCost.withDmg{ color: #e60000; font-weight: bold; text-shadow: 0 0 2px #fff, 0 0 4px rgba(255,255,255,.6); }
