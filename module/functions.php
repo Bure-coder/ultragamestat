@@ -199,11 +199,50 @@ function codexUnlocked($connect, $managerId, $storyProgress) {
 // Summon types (sql/summon_types.sql): rows of galaxysummontype, or the old single summon when the table is missing
 function summonTypes($connect, $onlyId = 0) {
   $types = [];
-  $r = @mysqli_query($connect, "SELECT galaxySummonType_ID, Name, galaxytokentype_ID, GREATEST(1, tokenCost) AS tokenCost FROM galaxysummontype
+  $r = @mysqli_query($connect, "SELECT * FROM galaxysummontype
                                 WHERE active = 1".($onlyId > 0 ? " AND galaxySummonType_ID = ".(int)$onlyId : "")." ORDER BY lstOrder, galaxySummonType_ID");
-  while ($r && ($t = mysqli_fetch_assoc($r))) { $types[] = $t; }
+  while ($r && ($t = mysqli_fetch_assoc($r))) { $t['tokenCost'] = max(1, (int)$t['tokenCost']); $types[] = $t; }
   if (!$r && ($onlyId <= 1)) { $types[] = ['galaxySummonType_ID' => 1, 'Name' => 'Battle Cards', 'galaxytokentype_ID' => 5, 'tokenCost' => 1]; }
   return $types;
+}
+
+// The cards a summon type can give: active cards, limited to the type's faction and class when it has them
+function summonPoolWhere($connect, $type) {
+  $w = "gc.Active = 1";
+  if ((int)($type['galaxyFaction_ID'] ?? 0) > 0) { $w .= " AND gc.galaxyFaction_ID = ".(int)$type['galaxyFaction_ID']; }
+  $class = trim((string)($type['className'] ?? ''));
+  if ($class !== '') { $w .= " AND gc.className = '".mysqli_real_escape_string($connect, $class)."'"; }
+  return $w;
+}
+
+// Rarity odds of a summon type: [rarity => percent], from its own weights ("5=3,4=10,3=20,2=30,1=37", empty = the default
+// weights), only for the rarities that exist in its card pool, so every summon gives a card
+function summonOdds($connect, $type) {
+  $weights = [];
+  foreach (explode(',', (string)($type['rarityWeights'] ?? '')) as $part) {
+    $kv = explode('=', $part);
+    if (count($kv) == 2 && (int)$kv[1] > 0 && isset(RARITY_WEIGHTS[(string)(int)$kv[0]])) { $weights[(int)$kv[0]] = (int)$kv[1]; }
+  }
+  if (!$weights) { foreach (RARITY_WEIGHTS as $r => $w) { $weights[(int)$r] = $w; } }
+  $have = [];
+  $res = mysqli_query($connect, "SELECT DISTINCT gc.tierLevel FROM galaxycard gc WHERE ".summonPoolWhere($connect, $type));
+  while ($res && ($t = mysqli_fetch_assoc($res))) { $have[(int)$t['tierLevel']] = true; }
+  $weights = array_intersect_key($weights, $have);
+  $total = array_sum($weights);
+  $odds = [];
+  foreach ($weights as $r => $w) { $odds[$r] = round(100 * $w / $total, 1); }
+  krsort($odds);
+  return $odds;
+}
+
+// Picks the card of a summon: [galaxycard_ID, cardName, tierLevel], or null when the pool is empty
+function summonPick($connect, $type) {
+  $odds = summonOdds($connect, $type);
+  if (!$odds) { return null; }
+  $roll = mt_rand(1, 1000) / 10; $cum = 0; $rarity = array_key_first($odds);
+  foreach ($odds as $r => $p) { $cum += $p; if ($roll <= $cum) { $rarity = $r; break; } }
+  $res = mysqli_query($connect, "SELECT gc.galaxycard_ID, gc.cardName, gc.tierLevel FROM galaxycard gc WHERE ".summonPoolWhere($connect, $type)." AND gc.tierLevel = ".(int)$rarity." ORDER BY RAND() LIMIT 1");
+  return $res ? (mysqli_fetch_assoc($res) ?: null) : null;
 }
 
 // Ranking categories that use a special token instead of the general ones: surveyCat_ID => galaxytokentype_ID

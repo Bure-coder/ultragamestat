@@ -102,7 +102,7 @@
               <a href="javascript:;">%</a>
 
               <div class="listRarityChance">';
-                foreach (RARITY_WEIGHTS as $rarity => $weight) {
+                foreach (summonOdds($connect, $sumType) as $rarity => $weight) {
                   echo '<span class="rarityTier tierLevel'.$rarity.'">'.$RarityArray[$rarity].' <span>'.$weight.'%</span></span>';
                 }
       echo    '</div>

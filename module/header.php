@@ -410,16 +410,10 @@
     if ( !$summonType ){ $_POST["sentSummonCard"] = 0; }
   }
   if ( !empty($_POST["sentSummonCard"]) ){
-    $rarity = pickRarity();
+    $rowSummonCard = summonPick($connect, $summonType);
+    if ( !$rowSummonCard ){ $rowSummonCard = ['galaxycard_ID' => 0, 'cardName' => '', 'tierLevel' => 1]; $summonType['tokenCost'] = PHP_INT_MAX; }   // empty card pool: nothing is taken
+    $rarity = (int)$rowSummonCard['tierLevel'];
     $rarityName = $RarityArray[$rarity];
-
-    $getSummonCard = "SELECT gc.galaxycard_ID, gc.cardName, gc.tierLevel
-        FROM galaxycard gc
-        WHERE Active = 1 AND gc.tierLevel = $rarity
-        ORDER BY RAND()
-        ";
-    $resultSummonCard = mysqli_query($connect, $getSummonCard);
-    $rowSummonCard = mysqli_fetch_assoc($resultSummonCard);
 
     $itemCardId = $rowSummonCard['galaxycard_ID'];
     $itemCardName = $rowSummonCard['cardName'];
