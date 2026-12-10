@@ -665,7 +665,7 @@
     return $resultAddText;
   }
 
-  if ( isset($_SESSION["ManagerId"]) && ( isset($_POST["sentAddLootBox"]) || isset($_POST["sentOpenLootBox"]) ) ){
+  if ( isset($_SESSION["ManagerId"]) && ( isset($_POST["sentAddLootBox"]) || isset($_POST["sentClaimAllLootBoxes"]) || isset($_POST["sentOpenLootBox"]) ) ){
     $managerId = $_SESSION["ManagerId"];
     $lootPopup = '';
 
@@ -1165,7 +1165,7 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Space+Mono:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="module/header.css">
 
