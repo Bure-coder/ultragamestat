@@ -145,23 +145,56 @@ if ( isset($_POST["sentAdminSurvey"]) ){
     <h3>Main character</h3>
     <form action="" method="post" class="formStyle avatarForm">
       <input type="hidden" name="sentMainCard" value="1">
-      <select name="mainCard" id="mainCard" required>
-        <option value="">- Characters -</option>
-        <?php 
-          // characters the player owns shards for (same list the old "Select your main character" menu used)
-          $getMainCardList = "SELECT sjm.galaxyShard_ID, gc.cardName
-            FROM gshardjctmanager sjm
-            LEFT JOIN galaxycard gc ON gc.galaxycard_ID = sjm.galaxyshard_ID
-            WHERE sjm.SpiritManager_ID = ".(int)$_SESSION["ManagerId"]."
-            ORDER BY gc.cardName";
-          $resultMainCardList = mysqli_query($connect, $getMainCardList);
-
-          while($rowMainCard = mysqli_fetch_array($resultMainCardList)){
-            $selectedTxt = ($rowMainCard['galaxyShard_ID'] == $_SESSION["MainCardId"]) ? ' selected' : '';
-            echo '<option value="'.$rowMainCard['galaxyShard_ID'].'"'.$selectedTxt.'>'.$rowMainCard['cardName'].'</option>';
-          }
-        ?>
-      </select>
+      <?php
+        // characters the player owns shards for (same list the old "Select your main character" menu used)
+        $getMainCardList = "SELECT sjm.galaxyShard_ID, gc.cardName
+          FROM gshardjctmanager sjm
+          LEFT JOIN galaxycard gc ON gc.galaxycard_ID = sjm.galaxyshard_ID
+          WHERE sjm.SpiritManager_ID = ".(int)$_SESSION["ManagerId"]."
+          ORDER BY gc.cardName";
+        $resultMainCardList = mysqli_query($connect, $getMainCardList);
+        $mainCardOptions = [];
+        while($resultMainCardList && ($rowMainCard = mysqli_fetch_array($resultMainCardList))){ $mainCardOptions[] = $rowMainCard; }
+        $mainCardNow = (int)($_SESSION["MainCardId"] ?? 0);
+        $mainCardNowName = '- Characters -';
+        foreach ($mainCardOptions as $o){ if ((int)$o['galaxyShard_ID'] === $mainCardNow){ $mainCardNowName = $o['cardName']; } }
+      ?>
+      <div class="charPick" id="charPick">
+        <input type="hidden" name="mainCard" id="mainCard" value="<?= $mainCardNow > 0 ? $mainCardNow : ''; ?>">
+        <button type="button" class="charPickBtn" id="charPickBtn" aria-haspopup="listbox" aria-expanded="false">
+          <span class="charPickImg" style="<?= $mainCardNow > 0 ? 'background-image: url(DATA/CARD/'.$mainCardNow.'_tn.jpg);' : ''; ?>"></span>
+          <span class="charPickName"><?= htmlspecialchars($mainCardNowName); ?></span>
+          <span class="charPickArrow" aria-hidden="true"></span>
+        </button>
+        <div class="charPickList" id="charPickList" role="listbox" hidden>
+          <?php foreach ($mainCardOptions as $o){ $oid = (int)$o['galaxyShard_ID']; ?>
+            <div class="charPickItem<?= $oid === $mainCardNow ? ' selected' : ''; ?>" role="option" data-id="<?= $oid; ?>" aria-selected="<?= $oid === $mainCardNow ? 'true' : 'false'; ?>">
+              <span class="charPickImg" style="background-image: url(DATA/CARD/<?= $oid; ?>_tn.jpg);"></span>
+              <span class="charPickName"><?= htmlspecialchars($o['cardName']); ?></span>
+            </div>
+          <?php } ?>
+        </div>
+      </div>
+      <script>
+        (function(){
+          var box = document.getElementById("charPick"), btn = document.getElementById("charPickBtn"), list = document.getElementById("charPickList"), input = document.getElementById("mainCard");
+          if (!box) return;
+          function setOpen(o){ list.hidden = !o; btn.setAttribute("aria-expanded", o); box.classList.toggle("open", o); }
+          btn.addEventListener("click", function(){ setOpen(list.hidden); });
+          list.addEventListener("click", function(e){
+            var it = e.target.closest(".charPickItem"); if (!it) return;
+            input.value = it.getAttribute("data-id");
+            [].forEach.call(list.children, function(c){ c.classList.remove("selected"); c.setAttribute("aria-selected", "false"); });
+            it.classList.add("selected"); it.setAttribute("aria-selected", "true");
+            btn.querySelector(".charPickImg").style.backgroundImage = it.querySelector(".charPickImg").style.backgroundImage;
+            btn.querySelector(".charPickName").textContent = it.querySelector(".charPickName").textContent;
+            setOpen(false);
+          });
+          document.addEventListener("click", function(e){ if (!box.contains(e.target)) setOpen(false); });
+          document.addEventListener("keydown", function(e){ if (e.key === "Escape") setOpen(false); });
+          btn.form.addEventListener("submit", function(e){ if (!input.value){ e.preventDefault(); setOpen(true); } });
+        })();
+      </script>
       <button type="submit" class="button1 btSquare" title="Set as main character" aria-label="Set as main character">&#10003;</button>
     </form>
   </div>
