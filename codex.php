@@ -211,12 +211,12 @@
                 $cardId = (int)$row['galaxycard_ID'];
                 $cardImg = is_file(__DIR__.'/DATA/CARD/'.$cardId.'_mid.jpg') ? $cardId.'_mid.jpg' : $cardId.'.jpg';
                 $badges = $entry['unlocked'] ? '<div class="cardCost" title="Cost">'.(int)$row['Cost'].'</div><div class="cardDmg" title="Power">'.(int)$row['Dmg'].'</div>' : '';
-                $art = '<div class="codexArt codexCardArt" style="background-image: url(DATA/CARD/'.$cardImg.');">'.$badges.'</div>';
+                $art = '<div class="codexArt codexCardArt" style="background-image: url(DATA/CARD/'.$cardImg.');">'.$badges.($entry['unlocked'] ? '<span class="codexEntryBadge" title="Shards">x'.(int)$row['CardCount'].'</span>' : '').'</div>';
             ?>
               <button type="button" class="codexEntry tierLevel<?= $tier ?> <?= $locked ?>">
                 <?= $art ?>
                 <span class="codexEntryName"><?= htmlspecialchars($row['cardName']) ?></span>
-                <?php if ($entry['unlocked']) { ?><span class="codexEntryBadge">x<?= (int)$row['CardCount'] ?></span><?php } ?>
+                
 
                 <template class="codexDetailTpl">
                   <div class="codexDetailArt" style="background-image: url(DATA/CARD/<?= (int)$row['galaxycard_ID'] ?>.jpg);"><?= $badges ?></div>
