@@ -3737,3 +3737,7 @@ img, svg, video, canvas{ max-width: 100%; }
 .codexDetailArt .cardCost, .codexDetailArt .cardDmg{ font-size: 20px; height: 38px; line-height: 34px; min-width: 38px; border-radius: 19px; left: 10px; top: 10px; }
 .codexDetailArt .cardDmg{ left: auto; right: 10px; }
 .codexEntry .codexCardArt .cardDmg{ bottom: 6px; top: auto; }   /* the owned count (xN) takes the top-right corner of the list tile */
+
+/* "+" buttons in guild/ranking rows: keep a real square so the icon sits centred inside the border */
+.button1.small.btIcon{ font-size: 0; min-width: 32px; width: 32px; min-height: 28px; padding: 0; }
+.cAct .button1.small.btIcon{ min-width: 32px; width: 32px; }
