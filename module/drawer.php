@@ -77,22 +77,23 @@
           </form>';
 
 
-    $getTokenSummon = "SELECT gjm.gtokenjctmanager_ID, gjm.Qty, gjm.qtyMax
-      FROM gtokenjctmanager gjm
-      WHERE gjm.SpiritManager_ID = $managerId AND gjm.galaxytokentype_ID = 5 ";
-    $resultTokenSummon = mysqli_query($connect, $getTokenSummon);
-    $rowTokenSummon = mysqli_fetch_array($resultTokenSummon);
+    // one Summon row per summon type (galaxysummontype): its token type and cost
+    foreach (summonTypes($connect) as $sumType) {
+      $sumToken = (int)$sumType['galaxytokentype_ID']; $sumCost = (int)$sumType['tokenCost'];
+      $resultTokenSummon = mysqli_query($connect, "SELECT gjm.gtokenjctmanager_ID, gjm.Qty, gjm.qtyMax
+        FROM gtokenjctmanager gjm
+        WHERE gjm.SpiritManager_ID = $managerId AND gjm.galaxytokentype_ID = $sumToken ");
+      $rowTokenSummon = mysqli_fetch_array($resultTokenSummon);
 
-
-    echo '<div class="boxListItem" rel="2">
-      <div class="lootBoxName">Battle Cards</div>';
+      echo '<div class="boxListItem" rel="2">
+        <div class="lootBoxName">'.htmlspecialchars($sumType['Name']).($sumCost > 1 ? ' <small>('.$sumCost.' tokens)</small>' : '').'</div>';
 
       if ($resultTokenSummon->num_rows > 0) {
-        echo '<div><span class="tokenCtn '.tokenTypeStyle(5)[1].'">'.$rowTokenSummon["Qty"].' / '.$rowTokenSummon["qtyMax"].'<span></span></span></div>';
+        echo '<div><span class="tokenCtn '.tokenTypeStyle($sumToken)[1].'">'.$rowTokenSummon["Qty"].' / '.$rowTokenSummon["qtyMax"].'<span></span></span></div>';
       }
 
-      if($resultTokenSummon->num_rows > 0 && $rowTokenSummon["Qty"] > 0){
-        echo '<div><a href="javascript:;" class="btSummon" rel="1">Summon</a></div>';
+      if($resultTokenSummon->num_rows > 0 && $rowTokenSummon["Qty"] >= $sumCost){
+        echo '<div><a href="javascript:;" class="btSummon" rel="'.(int)$sumType['galaxySummonType_ID'].'">Summon</a></div>';
       }else{
         echo '<div><a href="javascript:;" title="Out of tokens" class="disabled">Summon</a></div>';
       }
@@ -106,9 +107,9 @@
                 }
       echo    '</div>
             </div>';
-      
 
-    echo '</div>';
+      echo '</div>';
+    }
     /* /Summon */
 
   /* T1 Card Shard loot box */

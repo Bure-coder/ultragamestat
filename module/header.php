@@ -406,7 +406,10 @@
   // Summon /////////
   if ( isset($_POST["sentSummonCard"]) ){
     $managerId = $_SESSION["ManagerId"];
-
+    $summonType = summonTypes($connect, max(1, (int)($_POST["addSummonId"] ?? 1)))[0] ?? null;   // unknown or inactive type: no summon
+    if ( !$summonType ){ $_POST["sentSummonCard"] = 0; }
+  }
+  if ( !empty($_POST["sentSummonCard"]) ){
     $rarity = pickRarity();
     $rarityName = $RarityArray[$rarity];
 
@@ -450,16 +453,17 @@
     $itemAllTotalClaim++;
 
 
-    $tokenTypeId = 5;
+    $tokenTypeId = (int)$summonType['galaxytokentype_ID'];
+    $tokenCost = (int)$summonType['tokenCost'];
     $getToken = "SELECT gjm.Qty, gjm.qtyMax
       FROM gtokenjctmanager gjm
       WHERE gjm.SpiritManager_ID = $managerId AND gjm.galaxytokentype_ID = $tokenTypeId";
     $resultToken = mysqli_query($connect, $getToken);
     $rowToken = mysqli_fetch_assoc($resultToken);
 
-    $newToken = $rowToken["Qty"]-1;
+    $newToken = $rowToken["Qty"]-$tokenCost;
 
-    if ($rowToken["Qty"] > 0) {
+    if ($rowToken["Qty"] >= $tokenCost) {
       if ( isset($rowSummonCheck["SpiritManager_ID"]) == 0 ){
         $NbSummonPrev = 0;
         $NbSummon = 1;

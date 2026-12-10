@@ -196,6 +196,16 @@ function codexUnlocked($connect, $managerId, $storyProgress) {
   return ($result && mysqli_num_rows($result) > 0);
 }
 
+// Summon types (sql/summon_types.sql): rows of galaxysummontype, or the old single summon when the table is missing
+function summonTypes($connect, $onlyId = 0) {
+  $types = [];
+  $r = @mysqli_query($connect, "SELECT galaxySummonType_ID, Name, galaxytokentype_ID, GREATEST(1, tokenCost) AS tokenCost FROM galaxysummontype
+                                WHERE active = 1".($onlyId > 0 ? " AND galaxySummonType_ID = ".(int)$onlyId : "")." ORDER BY lstOrder, galaxySummonType_ID");
+  while ($r && ($t = mysqli_fetch_assoc($r))) { $types[] = $t; }
+  if (!$r && ($onlyId <= 1)) { $types[] = ['galaxySummonType_ID' => 1, 'Name' => 'Battle Cards', 'galaxytokentype_ID' => 5, 'tokenCost' => 1]; }
+  return $types;
+}
+
 // Ranking categories that use a special token instead of the general ones: surveyCat_ID => galaxytokentype_ID
 function rankingTokenType($surveyCatId) {
   $map = [7 => 6,  // Battle Spirits -> BattleSpirit token
