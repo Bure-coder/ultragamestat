@@ -359,7 +359,9 @@
 
       // entry detail
       var win = $("#codexDetail");
+      var currentEntry = null;
       $(".codexEntry").click(function() {
+        currentEntry = this;
         win.find(".codexDetailBody").html($(this).find(".codexDetailTpl").html());
         win.find(".codexDetail").toggleClass("locked", $(this).hasClass("locked"));
         win.show();
@@ -396,10 +398,21 @@
           var res = await (await fetch("", {method: "POST", body: fd, credentials: "same-origin"})).json();
           if (!res.ok) { msg.text(res.error || "The research failed."); }
           else {
-            traded = true;   // reload on close so the shard counts are up to date
             researchEnergy = res.energy;
-            msg.addClass("ok").text("+1 intel shard: " + res.lore);
             window.dispatchEvent(new CustomEvent("energyChanged", {detail: {energy: res.energy, next: res.next}}));
+            // reload the entry from the server: the open window and its tile show the new shard count (and the text when it unlocked)
+            try {
+              var idx = $(".codexEntry").index(currentEntry);
+              var page = $("<div>").append($.parseHTML(await (await fetch(location.href, {credentials: "same-origin"})).text()));
+              var fresh = page.find(".codexEntry").eq(idx);
+              if (fresh.length) {
+                $(currentEntry).attr("class", fresh.attr("class")).html(fresh.html());
+                win.find(".codexDetailBody").html($(currentEntry).find(".codexDetailTpl").html());
+                win.find(".codexDetail").toggleClass("locked", $(currentEntry).hasClass("locked"));
+                box = win.find(".codexResearch"); msg = box.find(".codexTradeMsg"); btn = box.find(".codexResearchBtn")[0]; clock = box.find(".researchClock");
+              }
+            } catch (e) { traded = true; }   // could not refresh: reload on close instead
+            msg.addClass("ok").text("+1 intel shard: " + res.lore);
           }
         } catch (e) { msg.text("Connection problem."); }
         researching = false;
