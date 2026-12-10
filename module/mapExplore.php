@@ -214,7 +214,9 @@ function mapHtml($connect, $managerId) {
 
   /* places of the other layers (galaxystruct): size = spaces covered (odd), home = where the player's station is, charted 0 = uncharted */
   $r = mysqli_query($connect, "SELECT layer, galaxystructType_ID AS kind, structName AS name, structAbrv AS abrv, PosX, PosY, size, home, charted
-                               FROM galaxystruct WHERE Active = 1 AND layer IN ('sys', 'star', 'sub') ORDER BY galaxyStruct_ID");
+                               FROM galaxystruct WHERE Active = 1 AND layer IN ('sys', 'star', 'sub')
+                                 AND NOT (layer = 'sys' AND galaxystructType_ID IN (2, 3))   /* a star or a planet is too big for the planetary view, whatever the table holds */
+                               ORDER BY galaxyStruct_ID");
   while ($r && ($t = mysqli_fetch_assoc($r))) {
     $charted = ((int)$t['charted'] == 1);
     $n = max(1, (int)$t['size']);
