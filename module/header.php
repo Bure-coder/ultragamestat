@@ -1451,6 +1451,53 @@ document.addEventListener('DOMContentLoaded', function() {
 </div>
 
 <?php
+  /* Phone menu (CSS shows it under 561px, the .mainMenu row above is hidden there): a bar fixed to the bottom with the main
+     places and a "More" button that opens a drawer with the whole menu. */
+  $tabIcons = [
+    'home'     => '<path d="M3 11 12 3l9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+    'story'    => '<path d="M4 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4zM20 4h-6v14h6z"/>',
+    'battle'   => '<path d="M5 3l7 7-2 2-7-7zM19 3l-7 7 2 2 7-7zM9 15l-4 4M15 15l4 4"/>',
+    'rankings' => '<path d="M8 21h8M12 17v4M6 4h12v4a6 6 0 0 1-12 0zM6 6H3v1a3 3 0 0 0 3 3M18 6h3v1a3 3 0 0 1-3 3"/>',
+    'map'      => '<circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18"/>',
+    'guild'    => '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
+    'codex'    => '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/>',
+    'stats'    => '<path d="M5 21V11M12 21V4M19 21v-7"/>',
+    'admin'    => '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>',
+  ];
+  $tabKeys = ['story' => 'Story', 'battle' => 'Battle', 'rankings' => 'Rank', 'map' => 'Map', 'guild' => 'Guild'];
+?>
+<nav class="mobileTabs" id="mobileTabs" aria-label="Main menu">
+  <?php foreach ($menuLinks as $link){ if (!isset($tabKeys[$link[0]])) { continue; } ?>
+    <a href="<?= $link[1]; ?>" class="mTab <?= in_array($currentPage, $link[3]) ? 'active' : ''; ?> <?= trim($menuExtra[$link[0]] ?? '') == 'notif' ? 'notif' : ''; ?>">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><?= $tabIcons[$link[0]] ?? ''; ?></svg><span><?= $tabKeys[$link[0]]; ?></span>
+    </a>
+  <?php } ?>
+  <button type="button" class="mTab" id="menuDrawerBtn" aria-controls="menuDrawer" aria-expanded="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>More</span>
+  </button>
+</nav>
+<div class="menuDrawer" id="menuDrawer" aria-hidden="true">
+  <div class="menuDrawerSheet" role="dialog" aria-label="Menu">
+    <div class="menuDrawerHead"><span>Menu</span><button type="button" class="close-btn" id="menuDrawerClose" aria-label="Close">&times;</button></div>
+    <div class="menuDrawerLinks">
+      <?php foreach ($menuLinks as $link){ ?>
+        <a href="<?= $link[1]; ?>" class="button1 <?= in_array($currentPage, $link[3]) ? 'active' : ''; ?> <?= $menuExtra[$link[0]] ?? ''; ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><?= $tabIcons[$link[0]] ?? '<circle cx="12" cy="12" r="3"/>'; ?></svg><?= $link[2]; ?></a>
+      <?php } ?>
+    </div>
+  </div>
+</div>
+<script>
+  (function(){
+    var btn = document.getElementById("menuDrawerBtn"), drawer = document.getElementById("menuDrawer");
+    if (!btn || !drawer) return;
+    function set(open){ drawer.classList.toggle("open", open); btn.setAttribute("aria-expanded", open ? "true" : "false"); drawer.setAttribute("aria-hidden", open ? "false" : "true"); }
+    btn.addEventListener("click", function(){ set(!drawer.classList.contains("open")); });
+    drawer.addEventListener("click", function(e){ if (e.target === drawer || e.target.closest("#menuDrawerClose")) set(false); });
+    document.addEventListener("keydown", function(e){ if (e.key === "Escape") set(false); });
+  })();
+</script>
+
+<?php
   ob_start();
   require __DIR__.'/footer.php';
   $ugsFooterHtml = ob_get_clean();
