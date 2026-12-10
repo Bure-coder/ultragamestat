@@ -3809,3 +3809,34 @@ img, svg, video, canvas{ max-width: 100%; }
 .admLinkCell .admLink{ flex: 1 1 auto; margin: 0; min-width: 0; width: auto; }
 .admLinkCell .admCopy{ flex: none; }
 @media (max-width: 700px){ .admPager{ justify-content: center; } }
+
+/* admin: factions tree list (compact) */
+.admTree{ margin-top: 10px; }
+.admTreeRow{ min-height: 30px; padding: 2px 6px; }
+.admTreeRow.parent{ background: linear-gradient(90deg, rgba(61,245,255,.09), transparent 70%); border-top: 1px solid rgba(127,220,238,.25); margin-top: 4px; }
+.admTreeRow.parent .cMain b{ color: #fff; font-size: 14px; letter-spacing: .5px; }
+.admTreeRow.child{ padding-left: 30px; position: relative; }
+.admTreeRow.child::before{ border-bottom: 1px solid rgba(127,220,238,.45); border-left: 1px solid rgba(127,220,238,.45); content: ''; height: 50%; left: 14px; position: absolute; top: 0; width: 10px; }
+.admTreeRow.child:not(:last-child)::after{ border-left: 1px solid rgba(127,220,238,.45); content: ''; height: 50%; left: 14px; position: absolute; top: 50%; }
+.admTreeRow.child + .admTreeRow.parent::before{ display: none; }
+.admTreeRow .cMain b{ font-weight: normal; }
+.admTreeRow.off{ opacity: .55; }
+.admKids{ background: rgba(127,220,238,.15); border-radius: 9px; color: #7fdcee; font-size: 11px; margin-left: 8px; padding: 1px 7px; }
+.admChip{ color: #8fb3c4; flex: none; font-family: 'Share Tech Mono', 'Space Mono', monospace; font-size: 12px; text-align: right; width: 52px; }
+.admRank{ color: #ffd060; flex: none; font-family: 'Share Tech Mono', 'Space Mono', monospace; font-size: 13px; text-align: center; width: 44px; }
+.admTier{ color: #6a9aa6; flex: none; font-size: 11px; text-align: center; width: 28px; }
+.admState{ background: #3b4a50; border-radius: 50%; flex: none; height: 9px; width: 9px; }
+.admState.on{ background: #2dff4d; box-shadow: 0 0 6px rgba(45,255,77,.8); }
+.admEditLink{ border: 1px solid rgba(61,245,255,.4); border-radius: 12px; color: #3df5ff; flex: none; font-size: 12px; padding: 1px 12px; text-decoration: none; }
+.admEditLink:hover{ background: rgba(61,245,255,.15); color: #fff; }
+@media (max-width: 560px){ .admChip{ width: 40px; } .admRank{ width: 34px; } }
+
+/* a dot on the Save button when the form has unsaved changes */
+.admEdit .button1.dirty{ position: relative; }
+.admEdit .button1.dirty::after{ background: #2dff4d; border-radius: 50%; box-shadow: 0 0 8px rgba(45,255,77,.9); content: ''; height: 12px; position: absolute; right: -5px; top: -5px; width: 12px; }
+@media (max-width: 560px){
+  .admTreeRow{ flex-wrap: nowrap; gap: 6px; }
+  .admTreeRow .cMain{ flex: 1 1 0 !important; min-width: 0; }
+  .admTreeRow .cMain b{ overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .admTier{ display: none; }
+}

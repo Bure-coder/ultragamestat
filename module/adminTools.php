@@ -47,9 +47,10 @@ function adminConfig() {
         'list' => ['galaxycard_ID', 'cardName', 'className', 'tierLevel', 'galaxyFaction_ID', 'Cost', 'Dmg', 'active'], 'filter' => 'galaxyFaction_ID',
         'fields' => ['cardName' => admF('Name'), 'className' => admF('Class'), 'tierLevel' => admF('Tier / rarity', 'int', ['default' => 1]), 'galaxyFaction_ID' => admF('Faction', 'select', $faction),
                      'perkActivation' => admF('Perk activation'), 'perk' => admF('Perk'), 'Cost' => admF('Cost', 'int'), 'Dmg' => admF('Damage', 'int'), 'active' => admF('Active', 'bool', ['default' => 1])]],
-      'galaxyfaction' => ['label' => 'Factions', 'table' => 'galaxyfaction', 'pk' => 'galaxyfaction_ID', 'order' => 'galaxyfaction_ID', 'search' => ['Name'],
-        'list' => ['galaxyfaction_ID', 'Name', 'Abrv', 'tierLevel', 'Parent_ID', 'Active'],
-        'fields' => ['Name' => admF('Name'), 'Abrv' => admF('Abbreviation'), 'tierLevel' => admF('Tier', 'int', ['default' => 1]), 'tierRank' => admF('Tier rank'), 'Parent_ID' => admF('Parent faction id', 'int'), 'Active' => admF('Active', 'bool', ['default' => 1])]],
+      'galaxyfaction' => ['label' => 'Factions', 'table' => 'galaxyfaction', 'pk' => 'galaxyfaction_ID', 'order' => 'galaxyfaction_ID', 'search' => ['Name'], 'tree' => 'Parent_ID',
+        'list' => ['galaxyfaction_ID', 'Name', 'Abrv', 'tierLevel', 'tierRank', 'Parent_ID', 'Active'],
+        'fields' => ['Name' => admF('Name'), 'Abrv' => admF('Abbreviation'), 'tierLevel' => admF('Tier', 'int', ['default' => 1]), 'tierRank' => admF('Tier rank'),
+                     'Parent_ID' => admF('Parent faction', 'select', admLookup('galaxyfaction', 'galaxyfaction_ID', 'Name') + ['where' => 'Parent_ID = 0']), 'Active' => admF('Active', 'bool', ['default' => 1])]],
     ]],
     'story' => ['title' => 'Story & jobs', 'items' => [
       'galaxystorycat' => ['label' => 'Story chapters', 'table' => 'galaxystorycat', 'pk' => 'galaxystoryCat_ID', 'order' => 'galaxystoryCat_ID', 'search' => ['Title'],
@@ -164,10 +165,11 @@ function adminOptions($connect, $spec) {
   if (isset($spec['opts'])) { return $spec['opts']; }
   if (empty($spec['lookup'])) { return []; }
   list($t, $id, $label) = $spec['lookup'];
-  $k = $t.'.'.$id.'.'.$label;
+  $where = !empty($spec['where']) ? ' WHERE '.$spec['where'] : '';   // fixed condition written in this file (e.g. only the top level rows)
+  $k = $t.'.'.$id.'.'.$label.'.'.$where;
   if (!isset($cache[$k])) {
     $cache[$k] = [];
-    $r = mysqli_query($connect, "SELECT `$id` AS i, `$label` AS l FROM `$t` ORDER BY `$label` LIMIT 2000");
+    $r = mysqli_query($connect, "SELECT `$id` AS i, `$label` AS l FROM `$t`$where ORDER BY `$label` LIMIT 2000");
     while ($r && ($row = mysqli_fetch_assoc($r))) { $cache[$k][$row['i']] = (string)$row['l']; }
   }
   return $cache[$k];
@@ -299,7 +301,7 @@ function adminMenuHtml($current) {
 function adminFormHtml($connect, $cfg, $key, $row, $hidden) {
   $h = function($s) { return htmlspecialchars((string)$s, ENT_QUOTES); };
   $id = $row ? (int)$row[$cfg['pk']] : 0;
-  $html = '<form method="post" action="" class="admEdit"><input type="hidden" name="adminAction" value="save"><input type="hidden" name="csrf" value="'.adminCsrf().'"><input type="hidden" name="e" value="'.$h($key).'"><input type="hidden" name="id" value="'.$id.'">'.$hidden.'<div class="admFields">';
+  $html = '<form method="post" action="" class="admEdit" id="admEditForm"><input type="hidden" name="adminAction" value="save"><input type="hidden" name="csrf" value="'.adminCsrf().'"><input type="hidden" name="e" value="'.$h($key).'"><input type="hidden" name="id" value="'.$id.'">'.$hidden.'<div class="admFields">';
   foreach ($cfg['fields'] as $col => $spec) {
     $val = $row ? ($row[$col] ?? '') : ($spec['default'] ?? '');
     $html .= '<label class="admField'.($spec['type'] == 'textarea' ? ' wide' : '').'"><span>'.$h($spec['label']).'</span>';
@@ -308,14 +310,22 @@ function adminFormHtml($connect, $cfg, $key, $row, $hidden) {
     elseif ($spec['type'] == 'int') { $html .= '<input type="number" name="f['.$h($col).']" value="'.$h($val).'">'; }
     elseif ($spec['type'] == 'readonly') { $html .= '<input type="text" value="'.$h($val).'" readonly>'; }
     elseif ($spec['type'] == 'select') {
-      $html .= '<select name="f['.$h($col).']"><option value="0">- none -</option>';
-      foreach (adminOptions($connect, $spec) as $k => $l) { $html .= '<option value="'.$h($k).'"'.((string)$k === (string)$val ? ' selected' : '').'>'.$h($l).' ('.$h($k).')</option>'; }
+      $isParent = (!empty($cfg['tree']) && $col === $cfg['tree']);
+      $html .= '<select name="f['.$h($col).']"><option value="0">'.($isParent ? '- none (top level) -' : '- none -').'</option>';
+      foreach (adminOptions($connect, $spec) as $k => $l) {
+        if ($isParent && (int)$k === $id) { continue; }   // a row cannot be its own parent
+        $html .= '<option value="'.$h($k).'"'.((string)$k === (string)$val ? ' selected' : '').'>'.$h($l).($isParent ? '' : ' ('.$h($k).')').'</option>';
+      }
       $html .= '</select>';
     } else { $html .= '<input type="text" name="f['.$h($col).']" value="'.$h($val).'">'; }
     $html .= '</label>';
   }
   $html .= '</div><div class="admBtns"><button type="submit" class="button1 small">'.($id ? 'Save' : 'Add').'</button>';
   $html .= '<a href="'.$h(adminBackUrl($key, array_filter(['q' => $_GET['q'] ?? '', 'fv' => $_GET['fv'] ?? '']))).'" class="button1 small">Close</a></div></form>';
+  // a dot on the save button as soon as something in the form was changed
+  $html .= '<script>(function(){ var f = document.getElementById("admEditForm"), b = f && f.querySelector("button[type=submit]"); if (!b) { return; }
+    var ser = function(){ return new URLSearchParams(new FormData(f)).toString(); }, start = ser(), mark = function(){ b.classList.toggle("dirty", ser() !== start); };
+    f.addEventListener("input", mark); f.addEventListener("change", mark); })();</script>';
   if ($id && !empty($cfg['delete'])) {
     $html .= '<form method="post" action="" onsubmit="return confirm(\'Delete this row for good?\')"><input type="hidden" name="adminAction" value="delete"><input type="hidden" name="csrf" value="'.adminCsrf().'"><input type="hidden" name="e" value="'.$h($key).'"><input type="hidden" name="id" value="'.$id.'">'.$hidden.'<button type="submit" class="button1 small admDelete">Delete</button></form>';
   }
@@ -409,6 +419,39 @@ function adminEditorHtml($connect, $key, $cfg) {
     }
   }
   $html .= '<button type="submit" class="button1 small">Filter</button><a class="button1 small" href="'.$h(adminBackUrl($key, ['edit' => 0, 'q' => $q, 'fv' => $fv])).'">+ Add</a></form>';
+
+  // tree list (e.g. factions): compact rows, children indented under their parent, no parent column
+  if (!empty($cfg['tree'])) {
+    $tc = $cfg['tree'];
+    $r = mysqli_query($connect, "SELECT ".adminSelect($cfg)." FROM `{$cfg['table']}`$wsql ORDER BY {$cfg['order']} LIMIT 500");
+    $rows = []; $byId = [];
+    while ($r && ($row = mysqli_fetch_assoc($r))) { $rows[] = $row; $byId[(int)$row[$cfg['pk']]] = true; }
+    $kids = []; $tops = [];
+    foreach ($rows as $row) {
+      $par = (int)$row[$tc];
+      if ($par > 0 && isset($byId[$par])) { $kids[$par][] = $row; } else { $tops[] = $row; }   // a child whose parent is not in the list (search) is shown on its own
+    }
+    $line = function($row, $child, $nb) use ($h, $cfg, $key, $q, $fv) {
+      $name = $h($row['Name'] ?? ('#'.$row[$cfg['pk']]));
+      $on = !empty($row['Active']);
+      return '<div class="cRow admTreeRow'.($child ? ' child' : ' parent').($on ? '' : ' off').'">
+          <span class="cMain"><b>'.$name.'</b>'.($nb ? '<span class="admKids" title="Sub-factions">'.$nb.'</span>' : '').'</span>
+          <span class="admChip">'.$h($row['Abrv'] ?? '').'</span>
+          <span class="admRank" title="Tier rank">'.$h($row['tierRank'] ?? '').'</span>
+          <span class="admTier" title="Tier">T'.(int)($row['tierLevel'] ?? 1).'</span>
+          <span class="admState '.($on ? 'on' : 'off').'" title="'.($on ? 'Active' : 'Inactive').'"></span>
+          <a class="admEditLink" href="'.$h(adminBackUrl($key, array_filter(['edit' => (int)$row[$cfg['pk']], 'q' => $q, 'fv' => $fv]))).'">Edit</a>
+        </div>';
+    };
+    $html .= '<div class="cList admTree">';
+    foreach ($tops as $row) {
+      $mine = $kids[(int)$row[$cfg['pk']]] ?? [];
+      $html .= $line($row, false, count($mine));
+      foreach ($mine as $k) { $html .= $line($k, true, 0); }
+    }
+    $html .= '</div><div class="admPager"><span class="admPageInfo">'.count($rows).' row'.(count($rows) == 1 ? '' : 's').'</span></div>';
+    return $html;
+  }
 
   // list
   $total = 0;
