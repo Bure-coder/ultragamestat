@@ -3749,3 +3749,12 @@ img, svg, video, canvas{ max-width: 100%; }
 .arenaControls .btFightConfirm.hidden{ animation: none; }
 @keyframes confirmGlow{ 0%, 100%{ box-shadow: 0 0 10px rgba(255,160,40,.35); } 50%{ box-shadow: 0 0 24px rgba(255,160,40,.8); } }
 @media (max-width: 560px){ .arenaControls .btFightConfirm{ min-width: 0; width: 100%; } }
+
+/* guild: last active text a bit bigger (no mini avatars in these lists any more) */
+.cMember .cDate{ font-size: 13px; }
+@media (max-width: 560px){ .cMember .cDate{ margin-left: 0; } }
+
+/* "+" supporter menu: opens to the left (the + sits at the panel's right edge, the panel clips what goes outside) with light text */
+.btIconCtn .btSubmenu{ right: 0; top: 100%; z-index: 20; }
+.btIconCtn .listSupporter{ background: #061418; border: 1px solid rgba(61,245,255,.5); border-radius: 8px; box-shadow: 0 6px 18px rgba(0,0,0,.6); color: #d8f4f8; font-size: 13px; padding: 8px 14px; text-align: left; white-space: nowrap; }
+.btIconCtn .listSupporter li{ margin: 4px 0; }
