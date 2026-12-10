@@ -723,7 +723,7 @@ if ($filterSurveyCat == 8) {
 
         while($row = mysqli_fetch_array($resultStats)){
           echo '<div class="cRow cRecent">
-              <span class="cMain">'.($row['catTitle'] ? '<span class="cCat">'.htmlspecialchars($row['catTitle']).'</span>' : '').'<b>'.htmlspecialchars($row['surveyTitle'].$row['surveyTitle2']).'</b><span class="cSub">'.htmlspecialchars($row['choiceTitle'].$row['textAnswer']).'</span></span>
+              <span class="cMain">'.(!empty($row['catTitle']) ? '<span class="cCat">'.htmlspecialchars($row['catTitle']).'</span>' : '').'<b>'.htmlspecialchars($row['surveyTitle'].$row['surveyTitle2']).'</b><span class="cSub">'.htmlspecialchars($row['choiceTitle'].$row['textAnswer']).'</span></span>
               <span class="cWho">'.htmlspecialchars($row['ManagerName']).'</span>
               <span class="cPts">+'.(int)$row['supportNb'].'</span>
               <span class="cDate">'.date("M j, H:i", strtotime($row['DateEdit'])).'</span>

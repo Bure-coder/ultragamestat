@@ -180,8 +180,8 @@
 
   function arenaLogAppend(html) {
     var logs = $(".arenaLogs");
-    logs.append(html);
-    logs.scrollTop(logs[0].scrollHeight);
+    logs.prepend(html);   // newest entry first
+    logs.scrollTop(0);
   }
 
   // end of the replay: result line, Next / Skip replaced by Confirm
