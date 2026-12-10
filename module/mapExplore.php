@@ -145,11 +145,40 @@ function mapMine($connect, $managerId) {
   return ['title' => $title, 'lines' => ['Mined tier '.(int)$tile['lootTier'].' '.$tile['lootName'].'.', 'Sold for '.$credits.' credits.', $skill], 'ok' => true];
 }
 
+// Scanning the drone of another player (a white dot) reveals whose it is, and the player keeps it (table gdronescan, sql/drone_scan.sql)
+const MAP_SCAN_ENERGY = 1;
+const MAP_SCAN_SKILL_ID = 11;   // galaxyskill 'Scan'
+function mapScanReady($connect) {
+  static $ok = null;
+  if ($ok === null) { $r = mysqli_query($connect, "SHOW TABLES LIKE 'gdronescan'"); $ok = ($r && mysqli_num_rows($r) > 0); }
+  return $ok;
+}
+function mapScannedIds($connect, $managerId) {
+  $ids = [];
+  if (!mapScanReady($connect)) { return $ids; }
+  $r = mysqli_query($connect, "SELECT target_ID FROM gdronescan WHERE SpiritManager_ID = ".(int)$managerId);
+  while ($r && ($t = mysqli_fetch_row($r))) { $ids[(int)$t[0]] = true; }
+  return $ids;
+}
+function mapScanDrone($connect, $managerId, $targetId) {
+  $title = 'Drone scan';
+  if (!mapScanReady($connect)) { return ['title' => $title, 'lines' => ['Scanning is not set up yet (sql/drone_scan.sql).'], 'ok' => false]; }
+  $r = mysqli_query($connect, "SELECT ManagerName FROM spiritmanager WHERE SpiritManager_ID = $targetId AND Active = 1 AND SpiritManager_ID != $managerId");
+  $t = $r ? mysqli_fetch_assoc($r) : null;
+  if (!$t) { return ['title' => $title, 'lines' => ['There is no drone to scan here.'], 'ok' => false]; }
+  if (isset(mapScannedIds($connect, $managerId)[$targetId])) { return ['title' => $title, 'lines' => ['You already scanned this drone: it belongs to '.$t['ManagerName'].'.'], 'ok' => true]; }
+  if (!spendEnergy($connect, $managerId, MAP_SCAN_ENERGY)) { return ['title' => $title, 'lines' => ['Not enough energy: a scan costs '.MAP_SCAN_ENERGY.'.'], 'ok' => false]; }
+  mysqli_query($connect, "INSERT IGNORE INTO gdronescan (SpiritManager_ID, target_ID) VALUES ($managerId, $targetId)");
+  $skill = addSkillExp($managerId, MAP_SCAN_SKILL_ID, 'Scan', $connect);
+  return ['title' => $title, 'lines' => ['Scan complete: this drone belongs to '.$t['ManagerName'].'.', $skill], 'ok' => true];
+}
+
 function mapHandle($connect) {
   if (!isset($_POST['mapAction']) || !isset($_SESSION['ManagerId'])) { return; }
   $managerId = (int)$_SESSION['ManagerId'];
   if ($_POST['mapAction'] == 'explore') { $_SESSION['mapResult'] = mapExplore($connect, $managerId, (int)($_POST['dir'] ?? 0)); }
   elseif ($_POST['mapAction'] == 'mine') { $_SESSION['mapResult'] = mapMine($connect, $managerId); }
+  elseif ($_POST['mapAction'] == 'scan') { $_SESSION['mapResult'] = mapScanDrone($connect, $managerId, (int)($_POST['target'] ?? 0)); }
   else { return; }
   header('Location: galaxymap.php'); exit;
 }
@@ -204,9 +233,11 @@ function mapHtml($connect, $managerId) {
       $html .= '<div class="gObj gSys gAdj" style="'.$pos($tx, $ty).'" data-tip="'.htmlspecialchars($tx.', '.$ty.' · '.$tip, ENT_QUOTES).'"></div>';
     }
   }
+  $scanned = mapScannedIds($connect, $managerId);
   foreach ($drones as $d) {
     if ((int)$d['SpiritManager_ID'] == (int)$managerId) { continue; }
-    $html .= '<div class="gObj gSys gDrone" style="'.$pos($d['dPosX'], $d['dPosY']).'" title="'.htmlspecialchars($d['ManagerName']).'"></div>';
+    $known = isset($scanned[(int)$d['SpiritManager_ID']]);
+    $html .= '<button type="button" class="gObj gSys gDrone gOther" style="'.$pos($d['dPosX'], $d['dPosY']).'" data-id="'.(int)$d['SpiritManager_ID'].'" data-name="'.($known ? htmlspecialchars($d['ManagerName'], ENT_QUOTES) : '').'" aria-label="'.($known ? htmlspecialchars($d['ManagerName'], ENT_QUOTES) : 'Unknown drone').'"></button>';
   }
   if ($me) {
     $html .= '<button type="button" class="gObj gSys gDrone gMe" id="gMe" style="'.$pos($me['dPosX'], $me['dPosY']).'" title="Your drone: click to explore"></button>';

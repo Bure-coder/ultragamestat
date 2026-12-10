@@ -211,6 +211,30 @@ if ( isset($_GET["cid3"]) ){
 	Array.prototype.forEach.call(document.querySelectorAll('.droneClose'), function(b){
 		b.onclick = function(){ var w = b.closest('.ctnFxdWindow'); w.classList.remove('alert', 'alertX'); w.style.display = 'none'; };
 	});
+	/* other drones: hover or tap shows who it is (once scanned) and a Scan button */
+	var scanPop = document.createElement('div'); scanPop.id = 'gScanPop'; document.body.appendChild(scanPop);
+	var scanSel = null, scanHide = null;
+	function scanClose(){ scanPop.style.display = 'none'; if (scanSel) { scanSel.classList.remove('sel'); scanSel = null; } }
+	function scanOpen(d){
+		clearTimeout(scanHide);
+		if (scanSel) { scanSel.classList.remove('sel'); }
+		scanSel = d; d.classList.add('sel');
+		var name = d.dataset.name;
+		scanPop.innerHTML = name ? '<b></b>Drone scanned' : '<b>Unknown drone</b><form method="post" action=""><input type="hidden" name="mapAction" value="scan"><input type="hidden" name="target" value="' + d.dataset.id + '"><button type="submit" class="button1 small">Scan (1 energy)</button></form>';
+		if (name) { scanPop.querySelector('b').textContent = name; }
+		var r = d.getBoundingClientRect();
+		scanPop.style.display = 'block';
+		scanPop.style.left = Math.max(80, Math.min(window.innerWidth - 80, r.left + r.width / 2)) + 'px';
+		scanPop.style.top = Math.max(8, r.top - scanPop.offsetHeight - 8) + 'px';
+	}
+	Array.prototype.forEach.call(document.querySelectorAll('.gDrone.gOther'), function(d){
+		d.onclick = function(e){ e.stopPropagation(); if (scanSel === d && !window.matchMedia('(hover: hover)').matches) { scanClose(); } else { scanOpen(d); } };
+		d.onmouseenter = function(){ if (window.matchMedia('(hover: hover)').matches) { scanOpen(d); } };
+		d.onmouseleave = function(){ scanHide = setTimeout(scanClose, 400); };
+	});
+	scanPop.onmouseenter = function(){ clearTimeout(scanHide); };
+	scanPop.onmouseleave = function(){ scanHide = setTimeout(scanClose, 400); };
+	document.addEventListener('click', function(e){ if (!scanPop.contains(e.target)) { scanClose(); } });
 	var go = document.getElementById('droneGo'), dirInput = document.getElementById('droneDir');
 	Array.prototype.forEach.call(document.querySelectorAll('.droneDir'), function(b){
 		b.onclick = function(){

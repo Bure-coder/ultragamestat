@@ -193,6 +193,25 @@ function adminBackUrl($editor, $extra = []) {
 }
 
 // POST: save / delete / invite
+// Approves a player request (answer of a request survey): costs ADMIN_APPROVE_ENERGY, gives 1 support point, +1 XP, Ranking and Admin skill exp.
+// Returns the message to show. Used by Admin > Request processing and by the Top Requests list of Rankings.
+function adminApproveRequest($connect, $me, $answerId) {
+  if (!isAdmin()) { return 'Admins only.'; }
+    $ans = mysqli_query($connect, "SELECT surveyanswer_ID FROM surveyanswer WHERE surveyanswer_ID = $answerId AND SpiritManager_ID != $me");
+    if (!$ans || mysqli_num_rows($ans) < 1) { return 'This request is not available.'; }
+    elseif (!spendEnergy($connect, $me, ADMIN_APPROVE_ENERGY)) { return 'Not enough energy: approving a request costs '.ADMIN_APPROVE_ENERGY.'.'; }
+    else {
+      $chk = mysqli_query($connect, "SELECT galaxySurveySupport_ID FROM galaxysurveysupport WHERE spiritmanager_ID = $me AND surveyanswer_ID = $answerId");
+      if ($chk && mysqli_num_rows($chk) > 0) { mysqli_query($connect, "UPDATE galaxysurveysupport SET tokenNb = tokenNb + 1, supportNb = supportNb + 1, DateEdit = NOW() WHERE spiritmanager_ID = $me AND surveyanswer_ID = $answerId"); }
+      else { mysqli_query($connect, "INSERT INTO galaxysurveysupport (surveyanswer_ID, spiritmanager_ID, tokenNb, supportNb) VALUES ($answerId, $me, 1, 1)"); }
+      mysqli_query($connect, "UPDATE spiritmanager SET DateUpdated = NOW(), nbExp = nbExp + 1 WHERE SpiritManager_ID = $me");
+      addSkillExp($me, 14, 'Ranking', $connect);
+      $sk = addSkillExp($me, ADMIN_SKILL_ID, 'Admin', $connect);
+      return 'Request approved. '.$sk;
+    }
+  return 'Request approved.';
+}
+
 function adminHandle($connect) {
   if (!isset($_POST['adminAction']) || !isAdmin()) { return; }
   if (!hash_equals(adminCsrf(), (string)($_POST['csrf'] ?? ''))) { adminToast('Session expired, try again.'); header('Location: admin.php'); exit; }
@@ -205,20 +224,7 @@ function adminHandle($connect) {
 
   // Request processing: spend ADMIN_APPROVE_ENERGY energy to give 1 support point to an answer (+1 XP), like the old panel on the profile page
   if ($action == 'approve' && ($cfg['custom'] ?? '') == 'requests') {
-    $answerId = (int)($_POST['answerId'] ?? 0);
-    $me = (int)($_SESSION['ManagerId'] ?? 0);
-    $ans = mysqli_query($connect, "SELECT surveyanswer_ID FROM surveyanswer WHERE surveyanswer_ID = $answerId AND SpiritManager_ID != $me");
-    if (!$ans || mysqli_num_rows($ans) < 1) { adminToast('This request is not available.'); }
-    elseif (!spendEnergy($connect, $me, ADMIN_APPROVE_ENERGY)) { adminToast('Not enough energy: approving a request costs '.ADMIN_APPROVE_ENERGY.'.'); }
-    else {
-      $chk = mysqli_query($connect, "SELECT galaxySurveySupport_ID FROM galaxysurveysupport WHERE spiritmanager_ID = $me AND surveyanswer_ID = $answerId");
-      if ($chk && mysqli_num_rows($chk) > 0) { mysqli_query($connect, "UPDATE galaxysurveysupport SET tokenNb = tokenNb + 1, supportNb = supportNb + 1, DateEdit = NOW() WHERE spiritmanager_ID = $me AND surveyanswer_ID = $answerId"); }
-      else { mysqli_query($connect, "INSERT INTO galaxysurveysupport (surveyanswer_ID, spiritmanager_ID, tokenNb, supportNb) VALUES ($answerId, $me, 1, 1)"); }
-      mysqli_query($connect, "UPDATE spiritmanager SET DateUpdated = NOW(), nbExp = nbExp + 1 WHERE SpiritManager_ID = $me");
-      addSkillExp($me, 14, 'Ranking', $connect);
-      $sk = addSkillExp($me, ADMIN_SKILL_ID, 'Admin', $connect);
-      adminToast('Request approved. '.$sk);
-    }
+    adminToast(adminApproveRequest($connect, (int)($_SESSION['ManagerId'] ?? 0), (int)($_POST['answerId'] ?? 0)));
     header('Location: '.adminBackUrl('requests')); exit;
   }
 

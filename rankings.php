@@ -724,7 +724,7 @@ if ($filterSurveyCat == 8) {
             ";
       $resultSurvey = mysqli_query($connect, $getSurvey);
 
-      echo '<div class="consolePanel compactPanel"><h2>Top Requests</h2><div class="cList">';
+      echo '<div class="consolePanel compactPanel" id="topRequests"><h2>Top Requests</h2><div class="cList">';
 
       $rowCount = 0;
 

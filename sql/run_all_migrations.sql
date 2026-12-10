@@ -578,3 +578,14 @@ UPDATE `galaxynews` SET `Descr` = @news_descr WHERE `Title` = 'Update Ver. Alpha
 INSERT INTO `galaxyskill` (`galaxyskill_ID`, `galaxyskillParent_ID`, `Active`, `Name`, `Abrv`, `tierLevel`)
 SELECT 15, 0, b'1', 'Admin', '', 1 FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM `galaxyskill` WHERE `galaxyskill_ID` = 15);
+
+-- ---- drone_scan.sql ----
+-- Drone scan: which drones (white dots on the galaxy map) a player has scanned, so the owner's name stays revealed. Safe to run twice.
+CREATE TABLE IF NOT EXISTS `gdronescan` (
+  `gDroneScan_ID` int(10) NOT NULL AUTO_INCREMENT,
+  `SpiritManager_ID` int(10) NOT NULL,
+  `target_ID` int(10) NOT NULL,
+  `DateScanned` datetime NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`gDroneScan_ID`),
+  UNIQUE KEY `scanner_target` (`SpiritManager_ID`, `target_ID`)
+) ENGINE=InnoDB DEFAULT CHARSET=latin1;

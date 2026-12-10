@@ -1151,6 +1151,12 @@
   /* Galaxy map: drone move and mining (module/mapExplore.php) */
   mapHandle($connect);
 
+  /* Rankings > Top Requests: approve a request (same rules as Admin > Request processing), then back to the list */
+  if (isset($_POST['sentAdminSurvey']) && isset($_SESSION['ManagerId'])) {
+    $_SESSION['toast'] = adminApproveRequest($connect, (int)$_SESSION['ManagerId'], (int)$_POST['sentAdminSurvey']);
+    header('Location: rankings.php#topRequests'); exit;
+  }
+
 
 ?>
 
