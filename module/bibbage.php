@@ -499,8 +499,8 @@ function bibbagePlayersHtml($connect, $game) {
     elseif ($round && $status == BIBBAGE_PICK) { $state = bibbageMyPick($connect, $round, $p['id']) ? '<span class="cStatus started">Picked</span>' : '<span class="cStatus waiting">Choosing</span>'; }
     else { $state = ''; }
     $avatar = ((int)$p['card'] > 0)
-      ? '<div class="cardItem cardAvatar mini" style="background-image: url(DATA/CARD/'.(int)$p['card'].'_tn.jpg);"></div>'
-      : '<div class="cardItem cardAvatar mini cardAvatarDefault" style="background:#000;"></div>';
+      ? '<div class="cardItem cardAvatar" style="background-image: url(DATA/CARD/'.(int)$p['card'].'_tn.jpg);"></div>'
+      : '<div class="cardItem cardAvatar cardAvatarDefault" style="background:#000;"></div>';
     $host = ((int)$p['id'] == (int)$game['spiritmanager_ID'] && (int)$game['mode'] == BIBBAGE_MODE_GUILD) ? '<span class="cCat">Host</span>' : '';
     $html .= '<div class="cRow cMember">'.$avatar.'<span class="cMain"><span class="cMemName"><b>'.htmlspecialchars($p['name']).'</b>'.$host.'</span></span>'.$state.'</div>';
   }
