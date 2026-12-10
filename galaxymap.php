@@ -178,7 +178,7 @@ if ( isset($_GET["cid3"]) ){
 	var view = document.getElementById('gmapView'), map = document.getElementById('gmap');
 	if (!view || !map) { return; }
 	var levels = JSON.parse(map.dataset.levels), homes = JSON.parse(map.dataset.homes), zoom = 0;
-	try { var z = parseInt(localStorage.getItem('gmapZoom'), 10); if (z >= 0 && z < levels.length) { zoom = z; } } catch(e) {}
+	// always opens on the closest view (the planetary view); the player zooms out from there
 	function apply() {
 		var l = levels[zoom], sys = (l[0] === 'sys');
 		var gal = (l[0] === 'gal'), galEl = document.getElementById('gGalaxy');
@@ -192,7 +192,6 @@ if ( isset($_GET["cid3"]) ){
 		document.getElementById('gLevel').textContent = l[3];
 		document.getElementById('gZoomIn').disabled = (zoom <= 0);
 		document.getElementById('gZoomOut').disabled = (zoom >= levels.length - 1);
-		try { localStorage.setItem('gmapZoom', zoom); } catch(e) {}
 		if (gal) { return; }
 		var h = homes[l[0]], px = l[1];
 		var hx = h ? h[0] : 0, hy = h ? h[1] : 0;

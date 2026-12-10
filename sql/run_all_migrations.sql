@@ -504,11 +504,7 @@ ALTER TABLE `galaxystruct` ADD COLUMN IF NOT EXISTS `charted` tinyint(1) NOT NUL
 -- Placeholder rows (inserted only once):
 INSERT INTO `galaxystruct` (`galaxystructType_ID`, `galaxySector_ID`, `Active`, `structName`, `structAbrv`, `PosX`, `PosY`, `layer`, `size`, `home`)
 SELECT * FROM (
-SELECT 2 AS t, 1 AS sec, 1 AS act, 'Epheria' AS nm, '' AS ab, 0 AS px, -17 AS py, 'sys' AS lay, 3 AS sz, 0 AS hm
-UNION ALL SELECT 3, 1, 1, 'Epheria I',   'I',  -10, -14, 'sys', 1, 0
-UNION ALL SELECT 3, 1, 1, 'Epheria II',  'II',   9, -20, 'sys', 1, 0
-UNION ALL SELECT 3, 1, 1, 'Epheria III', 'III', -3, -25, 'sys', 1, 0
-UNION ALL SELECT 1, 1, 1, 'Omega Station', 'OM',  0, 8, 'star', 1, 1
+SELECT 1 AS t, 1 AS sec, 1 AS act, 'Omega Station' AS nm, 'OM' AS ab, 0 AS px, 8 AS py, 'star' AS lay, 1 AS sz, 1 AS hm
 UNION ALL SELECT 1, 1, 1, 'Old Junkyard',  'JY', -1, 7, 'star', 1, 0
 UNION ALL SELECT 2, 1, 1, 'Epheria',       '',    0, 0, 'star', 1, 0
 UNION ALL SELECT 3, 1, 1, 'Epheria I',     'I',  -4, -1, 'star', 1, 0
@@ -518,6 +514,10 @@ UNION ALL SELECT 4, 1, 1, 'Epheria system (Omega Station)', 'EP', 0, 8, 'sub', 1
 UNION ALL SELECT 1, 1, 1, 'Omega Station (Q3 OR 2-2)', 'OM', 17, 74, 'gal', 1, 1
 ) AS new_places
 WHERE NOT EXISTS (SELECT 1 FROM `galaxystruct` WHERE `layer` <> '');   -- only when no layered place exists yet (safe to run twice)
+
+-- The star and the planets belong to the star system view, not to the planetary view: remove the first placeholders of the planetary layer
+-- (only the rows named Epheria... of the star / planet kind; run once, safe to repeat)
+DELETE FROM `galaxystruct` WHERE `layer` = 'sys' AND `galaxystructType_ID` IN (2, 3) AND `structName` LIKE 'Epheria%';
 
 -- ============ summon_types ============
 -- Summon types: each one has its own token type and cost per summon (admin tools > Loot, tokens & summons > Summon types).

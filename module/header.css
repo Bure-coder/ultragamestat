@@ -3704,3 +3704,36 @@ img, svg, video, canvas{ max-width: 100%; }
   .hudEnergy{ position: relative; }
   .hudEnergy .energyTimer{ left: 0; margin: 0; position: absolute; right: 0; top: calc(50% + 8px); }
 }
+
+/* ---- "+" / "-" icons drawn with two bars so they are centred exactly (no font glyph) ---- */
+.cardItem.cardAvatar.btChooseCard:not(.picked):after{
+  background: linear-gradient(#3df5ff, #3df5ff) center / 16px 3px no-repeat, linear-gradient(#3df5ff, #3df5ff) center / 3px 16px no-repeat;
+  border-radius: 2px; content: ''; font-size: 0; height: 100%; left: 0; line-height: 0; top: 0; width: 100%;
+}
+.arenaList .cardItem.cardAvatar.btChooseCard:not(.picked):after{ background-size: 12px 2px, 2px 12px; line-height: 0; font-size: 0; }
+.button1.btIcon{ align-items: center; display: inline-flex; font-size: 0; justify-content: center; min-height: 32px; min-width: 34px; padding: 0; }
+.button1.btIcon::before{ background: linear-gradient(currentColor, currentColor) center / 14px 2px no-repeat, linear-gradient(currentColor, currentColor) center / 2px 14px no-repeat; content: ''; display: block; height: 14px; width: 14px; }
+.cAct .button1.small.btIcon{ font-size: 0; min-height: 28px; padding: 0; }
+.rfMore{ font-size: 0; position: relative; }
+.rfMore::before{ background: linear-gradient(currentColor, currentColor) center / 8px 2px no-repeat, linear-gradient(currentColor, currentColor) center / 2px 8px no-repeat; content: ''; inset: 0; position: absolute; }
+.btToggleRanking{ font-size: 0; }
+.btToggleRanking::before{ background: linear-gradient(currentColor, currentColor) center / 10px 2px no-repeat, linear-gradient(currentColor, currentColor) center / 2px 10px no-repeat; content: ''; display: inline-block; height: 12px; vertical-align: -1px; width: 12px; }
+.btToggleRanking.slideOpen::before{ background: linear-gradient(currentColor, currentColor) center / 10px 2px no-repeat; content: ''; font-size: 0; }
+.mapBtn{ font-size: 0; line-height: 0; padding: 0; position: relative; }
+.mapBtn::before, .mapBtn::after{ background: currentColor; border-radius: 1px; content: ''; left: 50%; position: absolute; top: 50%; transform: translate(-50%, -50%); }
+.mapBtn::before{ height: 2px; width: 12px; }
+#gZoomIn::after{ height: 12px; width: 2px; }
+#gZoomOut::after{ display: none; }
+
+/* Hero picker: level bottom-left, power bottom-right of the picture */
+.heroGrid .heroPickImg .heroLevel{ border-radius: 0 8px 0 0; left: 0; right: auto; }
+.heroPickImg .heroPow{ align-items: center; background: rgba(0,0,0,.75); border-radius: 8px 0 0 0; bottom: 0; color: #ffe45e; display: inline-flex; font-size: 11px; font-weight: bold; gap: 3px; padding: 1px 6px; position: absolute; right: 0; z-index: 1; }
+.heroPickImg .heroPow .statIcon{ height: 11px; width: 11px; }
+
+/* Codex cards: cost (top-left) and power (top-right) on the picture, in the list and in the details, like on the home page cards */
+.codexEntry .codexCardArt, .codexDetailArt{ position: relative; }
+.codexCardArt .cardCost, .codexCardArt .cardDmg, .codexDetailArt .cardCost, .codexDetailArt .cardDmg{ border-width: 2px; box-sizing: border-box; font: bold 16px/26px 'Share Tech Mono', 'Space Mono', monospace; height: 30px; min-width: 30px; padding: 0 4px; width: auto; border-radius: 15px; left: 6px; top: 6px; }
+.codexCardArt .cardDmg, .codexDetailArt .cardDmg{ left: auto; right: 6px; }
+.codexDetailArt .cardCost, .codexDetailArt .cardDmg{ font-size: 20px; height: 38px; line-height: 34px; min-width: 38px; border-radius: 19px; left: 10px; top: 10px; }
+.codexDetailArt .cardDmg{ left: auto; right: 10px; }
+.codexEntry .codexCardArt .cardDmg{ bottom: 6px; top: auto; }   /* the owned count (xN) takes the top-right corner of the list tile */

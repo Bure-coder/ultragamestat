@@ -210,7 +210,8 @@
                 // Falls back to the full image when a card has no _mid yet.
                 $cardId = (int)$row['galaxycard_ID'];
                 $cardImg = is_file(__DIR__.'/DATA/CARD/'.$cardId.'_mid.jpg') ? $cardId.'_mid.jpg' : $cardId.'.jpg';
-                $art = '<div class="codexArt codexCardArt" style="background-image: url(DATA/CARD/'.$cardImg.');"></div>';
+                $badges = $entry['unlocked'] ? '<div class="cardCost" title="Cost">'.(int)$row['Cost'].'</div><div class="cardDmg" title="Power">'.(int)$row['Dmg'].'</div>' : '';
+                $art = '<div class="codexArt codexCardArt" style="background-image: url(DATA/CARD/'.$cardImg.');">'.$badges.'</div>';
             ?>
               <button type="button" class="codexEntry tierLevel<?= $tier ?> <?= $locked ?>">
                 <?= $art ?>
@@ -218,7 +219,7 @@
                 <?php if ($entry['unlocked']) { ?><span class="codexEntryBadge">x<?= (int)$row['CardCount'] ?></span><?php } ?>
 
                 <template class="codexDetailTpl">
-                  <div class="codexDetailArt" style="background-image: url(DATA/CARD/<?= (int)$row['galaxycard_ID'] ?>.jpg);"></div>
+                  <div class="codexDetailArt" style="background-image: url(DATA/CARD/<?= (int)$row['galaxycard_ID'] ?>.jpg);"><?= $badges ?></div>
                   <div class="codexDetailInfo">
                     <div class="codexDetailCat">Card &middot; <span class="rarityLvl tierLevel<?= $tier ?>"><?= htmlspecialchars($RarityArray[$tier] ?? '') ?></span></div>
                     <h3 class="codexDetailTitle"><?= htmlspecialchars($row['cardName']) ?></h3>

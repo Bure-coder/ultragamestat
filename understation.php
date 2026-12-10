@@ -49,7 +49,7 @@
         <div class="heroPick" data-id="<?= (int)$unit['heroId'] ?>">
           <div class="heroPickImg" <?= $unit['img'] ? 'style="background-image: url(DATA/CARD/'.(int)$unit['img'].'_tn.jpg);"' : '' ?>>
               <?= $unit['img'] ? '<span class="heroPickHi" style="background-image: url(DATA/CARD/'.(int)$unit['img'].'_mid.jpg);"></span>' : '' ?>
-            <span class="heroOrder"></span><span class="heroLevel">Lv <?= (int)$unit['level'] ?></span>
+            <span class="heroOrder"></span><span class="heroLevel">Lv <?= (int)$unit['level'] ?></span><span class="heroPow" title="Power"><?= arenaIcon('power') ?> <?= (int)$unit['power'] ?></span>
           </div>
           <div class="heroPickName"><?= htmlspecialchars($unit['name']) ?></div>
           <div class="heroStats">
