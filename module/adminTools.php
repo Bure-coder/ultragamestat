@@ -203,20 +203,18 @@ function adminHandle($connect) {
   $cfg = adminPrepare($connect, $found[1]);
   $back = adminBackUrl($key, array_filter(['q' => $_POST['q'] ?? '', 'fv' => $_POST['fv'] ?? '']));
 
-  // Request processing: spend 1 token to give 1 support point to an answer (+1 XP), like the old panel on the profile page
+  // Request processing: spend ADMIN_APPROVE_ENERGY energy to give 1 support point to an answer (+1 XP), like the old panel on the profile page
   if ($action == 'approve' && ($cfg['custom'] ?? '') == 'requests') {
     $answerId = (int)($_POST['answerId'] ?? 0);
     $me = (int)($_SESSION['ManagerId'] ?? 0);
-    $res = mysqli_query($connect, "SELECT nbToken FROM spiritmanager WHERE SpiritManager_ID = $me");
-    $row = $res ? mysqli_fetch_assoc($res) : null;
     $ans = mysqli_query($connect, "SELECT surveyanswer_ID FROM surveyanswer WHERE surveyanswer_ID = $answerId AND SpiritManager_ID != $me");
-    if (!$row || (int)$row['nbToken'] < 1) { adminToast('You need a token to approve a request.'); }
-    elseif (!$ans || mysqli_num_rows($ans) < 1) { adminToast('This request is not available.'); }
+    if (!$ans || mysqli_num_rows($ans) < 1) { adminToast('This request is not available.'); }
+    elseif (!spendEnergy($connect, $me, ADMIN_APPROVE_ENERGY)) { adminToast('Not enough energy: approving a request costs '.ADMIN_APPROVE_ENERGY.'.'); }
     else {
       $chk = mysqli_query($connect, "SELECT galaxySurveySupport_ID FROM galaxysurveysupport WHERE spiritmanager_ID = $me AND surveyanswer_ID = $answerId");
       if ($chk && mysqli_num_rows($chk) > 0) { mysqli_query($connect, "UPDATE galaxysurveysupport SET tokenNb = tokenNb + 1, supportNb = supportNb + 1, DateEdit = NOW() WHERE spiritmanager_ID = $me AND surveyanswer_ID = $answerId"); }
       else { mysqli_query($connect, "INSERT INTO galaxysurveysupport (surveyanswer_ID, spiritmanager_ID, tokenNb, supportNb) VALUES ($answerId, $me, 1, 1)"); }
-      mysqli_query($connect, "UPDATE spiritmanager SET DateUpdated = NOW(), nbExp = nbExp + 1, nbToken = nbToken - 1 WHERE SpiritManager_ID = $me AND nbToken >= 1");
+      mysqli_query($connect, "UPDATE spiritmanager SET DateUpdated = NOW(), nbExp = nbExp + 1 WHERE SpiritManager_ID = $me");
       adminToast('Request approved.');
     }
     header('Location: '.adminBackUrl('requests')); exit;
@@ -348,13 +346,14 @@ function adminFormHtml($connect, $cfg, $key, $row, $hidden) {
 }
 
 // The editor page content
+const ADMIN_APPROVE_ENERGY = 5;   // energy paid to approve one request
 function adminRequestsHtml($connect) {
   $h = function($s) { return htmlspecialchars((string)$s, ENT_QUOTES); };
   $me = (int)($_SESSION['ManagerId'] ?? 0);
-  $tok = mysqli_query($connect, "SELECT nbToken FROM spiritmanager WHERE SpiritManager_ID = $me");
-  $tokens = ($tok && ($r = mysqli_fetch_assoc($tok))) ? (int)$r['nbToken'] : 0;
+  $en = regenEnergy($connect, $me);
+  $canPay = ($en['energy'] >= ADMIN_APPROVE_ENERGY);
   $html = '<div class="consolePanel adminPanel"><h2>Request processing</h2>'
-        . '<p class="taskDescr">Three random player requests. Spend a token to approve one as an admin (you have <b>'.$tokens.'</b>).</p><div class="taskList adminList">';
+        . '<p class="taskDescr">Three random player requests. Approving one as an admin costs <b>'.ADMIN_APPROVE_ENERGY.' energy</b> (you have <b>'.$en['energy'].'</b>).</p><div class="taskList adminList">';
   $res = mysqli_query($connect, "SELECT s.survey_ID, s.Title, s.Question, sa.surveyanswer_ID, sa.textAnswer, sm.ManagerName,
                                         (SELECT SUM(supportNb) FROM galaxysurveysupport gss WHERE gss.surveyanswer_ID = sa.surveyanswer_ID) AS SupportCount
                                  FROM survey s
@@ -370,7 +369,7 @@ function adminRequestsHtml($connect) {
            . '<div class="adminSupport" title="Support points"><span>Support</span><b>'.(int)$row['SupportCount'].'</b></div>'
            . '<form method="post" action="" class="taskActions"><input type="hidden" name="adminAction" value="approve"><input type="hidden" name="csrf" value="'.adminCsrf().'">'
            . '<input type="hidden" name="e" value="requests"><input type="hidden" name="answerId" value="'.(int)$row['surveyanswer_ID'].'">'
-           . '<button type="submit" class="button1 small'.($tokens < 1 ? ' disabled' : '').'"'.($tokens < 1 ? ' disabled' : '').'>Approve</button></form></div>';
+           . '<button type="submit" class="button1 small'.(!$canPay ? ' disabled' : '').'"'.(!$canPay ? ' disabled' : '').'>Approve</button></form></div>';
   }
   if (!$n) { $html .= '<p class="taskDescr">No request to process right now.</p>'; }
   return $html.'</div></div>';
