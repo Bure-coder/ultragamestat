@@ -195,7 +195,7 @@ if ( isset($_POST["sentAdminSurvey"]) ){
           btn.form.addEventListener("submit", function(e){ if (!input.value){ e.preventDefault(); setOpen(true); } });
         })();
       </script>
-      <button type="submit" class="button1 btSquare" title="Set as main character" aria-label="Set as main character">&#10003;</button>
+      <button type="submit" class="button1 btSquare" title="Set as main character" aria-label="Set as main character"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5.2 5.2L20 6.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </form>
   </div>
 

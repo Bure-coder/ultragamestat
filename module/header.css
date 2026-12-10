@@ -3639,3 +3639,6 @@ html{ scroll-behavior: smooth; }
 html, body{ max-width: 100%; overflow-x: clip; }
 .consolePanel, .storyLayout, .textBlock{ max-width: 100%; overflow-x: clip; }
 img, svg, video, canvas{ max-width: 100%; }
+.button1.btSquare{ padding: 0; }
+.button1.btSquare svg{ display: block; flex: none; height: 24px; width: 24px; }
+.avatarForm .button1.btSquare{ height: 44px; width: 44px; }
