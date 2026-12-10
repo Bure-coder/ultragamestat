@@ -171,7 +171,7 @@
     arenaFightPanel('Hero Battle',
                     '<div class="taskInfo"><span class="taskTitle">'.htmlspecialchars(heroOpponentName($open)).'</span>
                        <span class="taskDescr">Team power: '.heroTeamPower($oppTeam).'</span></div>'
-                    .heroTeamAvatars($oppTeam).'<span class="arenaVs">VS</span>'.heroTeamAvatars($myTeam),
+                    .heroTeamAvatars(array_reverse($oppTeam)).'<span class="arenaVs">VS</span>'.heroTeamAvatars($myTeam),
                     heroOpponentName($open), 'sentHeroFight', $open['gherobattle_ID'], $battle, 'heroField');
 
   } else if ($open) {
