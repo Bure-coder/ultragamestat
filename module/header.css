@@ -3603,8 +3603,8 @@ html{ scroll-behavior: smooth; }
 
 /* Header energy on wide screens: the recharge timer sits beside the value instead of squeezed under it */
 @media (min-width: 761px){
-  .hudEnergy{ align-content: center; column-gap: 12px; display: grid; grid-template-columns: auto auto; justify-content: start; row-gap: 5px; }
-  .hudEnergy .hudLbl{ grid-column: 1 / -1; margin: 0; }
+  .hudEnergy{ align-content: center; align-items: center; column-gap: 12px; display: grid; grid-template-columns: auto auto; justify-content: start; row-gap: 0; }
+  .hudEnergy .hudLbl{ grid-column: 1 / -1; margin-bottom: 3px; }
   .hudEnergy .energyTimer{ align-self: center; margin: 0; min-height: 0; }
   .subMenu.compact .hudEnergy{ row-gap: 0; }
 }
@@ -3686,3 +3686,21 @@ img, svg, video, canvas{ max-width: 100%; }
 .svItem, .svList{ min-width: 0; }
 .svMeta{ min-width: 0; }
 @media (max-width: 560px){ .svRow{ grid-template-columns: minmax(0, 1fr) 32px; } }
+
+/* Tablet widths: influence rows and survey trees give the title the room instead of squeezing it */
+@media (max-width: 900px){
+  .influenceRow{ flex-wrap: wrap; }
+  .influenceInfo{ flex: 1 1 60%; }
+  .influenceTitle{ overflow-wrap: anywhere; white-space: normal; }
+  .influenceBar, .influenceBars{ flex: 1 1 100%; margin-left: 40px; width: auto; }
+  .head, .row{ grid-template-columns: 24px minmax(0, 1fr) 58px 58px 58px; }
+  .title{ overflow-wrap: anywhere; white-space: normal; }
+}
+
+.svChip.svPath{ white-space: normal; }
+
+/* Phones: the energy value sits on the same line as the credits and the other values, the recharge timer hangs under it */
+@media (max-width: 760px){
+  .hudEnergy{ position: relative; }
+  .hudEnergy .energyTimer{ left: 0; margin: 0; position: absolute; right: 0; top: calc(50% + 8px); }
+}

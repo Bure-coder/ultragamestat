@@ -1390,14 +1390,6 @@ document.addEventListener('DOMContentLoaded', function() {
     }
   }
 ?>
-<script>
-  /* Compact secondary menu once the page is scrolled */
-  (function(){
-    var bar = document.getElementById("subMenu");
-    function check(){ var c = window.scrollY > 40; bar.classList.toggle("compact", c); document.body.classList.toggle("subCompact", c); }
-    window.addEventListener("scroll", check, {passive: true}); check();
-  })();
-</script>
 
 <?php if ($managerId <= 0){
   $loginError = $_SESSION["loginError"] ?? '';
