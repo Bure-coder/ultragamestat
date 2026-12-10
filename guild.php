@@ -2,8 +2,8 @@
   function guildAvatar($cardId){
     $id = (int)$cardId;
     return $id > 0
-      ? '<span class="cAvatar" style="background-image: url(DATA/CARD/'.$id.'_mid.jpg), url(DATA/CARD/'.$id.'_tn.jpg);"></span>'
-      : '<span class="cAvatar cAvatarDefault"></span>';
+      ? '<div class="cardItem cardAvatar" style="background-image: url(DATA/CARD/'.$id.'_tn.jpg);"></div>'
+      : '<div class="cardItem cardAvatar cardAvatarDefault" style="background:#000;"></div>';
   }
  
   $httpHost = $_SERVER['HTTP_HOST'] ?? $_SERVER['SERVER_NAME'];
