@@ -3865,3 +3865,27 @@ img, svg, video, canvas{ max-width: 100%; }
   .admVals.bare .admVal:first-child{ width: 40px; } .admVals.bare .admVal:nth-child(2){ width: 34px; } .admVals.bare .admVal:nth-child(3){ display: none; }
 }
 .admGhost{ visibility: hidden; }
+
+/* admin lists v2: real columns with one header row that stays on screen; the row cells line up under it */
+.admTree .admTreeRow, .admTree .admHead{ align-items: center; display: grid; gap: 0 10px; grid-template-columns: var(--cols); padding: 2px 8px; }
+.admTree .admTreeRow.child{ padding-left: 8px; }
+.admTree .admTreeRow.child .cMain{ padding-left: calc(var(--d, 1) * 18px + 8px); }
+.admTree .admTreeRow.child::before{ left: calc(var(--d, 1) * 18px - 2px); }
+.admTree .admTreeRow.child:not(:last-child)::after{ left: calc(var(--d, 1) * 18px - 2px); }
+.admTree .admTreeRow .cMain{ flex: none !important; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.admCell{ color: #cfeaf3; font-size: 12px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.admHead{ background: #071a20; border-bottom: 1px solid rgba(127,220,238,.45); color: #6fa6b3; font-size: 10px; letter-spacing: 1.2px; min-height: 28px; position: sticky; text-transform: uppercase; top: 46px; z-index: 5; }
+.admHead .cMain{ color: #6fa6b3; font-size: 10px; }
+.admHead .admCell{ color: #6fa6b3; font-size: 10px; }
+.admTree .admState.none{ background: transparent; box-shadow: none; }
+.admActs{ align-items: center; display: flex; gap: 6px; justify-content: flex-end; }
+.admGroup .cMain b{ color: #fff; }
+.admTree .admVals{ display: none; }
+@media (max-width: 700px){
+  .admTree .admTreeRow, .admTree .admHead{ grid-template-columns: var(--colsM); gap: 0 6px; padding: 2px 4px; }
+  .admTree .admCell.v3, .admTree .admCell.v4, .admTree .admCell.v5, .admTree .admCell.v6, .admTree .admCell.v7, .admTree .admCell.v8{ display: none; }
+  .admTree .admTreeRow .cMain{ font-size: 13px; }
+  .admHead{ top: 110px; }
+  .admEditLink{ padding: 1px 8px; }
+  .admIdTag{ display: none; }
+}

@@ -25,7 +25,8 @@ function adminConfig() {
       'surveycat' => ['label' => 'Categories', 'table' => 'surveycat', 'pk' => 'surveyCat_ID', 'order' => 'tierLevel, surveyCat_ID', 'search' => ['Title'],
         'list' => ['surveyCat_ID', 'Title', 'tierLevel', 'active'],
         'fields' => ['Title' => admF('Title'), 'tierLevel' => admF('Tier', 'int', ['default' => 1]), 'active' => admF('Active', 'bool', ['default' => 1])]],
-      'surveychoice' => ['label' => 'Choices', 'table' => 'surveychoice', 'pk' => 'surveyChoice_ID', 'order' => 'surveyChoice_ID DESC', 'search' => ['Title'], 'delete' => true,
+      'surveychoice' => ['label' => 'Choices', 'table' => 'surveychoice', 'pk' => 'surveyChoice_ID', 'order' => 'surveyChoice_ID', 'search' => ['Title'], 'delete' => true,
+        'group' => 'survey_ID', 'groupTable' => ['survey', 'survey_ID', 'Title', 'survey'],
         'list' => ['surveyChoice_ID', 'Title', 'survey_ID', 'nbPoint', 'rank'], 'filter' => 'survey_ID',
         'fields' => ['survey_ID' => admF('Survey', 'select', admLookup('survey', 'survey_ID', 'Title')), 'Title' => admF('Title'), 'nbPoint' => admF('Points', 'int'), 'rank' => admF('Rank', 'int'),
                      'series_ID' => admF('Series id', 'int'), 'galaxycard_ID' => admF('Card', 'select', $card), 'npcImg_ID' => admF('NPC image id', 'int'),
@@ -47,7 +48,7 @@ function adminConfig() {
         'list' => ['galaxycard_ID', 'cardName', 'className', 'tierLevel', 'galaxyFaction_ID', 'Cost', 'Dmg', 'active'], 'filter' => 'galaxyFaction_ID',
         'fields' => ['cardName' => admF('Name'), 'className' => admF('Class'), 'tierLevel' => admF('Tier / rarity', 'int', ['default' => 1]), 'galaxyFaction_ID' => admF('Faction', 'select', $faction),
                      'perkActivation' => admF('Perk activation'), 'perk' => admF('Perk'), 'Cost' => admF('Cost', 'int'), 'Dmg' => admF('Damage', 'int'), 'active' => admF('Active', 'bool', ['default' => 1])]],
-      'galaxyfaction' => ['label' => 'Factions', 'table' => 'galaxyfaction', 'pk' => 'galaxyfaction_ID', 'order' => 'galaxyfaction_ID', 'search' => ['Name'], 'tree' => 'Parent_ID', 'bare' => true,
+      'galaxyfaction' => ['label' => 'Factions', 'table' => 'galaxyfaction', 'pk' => 'galaxyfaction_ID', 'order' => 'galaxyfaction_ID', 'search' => ['Name'], 'tree' => 'Parent_ID', 'noIds' => true,
         'list' => ['galaxyfaction_ID', 'Name', 'Abrv', 'tierLevel', 'tierRank', 'Parent_ID', 'Active'],
         'fields' => ['Name' => admF('Name'), 'Abrv' => admF('Abbreviation'), 'tierLevel' => admF('Tier', 'int', ['default' => 1]), 'tierRank' => admF('Tier rank'),
                      'Parent_ID' => admF('Parent faction', 'select', admLookup('galaxyfaction', 'galaxyfaction_ID', 'Name') + ['where' => 'Parent_ID = 0']), 'Active' => admF('Active', 'bool', ['default' => 1])]],
@@ -325,7 +326,7 @@ function adminFormHtml($connect, $cfg, $key, $row, $hidden) {
       $html .= '<select name="f['.$h($col).']"><option value="0">'.($isParent ? '- none (top level) -' : '- none -').'</option>';
       foreach (adminOptions($connect, $spec) as $k => $l) {
         if ($isParent && (int)$k === $id) { continue; }
-        $html .= '<option value="'.$h($k).'"'.((string)$k === (string)$val ? ' selected' : '').'>'.$h($l).(($isParent && !empty($cfg['bare'])) ? '' : ' ('.$h($k).')').'</option>';
+        $html .= '<option value="'.$h($k).'"'.((string)$k === (string)$val ? ' selected' : '').'>'.$h($l).(($isParent && !empty($cfg['noIds'])) ? '' : ' ('.$h($k).')').'</option>';
       }
       $html .= '</select>';
     } else { $html .= '<input type="text" name="f['.$h($col).']" value="'.$h($val).'">'; }
@@ -431,51 +432,84 @@ function adminEditorHtml($connect, $key, $cfg) {
   }
   $html .= '<button type="submit" class="button1 small">Filter</button><a class="button1 small" href="'.$h(adminBackUrl($key, ['edit' => 0, 'q' => $q, 'fv' => $fv])).'">+ Add</a></form>';
 
-  // compact list for every editor: one row per record. An editor with a parent column ('tree') shows the rows as a tree, the children indented
-  // under their parent (the parent column itself is not shown)
+  // compact list for every editor: one row per record, the column names once in a header row that stays on screen while scrolling.
+  // An editor with a parent column ('tree') shows the rows as a tree (children indented under their parent), an editor with a 'group'
+  // (survey choices) shows its rows under the record of another table (their survey)
   $cols = $cfg['list'];
   $tc = $cfg['tree'] ?? '';
+  $grp = $cfg['group'] ?? '';   // column that points at the parent record of another table: the rows are grouped under it
   $linkCol = $cfg['link'] ?? '';   // a column that holds a login id: the row gets a "Login" link that opens in a new tab
   $activeCol = ''; foreach ($cols as $c) { if (strtolower($c) == 'active') { $activeCol = $c; break; } }
   $mainCol = $cols[1] ?? $cols[0];
+  $valCols = [];
+  foreach ($cols as $c) { if ($c !== $cfg['pk'] && $c !== $mainCol && $c !== $tc && $c !== $grp && $c !== $activeCol) { $valCols[] = $c; } }
+  $label = function($c) use ($cfg) { return isset($cfg['fields'][$c]) ? $cfg['fields'][$c]['label'] : $c; };
   $total = 0;
   $r = mysqli_query($connect, "SELECT COUNT(*) AS n FROM `{$cfg['table']}`$wsql");
   if ($r && ($t = mysqli_fetch_assoc($r))) { $total = (int)$t['n']; }
-  $r = mysqli_query($connect, "SELECT ".adminSelect($cfg)." FROM `{$cfg['table']}`$wsql ORDER BY {$cfg['order']} ".($tc ? 'LIMIT 500' : "LIMIT $per OFFSET ".($page * $per)));
+  $unpaged = ($tc || $grp);
+  $r = mysqli_query($connect, "SELECT ".adminSelect($cfg)." FROM `{$cfg['table']}`$wsql ORDER BY {$cfg['order']} ".($unpaged ? 'LIMIT 500' : "LIMIT $per OFFSET ".($page * $per)));
   $rows = [];
   while ($r && ($row = mysqli_fetch_assoc($r))) { $rows[] = $row; }
 
   $value = function($c, $val) use ($connect, $cfg, $h) {   // compact text of a cell, '' when there is nothing to show
     $spec = $cfg['fields'][$c] ?? null;
-    if ($spec && $spec['type'] == 'bool') { return $val ? $h($spec['label']) : ''; }
+    if ($spec && $spec['type'] == 'bool') { return $val ? 'Yes' : ''; }
     if ($spec && $spec['type'] == 'select') { $o = adminOptions($connect, $spec); return (int)$val === 0 ? '' : (isset($o[$val]) ? $h($o[$val]) : $h($val)); }
     $t = (string)$val;
     return $h(mb_strlen($t) > 40 ? mb_substr($t, 0, 40).'…' : $t);
   };
-  $line = function($row, $depth, $nbKids) use ($cfg, $cols, $mainCol, $tc, $activeCol, $linkCol, $key, $q, $fv, $page, $h, $value) {
+  $nv = count($valCols);
+  $cells = function($vals) use ($nv) {   // the value cells of a row, one per column even when empty so that the columns line up
+    $o = '';
+    for ($i = 0; $i < $nv; $i++) { $o .= '<span class="admCell v'.($i + 1).'">'.($vals[$i] ?? '').'</span>'; }
+    return $o;
+  };
+  $tail = function($on, $login, $editUrl) use ($activeCol, $linkCol, $h) {   // state dot + buttons
+    return ($activeCol !== '' ? '<span class="admState '.($on === null ? 'none' : ($on ? 'on' : 'off')).'"></span>' : '<span></span>').
+      '<span class="admActs">'.
+      ($linkCol ? ($login ? '<a class="admEditLink" href="'.$h($login).'" target="_blank" rel="noopener" title="Open the game as this player in a new tab">Login</a>' : '<span class="admEditLink admGhost">Login</span>') : '').
+      '<a class="admEditLink" href="'.$h($editUrl).'">Edit</a></span>';
+  };
+  $line = function($row, $depth, $nbKids) use ($cfg, $valCols, $mainCol, $activeCol, $linkCol, $key, $q, $fv, $page, $h, $value, $cells, $tail) {
     $id = (int)$row[$cfg['pk']];
     $on = ($activeCol === '') ? true : !empty($row[$activeCol]);
-    $vals = '';
-    foreach ($cols as $c) {
-      if ($c === $cfg['pk'] || $c === $mainCol || $c === $tc || $c === $activeCol) { continue; }
-      $v = $value($c, $row[$c]);
-      if ($v === '') { continue; }
-      $lab = isset($cfg['fields'][$c]) ? $cfg['fields'][$c]['label'] : $c;
-      $vals .= '<span class="admVal" title="'.$h($lab).'">'.(empty($cfg['bare']) ? '<i>'.$h($lab).'</i> ' : '').$v.'</span>';
-    }
+    $vals = [];
+    foreach ($valCols as $c) { $vals[] = $value($c, $row[$c]); }
     $name = $value($mainCol, $row[$mainCol] ?? '');
     $edit = adminBackUrl($key, array_filter(['edit' => $id, 'q' => $q, 'fv' => $fv, 'p' => $page ?: '']));
+    $login = ($linkCol && ($row[$linkCol] ?? '') !== '') ? adminInviteLink($row[$linkCol]) : '';
     return '<div class="cRow admTreeRow '.($depth ? 'child' : 'parent').($on ? '' : ' off').'" style="--d:'.(int)$depth.'">
-        <span class="cMain"><b>'.($name !== '' ? $name : '#'.$id).'</b>'.($nbKids ? '<span class="admKids" title="Sub-items">'.(int)$nbKids.'</span>' : '').(empty($cfg['bare']) ? '<span class="admIdTag">#'.$id.'</span>' : '').'</span>
-        <span class="admVals'.(empty($cfg['bare']) ? '' : ' bare').'">'.$vals.'</span>'.
-        ($activeCol !== '' ? '<span class="admState '.($on ? 'on' : 'off').'" title="'.($on ? 'Active' : 'Inactive').'"></span>' : '').
-        ($linkCol ? ((($row[$linkCol] ?? '') !== '') ? '<a class="admEditLink" href="'.$h(adminInviteLink($row[$linkCol])).'" target="_blank" rel="noopener" title="Open the game as this player in a new tab">Login</a>' : '<span class="admEditLink admGhost">Login</span>') : '').
-        '<a class="admEditLink" href="'.$h($edit).'">Edit</a>
-      </div>';
+        <span class="cMain"><b>'.($name !== '' ? $name : '#'.$id).'</b>'.($nbKids ? '<span class="admKids" title="Sub-items">'.(int)$nbKids.'</span>' : '').'<span class="admIdTag">#'.$id.'</span></span>'
+        .$cells($vals).$tail($on, $login, $edit).'</div>';
   };
 
-  $html .= '<div class="consolePanel admPanel admListPanel"><div class="cList admTree">';
-  if ($tc) {
+  // the header: the name of every column, once
+  $head = '<div class="cRow admHead"><span class="cMain">'.$h($label($mainCol)).'</span>';
+  foreach ($valCols as $i => $c) { $head .= '<span class="admCell v'.($i + 1).'" title="'.$h($label($c)).'">'.$h($label($c)).'</span>'; }
+  $head .= '<span></span><span></span></div>';
+  $tpl = 'minmax(0, 2.4fr) repeat('.max(1, $nv).', minmax(0, 1fr)) 14px '.($linkCol ? '128px' : '60px');
+  $tplM = 'minmax(0, 1.6fr) repeat('.max(1, min($nv, 2)).', minmax(0, 1fr)) 12px '.($linkCol ? '112px' : '52px');
+  if ($nv == 0) { $tpl = 'minmax(0, 1fr) 14px '.($linkCol ? '128px' : '60px'); $tplM = $tpl; }
+
+  $html .= '<div class="consolePanel admPanel admListPanel"><div class="cList admTree" style="--cols: '.$tpl.'; --colsM: '.$tplM.'">'.$head;
+  if ($grp) {   // rows grouped under their record of another table
+    $gt = $cfg['groupTable'];   // [table, id column, title column, editor key]
+    $byG = []; foreach ($rows as $row) { $byG[(int)$row[$grp]][] = $row; }
+    $titles = [];
+    if ($byG) {
+      $ids = implode(',', array_map('intval', array_keys($byG)));
+      $gr = mysqli_query($connect, "SELECT `{$gt[1]}` AS i, `{$gt[2]}` AS t FROM `{$gt[0]}` WHERE `{$gt[1]}` IN ($ids)");
+      while ($gr && ($g = mysqli_fetch_assoc($gr))) { $titles[(int)$g['i']] = (string)$g['t']; }
+    }
+    ksort($byG);
+    foreach ($byG as $gid => $items) {
+      $editG = adminBackUrl($gt[3], ['edit' => $gid]);
+      $html .= '<div class="cRow admTreeRow parent admGroup" style="--d:0"><span class="cMain"><b>'.($gid > 0 && isset($titles[$gid]) ? $h($titles[$gid]) : 'No '.$h(strtolower($label($grp)))).'</b><span class="admKids" title="Items">'.count($items).'</span>'.($gid > 0 ? '<span class="admIdTag">#'.$gid.'</span>' : '').'</span>'
+             .$cells([]).$tail(null, '', $editG).'</div>';
+      foreach ($items as $row) { $html .= $line($row, 1, 0); }
+    }
+  } elseif ($tc) {
     $byId = []; foreach ($rows as $row) { $byId[(int)$row[$cfg['pk']]] = true; }
     $kids = []; $tops = [];
     foreach ($rows as $row) {
@@ -493,8 +527,8 @@ function adminEditorHtml($connect, $key, $cfg) {
   }
   if (!$rows) { $html .= '<div class="cRow"><span class="cMain"><span class="cSub">Nothing found.</span></span></div>'; }
   $html .= '</div>';
-  $pages = $tc ? 1 : (int)ceil($total / $per);
-  $html .= '<div class="admPager"><span class="admPageInfo">'.($tc ? count($rows) : $total).' row'.(($tc ? count($rows) : $total) == 1 ? '' : 's').($pages > 1 ? ' &middot; page '.($page + 1).' / '.$pages : '').'</span>';
+  $pages = $unpaged ? 1 : (int)ceil($total / $per);
+  $html .= '<div class="admPager"><span class="admPageInfo">'.($unpaged ? count($rows) : $total).' row'.(($unpaged ? count($rows) : $total) == 1 ? '' : 's').($pages > 1 ? ' &middot; page '.($page + 1).' / '.$pages : '').'</span>';
   if ($pages > 1) {
     $html .= '<span class="admPageBtns">';
     $html .= ($page > 0)
