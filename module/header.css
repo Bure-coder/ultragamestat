@@ -3789,7 +3789,12 @@ img, svg, video, canvas{ max-width: 100%; }
   .rankingList .colStatBar{ width: 56px; }
   .rankingList .colStatBar.small{ width: 40px; }
   .rankingList td, .rankingList th{ padding-left: 4px; padding-right: 4px; }
-  .rankingList .choiceBlock .cardItem.cardAvatar{ display: none; }
+  .rankingList .choiceBlock .cardItem.cardAvatar{ height: 36px; margin-right: 6px; min-width: 36px; width: 36px; }
   .rankingList .button1.small{ min-width: 0; padding-left: 10px; padding-right: 10px; }
   .rankingList form.formStyle{ flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+}
+
+/* desktop: the choice picture opens to the right of the magnifier */
+@media (min-width: 561px){
+  .smallIcon img{ left: calc(100% + 10px); top: 50%; transform: translateY(-50%); }
 }
