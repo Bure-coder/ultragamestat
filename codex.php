@@ -230,7 +230,9 @@
                       <div><span>Owned</span><b><?= (int)$row['CardCount'] ?></b></div>
                     </div>
                     <?php if ($row['perk'] != '') { ?>
-                      <p class="codexDetailText"><b class="codexPerk"><?= $row['perkActivation'] != '' ? htmlspecialchars($row['perkActivation']).': ' : 'Perk: ' ?></b><?= htmlspecialchars($row['perk']) ?></p>
+                      <?php /* card perk hidden for now:
+<p class="codexDetailText"><b class="codexPerk"><?= $row['perkActivation'] != '' ? htmlspecialchars($row['perkActivation']).': ' : 'Perk: ' ?></b><?= htmlspecialchars($row['perk']) ?></p>
+                      */ ?>
                     <?php } ?>
                     <?php if (!$entry['unlocked']) { ?><p class="codexLockedText">Summon this card to add it to your collection.</p><?php } ?>
                   </div>
