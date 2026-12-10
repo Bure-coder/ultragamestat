@@ -3761,5 +3761,5 @@ img, svg, video, canvas{ max-width: 100%; }
 
 /* guild lists use the standard (not mini) card avatar */
 .cRow.cMember{ align-items: center; }
-.cMember .cardAvatar, .cLog .cardAvatar{ flex: none; }
-@media (max-width: 560px){ .cMember .cardAvatar, .cLog .cardAvatar{ height: 48px; min-width: 48px; width: 48px; } .cMember .cDate{ margin-left: 62px; } }
+.cMember .cardAvatar{ flex: none; }
+@media (max-width: 560px){ .cMember .cardAvatar{ height: 48px; min-width: 48px; width: 48px; } .cMember .cDate{ margin-left: 62px; } }

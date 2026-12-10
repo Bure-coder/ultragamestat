@@ -268,7 +268,10 @@
           $nbLog = 0;
           while ($resultLog && ($l = mysqli_fetch_assoc($resultLog))) {
             $nbLog++;
-            echo '<div class="cRow cLog cLogAct">'.guildAvatar($l['galaxycard_ID']);
+            echo '<div class="cRow cLog cLogAct">';
+            echo $l['galaxycard_ID'] > 0
+              ? '<div class="cardItem cardAvatar mini" style="background-image: url(DATA/CARD/'.(int)$l['galaxycard_ID'].'_tn.jpg);"></div>'
+              : '<div class="cardItem cardAvatar mini cardAvatarDefault" style="background:#000;"></div>';
             echo '<span class="cMain"><b>'.htmlspecialchars($l['ManagerName']).'</b><span class="cSub">'.($l['isFight'] ? 'Fought' : 'Threw a bomb at').' '.htmlspecialchars($row['Name']).'</span></span>
                   <span class="cPts">+'.(int)$l['totalDamage'].' DMG</span>
                   <span class="cDate" title="'.date("Y-m-d - H:i", strtotime($l['DateCreated'])).'">'.timeAgo($l['DateCreated']).'</span>
@@ -281,7 +284,10 @@
           foreach ($ranks as $i => $r) {
             $w = max(6, round($r['totalDamage'] / $topDamage * 100));
             echo '<div class="cRow cLog'.((int)$r['spiritmanager_ID'] == (int)$managerId ? ' cMe' : '').'">
-                    <span class="cRank rank'.($i + 1).'">'.($i + 1).'</span>'.guildAvatar($r['galaxycard_ID']);
+                    <span class="cRank rank'.($i + 1).'">'.($i + 1).'</span>';
+            echo $r['galaxycard_ID'] > 0
+              ? '<div class="cardItem cardAvatar mini" style="background-image: url(DATA/CARD/'.(int)$r['galaxycard_ID'].'_tn.jpg);"></div>'
+              : '<div class="cardItem cardAvatar mini cardAvatarDefault" style="background:#000;"></div>';
             echo '  <span class="cMain"><b>'.htmlspecialchars($r['ManagerName']).'</b><span class="cSub">'.(int)$r['totalClaim'].' bomb'.($r['totalClaim'] == 1 ? '' : 's').' &middot; '.(int)$r['totalFights'].' fight'.($r['totalFights'] == 1 ? '' : 's').'</span></span>
                     <span class="cBar"><span class="statBar" style="width:'.$w.'%">'.number_format((int)$r['totalDamage']).'</span></span>
                     <span class="cDate">'.round($r['totalDamage'] / max(1, $sumDamage) * 100).'%</span>
