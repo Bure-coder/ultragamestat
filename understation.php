@@ -147,13 +147,13 @@
   function barClass(u) { var p = u.hp / u.maxHp; return p > .5 ? '' : (p > .25 ? ' mid' : ' low'); }
 
   function unitHtml(u, isHero, st) {
-    var img = isHero ? (u.img ? 'DATA/CARD/' + u.img + '_tn.jpg' : '') : 'DATA/RAID/' + u.raidId + '.png';
+    var img = isHero ? (u.img ? 'DATA/CARD/' + u.img + '_mid.jpg' : '') : 'DATA/RAID/' + u.raidId + '.png';
     var cls = 'uUnit ' + (isHero ? 'uHero' : 'uEnemy') + (u.hp <= 0 ? ' uDown' : '') + (isHero && canAct(st, u) ? ' uActive' : '')
             + (isHero && st.acted.indexOf(u.key) >= 0 && u.hp > 0 ? ' uActed' : '') + (u.spread ? ' uBoss' : '');
     var atk = '<span title="Melee hits">' + ico('melee') + u.mHits + '&times;</span>' + (u.rHits > 0 ? '<span title="Ranged hits">' + ico('ranged') + u.rHits + '&times;</span>' : '')
             + (u.spread ? '<span title="Melee hits are spread over all heroes">spread</span>' : '');
     return '<div class="' + cls + '" data-key="' + u.key + '">'
-         + '<div class="uPortrait">' + (img ? '<img src="' + img + '" alt="" onerror="this.style.visibility=\'hidden\'">' : '') + '</div>'
+         + '<div class="uPortrait">' + (img ? '<img src="' + img + '" alt="" onerror="' + (isHero ? 'if(!this.dataset.f){this.dataset.f=1;this.src=this.src.replace(\'_mid\',\'_tn\');return;}' : '') + 'this.style.visibility=\'hidden\'">' : '') + '</div>'
          + '<div class="uName">' + esc(u.name) + '</div>'
          + '<div class="uBar' + barClass(u) + '"><span style="width:' + Math.max(0, 100 * u.hp / u.maxHp) + '%"></span><i class="uBarPrev"></i></div>'
          + '<div class="uHp">' + u.hp + ' / ' + u.maxHp + '</div>'
