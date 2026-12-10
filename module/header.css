@@ -403,51 +403,49 @@ a{ color:#000; text-decoration:none; }
 
 
 .button1{
-  align-items: center;
   background: linear-gradient(180deg, rgba(61,245,255,.10), rgba(61,245,255,.02)), #0b1417;
-  border: 0;
+  border: 1px solid rgba(61,245,255,.45);
   border-radius: 10px;
-  box-shadow: inset 0 0 0 2px rgba(61,245,255,.45);
-  box-sizing: border-box;
+  box-sizing: content-box;
   color: #3df5ff;
   cursor: pointer;
   display: inline-flex;
-  font: bold 14px 'Space Mono', monospace;
   justify-content: center;
-  letter-spacing: .5px;
+  align-items: center;
+  height: 50px;
+  margin: 10px 0;
+  padding: 0 20px;
   margin: 0;
-  min-height: 38px;
   min-width: 120px;
-  padding: 7px 20px;
-  position: relative;
+  transition: all 0.3s;
+
+  font: 18px Arial;
   text-align: center;
-  text-decoration: none;
-  transition: background-color .25s, color .25s, box-shadow .25s;
+  position: relative;
 }
 
-.button1:hover:not(.disabled), .button1:active:not(.disabled), .button1.active{
-  background: #3df5ff;
-  box-shadow: inset 0 0 0 2px #3df5ff, 0 0 12px rgba(61,245,255,.55);
-  color: #041418;
+.button1:hover, .button1:active, .button1.active{
+  background: linear-gradient(180deg, rgba(61,245,255,.28), rgba(61,245,255,.12)), #0b1417;
+  border-color: #3df5ff;
+  color: #fff;
 }
 
-.button1.small{
-  font-size: 12px;
-  min-height: 28px;
-  min-width: 80px;
-  padding: 4px 12px;
-}
-
-.button1.small.btIcon{
+.button1.small{ 
   font-size: 16px;
+  height: 25px;
+  padding: 0 10px;
+  min-width: 80px;
+}
+
+.button1.small.btIcon{ 
+  font-size: 20px;
   min-width: 0;
 }
 
 .button1.disabled{
   background: #0b1417;
-  box-shadow: inset 0 0 0 2px rgba(61,245,255,.15);
+  border: 1px solid rgba(61,245,255,.15);
   color: #4d6a6e;
-  cursor: not-allowed;
 }
 
 .button1.btInvestigate{ display: none; }
@@ -1725,6 +1723,7 @@ body.lootDrawerOpen #lootDrawerToggle { left: min(400px, 85vw); }
   min-width: 0;
   padding: 6px 16px;
   text-decoration: none;
+  text-transform: uppercase;
   transition: background-color .25s, color .25s, box-shadow .25s;
 }
 .storyLayout .button1:not(.btSelectChoice):hover, .consolePanel .button1:hover, .ctnCardDetail.choiceDetail .button1:hover, .codexDetail .button1:hover:not(:disabled), .nodeEdit .button1:hover{
@@ -2930,8 +2929,8 @@ body.lootDrawerOpen.subCompact #lootDrawerToggle{ top: 4px; }
 
 /* Leave guild */
 .guildLeave{ margin: 10px 4px 0; text-align: right; }
-.button1.small.btDanger{ background: #6e1d1d; box-shadow: inset 0 0 0 2px #a02a2a; color: #f3caca; }
-.button1.small.btDanger:hover, .button1.small.btDanger:active{ background: #8a2525; box-shadow: inset 0 0 0 2px #c43a3a; color: #fff; }
+.button1.small.btDanger{ background: #6e1d1d; border-color: #a02a2a; color: #f3caca; }
+.button1.small.btDanger:hover, .button1.small.btDanger:active{ background: #8a2525; border-color: #c43a3a; color: #fff; box-shadow: none; }
 
 /* Guild raid */
 .raidBoss{ align-items: stretch; display: flex; gap: 16px; margin: 8px 0 12px; }
@@ -3003,8 +3002,8 @@ body.lootDrawerOpen.subCompact #lootDrawerToggle{ top: 4px; }
 .rfBoss{ align-items: center; background: radial-gradient(ellipse at center, rgba(160,40,40,.35), rgba(26,11,11,.9) 70%); display: flex; flex-direction: column; gap: 6px; padding: 14px 12px 10px; }
 .rfBossPic{ aspect-ratio: 167 / 214; background: center / contain no-repeat; border: 1px solid #6e1d1d; border-radius: 8px; box-shadow: 0 0 28px rgba(255,70,70,.4); height: 280px; }
 .rfBoss b{ font-size: 18px; }
-a.button1.rfCancel{ background: #5a1a1a !important; box-shadow: inset 0 0 0 2px #a02a2a !important; color: #f3caca !important; text-decoration: none; }
-a.button1.rfCancel:hover{ background: #7a2222 !important; box-shadow: inset 0 0 0 2px #d04040 !important; color: #fff !important; }
+a.button1.rfCancel{ background: #5a1a1a !important; border-color: #a02a2a !important; color: #f3caca !important; text-decoration: none; }
+a.button1.rfCancel:hover{ background: #7a2222 !important; border-color: #d04040 !important; color: #fff !important; }
 .rfResult{ margin-top: 26px; }
 .rfResult .button1{ margin-top: 22px; }
 @media (max-width: 560px){ .raidPic{ height: auto; width: 130px; } .raidBoss{ flex-direction: row; } .rfBossPic{ height: 200px; } }
@@ -3574,6 +3573,6 @@ html{ scroll-behavior: smooth; }
 .admBar .admField{ min-width: 160px; }
 .admNote{ color: #9bb4d4; font-size: 13px; margin: 8px 0; }
 .admLink{ background: #0b1417; border: 1px solid rgba(127,220,238,.4); box-sizing: border-box; color: #e8f6fb; margin-top: 4px; max-width: 100%; padding: 7px 8px; width: min(520px, 100%); }
-.admDelete{ background: #3a1010; box-shadow: inset 0 0 0 2px #a33; color: #f99; margin-top: 8px; }
+.admDelete{ background: #3a1010; border-color: #a33; color: #f99; margin-top: 8px; }
 @media (max-width: 560px){ .admNavGroup{ display: none; } .admNav a{ font-size: 11px; } }
 .admList .statRow > span, .admList .statRow > span.lead{ text-align: left !important; }
