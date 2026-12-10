@@ -504,8 +504,8 @@ ALTER TABLE `galaxystruct` ADD COLUMN IF NOT EXISTS `charted` tinyint(1) NOT NUL
 -- Placeholder rows (inserted only once):
 INSERT INTO `galaxystruct` (`galaxystructType_ID`, `galaxySector_ID`, `Active`, `structName`, `structAbrv`, `PosX`, `PosY`, `layer`, `size`, `home`)
 SELECT * FROM (
-SELECT 1 AS t, 1 AS sec, 1 AS act, 'Omega Station' AS nm, 'OM' AS ab, 0 AS px, 8 AS py, 'star' AS lay, 1 AS sz, 1 AS hm
-UNION ALL SELECT 1, 1, 1, 'Old Junkyard',  'JY', -1, 7, 'star', 1, 0
+SELECT 1 AS t, 1 AS sec, 1 AS act, 'Omega Station' AS nm, 'OM' AS ab, 0 AS px, 16 AS py, 'star' AS lay, 1 AS sz, 1 AS hm
+UNION ALL SELECT 1, 1, 1, 'Old Junkyard',  'JY', -2, 15, 'star', 1, 0
 UNION ALL SELECT 2, 1, 1, 'Epheria',       '',    0, 0, 'star', 1, 0
 UNION ALL SELECT 3, 1, 1, 'Epheria I',     'I',  -4, -1, 'star', 1, 0
 UNION ALL SELECT 3, 1, 1, 'Epheria II',    'II',  4, -4, 'star', 1, 0
@@ -518,6 +518,10 @@ WHERE NOT EXISTS (SELECT 1 FROM `galaxystruct` WHERE `layer` <> '');   -- only w
 -- The star and the planets belong to the star system view, not to the planetary view: remove the first placeholders of the planetary layer
 -- (only the rows named Epheria... of the star / planet kind; run once, safe to repeat)
 DELETE FROM `galaxystruct` WHERE `layer` = 'sys' AND `galaxystructType_ID` IN (2, 3) AND `structName` LIKE 'Epheria%';
+
+-- The stations orbit the star at the edge of the system, much further out than the outermost planet (about 6 spaces): move the first placeholders
+UPDATE `galaxystruct` SET `PosX` = 0, `PosY` = 16 WHERE `layer` = 'star' AND `structName` = 'Omega Station' AND `PosY` = 8;
+UPDATE `galaxystruct` SET `PosX` = -2, `PosY` = 15 WHERE `layer` = 'star' AND `structName` = 'Old Junkyard' AND `PosY` = 7;
 
 -- ============ summon_types ============
 -- Summon types: each one has its own token type and cost per summon (admin tools > Loot, tokens & summons > Summon types).
