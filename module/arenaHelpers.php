@@ -56,8 +56,8 @@
       </div>
 
       <div class="arenaField <?= $fieldClass ?>">
-        <div class="arenaSide"><h4>You</h4><div id="arenaMy" class="arenaCards"></div><div id="arenaMyDiscard" class="arenaDiscard"></div></div>
-        <div class="arenaSide"><h4><?= htmlspecialchars($oppName) ?></h4><div id="arenaOpp" class="arenaCards"></div><div id="arenaOppDiscard" class="arenaDiscard"></div></div>
+        <div class="arenaSide"><div id="arenaMy" class="arenaCards"></div><div id="arenaMyDiscard" class="arenaDiscard"></div></div>
+        <div class="arenaSide"><div id="arenaOpp" class="arenaCards"></div><div id="arenaOppDiscard" class="arenaDiscard"></div></div>
       </div>
 
       <form method="post" action="" class="formStyle arenaControls">
