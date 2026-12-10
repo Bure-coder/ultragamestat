@@ -3798,3 +3798,14 @@ img, svg, video, canvas{ max-width: 100%; }
 @media (min-width: 561px){
   .smallIcon img{ left: calc(100% + 10px); top: 50%; transform: translateY(-50%); }
 }
+
+/* admin lists: pager and player login links */
+.admPager{ align-items: center; display: flex; flex-wrap: wrap; gap: 12px 18px; justify-content: space-between; margin: 14px 0 6px; }
+.admPageInfo{ color: #9bb4d4; font-size: 14px; letter-spacing: .5px; }
+.admPageBtns{ display: inline-flex; gap: 10px; }
+.consolePanel .admPageBtn, .admPageBtn{ align-items: center; display: inline-flex; font-size: 16px; justify-content: center; letter-spacing: 1px; min-height: 40px; min-width: 120px; padding: 0 20px; text-decoration: none; }
+.admPageBtn.disabled{ cursor: default; opacity: .4; pointer-events: none; }
+.admLinkCell{ align-items: center; display: flex; gap: 8px; min-width: 0; }
+.admLinkCell .admLink{ flex: 1 1 auto; margin: 0; min-width: 0; width: auto; }
+.admLinkCell .admCopy{ flex: none; }
+@media (max-width: 700px){ .admPager{ justify-content: center; } }

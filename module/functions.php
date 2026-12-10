@@ -765,8 +765,8 @@ function mainMenuLinks($storyProgress, $codexOpen, $hasGuild, $liveSetting, $sho
   }
   if ($codexOpen) { $links[] = ['codex', 'codex.php', 'Codex', ['codex']]; }
   if ($hasGuild) { $links[] = ['guild', 'guild.php', 'Guild', ['guild']]; }
-  if ($showAdmin) { $links[] = ['admin', 'admin.php', 'Admin', ['admin']]; }   // admins only
-  if ($showStats) { $links[] = ['stats', 'stats.php', 'Stats', ['stats']]; }   // super admin only, last
+  if ($showStats) { $links[] = ['stats', 'stats.php', 'Stats', ['stats']]; }   // super admin only
+  if ($showAdmin) { $links[] = ['admin', 'admin.php', 'Admin', ['admin']]; }   // admins only, last
   return $links;
 }
 

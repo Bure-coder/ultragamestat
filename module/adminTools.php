@@ -99,7 +99,7 @@ function adminConfig() {
                      'pending' => admF('Pending notice', 'bool')]],
     ]],
     'players' => ['title' => 'Players', 'super' => true, 'items' => [
-      'spiritmanager' => ['label' => 'Players', 'table' => 'spiritmanager', 'pk' => 'SpiritManager_ID', 'order' => 'SpiritManager_ID', 'search' => ['ManagerName', 'uuid'], 'invite' => true,
+      'spiritmanager' => ['label' => 'Players', 'table' => 'spiritmanager', 'pk' => 'SpiritManager_ID', 'order' => 'SpiritManager_ID', 'search' => ['ManagerName', 'uuid'], 'invite' => true, 'link' => 'uuid',
         'list' => ['SpiritManager_ID', 'ManagerName', 'nbCredit', 'nbExp', 'storyProgress', 'DateLogin', 'Active'],
         'fields' => ['ManagerName' => admF('Name'), 'Active' => admF('Active', 'bool', ['default' => 1]), 'nbCredit' => admF('Credits', 'int'), 'nbExp' => admF('Experience', 'int'),
                      'nbEnergy' => admF('Energy', 'int'), 'maxEnergy' => admF('Max energy', 'int', ['default' => 50]), 'nbToken' => admF('Tokens', 'int'), 'storyProgress' => admF('Story progress', 'int'),
@@ -107,7 +107,9 @@ function adminConfig() {
                      'mapColor' => admF('Map color (hex, no #)'), 'uuid' => admF('Login id', 'readonly'), 'DateLogin' => admF('Last login', 'readonly'), 'DateAdded' => admF('Created', 'readonly')]],
     ]],
   ];
+  $c = ['players' => $c['players']] + $c;   // the player manager is the first section
   return $c;
+
 }
 
 function adminCsrf() {
@@ -414,19 +416,38 @@ function adminEditorHtml($connect, $key, $cfg) {
   if ($r && ($t = mysqli_fetch_assoc($r))) { $total = (int)$t['n']; }
   $r = mysqli_query($connect, "SELECT ".adminSelect($cfg)." FROM `{$cfg['table']}`$wsql ORDER BY {$cfg['order']} LIMIT $per OFFSET ".($page * $per));
   $cols = $cfg['list'];
-  $tpl = '56px repeat('.max(1, count($cols) - 1).', minmax(90px, 1fr)) 60px';
+  $linkCol = $cfg['link'] ?? '';   // a column that holds a login id: the list shows the player's login link with a Copy button
+  $tpl = '56px repeat('.max(1, count($cols) - 1).', minmax(90px, 1fr))'.($linkCol ? ' minmax(260px, 2fr)' : '').' 60px';
   $html .= '<div class="statList admList" style="--cols: '.$tpl.'"><div class="statRow statHead">';
   foreach ($cols as $c) { $html .= '<span>'.$h(isset($cfg['fields'][$c]) ? $cfg['fields'][$c]['label'] : 'ID').'</span>'; }
+  if ($linkCol) { $html .= '<span>Login link</span>'; }
   $html .= '<span></span></div>';
   while ($r && ($row = mysqli_fetch_assoc($r))) {
     $html .= '<div class="statRow">';
     foreach ($cols as $c) { $html .= '<span class="lead">'.adminCell($connect, $cfg, $c, $row[$c]).'</span>'; }
+    if ($linkCol) {
+      $url = ($row[$linkCol] ?? '') !== '' ? adminInviteLink($row[$linkCol]) : '';
+      $html .= '<span class="admLinkCell">'.($url ? '<input type="text" class="admLink" value="'.$h($url).'" readonly onclick="this.select()"><button type="button" class="button1 small admCopy" data-link="'.$h($url).'">Copy</button>' : '-').'</span>';
+    }
     $html .= '<span><a href="'.$h(adminBackUrl($key, array_filter(['edit' => (int)$row[$cfg['pk']], 'q' => $q, 'fv' => $fv, 'p' => $page ?: '']))).'">Edit</a></span></div>';
   }
   $html .= '</div>';
   $pages = (int)ceil($total / $per);
-  $html .= '<p class="admNote">'.$total.' row'.($total == 1 ? '' : 's').($pages > 1 ? ' &middot; page '.($page + 1).' / '.$pages : '');
-  if ($page > 0) { $html .= ' &middot; <a href="'.$h(adminBackUrl($key, array_filter(['q' => $q, 'fv' => $fv, 'p' => $page - 1 ?: '']))).'">Previous</a>'; }
-  if ($page + 1 < $pages) { $html .= ' &middot; <a href="'.$h(adminBackUrl($key, array_filter(['q' => $q, 'fv' => $fv, 'p' => $page + 1]))).'">Next</a>'; }
-  return $html.'</p>';
+  $html .= '<div class="admPager"><span class="admPageInfo">'.$total.' row'.($total == 1 ? '' : 's').($pages > 1 ? ' &middot; page '.($page + 1).' / '.$pages : '').'</span>';
+  if ($pages > 1) {
+    $html .= '<span class="admPageBtns">';
+    $html .= ($page > 0)
+      ? '<a class="button1 admPageBtn" href="'.$h(adminBackUrl($key, array_filter(['q' => $q, 'fv' => $fv, 'p' => $page - 1 ?: '']))).'">&larr; Previous</a>'
+      : '<span class="button1 admPageBtn disabled">&larr; Previous</span>';
+    $html .= ($page + 1 < $pages)
+      ? '<a class="button1 admPageBtn" href="'.$h(adminBackUrl($key, array_filter(['q' => $q, 'fv' => $fv, 'p' => $page + 1]))).'">Next &rarr;</a>'
+      : '<span class="button1 admPageBtn disabled">Next &rarr;</span>';
+    $html .= '</span>';
+  }
+  $html .= '</div>';
+  if ($linkCol) {
+    $html .= '<script>document.querySelectorAll(".admCopy").forEach(function(b){ b.onclick = function(){ var l = b.getAttribute("data-link"), done = function(){ b.textContent = "Copied"; setTimeout(function(){ b.textContent = "Copy"; }, 1500); };
+      if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(l).then(done); } else { var i = b.previousElementSibling; i.select(); document.execCommand("copy"); done(); } }; });</script>';
+  }
+  return $html;
 }
