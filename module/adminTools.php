@@ -34,6 +34,7 @@ function adminConfig() {
         'list' => ['galaxytree_ID', 'title', 'galaxytreeParent_ID', 'lstOrder', 'tierLevel', 'survey_ID', 'active'],
         'fields' => ['title' => admF('Title'), 'galaxytreeParent_ID' => admF('Parent node id', 'int'), 'lstOrder' => admF('Order', 'int', ['default' => 999]), 'tierLevel' => admF('Tier', 'int', ['default' => 1]),
                      'survey_ID' => admF('Survey', 'select', admLookup('survey', 'survey_ID', 'Title')), 'surveyRank_ID' => admF('Ranking survey id', 'int'), 'active' => admF('Active', 'bool', ['default' => 1])]],
+      'requests' => ['label' => 'Request processing', 'custom' => 'requests'],
     ]],
     'heroes' => ['title' => 'Heroes & cards', 'items' => [
       'ghero' => ['label' => 'Heroes', 'table' => 'ghero', 'pk' => 'ghero_ID', 'order' => 'ghero_ID', 'search' => ['name', 'title'],
@@ -143,6 +144,7 @@ function adminColumns($connect, $table) {
 
 // The config with only the existing columns
 function adminPrepare($connect, $cfg) {
+  if (!empty($cfg['custom'])) { return $cfg; }
   $cols = adminColumns($connect, $cfg['table']);
   $fields = [];
   foreach ($cfg['fields'] as $f => $spec) { if (isset($cols[strtolower($f)])) { $fields[$cols[strtolower($f)]['name']] = $spec; } }
@@ -195,6 +197,25 @@ function adminHandle($connect) {
   if (!$found) { header('Location: admin.php'); exit; }
   $cfg = adminPrepare($connect, $found[1]);
   $back = adminBackUrl($key, array_filter(['q' => $_POST['q'] ?? '', 'fv' => $_POST['fv'] ?? '']));
+
+  // Request processing: spend 1 token to give 1 support point to an answer (+1 XP), like the old panel on the profile page
+  if ($action == 'approve' && ($cfg['custom'] ?? '') == 'requests') {
+    $answerId = (int)($_POST['answerId'] ?? 0);
+    $me = (int)($_SESSION['ManagerId'] ?? 0);
+    $res = mysqli_query($connect, "SELECT nbToken FROM spiritmanager WHERE SpiritManager_ID = $me");
+    $row = $res ? mysqli_fetch_assoc($res) : null;
+    $ans = mysqli_query($connect, "SELECT surveyanswer_ID FROM surveyanswer WHERE surveyanswer_ID = $answerId AND SpiritManager_ID != $me");
+    if (!$row || (int)$row['nbToken'] < 1) { adminToast('You need a token to approve a request.'); }
+    elseif (!$ans || mysqli_num_rows($ans) < 1) { adminToast('This request is not available.'); }
+    else {
+      $chk = mysqli_query($connect, "SELECT galaxySurveySupport_ID FROM galaxysurveysupport WHERE spiritmanager_ID = $me AND surveyanswer_ID = $answerId");
+      if ($chk && mysqli_num_rows($chk) > 0) { mysqli_query($connect, "UPDATE galaxysurveysupport SET tokenNb = tokenNb + 1, supportNb = supportNb + 1, DateEdit = NOW() WHERE spiritmanager_ID = $me AND surveyanswer_ID = $answerId"); }
+      else { mysqli_query($connect, "INSERT INTO galaxysurveysupport (surveyanswer_ID, spiritmanager_ID, tokenNb, supportNb) VALUES ($answerId, $me, 1, 1)"); }
+      mysqli_query($connect, "UPDATE spiritmanager SET DateUpdated = NOW(), nbExp = nbExp + 1, nbToken = nbToken - 1 WHERE SpiritManager_ID = $me AND nbToken >= 1");
+      adminToast('Request approved.');
+    }
+    header('Location: '.adminBackUrl('requests')); exit;
+  }
 
   if ($action == 'invite' && !empty($cfg['invite'])) {
     $name = trim((string)($_POST['inviteName'] ?? ''));
@@ -303,7 +324,36 @@ function adminFormHtml($connect, $cfg, $key, $row, $hidden) {
 }
 
 // The editor page content
+function adminRequestsHtml($connect) {
+  $h = function($s) { return htmlspecialchars((string)$s, ENT_QUOTES); };
+  $me = (int)($_SESSION['ManagerId'] ?? 0);
+  $tok = mysqli_query($connect, "SELECT nbToken FROM spiritmanager WHERE SpiritManager_ID = $me");
+  $tokens = ($tok && ($r = mysqli_fetch_assoc($tok))) ? (int)$r['nbToken'] : 0;
+  $html = '<div class="consolePanel adminPanel"><h2>Request processing</h2>'
+        . '<p class="taskDescr">Three random player requests. Spend a token to approve one as an admin (you have <b>'.$tokens.'</b>).</p><div class="taskList adminList">';
+  $res = mysqli_query($connect, "SELECT s.survey_ID, s.Title, s.Question, sa.surveyanswer_ID, sa.textAnswer, sm.ManagerName,
+                                        (SELECT SUM(supportNb) FROM galaxysurveysupport gss WHERE gss.surveyanswer_ID = sa.surveyanswer_ID) AS SupportCount
+                                 FROM survey s
+                                 INNER JOIN surveyanswer sa ON sa.survey_ID = s.survey_ID
+                                 INNER JOIN spiritmanager sm ON sm.SpiritManager_ID = sa.SpiritManager_ID AND sa.SpiritManager_ID != $me
+                                 WHERE s.active = 1 AND s.surveyCat_ID = 2 AND s.surveyType_ID = 1
+                                 ORDER BY RAND() LIMIT 3");
+  $n = 0;
+  while ($res && ($row = mysqli_fetch_assoc($res))) {
+    $n++;
+    $html .= '<div class="taskRow adminRow"><div class="taskInfo"><span class="taskTitle">'.$h($row['textAnswer']).'</span>'
+           . '<span class="taskDescr">'.$h($row['Question']).' &middot; by '.$h($row['ManagerName']).'</span></div>'
+           . '<div class="adminSupport" title="Support points"><span>Support</span><b>'.(int)$row['SupportCount'].'</b></div>'
+           . '<form method="post" action="" class="taskActions"><input type="hidden" name="adminAction" value="approve"><input type="hidden" name="csrf" value="'.adminCsrf().'">'
+           . '<input type="hidden" name="e" value="requests"><input type="hidden" name="answerId" value="'.(int)$row['surveyanswer_ID'].'">'
+           . '<button type="submit" class="button1 small'.($tokens < 1 ? ' disabled' : '').'"'.($tokens < 1 ? ' disabled' : '').'>Approve</button></form></div>';
+  }
+  if (!$n) { $html .= '<p class="taskDescr">No request to process right now.</p>'; }
+  return $html.'</div></div>';
+}
+
 function adminEditorHtml($connect, $key, $cfg) {
+  if (($cfg['custom'] ?? '') == 'requests') { return adminRequestsHtml($connect); }
   $h = function($s) { return htmlspecialchars((string)$s, ENT_QUOTES); };
   $q = trim((string)($_GET['q'] ?? ''));
   $fv = (isset($_GET['fv']) && $_GET['fv'] !== '') ? (int)$_GET['fv'] : '';
