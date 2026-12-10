@@ -3902,3 +3902,7 @@ img, svg, video, canvas{ max-width: 100%; }
 #gScanPop b{ color: #fff; display: block; margin-bottom: 4px; }
 #gScanPop form{ margin: 0; }
 #gScanPop .button1{ font: inherit; font-size: 13px; font-weight: bold; height: 26px; min-width: 0; padding: 0 14px; }
+
+/* Codex: heading of a group of tiles (card set, lore category) */
+.codexGroupHead{ border-bottom: 1px solid rgba(255,159,46,.45); color: #ff9f2e; font: 13px/1.2 'Share Tech Mono', 'Space Mono', monospace; grid-column: 1 / -1; letter-spacing: 3px; margin: 10px 0 0; padding: 0 0 6px; text-transform: uppercase; }
+.codexGroupHead:first-child{ margin-top: 0; }

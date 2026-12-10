@@ -49,15 +49,19 @@
     /* Categories: Cards first, then the lore categories */
     $categories = [['key' => 'cards', 'title' => 'Cards', 'entries' => []]];
 
+    // card sets (sql/card_sets.sql): the cards are listed under the heading of their set; without the table there is one list
+    $resultCol = mysqli_query($connect, "SHOW COLUMNS FROM galaxycard LIKE 'galaxyCardSet_ID'");
+    $cardSets = ($resultCol && mysqli_num_rows($resultCol) > 0);
     $cards = codexRows($connect, "SELECT gc.galaxycard_ID, gc.cardName, gc.className, gc.Cost, gc.Dmg, gc.perk, gc.perkActivation, gc.tierLevel,
-                                         gf.Name AS factionName,
+                                         gf.Name AS factionName".($cardSets ? ", gc.galaxyCardSet_ID, COALESCE(cs.Name, 'Other cards') AS setName, COALESCE(cs.releaseOrder, 9999) AS setOrder" : "").",
                                          (SELECT SUM(Qty) FROM gsummon gs WHERE gs.spiritmanager_ID = $managerId AND gs.galaxycard_ID = gc.galaxycard_ID) AS CardCount
                                   FROM galaxycard gc
                                   LEFT JOIN galaxyfaction gf ON gf.galaxyfaction_ID = gc.galaxyFaction_ID
-                                  WHERE gc.active = 1
-                                  ORDER BY CardCount DESC, gc.galaxycard_ID");
+                                  ".($cardSets ? "LEFT JOIN galaxycardset cs ON cs.galaxyCardSet_ID = gc.galaxyCardSet_ID" : "")."
+                                  WHERE gc.active = 1".($cardSets ? " AND (cs.Active = 1 OR cs.galaxyCardSet_ID IS NULL)" : "")."
+                                  ORDER BY ".($cardSets ? "setOrder, gc.galaxyCardSet_ID, " : "")."CardCount DESC, gc.galaxycard_ID");
     foreach ($cards as $card) {
-      $categories[0]['entries'][] = ['type' => 'card', 'row' => $card, 'unlocked' => (int)$card['CardCount'] > 0];
+      $categories[0]['entries'][] = ['type' => 'card', 'row' => $card, 'unlocked' => (int)$card['CardCount'] > 0, 'group' => $cardSets ? $card['setName'] : ''];
     }
 
     // Lore categories: Characters, Locations, Intel, then any other category that has entries. Factions are listed from galaxyfaction below.
@@ -107,8 +111,12 @@
       }
       if ((int)$cat['galaxylorecat_ID'] == 5) { $factionLore = $entries; continue; } // faction lore goes with the factions
       if (!count($entries)) { continue; }                                           // no empty categories (Books)
-      $categories[] = ['key' => 'lore'.(int)$cat['galaxylorecat_ID'], 'title' => $cat['Title'], 'entries' => $entries, 'catId' => (int)$cat['galaxylorecat_ID']];
+      $categories[] = ['key' => 'lore'.(int)$cat['galaxylorecat_ID'], 'title' => $cat['Title'], 'entries' => $entries, 'catId' => (int)$cat['galaxylorecat_ID'], 'sub' => 'lore', 'subAll' => true];
     }
+    // "Lore" menu level: it shows every lore category under its own heading, the categories are its sub menu (Factions keep their own menu)
+    $loreAll = [];
+    foreach ($categories as $c) { if (($c['sub'] ?? '') == 'lore') { foreach ($c['entries'] as $e) { $e['group'] = $c['title']; $loreAll[] = $e; } } }
+    if (count($loreAll)) { array_splice($categories, 1, 0, [['key' => 'lore', 'title' => 'Lore', 'entries' => $loreAll]]); }
 
     /* Factions: the main factions (Parent_ID = 0) are always listed. A faction is unlocked by its linked lore entry
        (galaxylore.galaxyfaction_ID); once a main faction is unlocked its branches (sub-factions) appear after it.
@@ -182,7 +190,7 @@
             <?php foreach ($subItems as $sub) { ?>
               <a href="codex.php?cat=<?= $sub['key'] ?>" class="codexNavItem codexSubItem <?= $sub['key'] == $currentCat ? 'active' : '' ?>" data-cat="<?= $sub['key'] ?>" data-parent="<?= $cat['key'] ?>">
                 <span><?= htmlspecialchars($sub['title']) ?></span>
-                <span class="codexNavCount"><?= count($sub['entries']) - 1 ?></span>
+                <span class="codexNavCount"><?= count($sub['entries']) - (isset($sub['subAll']) ? 0 : 1) ?></span>
               </a>
             <?php } ?>
           </div>
@@ -200,7 +208,11 @@
           <?php } ?>
 
           <div class="codexGrid">
-            <?php foreach ($cat['entries'] as $entry) {
+            <?php $lastGroup = null; foreach ($cat['entries'] as $entry) {
+              if (($entry['group'] ?? '') !== '' && $entry['group'] !== $lastGroup) {
+                $lastGroup = $entry['group'];
+                echo '<h3 class="codexGroupHead">'.htmlspecialchars($lastGroup).'</h3>';
+              }
               $row = $entry['row'];
               $locked = $entry['unlocked'] ? '' : 'locked';
 
@@ -404,11 +416,14 @@
             window.dispatchEvent(new CustomEvent("energyChanged", {detail: {energy: res.energy, next: res.next}}));
             // reload the entry from the server: the open window and its tile show the new shard count (and the text when it unlocked)
             try {
-              var idx = $(".codexEntry").index(currentEntry);
               var page = $("<div>").append($.parseHTML(await (await fetch(location.href, {credentials: "same-origin"})).text()));
-              var fresh = page.find(".codexEntry").eq(idx);
-              if (fresh.length) {
-                $(currentEntry).attr("class", fresh.attr("class")).html(fresh.html());
+              var fresh = page.find(".codexEntry"), loreMark = 'data-lore="' + box.data("lore") + '"';
+              $(".codexEntry").each(function(i) {   // the entry can be on the page twice (its category and the Lore overview)
+                var tpl = $(this).find(".codexDetailTpl").html() || "";
+                if (this !== currentEntry && tpl.indexOf(loreMark) < 0) { return; }
+                $(this).attr("class", fresh.eq(i).attr("class")).html(fresh.eq(i).html());
+              });
+              if ($(currentEntry).length) {
                 win.find(".codexDetailBody").html($(currentEntry).find(".codexDetailTpl").html());
                 win.find(".codexDetail").toggleClass("locked", $(currentEntry).hasClass("locked"));
                 box = win.find(".codexResearch"); msg = box.find(".codexTradeMsg"); btn = box.find(".codexResearchBtn")[0]; clock = box.find(".researchClock");
