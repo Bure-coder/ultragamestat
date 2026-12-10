@@ -294,7 +294,9 @@
                   <div class="codexDetailInfo">
                     <div class="codexDetailCat"><?= htmlspecialchars($cat['title']) ?></div>
                     <h3 class="codexDetailTitle"><?= htmlspecialchars($row['Title']) ?></h3>
-                    <?php foreach (array_merge([$row], $entry['next']) as $n => $part) { ?>
+                    <?php $tierOpen = true; foreach (array_merge([$row], $entry['next']) as $n => $part) {
+                      if (!$tierOpen) { break; }   // a tier only shows once the one before it is unlocked (the first locked tier is the goal)
+                      $tierOpen = (bool)$part['unlocked']; ?>
                       <div class="codexTierBlock <?= $n > 0 ? 'codexTierNext' : '' ?>">
                         <?php if ($n > 0) { ?><div class="codexTierHead">Tier <?= max(1, (int)$part['Tier']) ?><?= $part['Title'] != $row['Title'] ? ' &middot; '.htmlspecialchars($part['Title']) : '' ?></div><?php } ?>
                         <?php if ($part['unlocked']) { ?>

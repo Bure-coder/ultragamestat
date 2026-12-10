@@ -1479,6 +1479,7 @@ document.addEventListener('DOMContentLoaded', function() {
 <div class="menuDrawer" id="menuDrawer" aria-hidden="true">
   <div class="menuDrawerSheet" role="dialog" aria-label="Menu">
     <div class="menuDrawerHead"><span>Menu</span><button type="button" class="close-btn" id="menuDrawerClose" aria-label="Close">&times;</button></div>
+    <div class="menuDrawerClock"><span class="dt-time">00:00</span><span class="dt-date">53-3-03-01</span></div>
     <div class="menuDrawerLinks">
       <?php foreach ($menuLinks as $link){ ?>
         <a href="<?= $link[1]; ?>" class="button1 <?= in_array($currentPage, $link[3]) ? 'active' : ''; ?> <?= $menuExtra[$link[0]] ?? ''; ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><?= $tabIcons[$link[0]] ?? '<circle cx="12" cy="12" r="3"/>'; ?></svg><?= $link[2]; ?></a>
