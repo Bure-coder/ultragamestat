@@ -210,7 +210,8 @@
       <div class="heroGrid">
         <?php foreach ($myHeroes as $hero) { $unit = heroUnit($connect, $hero); ?>
           <div class="heroPick tierLevel<?= (int)($hero['rarity'] ?? 1) ?>" data-id="<?= (int)$hero['gherojctmanager_ID'] ?>" data-img="<?= (int)$unit['img'] ?>">
-            <div class="heroPickImg" <?= $unit['img'] ? 'style="background-image: url(DATA/CARD/'.$unit['img'].'_mid.jpg), url(DATA/CARD/'.$unit['img'].'_tn.jpg);"' : '' ?>>
+            <div class="heroPickImg" <?= $unit['img'] ? 'style="background-image: url(DATA/CARD/'.$unit['img'].'_tn.jpg);"' : '' ?>>
+              <?= $unit['img'] ? '<span class="heroPickHi" style="background-image: url(DATA/CARD/'.$unit['img'].'_mid.jpg);"></span>' : '' ?>
               <span class="heroOrder"></span>
               <span class="heroLevel">Lv <?= (int)$hero['heroLevel'] ?></span>
             </div>

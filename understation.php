@@ -47,7 +47,8 @@
     <div class="heroGrid" id="uPick">
       <?php foreach ($heroCards as $unit) { ?>
         <div class="heroPick" data-id="<?= (int)$unit['heroId'] ?>">
-          <div class="heroPickImg" <?= $unit['img'] ? 'style="background-image: url(DATA/CARD/'.(int)$unit['img'].'_mid.jpg), url(DATA/CARD/'.(int)$unit['img'].'_tn.jpg);"' : '' ?>>
+          <div class="heroPickImg" <?= $unit['img'] ? 'style="background-image: url(DATA/CARD/'.(int)$unit['img'].'_tn.jpg);"' : '' ?>>
+              <?= $unit['img'] ? '<span class="heroPickHi" style="background-image: url(DATA/CARD/'.(int)$unit['img'].'_mid.jpg);"></span>' : '' ?>
             <span class="heroOrder"></span><span class="heroLevel">Lv <?= (int)$unit['level'] ?></span>
           </div>
           <div class="heroPickName"><?= htmlspecialchars($unit['name']) ?></div>
