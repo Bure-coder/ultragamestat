@@ -3889,3 +3889,6 @@ img, svg, video, canvas{ max-width: 100%; }
   .admEditLink{ padding: 1px 8px; }
   .admIdTag{ display: none; }
 }
+
+/* My Characters panel: room for the star row under the title */
+.profilePanel .shardList{ padding-top: 16px; }

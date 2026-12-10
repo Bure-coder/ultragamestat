@@ -158,6 +158,7 @@ if ( isset($_POST["sentMainCard"]) ){
       <?php 
         $skillRows = [];
         while($row = mysqli_fetch_array($resultSkillList)){ $skillRows[] = $row; }
+        usort($skillRows, function($a, $b){ return (int)$b['nbExp'] <=> (int)$a['nbExp']; });
         $skillMax = 1;
         foreach ($skillRows as $skillRow){ $skillMax = max($skillMax, (int)$skillRow['nbExp']); }
 
@@ -422,6 +423,7 @@ if ( isset($_POST["sentMainCard"]) ){
 
 
 
+<div class="consolePanel profilePanel">
 <h2>My Characters</h2>
 
 <div class="container cardList shardList">
@@ -543,6 +545,7 @@ if ( isset($_POST["sentMainCard"]) ){
 
     
   ?>
+</div>
 </div>
 
   
