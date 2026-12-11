@@ -1607,7 +1607,6 @@ document.addEventListener('DOMContentLoaded', function() {
         <div class="urSub"><?= $e['section'] == 'Cards' ? 'The Codex is now open, starting with its Cards section.' : 'The '.htmlspecialchars($e['section']).' section of the Codex is now open.'; ?></div>
       <?php } ?>
     <?php } ?>
-    <a class="button1 small" href="codex.php<?= ($cx[0]['section'] ?? 'Cards') == 'Cards' ? '' : '?cat='.(($cx[0]['section'] == 'Factions') ? 'factions' : 'lore'); ?>">Open the Codex</a>
     <button type="button" class="button1 small cuClose">Continue</button>
   </div>
 </div>

@@ -462,7 +462,7 @@ if ( isset($_POST["sentSupportJob"]) ){
             </div>
             <div class="taskActions">';
 
-        if ($row['galaxyworld_ID'] > 0) {
+        if ($row['galaxyworld_ID'] > 0 && (isAdmin() || (int)$storyProgress >= MAP_STORY_PROGRESS)) {   // the Galaxy Map is still locked for the player: no button to it
           echo '<a href="galaxymap.php?mapId='.$row['galaxyworld_ID'].'" class="button1 small">View in Galaxy Map</a> ';
         }
 
