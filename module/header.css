@@ -4058,3 +4058,8 @@ img, svg, video, canvas{ max-width: 100%; }
 /* Nymph popup: the 4 stats (Class, Type, Power, Stamina) in a 2 x 2 grid */
 .ctnCardDetail.npcDetail .cardStats{ display: grid; gap: 6px; grid-template-columns: 1fr 1fr; margin-top: 10px; max-width: none; }
 .ctnCardDetail.npcDetail .cardStats div{ margin: 0; min-height: 34px; min-width: 0; padding: 6px 8px; width: auto; }
+
+/* Hero and Nymph popups: the stars sit a little closer, and shrink from 4 stars up so they fit between the rarity and power badges */
+.ctnCardDetail .starLvl .rarityStar{ letter-spacing: -4px; }
+.ctnCardDetail .starLvl.stars4{ font-size: 28px; }
+.ctnCardDetail .starLvl.stars5{ font-size: 24px; }

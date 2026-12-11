@@ -493,7 +493,7 @@ if ( isset($_POST["sentMainCard"]) ){
                   <div class="infoBlock rarityLvl tierLevel'.$row['tierLevel'].'">'.$rarityName.'</div>';
 
                   if ($unlocked) {
-                    echo '<div class="starLvl"><span class="rarityStar">'.$starLvlTxt.'</span></div>';
+                    echo '<div class="starLvl stars'.mb_strlen($starLvlTxt).'"><span class="rarityStar">'.$starLvlTxt.'</span></div>';
                     echo '<div class="infoBlock powerLvl" title="Power Level">P: '.heroPowerLevel($row['basePower'], $row['health'], $row['armor'], $row['damage'], $row['currentTier'], $row['starLevel'], $row['tierLevel']).'</div>';
                   }
                   if ($upgradable) {

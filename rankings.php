@@ -537,7 +537,7 @@ if ($filterSurveyCat == 8) {
 
                 <div class="cardInfo tierLevel'.$row['tierLevel'].'">
                   <div class="infoBlock rarityLvl tierLevel'.$row['tierLevel'].'">'.$rarityName.'</div>
-                  <div class="starLvl"><span class="rarityStar">'.$starLvlTxt.'</span></div>
+                  <div class="starLvl stars'.mb_strlen($starLvlTxt).'"><span class="rarityStar">'.$starLvlTxt.'</span></div>
                   <div class="infoBlock powerLvl" title="Power Level">P: '.heroPowerLevel($row['basePower'], $row['health'], $row['armor'], $row['damage'], 1, $row['starLevel'], $row['tierLevel']).'</div>';
 
                   echo '<div class="cardName">'.$row['npcName'].'</div>';
