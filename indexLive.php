@@ -72,10 +72,7 @@ if ( isset($_POST["sentMainCard"]) ){
       <div><span>Total XP</span><b><?= number_format((int)$rowPlayerInfo["nbExp"]); ?> XP</b></div>
     </div>
 
-    <h3>Main character</h3>
-    <form action="" method="post" class="formStyle avatarForm">
-      <input type="hidden" name="sentMainCard" value="1">
-      <?php
+    <?php
         // characters the player owns shards for (same list the old "Select your main character" menu used)
         $getMainCardList = "SELECT sjm.galaxyShard_ID, gc.cardName
           FROM gshardjctmanager sjm
@@ -88,7 +85,11 @@ if ( isset($_POST["sentMainCard"]) ){
         $mainCardNow = (int)($_SESSION["MainCardId"] ?? 0);
         $mainCardNowName = '- Characters -';
         foreach ($mainCardOptions as $o){ if ((int)$o['galaxyShard_ID'] === $mainCardNow){ $mainCardNowName = $o['cardName']; } }
-      ?>
+    ?>
+    <?php if ($mainCardOptions){ ?>
+    <h3>Main character</h3>
+    <form action="" method="post" class="formStyle avatarForm">
+      <input type="hidden" name="sentMainCard" value="1">
       <div class="charPick" id="charPick">
         <input type="hidden" name="mainCard" id="mainCard" value="<?= $mainCardNow > 0 ? $mainCardNow : ''; ?>">
         <button type="button" class="charPickBtn" id="charPickBtn" aria-haspopup="listbox" aria-expanded="false">
@@ -127,6 +128,7 @@ if ( isset($_POST["sentMainCard"]) ){
       </script>
       <button type="submit" class="button1 btSquare" title="Set as main character" aria-label="Set as main character"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5.2 5.2L20 6.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </form>
+    <?php } ?>
   </div>
 
   <?php 
@@ -152,12 +154,15 @@ if ( isset($_POST["sentMainCard"]) ){
     }
   ?>
 
+  <?php
+    $skillRows = [];
+    while($row = mysqli_fetch_array($resultSkillList)){ $skillRows[] = $row; }
+    if ($skillRows){
+  ?>
   <div class="consolePanel profilePanel">
     <h2>Skills</h2>
     <div class="skillList">
       <?php 
-        $skillRows = [];
-        while($row = mysqli_fetch_array($resultSkillList)){ $skillRows[] = $row; }
         usort($skillRows, function($a, $b){ return (int)$b['nbExp'] <=> (int)$a['nbExp']; });
         $skillMax = 1;
         foreach ($skillRows as $skillRow){ $skillMax = max($skillMax, (int)$skillRow['nbExp']); }
@@ -170,10 +175,10 @@ if ( isset($_POST["sentMainCard"]) ){
                   <span class="skillXp">'.number_format((int)$skillRow['nbExp']).' XP</span>
                 </div>';
         }
-        if (!$skillRows){ echo '<p class="taskDescr">No skill yet. Playing the game trains your skills.</p>'; }
       ?>
     </div>
   </div>
+  <?php } ?>
   <br>
   
 
@@ -423,6 +428,7 @@ if ( isset($_POST["sentMainCard"]) ){
 
 
 
+<?php if ($resultShardList && $resultShardList->num_rows > 0){ ?>
 <div class="consolePanel profilePanel">
 <h2>My Characters</h2>
 
@@ -547,6 +553,7 @@ if ( isset($_POST["sentMainCard"]) ){
   ?>
 </div>
 </div>
+<?php } ?>
 
   
   
