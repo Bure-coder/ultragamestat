@@ -4059,7 +4059,8 @@ img, svg, video, canvas{ max-width: 100%; }
 .ctnCardDetail.npcDetail .cardStats{ display: grid; gap: 6px; grid-template-columns: 1fr 1fr; margin-top: 10px; max-width: none; }
 .ctnCardDetail.npcDetail .cardStats div{ margin: 0; min-height: 34px; min-width: 0; padding: 6px 8px; width: auto; }
 
-/* Hero and Nymph popups: the stars sit a little closer, and shrink from 4 stars up so they fit between the rarity and power badges */
+/* Hero and Nymph popups: the stars sit a little closer, shrink from 4 stars up so they fit between the rarity and power badges, and overlap the info box below a bit */
+.ctnCardDetail .starLvl.rarityRow, .ctnCardDetail .starLvl{ font-size: 38px; top: -26px; }
 .ctnCardDetail .starLvl .rarityStar{ letter-spacing: -4px; }
-.ctnCardDetail .starLvl.stars4{ font-size: 28px; }
-.ctnCardDetail .starLvl.stars5{ font-size: 24px; }
+.ctnCardDetail .starLvl.stars4{ font-size: 32px; top: -22px; }
+.ctnCardDetail .starLvl.stars5{ font-size: 27px; top: -19px; }
