@@ -255,7 +255,7 @@ if ( isset($_POST["sentSupportJob"]) ){
     <h3>Chapters</h3>
     <?php foreach ($cats as $catId => $catTitle){
       $isCurrent = ($catId == $currentCat && !$plazaReached);
-      $classes = 'storyMenuItem'.($catId == $viewCat ? ' active' : '').($isCurrent ? ' current' : ' played');
+      $classes = 'storyMenuItem'.($catId == $viewCat && !$plazaView ? ' active' : '').($isCurrent ? ' current' : ' played');
     ?>
       <a href="story.php<?= $isCurrent ? '' : '?cat='.(int)$catId; ?>" class="<?= $classes; ?>">
         <?= htmlspecialchars($catTitle); ?>

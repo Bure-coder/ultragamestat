@@ -329,7 +329,8 @@
 
 
   /* Handlers ------------------------------------------------------------------------------------------ */
-  if ( isset($_SESSION["ManagerId"]) && heroTableReady($connect) ){
+  if ( isset($_SESSION["ManagerId"]) && heroTableReady($connect)
+       && (isAdmin() || currentStoryProgress($connect, (int)$_SESSION["ManagerId"]) >= HERO_BATTLE_STORY_PROGRESS) ){   // Hero Battle is locked for the players
     $heroManagerId = (int)$_SESSION["ManagerId"];
 
     // 1. Pick an opponent (0 = Station Defenders): spends 1 Arena token, saves the opponent team
