@@ -152,6 +152,15 @@
 
       echo '</div>';
 
+      // Phone: the same categories as a drop down (CSS shows one or the other)
+      $catOptions = [4 => 'Game Rankings', 5 => 'Best of the Year', 6 => 'Music', 7 => 'Battle Spirits', 2 => 'Requests'];
+      if (isAdmin()) { $catOptions[8] = 'Classified (Admin only)'; }
+      echo '<select class="catSelect" aria-label="Ranking category" onchange="location.href=\'rankings.php?surveyCat=\'+this.value">';
+      foreach ($catOptions as $catId => $catName) {
+        echo '<option value="'.$catId.'"'.($filterSurveyCat == $catId ? ' selected' : '').'>'.$catName.'</option>';
+      }
+      echo '</select>';
+
       $getStats = "SELECT gss.surveychoice_ID, gss.SpiritManager_ID, gss.supportNb, gss.DateEdit, 
                           sc.Title as choiceTitle, s.Title as surveyTitle, s2.Title as surveyTitle2, sa.textAnswer, sm.ManagerName, cat.Title as catTitle
 
@@ -176,6 +185,12 @@
                       WHERE sc.survey_ID = s.survey_ID AND gss.spiritmanager_ID = '$managerId' 
                     ) as MySupportCount
 
+                    ,(SELECT SUM(gss.supportNb)
+                      FROM galaxysurveysupport gss
+                      LEFT JOIN surveychoice sc ON sc.surveyChoice_ID = gss.surveychoice_ID
+                      WHERE sc.survey_ID = s.survey_ID
+                    ) as TotalSupportCount
+
                     ,(SELECT survey.survey_ID
                       FROM galaxysurveysupport gss 
                       LEFT JOIN surveychoice sc ON sc.surveyChoice_ID = gss.surveychoice_ID
@@ -193,7 +208,7 @@
       $resultSurvey = mysqli_query($connect, $getSurvey);
 
 
-      echo '<table>
+      echo '<table class="rkTable">
       <tr><td><b>Ranking Surveys</b><br>Spend tokens to support your favorite choices and gain influence.
       </td></tr>';
 
@@ -229,10 +244,10 @@
 
         
         echo '<tr>
-            <td><strong>'.$row['Question'].' <a href="javascript:;" class="btToggleRanking '.$activeClass.'" rel="'.$row['survey_ID'].'">+</a></strong> 
+            <td><strong>'.$row['Question'].' <a href="javascript:;" class="btToggleRanking '.$activeClass.'" rel="'.$row['survey_ID'].'">+</a><span class="rkSum">Total '.(int)$row['TotalSupportCount'].'<br><em>You '.(int)$row['MySupportCount'].'</em></span></strong> 
             <span class="supportTotal">Total:'.$row['MySupportCount'].'</span>';
 
-        echo '<div id="rankingList'.$row['survey_ID'].'" class="rankingList listToggle" '.$activeTable.'><table>';
+        echo '<div id="rankingList'.$row['survey_ID'].'" class="rankingList listToggle" '.$activeTable.'><div class="rkLegend"><span class="rkLgTotal">Total support</span><span class="rkLgMine">Yours</span></div><table>';
 
         echo '<tr><td></td><td>Name</td><td>Support</td><td></td><td></td></tr>';
 
@@ -987,6 +1002,11 @@ if ($filterSurveyCat == 8) {
   
   
 <script type="text/javascript">
+
+  // Phone cards: the whole survey title row opens / closes the list
+  $(".rkTable strong").click(function(e) {
+    if (!$(e.target).closest('.btToggleRanking').length) { $(this).find('.btToggleRanking').trigger('click'); }
+  });
 
   $(".btToggleRanking").click(function() {
     var itemId = $(this).attr('rel');
