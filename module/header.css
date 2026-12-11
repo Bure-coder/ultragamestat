@@ -4026,10 +4026,10 @@ img, svg, video, canvas{ max-width: 100%; }
 .rankingList .button1.small{ box-sizing: border-box; height: 28px; min-height: 0; padding-bottom: 0; padding-top: 0; }
 .rankingList .button1.btIcon::before{ flex: none; }
 
-/* Rankings: the + button is a fixed square, 28px on small screens and 32px when there is more room; Support matches its height */
+/* Rankings: the + button is a fixed square, 28px on narrow screens (under 400px) and 32px when there is a little more room; Support matches its height */
 .rankingList .button1.small{ height: 32px; }
 .rankingList .button1.btIcon{ box-sizing: border-box; height: 32px; min-height: 0; min-width: 0; padding: 0; width: 32px; }
-@media (max-width: 560px){
+@media (max-width: 399px){
   .rankingList .button1.small{ height: 28px; }
   .rankingList .button1.btIcon{ height: 28px; width: 28px; }
 }
