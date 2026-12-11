@@ -4038,7 +4038,9 @@ img, svg, video, canvas{ max-width: 100%; }
 @media (hover: none){ .btIconCtn:hover .btSubmenu{ display: none; } }
 .btIconCtn.open .btSubmenu{ align-items: flex-end; display: flex; flex-direction: column; gap: 6px; }
 
-/* Rankings "+" menu: a black box under the + with smaller buttons, so they don't look like the Support button */
-.rankingList .btIconCtn .btSubmenu{ background: #03080a; border: 1px solid rgba(61,245,255,.45); border-radius: 10px; box-shadow: 0 8px 20px rgba(0,0,0,.7); box-sizing: border-box; margin-top: 6px; padding: 6px; }
-.rankingList .btIconCtn .btSubmenu .button1{ border-radius: 8px; font-size: 12px; height: 24px; letter-spacing: .5px; padding: 0 10px; }
-.rankingList .btIconCtn .btSubmenu .button1.disabled{ opacity: .5; }
+/* Rankings "+" menu: a black box attached right under the + (same right edge, no gap), with small text buttons so they don't look like the Support button */
+.rankingList .btIconCtn .btSubmenu{ background: #03080a; border: 2px solid #1f6f7a; border-radius: 10px 0 10px 10px; box-shadow: 0 8px 20px rgba(0,0,0,.7); box-sizing: border-box; margin-top: -2px; padding: 4px; top: 100%; }
+.rankingList .btIconCtn.open > .btIcon{ border-bottom-left-radius: 0; border-bottom-right-radius: 0; position: relative; z-index: 21; }
+.rankingList .btIconCtn .btSubmenu .button1{ background: none; border: 0; border-radius: 6px; box-shadow: none; color: #3ff; font-size: 12px; height: 26px; letter-spacing: .5px; padding: 0 10px; text-align: right; }
+.rankingList .btIconCtn .btSubmenu .button1:hover{ background: rgba(61,245,255,.16); }
+.rankingList .btIconCtn .btSubmenu .button1.disabled{ color: #5b8a90; }
