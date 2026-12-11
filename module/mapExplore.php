@@ -1,15 +1,16 @@
 <?php
-/* Galaxy Map (world 0): drone exploration by turns.
-   Every player has a drone (spiritmanager.dPosX / dPosY). Once per turn the player picks a direction (up, right, down, left): the drone
-   moves one space and, when the space was never explored, scans it (MAP_ROCK_CHANCE % to find Rock). The move of the turn is saved in
-   gturnchoice (one row per player and turn_ID), so the drone cannot move again until the turn changes.
+/* Galaxy Map (world 0): drone exploration, one move per 24 hours (the travel time of the drone).
+   Every player has a drone (spiritmanager.dPosX / dPosY). Every MAP_MOVE_HOURS the player can pick a direction (up, right, down, left): the drone
+   moves one space and, when the space was never explored, scans it (MAP_ROCK_CHANCE % to find Rock). Each move is saved in
+   gturnchoice (turn_ID 0, droneDir > 0, dateLogin = time of the move): the drone cannot move again until the travel time has passed.
    What a new space holds depends on its distance from the station at the centre (0, 0): the further, the better the chances of a Rock
    (to mine) and of Deep Space Intel (shards of the Codex entry, as the Probe Launcher). The space MAP_ANOMALY is a fixed spatial anomaly:
    whoever moves the drone there gets Spatial Anomaly and Deep Space Intel shards (module/probe.php).
    Mining the loot of the space under the drone gives credits and Mining exp. POST mapAction = explore (dir) | mine. The result of an
    action is kept in $_SESSION['mapResult'] and shown once in a popup. */
 
-const MAP_TURN = 4;               // current turn: gturnchoice.turn_ID (moved by hand for now)
+const MAP_TURN = 4;               // turn of the lore choices of galaxymap.php (gturnchoice.turn_ID); the drone itself no longer depends on it
+const MAP_MOVE_HOURS = 24;        // travel time of the drone: hours before it can move again
 const MAP_ROCK_CHANCE = [25, 25, 3, 75]; // % of a Rock in a new space: [at the station, more per band, spaces per band, max]
 const MAP_INTEL_CHANCE = [10, 8, 60];    // % of 1 Deep Space Intel shard when a new space is scanned
 const MAP_ANOMALY = [-3, 3];              // the fixed spatial anomaly
@@ -53,20 +54,14 @@ function mapDrone($connect, $managerId) {
   return $r ? (mysqli_fetch_assoc($r) ?: null) : null;
 }
 
-// The player's choice row of the current turn, created when the player has none yet. droneDir > 0 = the drone already moved.
-function mapTurnChoice($connect, $managerId, $drone) {
-  $managerId = (int)$managerId;
-  $find = "SELECT gTurnChoice_ID, droneDir FROM gturnchoice WHERE turn_ID = ".MAP_TURN." AND spiritmanager_ID = $managerId ORDER BY gTurnChoice_ID LIMIT 1";
-  $r = mysqli_query($connect, $find);
+// Travel time of the drone: ['left' => seconds before it can move again (0 = ready), 'total' => seconds of a whole trip]
+function mapDroneTravel($connect, $managerId) {
+  $total = MAP_MOVE_HOURS * 3600;
+  $r = mysqli_query($connect, "SELECT TIMESTAMPDIFF(SECOND, NOW(), dateLogin + INTERVAL ".MAP_MOVE_HOURS." HOUR) AS secLeft
+                               FROM gturnchoice WHERE spiritmanager_ID = ".(int)$managerId." AND droneDir > 0
+                               ORDER BY dateLogin DESC, gTurnChoice_ID DESC LIMIT 1");
   $row = $r ? mysqli_fetch_assoc($r) : null;
-  if (!$row) {
-    mysqli_query($connect, "INSERT INTO gturnchoice (turn_ID, spiritmanager_ID, droneDir, dPosX, dPosY, loginStreak, rewardCredit)
-                            SELECT ".MAP_TURN.", $managerId, 0, ".(int)$drone['dPosX'].", ".(int)$drone['dPosY'].", 0, 0 FROM DUAL
-                            WHERE NOT EXISTS (SELECT 1 FROM gturnchoice WHERE turn_ID = ".MAP_TURN." AND spiritmanager_ID = $managerId)");
-    $r = mysqli_query($connect, $find);
-    $row = $r ? mysqli_fetch_assoc($r) : null;
-  }
-  return $row;
+  return ['left' => max(0, min($total, (int)($row['secLeft'] ?? 0))), 'total' => $total];
 }
 
 function mapTile($connect, $x, $y) {
@@ -88,17 +83,19 @@ function mapExplore($connect, $managerId, $dir) {
   if (!isset(MAP_DIRS[$dir])) { return ['title' => $title, 'lines' => ['Pick a direction.'], 'ok' => false]; }
   $drone = mapDrone($connect, $managerId);
   if (!$drone) { return ['title' => $title, 'lines' => ['Player not found.'], 'ok' => false]; }
-  $choice = mapTurnChoice($connect, $managerId, $drone);
-  if (!$choice || (int)$choice['droneDir'] > 0) { return ['title' => $title, 'lines' => ['Your drone already moved this turn.', 'Wait for the next turn to move again.'], 'ok' => false]; }
+  $travel = mapDroneTravel($connect, $managerId);
+  if ($travel['left'] > 0) { return ['title' => $title, 'lines' => ['Your drone is still travelling.', 'It can move again in '.mapCooldownText($travel['left']).'.'], 'ok' => false]; }
 
   list($dirName, $dx, $dy) = MAP_DIRS[$dir];
   $x = (int)$drone['dPosX']; $y = (int)$drone['dPosY'];
   $nx = $x + $dx; $ny = $y + $dy;
 
-  // claim the move of the turn first: two clicks cannot move the drone twice
-  mysqli_query($connect, "UPDATE gturnchoice SET droneDir = $dir, dPosX = $nx, dPosY = $ny
-                          WHERE gTurnChoice_ID = ".(int)$choice['gTurnChoice_ID']." AND droneDir = 0");
-  if (mysqli_affected_rows($connect) < 1) { return ['title' => $title, 'lines' => ['Your drone already moved this turn.', 'Wait for the next turn to move again.'], 'ok' => false]; }
+  // claim the move first: the row is only added when the drone has not moved during the travel time, so two clicks cannot move it twice
+  mysqli_query($connect, "INSERT INTO gturnchoice (turn_ID, spiritmanager_ID, droneDir, dPosX, dPosY, loginStreak, rewardCredit)
+                          SELECT 0, ".(int)$managerId.", $dir, $nx, $ny, 0, 0 FROM DUAL
+                          WHERE NOT EXISTS (SELECT 1 FROM gturnchoice WHERE spiritmanager_ID = ".(int)$managerId." AND droneDir > 0
+                                            AND dateLogin > NOW() - INTERVAL ".MAP_MOVE_HOURS." HOUR)");
+  if (mysqli_affected_rows($connect) < 1) { return ['title' => $title, 'lines' => ['Your drone is still travelling.', 'Wait for it to arrive before moving again.'], 'ok' => false]; }
   mysqli_query($connect, "UPDATE spiritmanager SET dPosX = $nx, dPosY = $ny, droneDir = $dir WHERE SpiritManager_ID = ".(int)$managerId);
   $_SESSION['ExploreDir'] = $dir;
 
@@ -276,25 +273,30 @@ function mapGalaxyHtml($connect) {
     <text x="50" y="7" class="gLbl gSm" text-anchor="middle">Outer rim</text><text x="50" y="99.5" class="gLbl gSm" text-anchor="middle">Exo-Space</text>'.$dots.'</svg></div>';
 }
 
-// Popup of the drone (window style of the upgrade results): only the 4 directions (what is around is shown on the map as tooltips), once per turn
+// Popup of the drone (window style of the upgrade results): the 4 directions when it is ready (what is around is shown on the map as tooltips),
+// a progress bar and the time left while it travels
 function mapDronePopupHtml($connect, $managerId) {
   $drone = mapDrone($connect, $managerId);
   if (!$drone) { return ''; }
-  $choice = mapTurnChoice($connect, $managerId, $drone);
-  $moved = (!$choice || (int)$choice['droneDir'] > 0);
+  $travel = mapDroneTravel($connect, $managerId);
+  $moved = ($travel['left'] > 0);
   $x = (int)$drone['dPosX']; $y = (int)$drone['dPosY'];
   $rot = [1 => 0, 2 => 90, 3 => 180, 4 => 270];   // one up arrow, rotated
   $html = '<div class="ctnFxdWindow" id="ctnDrone"><div class="ctnCardDetail upgradeResult droneWin">
             <button type="button" class="close-btn droneClose">&times;</button>
             <div class="urLabel">Drone scout</div>
-            <div class="urSub">Position '.$x.', '.$y.' &middot; Turn '.MAP_TURN.'</div>';
+            <div class="urSub">Position '.$x.', '.$y.' </div>';
   $under = mapTile($connect, $x, $y);
   if ($under && (int)$under['galaxyLoot_ID'] > 0) {
     if ((int)$under['cooldown'] > 0) { $html .= '<div class="urChange">'.htmlspecialchars($under['lootName']).' mining cooldown: '.mapCooldownText($under['cooldown']).'</div>'; }
     else $html .= '<form method="post" action="" class="droneMine"><input type="hidden" name="mapAction" value="mine"><button type="submit" class="button1 mapSmall">Mine '.htmlspecialchars($under['lootName']).' +'.mapScaled(MAP_MINE_CREDITS, $x, $y).' cr</button></form>';
   }
   if ($moved) {
-    $html .= '<div class="urChange">Already moved this turn</div><div class="urSub">Come back on the next turn.</div>';
+    $pct = (int)round(100 * ($travel['total'] - $travel['left']) / $travel['total']);
+    $html .= '<div class="urChange">Drone travelling</div>
+              <div class="droneTravel" data-left="'.$travel['left'].'" data-total="'.$travel['total'].'"><div class="dtBar"><i style="width:'.$pct.'%"></i></div>
+              <div class="dtInfo"><span class="dtPct">'.$pct.'%</span><span>Ready in <b class="dtLeft">'.mapCooldownText($travel['left']).'</b></span></div></div>
+              <div class="urSub">It can move again after '.MAP_MOVE_HOURS.'h of travel.</div>';
   } else {
     $html .= '<form method="post" action="" id="droneForm"><input type="hidden" name="mapAction" value="explore"><input type="hidden" name="dir" id="droneDir" value="0">
               <div class="droneDirs">';

@@ -4090,3 +4090,10 @@ img, svg, video, canvas{ max-width: 100%; }
 .tutorialResult .tutActions{ display: grid; gap: 10px; grid-template-columns: 1fr 1fr; width: 100%; }
 .tutorialResult .tutActions .button1{ box-sizing: border-box; margin: 0; max-width: 100%; min-width: 0; width: 100%; }
 .tutorialResult .button1{ text-decoration: none; }
+
+/* Drone travel (galaxymap.php popup) */
+.droneTravel{ margin: 4px 0 8px; width: 100%; }
+.droneTravel .dtBar{ background: rgba(61,245,255,.12); border: 1px solid rgba(61,245,255,.4); height: 14px; overflow: hidden; }
+.droneTravel .dtBar i{ background: linear-gradient(90deg, #1d9fb0, #3df5ff); display: block; height: 100%; transition: width .6s; }
+.droneTravel .dtInfo{ color: #7fdcee; display: flex; font-size: 12px; justify-content: space-between; letter-spacing: 1px; margin-top: 6px; }
+.droneTravel .dtInfo b{ color: #fff; }

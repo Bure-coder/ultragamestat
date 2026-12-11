@@ -13,7 +13,7 @@
 <h1>Battle Station - Galaxy Map</h1>
 <?php stationTutorial($connect, $managerId, AREA_DRONE, 'Welcome to the Drone Center', [
   ['Your drone', 'The white dot on the map is your drone. Click it to open its controls and choose a direction to explore.'],
-  ['Moving by turns', 'The map moves one turn at a time. Once you have picked a direction your drone waits for the next turn, then moves and uncovers the space around it.'],
+  ['24 hours of travel', 'Your drone moves one space at a time. Each trip takes 24 hours: click the drone to see a progress bar and the time left before it can move again.'],
   ['Explore deep space', 'Zoom in and out with the buttons, look for other drones and discoveries, and bring back Deep Space Intel to trade in the Archives.'],
 ]); ?>
 
@@ -167,11 +167,11 @@ if ( isset($_GET["cid3"]) ){
 	}
 } else {
 	/* World 0: drone exploration by turns (module/mapExplore.php) */
-	$droneChoice = mapTurnChoice($connect, $managerId, mapDrone($connect, $managerId) ?: ['dPosX' => 0, 'dPosY' => 0]);
+	$droneTravel = mapDroneTravel($connect, $managerId);
 	echo '<div class="consolePanel gmapCtn">
 		<h2>Galaxy Map</h2>
 		<div class="gmapBar">
-			<span class="taskDescr">Turn '.MAP_TURN.' &middot; '.((!$droneChoice || (int)$droneChoice['droneDir'] > 0) ? 'your drone moved, wait for the next turn' : 'click your drone (white dot) to explore').'</span>
+			<span class="taskDescr">'.($droneTravel['left'] > 0 ? 'Your drone is travelling, ready in '.mapCooldownText($droneTravel['left']).' (click it for details)' : 'Your drone is ready: click it (white dot) to explore').'</span>
 			<span class="gmapZoom"><span class="gLevel" id="gLevel"></span><button type="button" class="mapBtn" id="gZoomOut" title="Zoom out">&minus;</button><button type="button" class="mapBtn" id="gZoomIn" title="Zoom in">+</button></span>
 		</div>'.mapHtml($connect, $managerId).'</div>';
 	echo mapDronePopupHtml($connect, $managerId);
@@ -210,6 +210,17 @@ if ( isset($_GET["cid3"]) ){
 	document.getElementById('gZoomOut').onclick = function(){ if (zoom < levels.length - 1) { zoom++; apply(); } };
 	apply();
 
+	/* travel countdown of the drone popup */
+	(function(){
+		var t = document.querySelector('.droneTravel'); if (!t) return;
+		var left = +t.dataset.left, total = +t.dataset.total, end = Date.now() + left * 1000;
+		function fmt(s){ var h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), c = s % 60; return (h ? h + 'h ' : '') + (h || m ? m + 'm ' : '') + c + 's'; }
+		function tick(){ var s = Math.max(0, Math.round((end - Date.now()) / 1000)), p = Math.round(100 * (total - s) / total);
+			t.querySelector('.dtBar i').style.width = p + '%'; t.querySelector('.dtPct').textContent = p + '%';
+			t.querySelector('.dtLeft').textContent = s > 0 ? fmt(s) : 'now, reload the page';
+			if (s > 0) setTimeout(tick, 1000); }
+		tick();
+	})();
 	/* drone popup */
 	var me = document.getElementById('gMe'), pop = document.getElementById('ctnDrone');
 	if (me && pop) { me.onclick = function(){ pop.style.display = 'block'; }; }
