@@ -973,6 +973,22 @@
   }
 
 
+  // Main Plaza (story.php): going to a place opens that part of the game, then sends the player there
+  if ( isset($_POST["sentPlazaGo"]) ){
+    $managerId = (int)$_SESSION["ManagerId"];
+    $places = ['arena' => [AREA_ARENA, 'battle.php'], 'archives' => [AREA_ARCHIVES, 'codex.php'], 'drone' => [AREA_DRONE, 'galaxymap.php']];
+    $place = $places[$_POST["sentPlazaGo"]] ?? null;
+    $resultPlaza = mysqli_query($connect, "SELECT 1 FROM galaxystory WHERE Active = 1 AND Tier >= ".currentStoryProgress($connect, $managerId)." LIMIT 1");
+
+    if ($place && $resultPlaza && mysqli_num_rows($resultPlaza) == 0) {   // only once the last chapter is done
+      stationAreaAdd($connect, $managerId, $place[0]);
+      header("Location: ".$place[1]);
+    } else {
+      header("Location: story.php");
+    }
+    exit;
+  }
+
   // Activity /////////
   if ( isset($_POST["sentActivityStep"]) ){
     $managerId = $_SESSION["ManagerId"];
@@ -1456,11 +1472,16 @@ document.addEventListener('DOMContentLoaded', function() {
 <?php } ?>
 
 <?php
-  $codexOpen = codexUnlocked($connect, $managerId ?? 0, $storyProgress);
+  $stationAreas = ($managerId ?? 0) > 0 ? stationAreas($connect, $managerId) : 0;
+  $codexOpen = codexUnlocked($connect, $managerId ?? 0, $storyProgress) || ($stationAreas & AREA_ARCHIVES) || (isAdmin() && ($managerId ?? 0) > 0);
   // the Guild link: for guild members, and for the players that reached the story chapter where guilds open (and admins)
   $hasGuild = ((isset($resultGuildCheck) && $resultGuildCheck->num_rows > 0) || isAdmin() || (int)$storyProgress >= GUILD_STORY_PROGRESS);
-  $menuLinks = mainMenuLinks($storyProgress, $codexOpen, $hasGuild, $liveSetting, isSuperAdmin(), isAdmin(), isAdmin());
+  $menuLinks = mainMenuLinks($storyProgress, $codexOpen, $hasGuild, $liveSetting, isSuperAdmin(), isAdmin(), isAdmin(), $stationAreas);
   // extra classes of some links: the Story link blinks until the story is started, Rankings while the player has tokens
+  // A page that is still locked sends the player back Home (the menu only lists what is open)
+  if (($managerId ?? 0) > 0 && pageLocked($currentPage == 'galaxymap' ? 'map' : $currentPage, $menuLinks) && !headers_sent()) {
+    header('Location: '.(($liveSetting == 0) ? 'indexLive.php' : 'index.php')); exit;
+  }
   $menuExtra = ['story' => ($storyProgress == 0) ? 'notif' : '', 'rankings' => ($nbToken > 0) ? 'notif' : ' ttt'];
 ?>
 <!-- Menu ------------- -->

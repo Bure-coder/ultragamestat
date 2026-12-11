@@ -820,19 +820,73 @@ const HOME_STORY_PROGRESS = 1;
 const BATTLE_STORY_PROGRESS = 3;
 const RANKINGS_STORY_PROGRESS = 3;
 const MAP_STORY_PROGRESS = 3;
+const HERO_BATTLE_STORY_PROGRESS = 4;   // Hero Battle (a tab of Battle) stays dimmed until a later chapter
 const ACTIVITIES_STORY_PROGRESS = 3;   // the story Activities list (they are played in Rankings)
+
+// Main Plaza areas (spiritmanager.stationAreas, sql/station_areas.sql): bits 1/2/4 = Arena / Archives / Drone Center visited,
+// bits 8/16/32 = the tutorial popup of that area was shown. Without the column nothing is unlocked.
+const AREA_ARENA = 1;
+const AREA_ARCHIVES = 2;
+const AREA_DRONE = 4;
+const AREA_TUTORIAL_SHIFT = 8;   // tutorial bit = area bit * 8
+
+function stationAreas($connect, $managerId) {
+  try {
+    $r = mysqli_query($connect, "SELECT stationAreas FROM spiritmanager WHERE SpiritManager_ID = ".(int)$managerId);
+    $row = $r ? mysqli_fetch_assoc($r) : null;
+    return (int)($row['stationAreas'] ?? 0);
+  } catch (mysqli_sql_exception $e) { return 0; }
+}
+
+function stationAreaAdd($connect, $managerId, $bits) {
+  try { mysqli_query($connect, "UPDATE spiritmanager SET stationAreas = stationAreas | ".(int)$bits." WHERE SpiritManager_ID = ".(int)$managerId); }
+  catch (mysqli_sql_exception $e) { }
+}
+
+// First visit of an area: a short tutorial popup (steps = [[title, html], ...]). Shown once per player (the "seen" bit is saved
+// when the popup is printed); admins see it until they have opened it once too. Call it where the page content is printed.
+function stationTutorial($connect, $managerId, $areaBit, $title, $steps) {
+  $areas = stationAreas($connect, $managerId);
+  if ((int)$managerId <= 0 || ($areas & ($areaBit * AREA_TUTORIAL_SHIFT))) { return; }
+  if (!($areas & $areaBit) && !isAdmin()) { return; }
+  stationAreaAdd($connect, $managerId, $areaBit * AREA_TUTORIAL_SHIFT);
+  $n = count($steps);
+  echo '<div class="ctnFxdWindow" id="tutorialWin" style="display: block;"><div class="ctnCardDetail upgradeResult levelUpResult tutorialResult">'
+     . '<button type="button" class="close-btn" aria-label="Close">&times;</button>'
+     . '<div class="urLabel">'.htmlspecialchars($title).'</div>';
+  foreach ($steps as $i => $st) {
+    echo '<div class="tutStep" style="'.($i ? 'display:none;' : '').'"><b>'.htmlspecialchars($st[0]).'</b><p>'.$st[1].'</p></div>';
+  }
+  echo '<div class="tutDots">'.str_repeat('<i></i>', $n).'</div>'
+     . '<div class="tutActions"><button type="button" class="button1 small tutBack" style="visibility:hidden;">Back</button>'
+     . '<button type="button" class="button1 small tutNext">'.($n > 1 ? 'Next' : 'Got it').'</button></div></div></div>'
+     . '<script>(function(){var w=document.getElementById("tutorialWin"),s=w.querySelectorAll(".tutStep"),d=w.querySelectorAll(".tutDots i"),n=s.length,i=0;'
+     . 'function show(){for(var k=0;k<n;k++){s[k].style.display=k==i?"":"none";d[k].className=k==i?"on":"";}'
+     . 'w.querySelector(".tutBack").style.visibility=i?"visible":"hidden";w.querySelector(".tutNext").textContent=(i==n-1)?"Got it":"Next";}'
+     . 'function close(){w.style.display="none";}show();'
+     . 'w.addEventListener("click",function(e){if(e.target===w||e.target.closest(".close-btn")){close();}'
+     . 'else if(e.target.closest(".tutNext")){if(i<n-1){i++;show();}else{close();}}else if(e.target.closest(".tutBack")&&i>0){i--;show();}});'
+     . 'document.addEventListener("keydown",function(e){if(e.key==="Escape")close();});})();</script>';
+}
+
+// The page that is locked for the player is redirected to Home. $pageKey: the menu key of the page
+function pageLocked($pageKey, $links) {
+  if (!in_array($pageKey, ['battle', 'rankings', 'map', 'codex'])) { return false; }
+  foreach ($links as $l) { if ($l[0] == $pageKey) { return false; } }
+  return true;
+}
 
 // The main menu links, shared by the menu bar and the footer (module/header.php, module/footer.php): each link is
 // [key, href, label, page names that make it the current page]. Only the links the player can use are returned
 // ($showAll: admins see every page, so they can test the game at any story step).
-function mainMenuLinks($storyProgress, $codexOpen, $hasGuild, $liveSetting, $showStats = false, $showAdmin = false, $showAll = false) {   // $hasGuild: the Guild link is shown
+function mainMenuLinks($storyProgress, $codexOpen, $hasGuild, $liveSetting, $showStats = false, $showAdmin = false, $showAll = false, $areas = 0) {   // $hasGuild: the Guild link is shown
   $p = (int)$storyProgress;
   $links = [];
   if ($showAll || $p >= HOME_STORY_PROGRESS) { $links[] = ['home', ($liveSetting == 0) ? 'indexLive.php' : 'https://burarriagalaxy.ca', 'Home', ['index', 'indexLive']]; }
   $links[] = ['story', 'story.php', 'Story', ['story']];
-  if ($showAll || $p >= BATTLE_STORY_PROGRESS) { $links[] = ['battle', 'battle.php', 'Battle', ['battle']]; }
+  if ($showAll || $p >= BATTLE_STORY_PROGRESS || ($areas & AREA_ARENA)) { $links[] = ['battle', 'battle.php', 'Battle', ['battle']]; }
   if ($showAll || $p >= RANKINGS_STORY_PROGRESS) { $links[] = ['rankings', 'rankings.php', 'Rankings', ['rankings']]; }
-  if ($showAll || $p >= MAP_STORY_PROGRESS) { $links[] = ['map', 'galaxymap.php', 'Galaxy Map', ['galaxymap']]; }
+  if ($showAll || $p >= MAP_STORY_PROGRESS || ($areas & AREA_DRONE)) { $links[] = ['map', 'galaxymap.php', 'Galaxy Map', ['galaxymap']]; }
   if ($codexOpen) { $links[] = ['codex', 'codex.php', 'Codex', ['codex']]; }
   if ($hasGuild) { $links[] = ['guild', 'guild.php', 'Guild', ['guild']]; }
   if ($showStats) { $links[] = ['stats', 'stats.php', 'Stats', ['stats']]; }   // super admin only

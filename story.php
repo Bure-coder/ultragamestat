@@ -115,6 +115,20 @@ if ( isset($_POST["sentSupportJob"]) ){
   }
   $viewIsLive = $hasLive && $viewCat == $currentCat;
 
+  /* Main Plaza: after the last existing chapter the story goes on in the plaza of the station, where the player picks where to go
+     (Arena, Drone Center, Archives). Each place opens a part of the game (stationAreas, module/functions.php). */
+  $plazaReached = (!$hasLive && $progress >= 1 && count($cats) > 0);
+  $plazaView = ($plazaReached && !isset($_GET["cat"]));
+  $stationAreas = stationAreas($connect, $uid);
+  $plazaPlaces = [
+    ['key' => 'arena', 'bit' => AREA_ARENA, 'name' => 'Arena', 'go' => 'Go to the Arena',
+     'text' => 'The roar of the crowd carries all the way to the plaza. Behind the heavy blast doors of the Arena, challengers trade cards under the floodlights while bookmakers shout the odds. A BattleCard duel is a good place to prove yourself, and the winners always leave with something.'],
+    ['key' => 'drone', 'bit' => AREA_DRONE, 'name' => 'Drone Center', 'go' => 'Go to the Drone Center',
+     'text' => 'Rows of probe drones hum on their docking cradles. The technicians at the Drone Center will lend you one: send it out into deep space, chart the sectors around the station and see what the dark has been hiding.'],
+    ['key' => 'archives', 'bit' => AREA_ARCHIVES, 'name' => 'Archives', 'go' => 'Go to the Archives',
+     'text' => 'Quiet, cold and smelling of old paper, the Archives keep everything the station has ever learned: people, places, factions and secrets. The archivist can teach you how to research it all, one intel shard at a time.'],
+  ];
+
   // what the player picked in each scene (galaxystory_ID => galaxystorychoice_ID)
   $myChoices = [];
   try {
@@ -236,11 +250,11 @@ if ( isset($_POST["sentSupportJob"]) ){
 ?>
 
 <div class="storyLayout">
-<?php if (count($cats) > 1){ ?>
+<?php if (count($cats) > 1 || $plazaReached){ ?>
   <nav class="storyMenu">
     <h3>Chapters</h3>
     <?php foreach ($cats as $catId => $catTitle){
-      $isCurrent = ($catId == $currentCat);
+      $isCurrent = ($catId == $currentCat && !$plazaReached);
       $classes = 'storyMenuItem'.($catId == $viewCat ? ' active' : '').($isCurrent ? ' current' : ' played');
     ?>
       <a href="story.php<?= $isCurrent ? '' : '?cat='.(int)$catId; ?>" class="<?= $classes; ?>">
@@ -248,10 +262,43 @@ if ( isset($_POST["sentSupportJob"]) ){
         <?php if ($isCurrent && $hasLive){ ?><span class="storyDot" title="In progress"></span><?php } ?>
       </a>
     <?php } ?>
+    <?php if ($plazaReached){ ?>
+      <a href="story.php" class="storyMenuItem <?= $plazaView ? 'active' : ''; ?> current">Main Plaza<?php if ($plazaView){ ?><span class="storyDot" title="You are here"></span><?php } ?></a>
+    <?php } ?>
+    <?php if ($plazaView){ ?>
+      <h3 class="plazaMenuTitle">Where to?</h3>
+      <?php foreach ($plazaPlaces as $i => $pl){ ?>
+        <a href="javascript:;" class="storyMenuItem plazaPlaceBt <?= $i == 0 ? 'active' : ''; ?> current" data-place="<?= $pl['key']; ?>"><?= $pl['name']; ?></a>
+      <?php } ?>
+    <?php } ?>
   </nav>
 <?php } ?>
 
 <div class="storyMain">
+<?php if ($plazaView){ ?>
+<h2>Main Plaza</h2>
+<div class="textBlock storyBlock plazaIntro">
+  <p>You step out into the Main Plaza of Battle Station Alpha. Vendors call out over the hum of the engines, fighters and bounty hunters cross paths under the great holo-banner, and three passages lead deeper into the station.</p>
+  <p>Where do you want to go first?</p>
+</div>
+<?php foreach ($plazaPlaces as $i => $pl){ ?>
+  <div class="textBlock storyBlock plazaPlace" data-place="<?= $pl['key']; ?>" style="<?= $i == 0 ? '' : 'display:none;'; ?>">
+    <h3><?= $pl['name']; ?></h3>
+    <p><?= htmlspecialchars($pl['text']); ?></p>
+    <form method="post" action="" class="formStyle">
+      <input type="hidden" name="sentPlazaGo" value="<?= $pl['key']; ?>">
+      <div class="storyActions"><button type="submit" class="button1 small"><?= $pl['go']; ?></button></div>
+    </form>
+  </div>
+<?php } ?>
+<script>
+  $(".plazaPlaceBt").on("click", function(){
+    var k = $(this).data("place");
+    $(".plazaPlaceBt").removeClass("active"); $(this).addClass("active");
+    $(".plazaPlace").hide().filter("[data-place='" + k + "']").show();
+  });
+</script>
+<?php } else { ?>
 <h2><?= htmlspecialchars($cats[$viewCat] ?? 'Story'); ?></h2>
 <?php if ($hasEarlier && !$isReplay){ ?>
   <a href="story.php?earlier=1" class="storySubLink">Replay earlier scenes</a>
@@ -415,6 +462,7 @@ if ( isset($_POST["sentSupportJob"]) ){
   }
 
 ?>
+<?php } // /plazaView ?>
 </div><!-- /storyMain -->
 </div><!-- /storyLayout -->
 

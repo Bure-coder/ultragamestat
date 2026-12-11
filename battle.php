@@ -11,7 +11,8 @@
 
 
   $managerId = (int)$managerId;
-  $battleMode = (isset($_GET['mode']) && $_GET['mode'] == 'hero') ? 'hero' : 'card';
+  $heroOpen = isAdmin() || (int)$storyProgress >= HERO_BATTLE_STORY_PROGRESS;   // Hero Battle is still locked for the players
+  $battleMode = (isset($_GET['mode']) && $_GET['mode'] == 'hero' && $heroOpen) ? 'hero' : 'card';
   $power = '(SELECT SUM(Qty) FROM gshardjctmanager sjm WHERE sm.spiritmanager_ID = sjm.spiritmanager_ID)';
 
   /* Open battles: status 1 = choose a card, status 2 = ready to fight */
@@ -32,10 +33,19 @@
 ?>
 
 <h1>Battle Station - Battle</h1>
+<?php stationTutorial($connect, $managerId, AREA_ARENA, 'Welcome to the Arena', [
+  ['Your cards are your army', 'Every card you collect has a cost, a damage value and sometimes a special perk. Cards come from summons and from the story, and they are all listed in your Codex.'],
+  ['Challenge, then pick a card', 'A BattleCard duel spends one Battle token. Pick an opponent, choose one of your cards, and the fight is played out turn by turn for you to watch.'],
+  ['Win to grow stronger', 'Victories give experience, credits and shards. Tokens refill over time, so come back often. The Hero Battle tab is dimmed for now: it opens in a later chapter.'],
+]); ?>
 
 <div class="menuTab">
   <a href="battle.php?mode=card" class="<?= ($battleMode == 'card') ? 'active' : '' ?>">BattleCard</a>
+  <?php if ($heroOpen) { ?>
   <a href="battle.php?mode=hero" class="<?= ($battleMode == 'hero') ? 'active' : '' ?>">Hero Battle</a>
+  <?php } else { ?>
+  <a href="javascript:;" class="locked" aria-disabled="true" title="Locked: opens in a later chapter">Hero Battle</a>
+  <?php } ?>
 </div>
 
 <?php if ($battleMode == 'hero') {

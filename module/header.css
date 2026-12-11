@@ -4072,3 +4072,21 @@ img, svg, video, canvas{ max-width: 100%; }
 .codexUnlockResult .cuEntry b{ color: #fff; font-size: 22px; letter-spacing: 2px; text-transform: uppercase; }
 .codexUnlockResult .cuEntry span{ color: #7fdcee; font-size: 12px; letter-spacing: 3px; text-transform: uppercase; }
 .codexUnlockResult .button1{ text-decoration: none; }
+
+/* Main Plaza + area tutorial popups */
+.plazaMenuTitle{ margin-top: 18px; }
+.plazaPlace h3{ color: #3df5ff; letter-spacing: 2px; margin: 0 0 8px; text-transform: uppercase; }
+.plazaPlace .storyActions{ margin-top: 14px; }
+.storyLayout .plazaPlace .button1{ text-decoration: none; }
+.menuTab a.locked{ cursor: not-allowed; filter: grayscale(1); opacity: .35; pointer-events: auto; }
+.menuTab a.locked:hover{ box-shadow: none; color: inherit; }
+.tutorialResult{ gap: 12px; max-width: 420px; }
+.tutorialResult .tutStep{ align-items: center; display: flex; flex-direction: column; gap: 6px; text-align: center; }
+.tutorialResult .tutStep b{ color: #fff; font-size: 18px; letter-spacing: 2px; text-transform: uppercase; }
+.tutorialResult .tutStep p{ color: #bfeef5; font-size: 14px; line-height: 1.5; margin: 0; }
+.tutorialResult .tutDots{ display: flex; gap: 6px; justify-content: center; }
+.tutorialResult .tutDots i{ background: rgba(61,245,255,.3); border-radius: 50%; height: 8px; width: 8px; }
+.tutorialResult .tutDots i.on{ background: #3df5ff; }
+.tutorialResult .tutActions{ display: grid; gap: 10px; grid-template-columns: 1fr 1fr; width: 100%; }
+.tutorialResult .tutActions .button1{ box-sizing: border-box; margin: 0; max-width: 100%; min-width: 0; width: 100%; }
+.tutorialResult .button1{ text-decoration: none; }

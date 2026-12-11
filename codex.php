@@ -36,6 +36,11 @@
 ?>
 
 <h1>Battle Station - Codex</h1>
+<?php stationTutorial($connect, $managerId, AREA_ARCHIVES, 'Welcome to the Archives', [
+  ['The Codex', 'The Archives hold what the station knows. Browse the sections on the left: Cards, then Lore (characters, locations, intel) and the Factions of the galaxy.'],
+  ['Research with intel shards', 'An entry stays hidden until you collect enough intel shards for it. Shards come from the story, the rankings and your research: open an entry to see how many you have.'],
+  ['Research costs energy', 'Spend energy on research to uncover new intel. Higher tier entries need more shards, so keep digging.'],
+]); ?>
 
 <?php
   if (!$codexOpen) {
@@ -170,6 +175,8 @@
       if ((int)$row['ShardCount'] <= 0) { continue; }
       if ((int)$row['galaxylorecat_ID'] == 5 || (int)$row['galaxyfaction_ID'] > 0) { $hasFactionShard = true; } else { $hasLoreShard = true; }
     }
+    // The Archives of the Main Plaza (story.php) open the Lore and Factions sections for good
+    if ($stationAreas & AREA_ARCHIVES) { $hasLoreShard = true; $hasFactionShard = true; }
     $categories = array_values(array_filter($categories, function($c) use ($hasLoreShard, $hasFactionShard) {
       if (isAdmin() || $c['key'] == 'cards') { return true; }
       $isFaction = ($c['key'] == 'factions' || (($c['sub'] ?? '') == 'factions'));

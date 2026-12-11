@@ -11,6 +11,11 @@
 ?>
 
 <h1>Battle Station - Galaxy Map</h1>
+<?php stationTutorial($connect, $managerId, AREA_DRONE, 'Welcome to the Drone Center', [
+  ['Your drone', 'The white dot on the map is your drone. Click it to open its controls and choose a direction to explore.'],
+  ['Moving by turns', 'The map moves one turn at a time. Once you have picked a direction your drone waits for the next turn, then moves and uncovers the space around it.'],
+  ['Explore deep space', 'Zoom in and out with the buttons, look for other drones and discoveries, and bring back Deep Space Intel to trade in the Archives.'],
+]); ?>
 
 
 <?php 
