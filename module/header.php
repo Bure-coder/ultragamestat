@@ -1521,6 +1521,47 @@ document.addEventListener('DOMContentLoaded', function() {
 </script>
 
 <?php
+  /* Level up popup (queued by levelEnergySync() in module/functions.php): the energy bar refills while it is open */
+  if (!empty($_SESSION["levelUp"]) && $managerId > 0){
+    $lu = $_SESSION["levelUp"]; unset($_SESSION["levelUp"]);
+    $luFrom = (int)round(100 * (int)$lu['energyBefore'] / max(1, (int)$lu['max']));
+?>
+<div class="ctnFxdWindow" id="levelUpWin" style="display: block;">
+  <div class="ctnCardDetail upgradeResult levelUpResult">
+    <button type="button" class="close-btn" aria-label="Close">&times;</button>
+    <div class="urLabel">Level up!</div>
+    <div class="urName">Level <?= (int)$lu['level']; ?></div>
+    <div class="urSub">Max energy +<?= (int)$lu['gain']; ?> &middot; now <?= (int)$lu['max']; ?></div>
+    <div class="lvEnergy">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13 2 4 14h7l-2 8 11-13h-7z"/></svg>
+      <span class="lvBar"><span class="lvFill" id="lvFill" style="width: <?= $luFrom; ?>%"></span></span>
+      <span class="lvTxt" id="lvTxt"><?= (int)$lu['energyBefore']; ?> / <?= (int)$lu['max']; ?></span>
+    </div>
+    <div class="urSub">Your energy is refilled.</div>
+    <button type="button" class="button1 small" id="levelUpOk">Continue</button>
+  </div>
+</div>
+<script>
+  (function(){
+    var win = document.getElementById("levelUpWin"), fill = document.getElementById("lvFill"), txt = document.getElementById("lvTxt");
+    var from = <?= (int)$lu['energyBefore']; ?>, to = <?= (int)$lu['max']; ?>;
+    function close(){ win.style.display = "none"; }
+    win.addEventListener("click", function(e){ if (e.target === win || e.target.closest(".close-btn") || e.target.id === "levelUpOk") close(); });
+    document.addEventListener("keydown", function(e){ if (e.key === "Escape") close(); });
+    setTimeout(function(){
+      fill.style.transition = "width 1.4s ease-out"; fill.style.width = "100%";
+      var t0 = performance.now();
+      (function tick(now){
+        var p = Math.min(1, (now - t0) / 1400);
+        txt.textContent = Math.round(from + (to - from) * p) + " / " + to;
+        if (p < 1) requestAnimationFrame(tick);
+      })(t0);
+    }, 700);
+  })();
+</script>
+<?php } ?>
+
+<?php
   /* Small toast (e.g. skill exp gained): set $_SESSION["toast"] before a redirect, it is shown once on the next page */
   if (!empty($_SESSION["toast"])){
     echo '<div id="toast" class="toast" role="status">'.htmlspecialchars($_SESSION["toast"]).'</div>

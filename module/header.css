@@ -3931,3 +3931,11 @@ img, svg, video, canvas{ max-width: 100%; }
 @media (max-width: 560px){ .menuDrawerClock{ align-items: baseline; display: flex; gap: 14px; margin: -4px 0 12px; } }
 
 .toast{ box-sizing: border-box; max-width: calc(100vw - 32px); width: max-content; }
+
+/* Level up popup: the energy bar refills */
+.levelUpResult .lvEnergy{ align-self: stretch; box-sizing: border-box; width: 100%; align-items: center; color: #7fdcee; display: flex; gap: 10px; margin: 10px 0 6px; padding: 0 20px; }
+.levelUpResult .lvEnergy svg{ flex: none; height: 22px; width: 22px; }
+.levelUpResult .lvBar{ min-width: 80px; background: #0b1417; box-shadow: inset 0 0 0 1px rgba(61,245,255,.4); flex: 1; height: 14px; overflow: hidden; }
+.levelUpResult .lvFill{ background: linear-gradient(90deg, #1b8fb0, #3df5ff); box-shadow: 0 0 10px rgba(61,245,255,.7); display: block; height: 100%; }
+.levelUpResult .lvTxt{ color: #fff; font: 13px 'Share Tech Mono', monospace; min-width: 66px; text-align: right; }
+.levelUpResult .button1{ margin-top: 14px; }

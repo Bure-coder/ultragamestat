@@ -860,7 +860,7 @@ function energyMax($connect, $managerId) {
 
 // Max energy +1 per player level (spiritmanager.energyLevel, sql/energy_level.sql; NULL or 1 = no level paid yet, so players get the
 // levels they already have too). The level comes from the total exp, so it is checked on every page view (before the energy is
-// read): every level above the last paid one adds 1 to maxEnergy, refills the energy and shows a toast.
+// read): every level above the last paid one adds 1 to maxEnergy, refills the energy and queues the level up popup.
 function levelEnergySync($connect, $managerId) {
   static $ready = null;
   if ($ready === null) {
@@ -869,7 +869,7 @@ function levelEnergySync($connect, $managerId) {
   }
   if (!$ready) { return; }
   $managerId = (int)$managerId;
-  $r = mysqli_query($connect, "SELECT nbExp, energyLevel, maxEnergy FROM spiritmanager WHERE SpiritManager_ID = $managerId");
+  $r = mysqli_query($connect, "SELECT nbExp, energyLevel, maxEnergy, nbEnergy FROM spiritmanager WHERE SpiritManager_ID = $managerId");
   $row = $r ? mysqli_fetch_assoc($r) : null;
   if (!$row) { return; }
   $level = playerLevelInfo((int)$row['nbExp'])['level'];
@@ -885,8 +885,7 @@ function levelEnergySync($connect, $managerId) {
   mysqli_query($connect, "UPDATE spiritmanager SET nbEnergy = maxEnergy + $gain, maxEnergy = maxEnergy + $gain, energyLevel = $level $timer
                           WHERE SpiritManager_ID = $managerId AND COALESCE(energyLevel, 1) = $old");
   if (mysqli_affected_rows($connect) > 0) {
-    $msg = 'Level '.$level.'! Max energy +'.$gain.' (now '.$newMax.') and your energy is refilled.';
-    $_SESSION['toast'] = empty($_SESSION['toast']) ? $msg : $_SESSION['toast'].' · '.$msg;
+    $_SESSION['levelUp'] = ['level' => $level, 'gain' => $gain, 'max' => $newMax, 'energyBefore' => min((int)$row['nbEnergy'], $newMax)];   // shown once by module/header.php
   }
 }
 
