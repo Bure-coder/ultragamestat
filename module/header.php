@@ -1193,6 +1193,7 @@
 
 if ( isset($_SESSION["ManagerId"]) ){
 	$managerId = $_SESSION["ManagerId"];
+  levelEnergySync($connect, $managerId);              // +1 max energy per player level
   $energyInfo = regenEnergy($connect, $managerId);   // energy refills 1 point every 5 minutes
 
   $getPlayerInfo = "SELECT sm.SpiritManager_ID, sm.ManagerName, sm.nbCredit, sm.nbEnergy, 
