@@ -4024,3 +4024,4 @@ img, svg, video, canvas{ max-width: 100%; }
 
 /* Rankings: the Support button is as tall as the + button next to it */
 .rankingList .button1.small{ box-sizing: border-box; height: 28px; min-height: 0; padding-bottom: 0; padding-top: 0; }
+.rankingList .button1.btIcon::before{ flex: none; }
