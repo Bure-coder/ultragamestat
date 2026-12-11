@@ -4021,3 +4021,6 @@ img, svg, video, canvas{ max-width: 100%; }
   .rankingList table.textBlockS2 tr{ grid-template-columns: 22px 1fr auto auto; }
   .rankingList table.textBlockS2 tr > td{ grid-column: auto; grid-row: auto; width: auto; }
 }
+
+/* Rankings: the Support button is as tall as the + button next to it */
+.rankingList .button1.small{ box-sizing: border-box; height: 28px; min-height: 0; padding-bottom: 0; padding-top: 0; }
