@@ -12,7 +12,7 @@
 
 <h1>Battle Station - Galaxy Map</h1>
 <?php stationTutorial($connect, $managerId, AREA_DRONE, 'Welcome to the Drone Center', [
-  ['Your drone', 'The white dot on the map is your drone. Click it to open its controls and choose a direction to explore.'],
+  ['Your drone', 'The glowing square on the map is your drone. Click it to open its controls and choose a direction to explore.'],
   ['24 hours of travel', 'Your drone moves one space at a time. Each trip takes 24 hours: click the drone to see a progress bar and the time left before it can move again.'],
   ['Explore deep space', 'Zoom in and out with the buttons, look for other drones and discoveries, and bring back Deep Space Intel to trade in the Archives.'],
 ]); ?>
@@ -171,7 +171,7 @@ if ( isset($_GET["cid3"]) ){
 	echo '<div class="consolePanel gmapCtn">
 		<h2>Galaxy Map</h2>
 		<div class="gmapBar">
-			<span class="taskDescr">'.($droneTravel['left'] > 0 ? 'Your drone is travelling, ready in '.mapCooldownText($droneTravel['left']).' (click it for details)' : 'Your drone is ready: click it (white dot) to explore').'</span>
+			<span class="taskDescr">'.($droneTravel['left'] > 0 ? 'Your drone is travelling, ready in '.mapCooldownText($droneTravel['left']).' (click it for details)' : 'Your drone is ready: click the glowing square (your drone) to explore').'</span>
 			<span class="gmapZoom"><span class="gLevel" id="gLevel"></span><button type="button" class="mapBtn" id="gZoomOut" title="Zoom out">&minus;</button><button type="button" class="mapBtn" id="gZoomIn" title="Zoom in">+</button></span>
 		</div>'.mapHtml($connect, $managerId).'</div>';
 	echo mapDronePopupHtml($connect, $managerId);

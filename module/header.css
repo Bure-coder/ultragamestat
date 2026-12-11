@@ -3512,7 +3512,7 @@ html{ scroll-behavior: smooth; }
 .gDrone{ background: none; border: 0; padding: 0; pointer-events: none; }
 .gDrone::after{ background: #fff; border-radius: 50%; content: ''; height: 22%; position: absolute; right: 8%; top: 8%; width: 22%; }
 .gDrone.gMe{ cursor: pointer; pointer-events: auto; z-index: 3; }
-.gDrone.gMe::after{ height: 28%; left: 36%; right: auto; top: 36%; width: 28%; }
+.gDrone.gMe::after{ display: none; }   /* no dot in the middle of the space: it hid the text under it, the glowing square marks the drone */
 .gDrone.gMe{ box-shadow: inset 0 0 8px 1px rgba(255,255,255,.55); }
 .gDrone.gMe::before{ animation: gGlow 2s ease-in-out infinite; border-radius: 0; box-shadow: inset 0 0 12px 2px rgba(127,220,238,.9); content: ''; inset: 0; position: absolute; }
 .gDrone.gMe:hover{ background: rgba(127,220,238,.25); }
@@ -4097,3 +4097,9 @@ img, svg, video, canvas{ max-width: 100%; }
 .droneTravel .dtBar i{ background: linear-gradient(90deg, #1d9fb0, #3df5ff); display: block; height: 100%; transition: width .6s; }
 .droneTravel .dtInfo{ color: #7fdcee; display: flex; font-size: 12px; justify-content: space-between; letter-spacing: 1px; margin-top: 6px; }
 .droneTravel .dtInfo b{ color: #fff; }
+
+/* Drone result popup + Galaxy Map panel heading */
+.droneWin .urName{ font-size: 17px; letter-spacing: 3px; }
+.ctnCardDetail.upgradeResult.droneWin .urName{ font-size: 17px; }
+.droneWin .dronePos{ color: #7fdcee; font-size: 15px; letter-spacing: 3px; margin: 0 0 12px; }
+.gmapCtn h2{ color: #3df5ff; font-size: 14px; letter-spacing: 4px; margin: 0 0 10px; text-transform: uppercase; }
