@@ -1008,6 +1008,17 @@ if ($filterSurveyCat == 8) {
     if (!$(e.target).closest('.btToggleRanking').length) { $(this).find('.btToggleRanking').trigger('click'); }
   });
 
+  // "+" menu: a tap opens / closes it, a tap anywhere else closes it
+  $(".rankingList .btIcon").on("click", function(e) {
+    e.stopPropagation();
+    var ctn = $(this).closest(".btIconCtn");
+    $(".btIconCtn.open").not(ctn).removeClass("open");
+    ctn.toggleClass("open");
+  });
+  $(document).on("click", function(e) {
+    if (!$(e.target).closest(".btIcon").length) { $(".btIconCtn.open").removeClass("open"); }
+  });
+
   $(".btToggleRanking").click(function() {
     var itemId = $(this).attr('rel');
 

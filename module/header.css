@@ -4033,3 +4033,7 @@ img, svg, video, canvas{ max-width: 100%; }
   .rankingList .button1.small{ height: 28px; }
   .rankingList .button1.btIcon{ height: 28px; width: 28px; }
 }
+
+/* "+" menu opens on tap (class .open); on devices without hover the sticky :hover no longer opens it */
+@media (hover: none){ .btIconCtn:hover .btSubmenu{ display: none; } }
+.btIconCtn.open .btSubmenu{ align-items: flex-end; display: flex; flex-direction: column; gap: 6px; }
