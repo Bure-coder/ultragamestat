@@ -167,7 +167,10 @@ function pickRarity(): string {
 // Special token types added by sql/special_tokens.sql (galaxytokentype_ID)
 define('TOKEN_ARENA', 2);        // Hero Battle
 
-define('TOKEN_REQUEST', 8);      // Request ranking category
+define('TOKEN_SURVEY', 3);       // Survey activities, refills over time
+define('TOKEN_BATTLESPIRIT', 6); // Battle Spirits ranking category, refills over time
+define('TOKEN_CTOKEN', 7);       // Classified ranking category, refills over time
+define('TOKEN_REQUEST', 8);      // Request ranking category, refills over time
 
 define('TOKEN_BATTLECARD', 9);   // BattleCard battles, refills over time
 define('TOKEN_UNDERSTATION', 10); // UnderStation runs, refills over time (module/underDungeon.php)
@@ -407,6 +410,21 @@ function tokenRefillHours($connect, $tokenTypeId) {
   return $hours[$tokenTypeId];
 }
 
+// Special tokens that refill by themselves (1 token every nbHour hours, up to qtyMax). The hours are the nbHour of the token's
+// loot box row, which stays hidden in the drawer and is only the setting (see sql/auto_tokens.sql).
+function autoTokenTypes() {
+  return [TOKEN_ARENA, TOKEN_BATTLECARD, TOKEN_SURVEY, TOKEN_BATTLESPIRIT, TOKEN_CTOKEN, TOKEN_REQUEST];
+}
+
+// Refills every automatic token of the player; returns [tokenTypeId => ['qty', 'max', 'next']]
+function regenAutoTokens($connect, $managerId) {
+  $info = [];
+  foreach (autoTokenTypes() as $typeId) {
+    $info[$typeId] = regenTokens($connect, $managerId, $typeId, tokenRefillHours($connect, $typeId));
+  }
+  return $info;
+}
+
 function arenaTokenHours($connect) { return tokenRefillHours($connect, TOKEN_ARENA); }
 
 // Adds the tokens earned since the last refill (up to qtyMax) and returns ['qty', 'max', 'next' => seconds to the next token].
@@ -497,7 +515,8 @@ function addPlayerExp($managerId, $addAmount, $tokenAmount, $tokenType, $connect
     $newSToken = $rowTokenCheck['Qty']-$tokenAmount;
 
 
-    $queryUpdateToken = "UPDATE gtokenjctmanager SET Qty = $newSToken
+    // spending from full restarts the refill clock (same rule as spendToken)
+    $queryUpdateToken = "UPDATE gtokenjctmanager SET DateLastClaim = IF(Qty >= qtyMax, NOW(), DateLastClaim), Qty = $newSToken
                          WHERE galaxytokentype_ID = $tokenTypeId AND SpiritManager_ID = $managerId;";
     $resultUpdateToken = mysqli_query($connect, $queryUpdateToken);
   }

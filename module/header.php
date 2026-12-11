@@ -83,12 +83,14 @@
 
 	// Rankings Action
 
-  // Arena tokens (Hero Battle) and BattleCard tokens refill over time
+  // Special tokens (Arena, BattleCard, Survey, BattleSpirit, C-Token, Request) refill over time
+  $autoTokenInfo = [];
   $arenaTokenInfo = ['qty' => 0, 'max' => 0, 'next' => 0];
   $battleCardTokenInfo = $arenaTokenInfo;
   if ( isset($_SESSION["ManagerId"]) ){
-    $arenaTokenInfo = regenTokens($connect, $_SESSION["ManagerId"], TOKEN_ARENA, tokenRefillHours($connect, TOKEN_ARENA));
-    $battleCardTokenInfo = regenTokens($connect, $_SESSION["ManagerId"], TOKEN_BATTLECARD, tokenRefillHours($connect, TOKEN_BATTLECARD));
+    $autoTokenInfo = regenAutoTokens($connect, $_SESSION["ManagerId"]);
+    $arenaTokenInfo = $autoTokenInfo[TOKEN_ARENA];
+    $battleCardTokenInfo = $autoTokenInfo[TOKEN_BATTLECARD];
   }
 
   // Clan Feud: choose the category of the round /////////

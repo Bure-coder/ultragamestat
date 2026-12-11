@@ -7,6 +7,7 @@
     require_once('/homepages/46/d4299148655/htdocs/module/header.php'); 
   }
 
+  require_once __DIR__.'/module/arenaHelpers.php';
   // Token used by the selected ranking category (general token, or a special one: see rankingTokenType())
 
   $rankCatId = isset($_GET["surveyCat"]) ? (int)$_GET["surveyCat"] : 4;
@@ -126,7 +127,7 @@
 
       if ($rankTokenSpecial) {
         list($rankTokenName, $rankTokenClass) = tokenTypeStyle($rankTokenTypeId);
-        echo '<span class="tokenCtn tRank '.$rankTokenClass.'"><b>'.$rankTokenName.':&nbsp;</b> '.$nbRankToken.' / '.$nbRankTokenMax.'<span></span></span>';
+        echo isset($autoTokenInfo[$rankTokenTypeId]) ? arenaTokenLine($autoTokenInfo[$rankTokenTypeId], $rankTokenTypeId) : '<span class="tokenCtn tRank '.$rankTokenClass.'"><b>'.$rankTokenName.':&nbsp;</b> '.$nbRankToken.' / '.$nbRankTokenMax.'<span></span></span>';
       }else {
         echo '<span class="tokenCtn tRank"><b>Tokens:&nbsp;</b> '.$nbToken.'<span></span></span>';
       }
@@ -794,7 +795,7 @@ if ($filterSurveyCat == 8) {
 
       echo '<div class="consolePanel surveyPanel">';
       echo '<h2>Survey</h2>';
-      echo '<span class="tokenCtn tRank '.$actTokenClass.'"><b>'.$actTokenName.':&nbsp;</b> '.$nbSurveyToken.'<span></span></span>';
+      echo isset($autoTokenInfo[$actTokenTypeId]) ? arenaTokenLine($autoTokenInfo[$actTokenTypeId], $actTokenTypeId) : '<span class="tokenCtn tRank '.$actTokenClass.'"><b>'.$actTokenName.':&nbsp;</b> '.$nbSurveyToken.'<span></span></span>';
       echo '<div class="surveyIntro"><b>'.$actTitle.'</b><br>'.$actDescr.'</div>';
       if ($activityId != FEUD_ACTIVITY_ID && $activityId != TRIVIA_ACTIVITY_ID && $activityId != BIBBAGE_ACTIVITY_ID) echo '<div class="surveyProgressWrap">
               <div class="surveyBar"><div class="surveyBarFill'.($surveyPct >= 100 ? ' full' : '').'" style="width:'.$surveyPct.'%"></div>'
