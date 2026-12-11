@@ -490,7 +490,7 @@ if ( isset($_POST["sentSupportJob"]) ){
 
 
 
-<?php if ($storyProgress >= 1){ ?>
+<?php if (isAdmin() || $storyProgress >= ACTIVITIES_STORY_PROGRESS){ ?>
 <div class="consolePanel">
 <h2>Activities</h2>
 <div class="taskList">
@@ -568,7 +568,7 @@ if ( isset($_POST["sentSupportJob"]) ){
 
 <?php 
   
-  if ($storyProgress >= 1){
+  if (isAdmin() || $storyProgress >= ACTIVITIES_STORY_PROGRESS){
     // Activities
     $getActList2 = "SELECT gas.galaxyactivitystep_ID, gas.galaxyactivity_ID, gas.surveyCat_ID, gas.surveyType_ID, gas.tierLevel, gas.maxProgress, 
                           gas.title, gas.descr, ga.title as ActivityTitle, ga.descr as ActivityDescr, gam.progressLvl

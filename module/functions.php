@@ -820,6 +820,7 @@ const HOME_STORY_PROGRESS = 1;
 const BATTLE_STORY_PROGRESS = 3;
 const RANKINGS_STORY_PROGRESS = 3;
 const MAP_STORY_PROGRESS = 3;
+const ACTIVITIES_STORY_PROGRESS = 3;   // the story Activities list (they are played in Rankings)
 
 // The main menu links, shared by the menu bar and the footer (module/header.php, module/footer.php): each link is
 // [key, href, label, page names that make it the current page]. Only the links the player can use are returned
