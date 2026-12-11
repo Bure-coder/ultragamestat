@@ -3951,3 +3951,9 @@ img, svg, video, canvas{ max-width: 100%; }
 
 /* parts of a page only admins see outside the Admin page */
 .adminOnlyTag{ color: #ff6fb5; font-size: .6em; font-weight: normal; letter-spacing: 1px; margin-left: 6px; text-transform: none; white-space: nowrap; }
+
+/* Index: first-steps hint for players who have not started the Story */
+.storyHint{ border-color:#3ff; box-shadow:0 0 14px rgba(0,255,255,.18); }
+.storyHint b{ display:block; color:#3ff; letter-spacing:1px; text-transform:uppercase; margin-bottom:6px; }
+.storyHint p{ margin:0 0 12px; color:#bcd; }
+.storyHint .button1{ display:inline-block; text-decoration:none; }

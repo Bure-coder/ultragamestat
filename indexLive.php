@@ -48,6 +48,13 @@ if ( isset($_POST["sentMainCard"]) ){
   <?php 
       if ( isset($_SESSION["ManagerId"]) ){
   ?>
+  <?php if ((int)($storyProgress ?? 0) < 1){ ?>
+  <div class="consolePanel storyHint">
+    <b>Start with the Story</b>
+    <p>Your adventure begins in the Story. Read the prologue and pick your origin to unlock the rest of the game.</p>
+    <a class="button1" href="story.php">Open the Story</a>
+  </div>
+  <?php } ?>
   <?php $pl = playerLevelInfo($rowPlayerInfo["nbExp"]); $plPct = (int)round(100 * $pl['exp'] / max(1, $pl['need'])); ?>
   <div class="consolePanel profilePanel">
     <div class="profileHead">
