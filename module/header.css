@@ -3961,3 +3961,7 @@ img, svg, video, canvas{ max-width: 100%; }
 /* Refilling token counter: hourglass + time to the next token, right after the token icon */
 .tokenCtn .tokenTimer{ align-items: center; color: #8ec5ff; display: inline-flex; font-family: 'Share Tech Mono', 'Space Mono', monospace; font-size: 13px; font-style: normal; gap: 3px; margin-left: 10px; white-space: nowrap; }
 .tokenCtn .tokenTimer svg{ flex: none; height: 14px; width: 14px; }
+
+/* Token counters: lift the token icon so it lines up with the text (not the token tiles on the index) */
+.tokenCtn.tRank > span{ position: relative; top: -2px; }
+.tokenTile .tokenCtn > span{ top: 0; }
