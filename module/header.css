@@ -4056,3 +4056,6 @@ img, svg, video, canvas{ max-width: 100%; }
 .ctnCardDetail.npcDetail .cardImg{ height: 300px; position: relative; width: 300px; max-width: 100%; }
 .ctnCardDetail.npcDetail .cardImg.tn{ height: 150px; width: 150px; }
 .ctnCardDetail.npcDetail .cardImg .infoBlock.powerLvl{ background: rgba(3,8,10,.85); border: 1px solid #4b515a; bottom: 0; color: #ff9f2e; font-size: 16px; padding: 5px 10px; right: 0; top: auto; }
+/* Nymph popup: the 4 stats (Class, Type, Power, Stamina) in a 2 x 2 grid */
+.ctnCardDetail.npcDetail .cardStats{ display: grid; gap: 6px; grid-template-columns: 1fr 1fr; margin-top: 10px; max-width: none; }
+.ctnCardDetail.npcDetail .cardStats div{ margin: 0; min-height: 34px; min-width: 0; padding: 6px 8px; width: auto; }
