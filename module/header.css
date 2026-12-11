@@ -4044,3 +4044,10 @@ img, svg, video, canvas{ max-width: 100%; }
 .rankingList .btIconCtn .btSubmenu .button1{ background: none; border: 0; border-radius: 6px; box-shadow: none; color: #3ff; font-size: 12px; height: 26px; letter-spacing: .5px; padding: 0 10px; text-align: right; }
 .rankingList .btIconCtn .btSubmenu .button1:hover{ background: rgba(61,245,255,.16); }
 .rankingList .btIconCtn .btSubmenu .button1.disabled{ color: #5b8a90; }
+
+/* Guild Popular Choices "+": same fixed square as in Rankings (32px, 28px under 400px wide), never stretched, and its supporters list is a black box attached under it */
+.cAct .button1.btIcon{ align-self: center; box-sizing: border-box; flex: none; height: 32px; min-height: 0; min-width: 0; padding: 0; width: 32px; }
+@media (max-width: 399px){ .cAct .button1.btIcon{ height: 28px; width: 28px; } }
+.cAct .btIconCtn .btSubmenu{ background: #03080a; border: 2px solid #1f6f7a; border-radius: 10px 0 10px 10px; box-shadow: 0 8px 20px rgba(0,0,0,.7); box-sizing: border-box; margin-top: -2px; padding: 4px 6px; top: 100%; }
+.cAct .btIconCtn.open > .btIcon{ border-bottom-left-radius: 0; border-bottom-right-radius: 0; position: relative; z-index: 21; }
+.cAct .btIconCtn .listSupporter{ background: none; border: 0; border-radius: 0; box-shadow: none; padding: 2px 6px; }

@@ -476,6 +476,17 @@
 
     echo '</div></div>';
 
+    // "+" supporters menu: a tap opens / closes it, a tap anywhere else closes it
+    echo '<script>
+      $(".cAct .btIcon").on("click", function(e){
+        e.stopPropagation();
+        var ctn = $(this).closest(".btIconCtn");
+        $(".btIconCtn.open").not(ctn).removeClass("open");
+        ctn.toggleClass("open");
+      });
+      $(document).on("click", function(e){ if (!$(e.target).closest(".btIcon").length) { $(".btIconCtn.open").removeClass("open"); } });
+    </script>';
+
 
   } else if (!isset($_SESSION["ManagerId"])) {
     echo '<p>Log in to find a guild.</p>';
