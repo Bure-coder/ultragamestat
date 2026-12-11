@@ -3957,3 +3957,7 @@ img, svg, video, canvas{ max-width: 100%; }
 .storyHint b{ display:block; color:#3ff; letter-spacing:1px; text-transform:uppercase; margin-bottom:6px; }
 .storyHint p{ margin:0 0 12px; color:#bcd; }
 .storyHint .button1{ display:inline-block; text-decoration:none; }
+
+/* Refilling token counter: hourglass + time to the next token, right after the token icon */
+.tokenCtn .tokenTimer{ align-items: center; color: #8ec5ff; display: inline-flex; font-family: 'Share Tech Mono', 'Space Mono', monospace; font-size: 13px; font-style: normal; gap: 3px; margin-left: 10px; white-space: nowrap; }
+.tokenCtn .tokenTimer svg{ flex: none; height: 14px; width: 14px; }

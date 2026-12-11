@@ -41,9 +41,10 @@
     $style = tokenTypeStyle($tokenTypeId);
     $next = '';
     if ($info['next'] > 0) {
-      $next = ' &middot; next in '.floor($info['next'] / 3600).'h '.str_pad(floor(($info['next'] % 3600) / 60), 2, '0', STR_PAD_LEFT).'m';
+      $next = '<i class="tokenTimer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h12v2h-1v3.5L13.2 12l3.8 4.5V20h1v2H6v-2h1v-3.5l3.8-4.5L7 7.5V4H6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9.5 18.5h5L12 15.5z" fill="currentColor"/></svg>'
+            .floor($info['next'] / 3600).'h '.str_pad(floor(($info['next'] % 3600) / 60), 2, '0', STR_PAD_LEFT).'m</i>';
     }
-    return '<span class="tokenCtn tRank '.$style[1].'"><b>'.$style[0].':&nbsp;</b> '.(int)$info['qty'].' / '.(int)$info['max'].$next.'<span></span></span>';
+    return '<span class="tokenCtn tRank '.$style[1].'"><b>'.$style[0].':&nbsp;</b> '.(int)$info['qty'].' / '.(int)$info['max'].'<span></span>'.$next.'</span>';
   }
 
   // Fight panel (both modes): matchup row, field, Next / Skip / Confirm, battle log. The page replays $battle turn by turn.
