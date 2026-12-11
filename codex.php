@@ -384,6 +384,15 @@
       });
       var traded = false, researching = false, researchEnergy = <?= (int)$researchEnergy ?>;
       function closeDetail() { if (researching) { return; } win.hide(); if (traded) { location.reload(); } }   // reload so the shard counts are up to date; no closing while researching
+      // reloads every tile from the server and redraws the open window from its entry (new shard counts, unlocked text, new tiers)
+      async function refreshEntries() {
+        var page = $("<div>").append($.parseHTML(await (await fetch(location.href, {credentials: "same-origin"})).text()));
+        var fresh = page.find(".codexEntry");
+        if (fresh.length != $(".codexEntry").length) { throw new Error("page changed"); }
+        $(".codexEntry").each(function(i) { $(this).attr("class", fresh.eq(i).attr("class")).html(fresh.eq(i).html()); });
+        win.find(".codexDetailBody").html($(currentEntry).find(".codexDetailTpl").html());
+        win.find(".codexDetail").toggleClass("locked", $(currentEntry).hasClass("locked"));
+      }
       win.on("click", function(e) {
         if (e.target === this || $(e.target).closest(".close-btn").length) { closeDetail(); }
       });
@@ -416,20 +425,9 @@
           else {
             researchEnergy = res.energy;
             window.dispatchEvent(new CustomEvent("energyChanged", {detail: {energy: res.energy, next: res.next}}));
-            // reload the entry from the server: the open window and its tile show the new shard count (and the text when it unlocked)
             try {
-              var page = $("<div>").append($.parseHTML(await (await fetch(location.href, {credentials: "same-origin"})).text()));
-              var fresh = page.find(".codexEntry"), loreMark = 'data-lore="' + box.data("lore") + '"';
-              $(".codexEntry").each(function(i) {   // the entry can be on the page twice (its category and the Lore overview)
-                var tpl = $(this).find(".codexDetailTpl").html() || "";
-                if (this !== currentEntry && tpl.indexOf(loreMark) < 0) { return; }
-                $(this).attr("class", fresh.eq(i).attr("class")).html(fresh.eq(i).html());
-              });
-              if ($(currentEntry).length) {
-                win.find(".codexDetailBody").html($(currentEntry).find(".codexDetailTpl").html());
-                win.find(".codexDetail").toggleClass("locked", $(currentEntry).hasClass("locked"));
-                box = win.find(".codexResearch"); msg = box.find(".codexTradeMsg"); btn = box.find(".codexResearchBtn")[0]; clock = box.find(".researchClock");
-              }
+              await refreshEntries();
+              box = win.find(".codexResearch"); msg = box.find(".codexTradeMsg"); btn = box.find(".codexResearchBtn")[0]; clock = box.find(".researchClock");
             } catch (e) { traded = true; }   // could not refresh: reload on close instead
             msg.addClass("ok").text("+1 intel shard: " + res.lore);
           }
@@ -451,10 +449,12 @@
         try {
           var res = await (await fetch("", {method: "POST", body: fd, credentials: "same-origin"})).json();
           if (!res.ok) { msg.removeClass("ok").text(res.error || "The trade failed."); btn.disabled = false; return; }
-          traded = true;
-          win.find(".codexTradeQty b").text(res.balance);
+          try {
+            await refreshEntries();   // the window and the tiles show the new balance and the new location shard
+            msg = win.find(".codexTrade .codexTradeMsg"); btn = win.find(".codexTradeBtn")[0];
+          } catch (e) { traded = true; win.find(".codexTradeQty b").text(res.balance); }   // could not refresh: reload on close instead
           msg.addClass("ok").text("+1 " + res.location + " intel shard");
-          btn.disabled = res.balance < <?= PROBE_TRADE_COST ?>;
+          if (btn) { btn.disabled = res.balance < <?= PROBE_TRADE_COST ?>; }
         } catch (e) { msg.removeClass("ok").text("Connection problem."); btn.disabled = false; }
       });
     })();
