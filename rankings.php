@@ -146,7 +146,7 @@
         <a href="rankings.php?surveyCat=2" class="'.$menuBtClass2.'">Requests</a>';
 
       if (isAdmin()) {
-        echo '<a href="rankings.php?surveyCat=8" class="'.$menuBtClass8.'">Classified</a>';
+        echo '<a href="rankings.php?surveyCat=8" class="'.$menuBtClass8.'">Classified'.adminTag().'</a>';
       }
 
       echo '</div>';
@@ -696,7 +696,7 @@ if ($filterSurveyCat == 8) {
       $resultStats = mysqli_query($connect, $getStats);
 
 
-      echo '<div class="consolePanel compactPanel"><h2>Recent Rankings</h2><div class="cList">';
+      echo '<div class="consolePanel compactPanel"><h2>Recent Rankings'.adminTag().'</h2><div class="cList">';
 
         while($row = mysqli_fetch_array($resultStats)){
           echo '<div class="cRow cRecent">
@@ -724,7 +724,7 @@ if ($filterSurveyCat == 8) {
             ";
       $resultSurvey = mysqli_query($connect, $getSurvey);
 
-      echo '<div class="consolePanel compactPanel" id="topRequests"><h2>Top Requests</h2><div class="cList">';
+      echo '<div class="consolePanel compactPanel" id="topRequests"><h2>Top Requests'.adminTag().'</h2><div class="cList">';
 
       $rowCount = 0;
 

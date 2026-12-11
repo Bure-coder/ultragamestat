@@ -460,7 +460,7 @@
     })();
   </script>
 
-  <?php require_once __DIR__.'/module/treeView.php'; echo playerTreeHtml($connect, $managerId); ?>
+  <?php if (isAdmin()) { require_once __DIR__.'/module/treeView.php'; echo playerTreeHtml($connect, $managerId); } /* the galaxytree is not ready for players yet */ ?>
 
 <?php } ?>
 

@@ -87,5 +87,5 @@ function playerTreeHtml($connect, $managerId) {
 
   $intro = $shown ? 'Your supported choices open branches. Reach Tier 2 on a choice to reveal what lies below it.'
                   : 'Support a choice in the rankings to open your first branch.';
-  return '<div class="consolePanel ptPanel"><h2>Branches</h2><p class="taskDescr">'.$intro.'</p><ul class="ptList ptRoot">'.$list.'</ul></div>';
+  return '<div class="consolePanel ptPanel"><h2>Branches'.adminTag().'</h2><p class="taskDescr">'.$intro.'</p><ul class="ptList ptRoot">'.$list.'</ul></div>';
 }

@@ -18,6 +18,9 @@ const ADMIN_IDS = [1, 2, 3, SUPER_ADMIN_ID];
 
 function isSuperAdmin() { return isset($_SESSION["ManagerId"]) && (int)$_SESSION["ManagerId"] === SUPER_ADMIN_ID; }
 
+// Small coloured note for a part of a page that only admins see (outside the Admin page), so it is clear it is not for players yet
+function adminTag() { return ' <span class="adminOnlyTag">(Admin only)</span>'; }
+
 function isAdmin() { return isset($_SESSION["ManagerId"]) && in_array((int)$_SESSION["ManagerId"], ADMIN_IDS, true); }
 
 const STAT_FIELDS = ['surveyAnswerCount', 'RankingCount', 'surveyRankAnswerCount'];

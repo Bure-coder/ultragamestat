@@ -3948,3 +3948,6 @@ img, svg, video, canvas{ max-width: 100%; }
 .levelUpResult .lvReward svg{ height: 20px; width: 20px; }
 .levelUpResult .lvRewardName{ color: #c9ecf5; font-size: 13px; letter-spacing: 2px; text-transform: uppercase; }
 .levelUpResult .lvReward b{ color: #3df5ff; font: bold 20px/1 'Share Tech Mono', monospace; text-shadow: 0 0 10px rgba(61,245,255,.7); }
+
+/* parts of a page only admins see outside the Admin page */
+.adminOnlyTag{ color: #ff6fb5; font-size: .6em; font-weight: normal; letter-spacing: 1px; margin-left: 6px; text-transform: none; white-space: nowrap; }
