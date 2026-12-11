@@ -4064,3 +4064,11 @@ img, svg, video, canvas{ max-width: 100%; }
 .ctnCardDetail .starLvl .rarityStar{ letter-spacing: -4px; }
 .ctnCardDetail .starLvl.stars4{ font-size: 32px; top: -22px; }
 .ctnCardDetail .starLvl.stars5{ font-size: 27px; top: -19px; }
+
+/* "New Codex Entry Unlocked" popup */
+.codexUnlockResult{ gap: 12px; }
+.codexUnlockResult .cuIcon{ color: #3df5ff; height: 56px; width: 56px; }
+.codexUnlockResult .cuEntry{ align-items: center; display: flex; flex-direction: column; gap: 2px; }
+.codexUnlockResult .cuEntry b{ color: #fff; font-size: 22px; letter-spacing: 2px; text-transform: uppercase; }
+.codexUnlockResult .cuEntry span{ color: #7fdcee; font-size: 12px; letter-spacing: 3px; text-transform: uppercase; }
+.codexUnlockResult .button1{ text-decoration: none; }

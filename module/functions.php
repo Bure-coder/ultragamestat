@@ -615,6 +615,46 @@ function grantStoryCard($connect, $managerId, $cardId) {
   }
 }
 
+// Codex sections the player has opened: Cards come with the Codex itself, Lore and Factions with their first shard
+// (a lore entry of the Factions category, or one linked to a faction, is a faction shard; any other lore entry is a lore shard).
+function codexShardKinds($connect, $managerId) {
+  static $hasFactionCol = null;
+  if ($hasFactionCol === null) {
+    $r = mysqli_query($connect, "SHOW COLUMNS FROM galaxylore LIKE 'galaxyfaction_ID'");
+    $hasFactionCol = ($r && mysqli_num_rows($r) > 0);
+  }
+  $factionCond = "gl.galaxylorecat_ID = 5".($hasFactionCol ? " OR gl.galaxyfaction_ID > 0" : "");
+  $kinds = ['lore' => false, 'faction' => false];
+  $result = mysqli_query($connect, "SELECT MAX(($factionCond)) AS isFaction
+                                    FROM glorejctmanager gjm
+                                    INNER JOIN galaxylore gl ON gl.galaxylore_ID = gjm.galaxylore_ID AND gl.Active = 1
+                                    WHERE gjm.spiritmanager_ID = ".(int)$managerId." AND gjm.NbShard > 0
+                                    GROUP BY (($factionCond))");
+  while ($result && ($row = mysqli_fetch_assoc($result))) { $kinds[$row['isFaction'] ? 'faction' : 'lore'] = true; }
+  return $kinds;
+}
+
+// Give lore shards to the player (the story does it for a choice). Returns ['title', 'kind' => 'Lore'|'Factions'] or null when the entry does not exist.
+function giveLoreShards($connect, $managerId, $loreId, $nbShard = 1) {
+  $managerId = (int)$managerId; $loreId = (int)$loreId; $nbShard = max(1, (int)$nbShard);
+  $result = mysqli_query($connect, "SELECT galaxylore_ID, galaxylorecat_ID, Title FROM galaxylore WHERE galaxylore_ID = $loreId AND Active = 1");
+  $lore = $result ? mysqli_fetch_assoc($result) : null;
+  if (!$lore) { return null; }
+
+  mysqli_query($connect, "UPDATE glorejctmanager SET NbShard = NbShard + $nbShard WHERE spiritmanager_ID = $managerId AND galaxylore_ID = $loreId");
+  if (mysqli_affected_rows($connect) < 1) {
+    mysqli_query($connect, "INSERT INTO glorejctmanager (`galaxylore_ID`, `spiritmanager_ID`, `NbShard`) VALUES ($loreId, $managerId, $nbShard)");
+  }
+  $isFaction = ((int)$lore['galaxylorecat_ID'] == 5);
+  $r = mysqli_query($connect, "SHOW COLUMNS FROM galaxylore LIKE 'galaxyfaction_ID'");
+  if (!$isFaction && $r && mysqli_num_rows($r) > 0) {
+    $rf = mysqli_query($connect, "SELECT galaxyfaction_ID FROM galaxylore WHERE galaxylore_ID = $loreId");
+    $rowF = $rf ? mysqli_fetch_assoc($rf) : null;
+    $isFaction = ($rowF && (int)$rowF['galaxyfaction_ID'] > 0);
+  }
+  return ['title' => $lore['Title'], 'kind' => $isFaction ? 'Factions' : 'Lore'];
+}
+
 function timeAgo($date) {
   $timestamp = strtotime($date);
   $diff = time() - $timestamp;
@@ -774,17 +814,24 @@ function diceRoller($id, $label = 'Roll D6', $button = true) {
 const GAME_VERSION = 'Alpha 0.5';
 const GUILD_STORY_PROGRESS = 3;   // story progress at which the Guild page opens for players that have no guild yet
 
+// Story progress (spiritmanager.storyProgress) at which each page opens in the menu. Home opens with the origin (progress 1);
+// the Codex opens with the first card or lore shard (see codexUnlocked()); Battle, Rankings and the Galaxy Map open in later chapters.
+const HOME_STORY_PROGRESS = 1;
+const BATTLE_STORY_PROGRESS = 3;
+const RANKINGS_STORY_PROGRESS = 3;
+const MAP_STORY_PROGRESS = 3;
+
 // The main menu links, shared by the menu bar and the footer (module/header.php, module/footer.php): each link is
-// [key, href, label, page names that make it the current page]. Only the links the player can use are returned.
-function mainMenuLinks($storyProgress, $codexOpen, $hasGuild, $liveSetting, $showStats = false, $showAdmin = false) {   // $hasGuild: the Guild link is shown
+// [key, href, label, page names that make it the current page]. Only the links the player can use are returned
+// ($showAll: admins see every page, so they can test the game at any story step).
+function mainMenuLinks($storyProgress, $codexOpen, $hasGuild, $liveSetting, $showStats = false, $showAdmin = false, $showAll = false) {   // $hasGuild: the Guild link is shown
+  $p = (int)$storyProgress;
   $links = [];
-  if ((int)$storyProgress >= 1) { $links[] = ['home', ($liveSetting == 0) ? 'indexLive.php' : 'https://burarriagalaxy.ca', 'Home', ['index', 'indexLive']]; }
+  if ($showAll || $p >= HOME_STORY_PROGRESS) { $links[] = ['home', ($liveSetting == 0) ? 'indexLive.php' : 'https://burarriagalaxy.ca', 'Home', ['index', 'indexLive']]; }
   $links[] = ['story', 'story.php', 'Story', ['story']];
-  if ((int)$storyProgress >= 1) {
-    $links[] = ['battle', 'battle.php', 'Battle', ['battle']];
-    $links[] = ['rankings', 'rankings.php', 'Rankings', ['rankings']];
-    $links[] = ['map', 'galaxymap.php', 'Galaxy Map', ['galaxymap']];
-  }
+  if ($showAll || $p >= BATTLE_STORY_PROGRESS) { $links[] = ['battle', 'battle.php', 'Battle', ['battle']]; }
+  if ($showAll || $p >= RANKINGS_STORY_PROGRESS) { $links[] = ['rankings', 'rankings.php', 'Rankings', ['rankings']]; }
+  if ($showAll || $p >= MAP_STORY_PROGRESS) { $links[] = ['map', 'galaxymap.php', 'Galaxy Map', ['galaxymap']]; }
   if ($codexOpen) { $links[] = ['codex', 'codex.php', 'Codex', ['codex']]; }
   if ($hasGuild) { $links[] = ['guild', 'guild.php', 'Guild', ['guild']]; }
   if ($showStats) { $links[] = ['stats', 'stats.php', 'Stats', ['stats']]; }   // super admin only

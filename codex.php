@@ -163,6 +163,19 @@
       foreach ($factionGroups as $group) { $categories[] = $group; }
     }
 
+    // Gradual unlock: the Codex opens with the Cards section only. Lore opens with the player's first lore shard, Factions with the first
+    // faction shard (e.g. given by the story). Admins see everything.
+    $hasLoreShard = false; $hasFactionShard = false;
+    foreach ($lore as $row) {
+      if ((int)$row['ShardCount'] <= 0) { continue; }
+      if ((int)$row['galaxylorecat_ID'] == 5 || (int)$row['galaxyfaction_ID'] > 0) { $hasFactionShard = true; } else { $hasLoreShard = true; }
+    }
+    $categories = array_values(array_filter($categories, function($c) use ($hasLoreShard, $hasFactionShard) {
+      if (isAdmin() || $c['key'] == 'cards') { return true; }
+      $isFaction = ($c['key'] == 'factions' || (($c['sub'] ?? '') == 'factions'));
+      return $isFaction ? $hasFactionShard : $hasLoreShard;
+    }));
+
     $currentCat = $_GET['cat'] ?? 'cards';
     if (!in_array($currentCat, array_column($categories, 'key'))) { $currentCat = 'cards'; }
 ?>

@@ -849,7 +849,10 @@
     $managerId = (int)$_SESSION["ManagerId"];
     $itemId = (int)$_POST["selectStoryChoiceId"];
 
-    $resultStoryChoice = mysqli_query($connect, "SELECT gsc.galaxystorychoice_ID, gsc.galaxystory_ID, gsc.galaxyskill_ID, gsc.galaxycard_ID,
+    // galaxystorychoice.galaxylore_ID (sql/story_codex_unlock.sql) = the lore / faction shard a choice gives; 0 until the column exists
+    $resultLoreCol = mysqli_query($connect, "SHOW COLUMNS FROM galaxystorychoice LIKE 'galaxylore_ID'");
+    $loreColSql = ($resultLoreCol && mysqli_num_rows($resultLoreCol) > 0) ? "gsc.galaxylore_ID" : "0 AS galaxylore_ID";
+    $resultStoryChoice = mysqli_query($connect, "SELECT gsc.galaxystorychoice_ID, gsc.galaxystory_ID, gsc.galaxyskill_ID, gsc.galaxycard_ID, $loreColSql,
             gs.galaxystoryCat_ID, gs.Tier
       FROM galaxystorychoice gsc
       INNER JOIN galaxystory gs ON gs.galaxystory_ID = gsc.galaxystory_ID
@@ -876,6 +879,11 @@
       }
 
       if ($isNewChoice) {
+        // what the Codex had before this reward (to tell the player what just opened)
+        $codexWasOpen = codexUnlocked($connect, $managerId, currentStoryProgress($connect, $managerId));
+        $kindsBefore = codexShardKinds($connect, $managerId);
+        $codexNews = [];
+
         //Skill exp+
         if ($skillId != 0){
           $resultSkillName = mysqli_query($connect, "SELECT Name FROM galaxyskill WHERE galaxyskill_ID = $skillId");
@@ -888,7 +896,22 @@
         //Card (shows up in the drawer's summon popup)
         if ($cardId != 0){
           grantStoryCard($connect, $managerId, $cardId);
+          $resultCardName = mysqli_query($connect, "SELECT cardName FROM galaxycard WHERE galaxycard_ID = $cardId");
+          $rowCardName = $resultCardName ? mysqli_fetch_assoc($resultCardName) : null;
+          $codexNews[] = ['name' => $rowCardName['cardName'] ?? 'New card', 'section' => 'Cards', 'sectionNew' => !$codexWasOpen];
         }
+
+        //Lore / faction shard (shows the codex popup; opens the Lore or Factions section the first time)
+        $loreId = (int)($rowStoryChoice['galaxylore_ID'] ?? 0);
+        if ($loreId != 0){
+          $given = giveLoreShards($connect, $managerId, $loreId, 1);
+          if ($given) {
+            $kindKey = ($given['kind'] == 'Factions') ? 'faction' : 'lore';
+            $codexNews[] = ['name' => $given['title'], 'section' => $given['kind'], 'sectionNew' => !$kindsBefore[$kindKey]];
+          }
+        }
+
+        if ($codexNews) { $_SESSION["codexPopup"] = $codexNews; }
       }
 
       // Is there more to play in this chapter? A reply to this pick, or a main block after the block of this choice.
@@ -1436,7 +1459,7 @@ document.addEventListener('DOMContentLoaded', function() {
   $codexOpen = codexUnlocked($connect, $managerId ?? 0, $storyProgress);
   // the Guild link: for guild members, and for the players that reached the story chapter where guilds open (and admins)
   $hasGuild = ((isset($resultGuildCheck) && $resultGuildCheck->num_rows > 0) || isAdmin() || (int)$storyProgress >= GUILD_STORY_PROGRESS);
-  $menuLinks = mainMenuLinks($storyProgress, $codexOpen, $hasGuild, $liveSetting, isSuperAdmin(), isAdmin());
+  $menuLinks = mainMenuLinks($storyProgress, $codexOpen, $hasGuild, $liveSetting, isSuperAdmin(), isAdmin(), isAdmin());
   // extra classes of some links: the Story link blinks until the story is started, Rankings while the player has tokens
   $menuExtra = ['story' => ($storyProgress == 0) ? 'notif' : '', 'rankings' => ($nbToken > 0) ? 'notif' : ' ttt'];
 ?>
@@ -1565,6 +1588,38 @@ document.addEventListener('DOMContentLoaded', function() {
   })();
 </script>
 <?php } ?>
+
+<?php
+  /* "New Codex Entry Unlocked" popup (queued by the story choice handler): shown once, after the card claim popup of the drawer is closed */
+  if (!empty($_SESSION["codexPopup"]) && $managerId > 0){
+    $resultPendingCard = mysqli_query($connect, "SELECT 1 FROM gsummon WHERE spiritmanager_ID = ".(int)$managerId." AND pending = 1 LIMIT 1");
+    if (!($resultPendingCard && mysqli_num_rows($resultPendingCard) > 0)){
+      $cx = $_SESSION["codexPopup"]; unset($_SESSION["codexPopup"]);
+?>
+<div class="ctnFxdWindow" id="codexUnlockWin" style="display: block;">
+  <div class="ctnCardDetail upgradeResult levelUpResult codexUnlockResult">
+    <button type="button" class="close-btn" aria-label="Close">&times;</button>
+    <div class="urLabel">New Codex Entry Unlocked</div>
+    <svg class="cuIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11a3 3 0 0 1 3 3v15H8a3 3 0 0 1-3-3V3zm3 0v15m0 3a3 3 0 0 1-3-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+    <?php foreach ($cx as $e){ ?>
+      <div class="cuEntry"><b><?= htmlspecialchars($e['name']); ?></b><span><?= htmlspecialchars($e['section']); ?></span></div>
+      <?php if (!empty($e['sectionNew'])){ ?>
+        <div class="urSub"><?= $e['section'] == 'Cards' ? 'The Codex is now open, starting with its Cards section.' : 'The '.htmlspecialchars($e['section']).' section of the Codex is now open.'; ?></div>
+      <?php } ?>
+    <?php } ?>
+    <a class="button1 small" href="codex.php<?= ($cx[0]['section'] ?? 'Cards') == 'Cards' ? '' : '?cat='.(($cx[0]['section'] == 'Factions') ? 'factions' : 'lore'); ?>">Open the Codex</a>
+    <button type="button" class="button1 small cuClose">Continue</button>
+  </div>
+</div>
+<script>
+  (function(){
+    var win = document.getElementById("codexUnlockWin");
+    function close(){ win.style.display = "none"; }
+    win.addEventListener("click", function(e){ if (e.target === win || e.target.closest(".close-btn") || e.target.closest(".cuClose")) close(); });
+    document.addEventListener("keydown", function(e){ if (e.key === "Escape") close(); });
+  })();
+</script>
+<?php } } ?>
 
 <?php
   /* Small toast (e.g. skill exp gained): set $_SESSION["toast"] before a redirect, it is shown once on the next page */
