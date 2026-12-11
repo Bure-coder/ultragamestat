@@ -489,7 +489,7 @@ if ($filterSurveyCat == 8) {
 
     $resultNpcList = mysqli_query($connect, $getNpcList);
 
-  echo '<h2>Nymphs</h2>';
+  echo '<div class="consolePanel"><h2>Nymphs</h2>';
   if ($resultNpcList && $resultNpcList->num_rows == 0) {
     echo '<p class="taskDescr">No Nymphs yet. Support a Nymph with C-Tokens in the Classified survey above, then use its <b>+</b> menu to upgrade it to Tier 2 ('.getLevelUpCost(1).'cr): it joins your collection with its first shard.</p>';
   }
@@ -583,7 +583,7 @@ if ($filterSurveyCat == 8) {
   ';
 
 
-  echo '</div>';
+  echo '</div></div>';
 }
 
 
