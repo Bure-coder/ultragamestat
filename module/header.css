@@ -4037,3 +4037,8 @@ img, svg, video, canvas{ max-width: 100%; }
 /* "+" menu opens on tap (class .open); on devices without hover the sticky :hover no longer opens it */
 @media (hover: none){ .btIconCtn:hover .btSubmenu{ display: none; } }
 .btIconCtn.open .btSubmenu{ align-items: flex-end; display: flex; flex-direction: column; gap: 6px; }
+
+/* Rankings "+" menu: a black box under the + with smaller buttons, so they don't look like the Support button */
+.rankingList .btIconCtn .btSubmenu{ background: #03080a; border: 1px solid rgba(61,245,255,.45); border-radius: 10px; box-shadow: 0 8px 20px rgba(0,0,0,.7); box-sizing: border-box; margin-top: 6px; padding: 6px; }
+.rankingList .btIconCtn .btSubmenu .button1{ border-radius: 8px; font-size: 12px; height: 24px; letter-spacing: .5px; padding: 0 10px; }
+.rankingList .btIconCtn .btSubmenu .button1.disabled{ opacity: .5; }
