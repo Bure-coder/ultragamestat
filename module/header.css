@@ -3929,3 +3929,5 @@ img, svg, video, canvas{ max-width: 100%; }
 }
 
 @media (max-width: 560px){ .menuDrawerClock{ align-items: baseline; display: flex; gap: 14px; margin: -4px 0 12px; } }
+
+.toast{ box-sizing: border-box; max-width: calc(100vw - 32px); width: max-content; }
