@@ -208,7 +208,7 @@
       $resultSurvey = mysqli_query($connect, $getSurvey);
 
 
-      echo '<table class="rkTable">
+      echo '<div class="consolePanel rkPanel"><table class="rkTable">
       <tr><td><b>Ranking Surveys</b><br>Spend tokens to support your favorite choices and gain influence.
       </td></tr>';
 
@@ -461,7 +461,7 @@
       }
 
       echo '</div></td></tr>';
-      echo '</table><br><br>';
+      echo '</table></div><br><br>';
 
 
       echo '<form id="surveyUpgradeForm" method="post" action="" class="formStyle">
