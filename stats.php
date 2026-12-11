@@ -38,17 +38,6 @@ if ( isSuperAdmin() && isset($_POST["sentAddQuestion"]) ){
     mysqli_query($connect, "INSERT INTO survey (`surveyCat_ID`, `surveyType_ID`, `tierLevel`, `Title`, `Question`)
             VALUES ('$questionCat', '$surveyType', '$tierLevel', '$addTitle', '$addQuestion')");
     $_SESSION["toast"] = "Question added.";
-
-    // created from a branch of the tree: attach it there if the branch has no survey / ranking yet
-    $newId = (int)mysqli_insert_id($connect);
-    $nodeId = (int)($_POST["treeNode_ID"] ?? 0);
-    if ( $nodeId > 0 && $newId > 0 ){
-      $col = $surveyType == 2 ? 'surveyRank_ID' : 'survey_ID';
-      mysqli_query($connect, "UPDATE galaxytree SET $col = $newId WHERE galaxytree_ID = $nodeId AND $col = 0");
-      $_SESSION["toast"] = mysqli_affected_rows($connect) > 0 ? "Question added and attached to the branch." : "Question added. The branch already has one, change it from the branch menu.";
-      header("Location: "."stats.php"."#surveyTree");
-      exit;
-    }
   }
 
   header("Location: "."stats.php"."#contentTools");
@@ -68,27 +57,6 @@ if ( isSuperAdmin() && isset($_POST["sentAddChoice"]) ){
   }
 
   header("Location: "."stats.php"."#contentTools");
-  exit;
-}
-
-if ( isSuperAdmin() && isset($_POST["sentSetTreeNode"]) ){
-  $nodeId = (int)$_POST["galaxytree_ID"];
-  $nodeSurvey = (int)$_POST["node_survey_ID"];
-  $nodeRank = (int)$_POST["node_surveyRank_ID"];
-
-  // 0 clears the link, otherwise the survey must exist
-  $ids = array_filter([$nodeSurvey, $nodeRank]);
-  $found = 0;
-  if ( $ids ){
-    $r = mysqli_query($connect, "SELECT COUNT(*) AS n FROM survey WHERE survey_ID IN (".implode(',', array_unique($ids)).")");
-    $found = $r ? (int)mysqli_fetch_assoc($r)['n'] : 0;
-  }
-  if ( $nodeId > 0 && $found == count(array_unique($ids)) ){
-    mysqli_query($connect, "UPDATE galaxytree SET survey_ID = $nodeSurvey, surveyRank_ID = $nodeRank WHERE galaxytree_ID = $nodeId");
-    $_SESSION["toast"] = "Branch updated.";
-  }
-
-  header("Location: "."stats.php"."#surveyTree");
   exit;
 }
 
@@ -183,7 +151,6 @@ if ( isSuperAdmin() && isset($_POST["sentSendShard"]) ){
   <a href="#activityList">Activities</a>
   <a href="#loreStats">Galaxylore</a>
   <a href="#playersStats">Players</a>
-  <a href="#surveyTree">Branches</a>
   <a href="#surveyOverview">Survey overview</a>
   <a href="#contentTools">Survey tools</a>
 </nav>
@@ -658,181 +625,6 @@ echo '</div></div><br><br>';
 
       
 
-      /* One query for every level (instead of 1 + N queries with per-row subqueries).
-      The counts are aggregated once and joined. */
-      $MAX_TIER = 7;
-
-      $getGalaxytree = "SELECT gt.galaxytree_ID, gt.galaxytreeParent_ID, gt.tierLevel, gt.Title,
-                 gt.survey_ID, gt.surveyRank_ID,
-                 COALESCE(rk.RankingCount, 0) AS RankingCount,
-                 COALESCE(a1.cnt, 0)          AS surveyAnswerCount,
-                 COALESCE(a2.cnt, 0)          AS surveyRankAnswerCount
-          FROM galaxytree gt
-          LEFT JOIN (
-              SELECT sc.survey_ID, SUM(gss.supportNb) AS RankingCount
-              FROM galaxysurveysupport gss
-              JOIN surveychoice sc ON sc.surveychoice_ID = gss.surveychoice_ID
-              GROUP BY sc.survey_ID
-          ) rk ON rk.survey_ID = gt.surveyRank_ID
-          LEFT JOIN (SELECT survey_ID, COUNT(*) AS cnt FROM surveyanswer GROUP BY survey_ID) a1
-                 ON a1.survey_ID = gt.survey_ID
-          LEFT JOIN (SELECT survey_ID, COUNT(*) AS cnt FROM surveyanswer GROUP BY survey_ID) a2
-                 ON a2.survey_ID = gt.surveyRank_ID
-          WHERE gt.active = 1 AND gt.tierLevel BETWEEN 1 AND $MAX_TIER
-          ORDER BY gt.galaxytree_ID
-      ";
-      $result = mysqli_query($connect, $getGalaxytree);
-
-      function e($v): string { return htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); }
-
-      // Group rows by parent in PHP
-      $roots = [];
-      $children = [];
-      $treeNodes = [];   // id => row, to find a branch's path and its surveys
-      while ($row = mysqli_fetch_assoc($result)) {
-          $treeNodes[(int)$row['galaxytree_ID']] = $row;
-          if ((int)$row['tierLevel'] === 1) $roots[] = $row;
-          else $children[(int)$row['galaxytreeParent_ID']][] = $row;
-      }
-
-
-      // Add each node's own numbers to the totals of all its ancestors
-      function rollup(array $nodes, array $children, array &$totals): array {
-        $sum = array_fill_keys(STAT_FIELDS, 0);
-        foreach ($nodes as $n) {
-          $id  = (int)$n['galaxytree_ID'];
-          $sub = rollup($children[$id] ?? [], $children, $totals);   // totals of everything below this node
-          foreach (STAT_FIELDS as $f) {
-            $t = (int)$n[$f] + $sub[$f];
-            $totals[$id][$f] = $t;
-            $sum[$f] += $t;
-          }
-        }
-        return $sum;
-      }
-      $totals = [];
-      rollup($roots, $children, $totals);
-
-
-      // "Video Game Genres > Shooter": path of a branch
-      function treePath(int $id, array $nodes): string {
-        $names = [];
-        for ($i = 0; $id && isset($nodes[$id]) && $i < 12; $i++) {
-          array_unshift($names, $nodes[$id]['Title']);
-          $id = (int)$nodes[$id]['galaxytreeParent_ID'];
-        }
-        return implode(' › ', $names);
-      }
-
-      // survey ids of a branch and everything below it
-      function treeSurveyIds(int $id, array $children, array $nodes): array {
-        $ids = [];
-        foreach ([$nodes[$id]['survey_ID'] ?? 0, $nodes[$id]['surveyRank_ID'] ?? 0] as $sid) { if ((int)$sid > 0) { $ids[] = (int)$sid; } }
-        foreach ($children[$id] ?? [] as $k) { $ids = array_merge($ids, treeSurveyIds((int)$k['galaxytree_ID'], $children, $nodes)); }
-        return $ids;
-      }
-
-      // survey id => path of the branch it is attached to (shown on the survey overview rows)
-      $surveyPath = [];
-      foreach ($treeNodes as $nid => $n) {
-        foreach ([(int)$n['survey_ID'], (int)$n['surveyRank_ID']] as $sid) { if ($sid > 0) { $surveyPath[$sid] = treePath($nid, $treeNodes); } }
-      }
-
-      // surveys grouped by category for the branch menu
-      $treeSurveyGroups = [];
-      $resultTreeSv = mysqli_query($connect, "SELECT s.survey_ID, s.surveyCat_ID, s.Title, s.Question, s.surveyType_ID, COALESCE(c.Title, 'Other') AS catTitle
-                                              FROM survey s LEFT JOIN surveycat c ON c.surveyCat_ID = s.surveyCat_ID
-                                              ORDER BY catTitle, s.Title");
-      while ($resultTreeSv && ($rowTs = mysqli_fetch_assoc($resultTreeSv))) { $treeSurveyGroups[$rowTs['catTitle']][] = $rowTs; }
-      // survey id => survey category, to pre-select the category of a new question
-      $treeSurveyCat = [];
-      foreach ($treeSurveyGroups as $list) { foreach ($list as $sv) { $treeSurveyCat[(int)$sv['survey_ID']] = (int)$sv['surveyCat_ID']; } }
-
-      // category of the surveys on a branch, else on its siblings, else on its parent branch and so on up
-      function treeNodeCat(int $id, array $nodes, array $children, array $surveyCat): int {
-        for ($i = 0; $id && isset($nodes[$id]) && $i < 12; $i++) {
-          $pid = (int)$nodes[$id]['galaxytreeParent_ID'];
-          $group = [$nodes[$id]];
-          foreach ($children[$pid] ?? [] as $sib) { $group[] = $sib; }
-          foreach ($group as $n) {
-            foreach ([(int)$n['survey_ID'], (int)$n['surveyRank_ID']] as $sid) {
-              if ($sid > 0 && isset($surveyCat[$sid])) { return $surveyCat[$sid]; }
-            }
-          }
-          $id = $pid;
-        }
-        return 0;
-      }
-
-      $treeOptions = '<option value="0">- None -</option>';
-      foreach ($treeSurveyGroups as $catName => $list) {
-        $treeOptions .= '<optgroup label="'.e($catName).'">';
-        foreach ($list as $sv) {
-          $treeOptions .= '<option value="'.(int)$sv['survey_ID'].'">'.e($sv['Title'] !== '' ? $sv['Title'] : $sv['Question']).' ('.((int)$sv['surveyType_ID'] === 2 ? 'Ranking' : 'Open').' #'.(int)$sv['survey_ID'].')</option>';
-        }
-        $treeOptions .= '</optgroup>';
-      }
-
-      function renderNode(array $n, array $children, array $totals): void {
-        $id   = (int)$n['galaxytree_ID'];
-        $tier = (int)$n['tierLevel'];
-        $kids = $children[$id] ?? [];          // sub-categories of this node (empty array if none)
-
-        // Arrow button only when this node has sub-categories
-        $arrow = $kids
-            ? '<button type="button" class="toggle" aria-label="Show sub-categories">&#9656;</button>'
-            : '<span></span>';
-        $class = $kids ? 'row has-kids' : 'row';
-
-        echo '<li>';
-        global $treeNodes;
-        echo   '<div class="' . $class . '" style="--depth:' . ($tier - 1) . '">';
-        echo     $arrow;
-        echo     '<span class="title" title="Survey #' . (int)$n['survey_ID'] . ', ranking #' . (int)$n['surveyRank_ID'] . '">' . e($n['Title']) . '</span>';
-        foreach (STAT_FIELDS as $f) {
-          // a branch with sub-branches: the total in front, its own part under it ("5" and "2 own": 2 on the branch itself, 3 below)
-          $ownPart = (int)$n[$f];
-          $below = $totals[$id][$f] - $ownPart;
-          echo '<span class="num" title="Own: ' . $ownPart . ', sub-branches: ' . $below . '">' . $totals[$id][$f]
-             . ($kids && $below > 0 ? '<small>' . $ownPart . ' own</small>' : '') . '</span>';
-        }
-        echo     '<button type="button" class="nodeEditBtn" aria-label="Edit branch" data-node="' . $id . '" data-title="' . e($n['Title']) . '" data-survey="' . (int)$n['survey_ID'] . '" data-rank="' . (int)$n['surveyRank_ID'] . '" data-cat="' . treeNodeCat($id, $treeNodes, $GLOBALS['children'], $GLOBALS['treeSurveyCat']) . '" data-subtree="' . implode(',', array_unique(treeSurveyIds($id, $GLOBALS['children'], $treeNodes))) . '">+</button>';
-        echo   '</div>';
-
-        if ($kids) {
-            echo '<ul class="children">';
-            foreach ($kids as $k) {
-              renderNode($k, $children, $totals);     // the function calls itself for each sub-category
-            }
-            echo '</ul>';
-        }
-        echo '</li>';
-      }
-
-
-
-      echo '<br><br><div class="textBlock ctnHalf treeAdmin" id="surveyTree">';
-      echo '<div class="nodeEdit" id="nodeEdit" hidden>
-              <form action="" method="post">
-                <input type="hidden" name="sentSetTreeNode" value="1">
-                <input type="hidden" name="galaxytree_ID" value="0">
-                <b class="nodeEditTitle"></b>
-                <label>Survey<select name="node_survey_ID">'.$treeOptions.'</select></label>
-                <label>Ranking<select name="node_surveyRank_ID">'.$treeOptions.'</select></label>
-                <div class="nodeEditBtns">
-                  <button type="submit" class="button1 small">Save</button>
-                  <button type="button" class="button1 small" id="nodeShow">Show in overview</button>
-                  <button type="button" class="button1 small" id="nodeNew">New Question</button>
-                </div>
-              </form>
-            </div>';
-      echo '<div class="head"><span></span><span>Branch</span><span class="num">Survey</span><span class="num">Ranking</span><span class="num">Pending</span><span></span></div>
-
-            <ul class="tree" id="tree">';
-
-        foreach ($roots as $r) renderNode($r, $children, $totals);
-      echo '</ul>';
-      echo '</div>';
 
 
 
@@ -925,7 +717,7 @@ echo '</div></div><br><br>';
         foreach ($svCats as $cid => $ctitle) {
           if (isset($svCatsUsed[$cid])) { echo '<a href="javascript:;" data-cat="'.$cid.'">'.$h($ctitle).'</a>'; }
         }
-        echo '</div><div class="svFilter" id="svFilter" hidden><span></span> <a href="javascript:;" id="svFilterClear">Show all</a></div><div class="svList">';
+        echo '</div><div class="svList">';
 
         $svRank = [];
         foreach ($svSurveys as $s) {
@@ -944,7 +736,6 @@ echo '</div></div><br><br>';
                       <span class="svChip">'.$h($catTitle).'</span>
                       <span class="svChip">'.($isRank ? 'Ranking' : 'Open').'</span>
                       <span class="svChip">Tier '.(int)$s['tierLevel'].'</span>'
-                      .(isset($surveyPath[$sid]) ? '<span class="svChip svPath" title="Branch of the tree">'.$h($surveyPath[$sid]).'</span>' : '')
                       .($s['active'] ? '' : '<span class="svChip svChipOff">Inactive</span>').'
                     </span>
                     <span class="svNums">
@@ -1035,7 +826,6 @@ echo '</div></div><br><br>';
             tab.addEventListener("click", function(){
               document.querySelectorAll(".menuTab[data-tabs=svov] a").forEach(function(t){ t.classList.toggle("active", t === tab); });
               document.querySelectorAll(".svItem").forEach(function(i){ i.hidden = (tab.dataset.cat !== "0" && i.dataset.cat !== tab.dataset.cat); });
-              document.getElementById("svFilter").hidden = true;
             });
           });
           // search box of the Link to select: rebuilds the options that match (the full list is kept on the select)
@@ -1074,8 +864,6 @@ echo '</div></div><br><br>';
               var f = document.querySelector("#contentTools form input[name=sentAddQuestion]");
               if (!f) { return; }
               f = f.form;
-              f.treeNode_ID.value = 0;
-              document.getElementById("treeNodeNote").hidden = true;
               f.questionCat.value = pre.dataset.cat;
               f.surveyType.value = pre.dataset.type;
               f.addTitle.value = pre.dataset.title;
@@ -1123,8 +911,6 @@ echo '</div></div><br><br>';
     <h3>New question</h3>
     <form action="" method="post" class="adminForm">
       <input type="hidden" name="sentAddQuestion" value="1">
-      <input type="hidden" name="treeNode_ID" value="0">
-      <p class="svNote" id="treeNodeNote" hidden></p>
       <label class="afField">Survey category
         <select name="questionCat" required>
           <option value="">- Choose -</option>
@@ -1186,72 +972,6 @@ echo '</div></div><br><br>';
   })();
 </script>
 
-<script type="text/javascript">
-  /* Branch menu (admin): + on a branch row opens one shared panel under it */
-  $('#tree').on('click', '.nodeEditBtn', function(){
-    var btn = $(this), li = btn.closest('li'), panel = $('#nodeEdit');
-    if (panel.parent().is(li) && !panel.prop('hidden') && panel.data('node') == btn.data('node')) { panel.prop('hidden', true); return; }
-    li.children('.row').after(panel);
-    panel.data('node', btn.data('node')).data('btn', btn);
-    panel.find('input[name=galaxytree_ID]').val(btn.data('node'));
-    panel.find('.nodeEditTitle').text(btn.data('title'));
-    panel.find('select[name=node_survey_ID]').val(String(btn.data('survey')));
-    panel.find('select[name=node_surveyRank_ID]').val(String(btn.data('rank')));
-    panel.prop('hidden', false);
-  });
-
-  // only the surveys of the branch (and below) in the overview
-  $('#nodeShow').click(function(){
-    var btn = $('#nodeEdit').data('btn');
-    if (!btn) { return; }
-    var ids = String(btn.data('subtree') || '').split(',').filter(Boolean);
-    var shown = 0;
-    $('.svItem').each(function(){
-      var show = ids.indexOf(String(this.dataset.sid)) !== -1;
-      this.hidden = !show;
-      if (show) { shown++; }
-    });
-    $('.menuTab[data-tabs=svov] a').removeClass('active');
-    $('#svFilter').prop('hidden', false).find('span').text(shown ? 'Branch: ' + btn.data('title') + ' (' + shown + ')' : 'No survey in ' + btn.data('title') + ' yet');
-    document.getElementById('surveyOverview').scrollIntoView({behavior: 'smooth'});
-  });
-  $('#svFilterClear').click(function(){ $('.menuTab[data-tabs=svov] a[data-cat="0"]').get(0).click(); });
-
-  // new question for the branch: the form is filled in and the question is attached to the branch when it is created
-  $('#nodeNew').click(function(){
-    var btn = $('#nodeEdit').data('btn');
-    var f = document.querySelector('#contentTools form input[name=sentAddQuestion]');
-    if (!btn || !f) { return; }
-    f = f.form;
-    f.treeNode_ID.value = btn.data('node');
-    f.surveyType.value = 2;
-    if (btn.data('cat') > 0) { f.questionCat.value = String(btn.data('cat')); }
-    f.addTitle.value = 'Best ' + btn.data('title');
-    var note = document.getElementById('treeNodeNote');
-    note.textContent = 'Will be attached to the branch: ' + btn.data('title');
-    note.hidden = false;
-    document.getElementById('contentTools').scrollIntoView({behavior: 'smooth'});
-    f.questionCat.focus({preventScroll: true});
-  });
-
-  const ACCORDION = true;   // true: opening a branch closes its siblings
-
-$('#tree').on('click', '.row.has-kids', function(e){
-    if ($(e.target).closest('.nodeEditBtn').length) { return; }
-    const $li   = $(this).parent();
-    const $kids = $li.children('.children');
-    const opening = !$kids.is(':visible');
-
-    if (ACCORDION && opening) {
-      $li.siblings().each(function(){
-        $(this).children('.children').stop(true, true).slideUp(200);
-        $(this).children('.row').find('.toggle').removeClass('open');
-      });
-    }
-    $kids.stop(true, true).slideToggle(200);
-    $(this).find('.toggle').toggleClass('open', opening);
-  });
-</script>
 
 <script>
   // A list whose columns do not fit its panel (narrow window) switches to stacked rows, so nothing scrolls sideways
