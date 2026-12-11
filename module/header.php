@@ -1530,14 +1530,17 @@ document.addEventListener('DOMContentLoaded', function() {
   <div class="ctnCardDetail upgradeResult levelUpResult">
     <button type="button" class="close-btn" aria-label="Close">&times;</button>
     <div class="urLabel">Level up!</div>
-    <div class="urName">Level <?= (int)$lu['level']; ?></div>
-    <div class="urSub">Max energy +<?= (int)$lu['gain']; ?> &middot; now <?= (int)$lu['max']; ?></div>
-    <div class="lvEnergy">
+    <div class="lvBadge"><span class="lvBadgeLbl">LV</span><b><?= (int)$lu['level']; ?></b></div>
+    <div class="lvReward">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13 2 4 14h7l-2 8 11-13h-7z"/></svg>
+      <span class="lvRewardName">Max energy</span>
+      <b>+<?= (int)$lu['gain']; ?></b>
+    </div>
+    <div class="lvEnergy">
       <span class="lvBar"><span class="lvFill" id="lvFill" style="width: <?= $luFrom; ?>%"></span></span>
       <span class="lvTxt" id="lvTxt"><?= (int)$lu['energyBefore']; ?> / <?= (int)$lu['max']; ?></span>
     </div>
-    <div class="urSub">Your energy is refilled.</div>
+    <div class="urSub">Energy refilled</div>
     <button type="button" class="button1 small" id="levelUpOk">Continue</button>
   </div>
 </div>

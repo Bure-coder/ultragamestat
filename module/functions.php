@@ -858,9 +858,10 @@ function energyMax($connect, $managerId) {
   return $row ? max(1, (int)$row[0]) : ENERGY_MAX;
 }
 
-// Max energy +1 per player level (spiritmanager.energyLevel, sql/energy_level.sql; NULL or 1 = no level paid yet, so players get the
-// levels they already have too). The level comes from the total exp, so it is checked on every page view (before the energy is
-// read): every level above the last paid one adds 1 to maxEnergy, refills the energy and queues the level up popup.
+// Max energy +1 per player level (spiritmanager.energyLevel, sql/energy_level.sql). The level comes from the total exp, so it is
+// checked on every page view (before the energy is read): every level above the last paid one adds 1 to maxEnergy. A real level
+// up also refills the energy and queues the level up popup. energyLevel NULL = never checked: the levels the player already has
+// are paid silently (no popup), so only new level ups are announced.
 function levelEnergySync($connect, $managerId) {
   static $ready = null;
   if ($ready === null) {
@@ -873,17 +874,23 @@ function levelEnergySync($connect, $managerId) {
   $row = $r ? mysqli_fetch_assoc($r) : null;
   if (!$row) { return; }
   $level = playerLevelInfo((int)$row['nbExp'])['level'];
-  $old = max(1, (int)$row['energyLevel']);
+  $first = ($row['energyLevel'] === null);
+  $old = $first ? 1 : (int)$row['energyLevel'];
   if ($level <= $old) {
-    if ($row['energyLevel'] === null) { mysqli_query($connect, "UPDATE spiritmanager SET energyLevel = $old WHERE SpiritManager_ID = $managerId AND energyLevel IS NULL"); }
+    if ($first) { mysqli_query($connect, "UPDATE spiritmanager SET energyLevel = $level WHERE SpiritManager_ID = $managerId AND energyLevel IS NULL"); }
     return;
   }
   $gain = $level - $old;
   $newMax = (int)$row['maxEnergy'] + $gain;
-  $timer = energyReady($connect) ? ", energyUpdated = NOW()" : "";
   // the old level in the WHERE: two pages loading at once pay once. nbEnergy is listed first so it sees the old max.
+  $oldTest = $first ? "energyLevel IS NULL" : "energyLevel = $old";
+  if ($first) {
+    mysqli_query($connect, "UPDATE spiritmanager SET maxEnergy = maxEnergy + $gain, energyLevel = $level WHERE SpiritManager_ID = $managerId AND $oldTest");
+    return;
+  }
+  $timer = energyReady($connect) ? ", energyUpdated = NOW()" : "";
   mysqli_query($connect, "UPDATE spiritmanager SET nbEnergy = maxEnergy + $gain, maxEnergy = maxEnergy + $gain, energyLevel = $level $timer
-                          WHERE SpiritManager_ID = $managerId AND COALESCE(energyLevel, 1) = $old");
+                          WHERE SpiritManager_ID = $managerId AND $oldTest");
   if (mysqli_affected_rows($connect) > 0) {
     $_SESSION['levelUp'] = ['level' => $level, 'gain' => $gain, 'max' => $newMax, 'energyBefore' => min((int)$row['nbEnergy'], $newMax)];   // shown once by module/header.php
   }
