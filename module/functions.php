@@ -848,6 +848,30 @@ function stationAreaAdd($connect, $managerId, $bits) {
   catch (mysqli_sql_exception $e) { }
 }
 
+// Guided tutorial of an area (module/guide.js): after the tutorial popup it highlights the next thing to press, step by step. The steps are worked
+// out by the page from what is on screen. The "guide done" bit of an area is areaBit * AREA_GUIDE_SHIFT (64 / 128 / 256).
+const AREA_GUIDE_SHIFT = 64;
+
+function stationGuideActive($connect, $managerId, $areaBit) {
+  $areas = stationAreas($connect, $managerId);
+  if ((int)$managerId <= 0 || ($areas & ($areaBit * AREA_GUIDE_SHIFT))) { return false; }
+  return (bool)($areas & $areaBit) || isAdmin();
+}
+
+// The guide is over (the player did the last step, or skipped it); $message is shown once as a toast on the next page
+function stationGuideFinish($connect, $managerId, $areaBit, $message = '') {
+  if (!stationGuideActive($connect, $managerId, $areaBit)) { return; }
+  stationAreaAdd($connect, $managerId, $areaBit * AREA_GUIDE_SHIFT);
+  if ($message !== '') { $_SESSION['toast'] = $message; }
+}
+
+// Prints the guide script of an area when its guide is still running. $stepsJs: the body of function($) { ... } returning
+// {target: jQuery element, text: 'what to do'} for the next step (or {final: true} to end with a button), or null for nothing to show.
+function stationGuide($connect, $managerId, $areaBit, $stepsJs) {
+  if (!stationGuideActive($connect, $managerId, $areaBit)) { return; }
+  echo '<script src="module/guide.js"></script><script>UGSGuide.start('.(int)$areaBit.', function($) {'.$stepsJs.'});</script>';
+}
+
 // First visit of an area: a short tutorial popup (steps = [[title, html], ...]). Shown once per player (the "seen" bit is saved
 // when the popup is printed); admins see it until they have opened it once too. Call it where the page content is printed.
 function stationTutorial($connect, $managerId, $areaBit, $title, $steps) {

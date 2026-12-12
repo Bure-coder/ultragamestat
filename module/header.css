@@ -4156,3 +4156,15 @@ h3{ font-size: 14px; }
 #ctnMapResult .droneWin .dronePos{ border-bottom: 1px solid rgba(61,245,255,.2); margin: 0 0 16px; padding-bottom: 16px; }
 #ctnMapResult .droneWin .urChange{ line-height: 1.45; margin: 0 0 10px; }
 #ctnMapResult .droneWin .button1.droneClose{ margin-top: 20px; }
+
+/* Guided tutorial (module/guide.js) */
+.guideRing{ animation: guidePulse 1.3s ease-in-out infinite; border: 3px solid #ffe45e; border-radius: 6px; box-shadow: 0 0 0 2px rgba(0,0,0,.6), 0 0 18px 4px rgba(255,228,94,.7); display: none; pointer-events: none; position: fixed; z-index: 100000; }
+@keyframes guidePulse{ 50%{ box-shadow: 0 0 0 2px rgba(0,0,0,.6), 0 0 30px 10px rgba(255,228,94,.95); } }
+.guideBubble{ --arrow: 50%; background: #06141b; border: 2px solid #ffe45e; box-shadow: 0 6px 22px rgba(0,0,0,.7); box-sizing: border-box; color: #fff; display: none; font-size: 14px; line-height: 1.45; padding: 12px 14px; position: fixed; z-index: 100001; }
+.guideBubble::after{ background: #06141b; border: 2px solid #ffe45e; content: ''; height: 12px; left: calc(var(--arrow) - 7px); position: absolute; transform: rotate(45deg); width: 12px; }
+.guideBubble.below::after{ border-bottom: 0; border-right: 0; top: -8px; }
+.guideBubble.above::after{ border-left: 0; border-top: 0; bottom: -8px; }
+.guideBtns{ align-items: center; display: flex; gap: 10px; justify-content: space-between; margin-top: 8px; }
+.guideSkip{ color: #7fb4cc; font-size: 12px; text-decoration: underline; }
+.guideOk{ margin: 0 0 0 auto; text-decoration: none; }
+@media (prefers-reduced-motion: reduce){ .guideRing{ animation: none; } }

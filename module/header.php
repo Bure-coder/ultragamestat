@@ -373,6 +373,7 @@
                                 ,battleStatus = 3
                             WHERE galaxycardbattle_ID = $battleId AND challenger_ID = $managerId AND battleStatus = 2;";
         $resultUpdateBattle = mysqli_query($connect, $queryUpdateBattle);
+        stationGuideFinish($connect, $managerId, AREA_ARENA, 'Tutorial complete! Win duels to earn experience, credits and shards.');
       }
     }
 
@@ -972,6 +973,13 @@
     header("Location: story.php");
   }
 
+
+  // Guided tutorial skipped or finished from the page (module/guide.js)
+  if ( isset($_POST["sentGuideDone"]) && isset($_SESSION["ManagerId"]) ){
+    $guideBit = (int)$_POST["sentGuideDone"];
+    if (in_array($guideBit, [AREA_ARENA, AREA_ARCHIVES, AREA_DRONE])) { stationGuideFinish($connect, (int)$_SESSION["ManagerId"], $guideBit); }
+    echo 'ok'; exit;
+  }
 
   // Main Plaza (story.php): going to a place of the station opens that part of the game, then sends the player there. The place is a story
   // choice with a stationArea (sql/story_plaza.sql); the scene must be the one the player is on.

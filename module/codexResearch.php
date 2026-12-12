@@ -18,6 +18,7 @@
 
     probeGrantShards($connect, $managerId, $loreId, 1);
     $energy = regenEnergy($connect, $managerId);
+    stationGuideFinish($connect, $managerId, AREA_ARCHIVES);   // the page shows the closing step by itself
     return ['lore' => $lore['Title'], 'energy' => $energy['energy'], 'next' => $energy['next']];
   }
 

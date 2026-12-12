@@ -262,5 +262,19 @@ if ( isset($_GET["cid3"]) ){
 </script>
 <?php } ?>
 
+<?php stationGuide($connect, $managerId, AREA_DRONE, <<<'JS'
+  var pop = $('#ctnDrone:visible');
+  if (pop.length) {
+    var go = $('#droneGo');
+    if (go.length && !go[0].disabled) { return {target: go, text: 'Press Move to send your drone there.'}; }
+    var dirs = $('.droneDirs').first();
+    if (dirs.length) { return {target: dirs, text: 'Pick a direction: your drone moves one space and scans it.'}; }
+    return null;
+  }
+  var me = $('#gMe').first();
+  if (me.length) { return {target: me, text: 'This glowing square is your drone. Tap it to open its controls.'}; }
+  return null;
+JS); ?>
+
 </body>
-</html> 
+</html>

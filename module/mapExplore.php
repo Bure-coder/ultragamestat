@@ -98,6 +98,7 @@ function mapExplore($connect, $managerId, $dir) {
   if (mysqli_affected_rows($connect) < 1) { return ['title' => $title, 'lines' => ['Your drone is still travelling.', 'Wait for it to arrive before moving again.'], 'ok' => false]; }
   mysqli_query($connect, "UPDATE spiritmanager SET dPosX = $nx, dPosY = $ny, droneDir = $dir WHERE SpiritManager_ID = ".(int)$managerId);
   $_SESSION['ExploreDir'] = $dir;
+  stationGuideFinish($connect, $managerId, AREA_DRONE, 'Tutorial complete! Your drone can move again in '.MAP_MOVE_HOURS.' hours.');
 
   $lines = ["Moved $dirName", "$x, $y \u{2192} $nx, $ny"];   // the second line is the arrow between the two positions
   $tile = mapTile($connect, $nx, $ny);
