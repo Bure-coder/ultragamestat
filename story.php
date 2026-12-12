@@ -179,7 +179,7 @@ if ( isset($_POST["sentSupportJob"]) ){
      visual novel scene by module/plazaScene.php. A place opens a part of the game (stationAreas, module/functions.php). */
   $plazaBlock = null; $plazaPlaces = [];
   $stationAreas = stationAreas($connect, $uid);
-  $areaKeys = [AREA_ARENA => 'arena', AREA_ARCHIVES => 'archives', AREA_DRONE => 'drone'];
+  $areaKeys = [1 => ['arena', AREA_ARENA], 2 => ['archives', AREA_ARCHIVES], 3 => ['drone', AREA_DRONE]];   // stationArea value => [door, area bit]
   if ($viewIsLive && !$isReplay) {
     foreach ($main as $block) {
       $places = [];
@@ -188,7 +188,7 @@ if ( isset($_POST["sentSupportJob"]) ){
                                                 WHERE Active = 1 AND stationArea > 0 AND galaxystory_ID = ".(int)$block['galaxystory_ID']." ORDER BY galaxystorychoice_ID");
         while ($resultPlaces && ($rowPlace = mysqli_fetch_assoc($resultPlaces))) {
           if (!isset($areaKeys[(int)$rowPlace['stationArea']])) { continue; }
-          $places[] = ['id' => (int)$rowPlace['galaxystorychoice_ID'], 'key' => $areaKeys[(int)$rowPlace['stationArea']], 'bit' => (int)$rowPlace['stationArea'],
+          $places[] = ['id' => (int)$rowPlace['galaxystorychoice_ID'], 'key' => $areaKeys[(int)$rowPlace['stationArea']][0], 'bit' => $areaKeys[(int)$rowPlace['stationArea']][1],
                        'name' => $rowPlace['btText'], 'text' => $rowPlace['fcnText'], 'go' => 'Go to the '.$rowPlace['btText']];
         }
       } catch (mysqli_sql_exception $e) { }   // column not created yet

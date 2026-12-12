@@ -67,7 +67,7 @@ function adminConfig() {
                      'speakerName' => admF('Speaker'), 'Descr' => admF('Text', 'textarea'), 'Active' => admF('Active', 'bool', ['default' => 1])]],
       'galaxystorychoice' => ['label' => 'Story choices', 'table' => 'galaxystorychoice', 'pk' => 'galaxystorychoice_ID', 'order' => 'galaxystory_ID, galaxystorychoice_ID', 'search' => ['btText', 'fcnText'], 'delete' => true,
         'list' => ['galaxystorychoice_ID', 'galaxystory_ID', 'btText', 'galaxyskill_ID', 'Active'], 'filter' => 'galaxystory_ID',
-        'fields' => ['galaxystory_ID' => admF('Story step', 'select', admLookup('galaxystory', 'galaxystory_ID', 'Title')), 'btText' => admF('Button text'), 'fcnText' => admF('Result text (a Plaza place: its description)'), 'stationArea' => admF('Plaza place (1 Arena, 2 Archives, 4 Drone Center)', 'int'),
+        'fields' => ['galaxystory_ID' => admF('Story step', 'select', admLookup('galaxystory', 'galaxystory_ID', 'Title')), 'btText' => admF('Button text'), 'fcnText' => admF('Result text (a Plaza place: its description)'), 'stationArea' => admF('Plaza place (1 Arena, 2 Archives, 3 Drone Center)', 'int'),
                      'galaxyskill_ID' => admF('Skill', 'select', admLookup('galaxyskill', 'galaxyskill_ID', 'Name')),
                      'galaxycard_ID' => admF('Card given', 'select', admLookup('galaxycard', 'galaxycard_ID', 'cardName')),
                      'galaxylore_ID' => admF('Lore / faction shard given', 'select', admLookup('galaxylore', 'galaxylore_ID', 'Title')), 'Active' => admF('Active', 'bool', ['default' => 1])]],

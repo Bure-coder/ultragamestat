@@ -4148,3 +4148,11 @@ h3{ font-size: 14px; }
 /* The arrow between two values (arrowSvg() in module/functions.php, ARROW_SVG in scripts) */
 .arrowIco{ display: inline-block; height: .95em; margin: 0 .25em; vertical-align: -.12em; width: .95em; }
 .droneWin .dronePos .arrowIco{ height: 15px; margin: 0 8px; vertical-align: -3px; width: 15px; }
+
+/* Drone move result popup: breathing room between the title block, the result lines and the Close button */
+#ctnMapResult .droneWin{ padding: 26px 28px 26px; }
+#ctnMapResult .droneWin .urLabel{ margin: 0 0 10px; }
+#ctnMapResult .droneWin .urName{ margin: 0 0 8px; }
+#ctnMapResult .droneWin .dronePos{ border-bottom: 1px solid rgba(61,245,255,.2); margin: 0 0 16px; padding-bottom: 16px; }
+#ctnMapResult .droneWin .urChange{ line-height: 1.45; margin: 0 0 10px; }
+#ctnMapResult .droneWin .button1.droneClose{ margin-top: 20px; }

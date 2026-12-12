@@ -977,7 +977,7 @@
   // choice with a stationArea (sql/story_plaza.sql); the scene must be the one the player is on.
   if ( isset($_POST["sentPlazaGo"]) ){
     $managerId = (int)$_SESSION["ManagerId"];
-    $pages = [AREA_ARENA => 'battle.php', AREA_ARCHIVES => 'codex.php', AREA_DRONE => 'galaxymap.php'];
+    $pages = [1 => ['battle.php', AREA_ARENA], 2 => ['codex.php', AREA_ARCHIVES], 3 => ['galaxymap.php', AREA_DRONE]];   // stationArea value => [page, area bit]
     $target = 'story.php';
     try {
       $resultPlaza = mysqli_query($connect, "SELECT gsc.stationArea FROM galaxystorychoice gsc INNER JOIN galaxystory gs ON gs.galaxystory_ID = gsc.galaxystory_ID
@@ -985,8 +985,8 @@
                                                AND gs.Tier = ".currentStoryProgress($connect, $managerId));
       $rowPlaza = $resultPlaza ? mysqli_fetch_assoc($resultPlaza) : null;
       if ($rowPlaza && isset($pages[(int)$rowPlaza['stationArea']])) {
-        stationAreaAdd($connect, $managerId, (int)$rowPlaza['stationArea']);
-        $target = $pages[(int)$rowPlaza['stationArea']];
+        stationAreaAdd($connect, $managerId, $pages[(int)$rowPlaza['stationArea']][1]);
+        $target = $pages[(int)$rowPlaza['stationArea']][0];
       }
     } catch (mysqli_sql_exception $e) { }
     header("Location: ".$target);
