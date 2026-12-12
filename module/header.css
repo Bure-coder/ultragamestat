@@ -4113,3 +4113,4 @@ h3{ font-size: 14px; }
 
 /* Loot box names of the drawer: cyan like the headings */
 #lootDrawer .lootBoxHead .lootBoxName{ color: #3df5ff; }
+#lootDrawer .lootBoxName{ color: #3df5ff; }

@@ -80,7 +80,7 @@
   if (!in_array($currentSec, array_map(function($b) { return rulesSlug($b[0]); }, $rules['howto'][1]))) { $currentSec = ''; }   // a hidden or unknown activity opens the whole category
 ?>
 
-<h1>Battle Station - Rules</h1>
+<h1>Rules</h1>
 
 <div class="consolePanel codexPanel rulesPanel">
   <nav class="codexNav">

@@ -16,7 +16,7 @@
 
 ?>
 
-<h1>Battle Station - Guild</h1>
+<h1>Guild</h1>
 
 
 <?php 

@@ -10,7 +10,7 @@
   $gameRoomId = (int)($_GET["roomId"] ?? 0);
 ?>
 
-<h1>Battle Station - Guild</h1>
+<h1>Guild</h1>
 
 <?php 
   // Bibbage lobby and game of a guild (rules and flow: module/bibbage.php)

@@ -35,7 +35,7 @@
   // $codexOpen comes from module/header.php: codexUnlocked() (story progress + at least one entry unlocked)
 ?>
 
-<h1>Battle Station - Codex</h1>
+<h1>Codex</h1>
 <?php stationTutorial($connect, $managerId, AREA_ARCHIVES, 'Welcome to the Archives', [
   ['The Codex', 'The Archives hold what the station knows. Browse the sections on the left: Cards, then Lore (characters, locations, intel) and the Factions of the galaxy.'],
   ['Research with intel shards', 'An entry stays hidden until you collect enough intel shards for it. Shards come from the story, the rankings and your research: open an entry to see how many you have.'],

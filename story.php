@@ -9,7 +9,7 @@
 
 ?>
 
-<h1>Battle Station - Story</h1>
+<h1>Story</h1>
 
 <!-- <h3>New Stuff</h3>
 <ul>

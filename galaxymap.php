@@ -10,7 +10,7 @@
 
 ?>
 
-<h1>Battle Station - Galaxy Map</h1>
+<h1>Galaxy Map</h1>
 <?php stationTutorial($connect, $managerId, AREA_DRONE, 'Welcome to the Drone Center', [
   ['Your drone', 'The glowing square on the map is your drone. Click it to open its controls and choose a direction to explore.'],
   ['24 hours of travel', 'Your drone moves one space at a time. Each trip takes 24 hours: click the drone to see a progress bar and the time left before it can move again.'],
