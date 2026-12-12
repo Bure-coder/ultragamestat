@@ -1206,7 +1206,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   
-  <title>Burarria Galaxy - Battle Station Alpha</title>
+  <?php
+    // tab title: the page name first (tabs cut the end of long titles), same names as the menu
+    $tabNames = ['story' => 'Story', 'battle' => 'Battle', 'rankings' => 'Rankings', 'galaxymap' => 'Galaxy Map', 'codex' => 'Codex',
+                 'guild' => 'Guild', 'gameLobby' => 'Guild', 'stats' => 'Stats', 'admin' => 'Admin', 'rules' => 'Rules', 'understation' => 'UnderStation'];
+    $tabName = $tabNames[basename($_SERVER["PHP_SELF"], ".php")] ?? "";
+  ?>
+  <title><?= $tabName !== '' ? $tabName.' - ' : ''; ?>Burarria Galaxy</title>
 
   <script src="//ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
 
