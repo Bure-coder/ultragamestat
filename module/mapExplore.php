@@ -319,7 +319,7 @@ function mapResultHtml() {
             <div class="urLabel">'.htmlspecialchars($res['title']).'</div>
             <div class="urName">'.htmlspecialchars((string)$first).'</div>';
   $position = (strpos((string)($lines[0] ?? ''), "\u{2192}") !== false) ? array_shift($lines) : '';   // "0, 0 -> 1, 0": own line, under the title
-  if ($position !== '') { $html .= '<div class="urSub dronePos">'.htmlspecialchars($position).'</div>'; }
+  if ($position !== '') { $html .= '<div class="urSub dronePos">'.implode(' '.arrowSvg().' ', array_map('htmlspecialchars', explode("\u{2192}", $position))).'</div>'; }
   foreach ($lines as $line) { $html .= '<div class="urChange">'.htmlspecialchars($line).'</div>'; }
   return $html.'<button type="button" class="button1 mapSmall droneClose">Close</button></div></div>';
 }

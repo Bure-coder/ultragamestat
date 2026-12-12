@@ -801,7 +801,7 @@
                   
                   <div class="cardItem cardSmall cardShard" style="background-image: url(DATA/CARD/'.$itemCardId.'_tn.jpg);">
                     <div class="cardName">'.$itemCardName.'</div>
-                    <div class="cardPerk shardQty">'.$NbShardPrev.' → '.$NbShard.'</div>
+                    <div class="cardPerk shardQty">'.$NbShardPrev.' '.arrowSvg().' '.$NbShard.'</div>
                   </div>
                 </div>
               </div>';
@@ -973,21 +973,26 @@
   }
 
 
-  // Main Plaza (story.php): going to a place opens that part of the game, then sends the player there
+  // Main Plaza (story.php): going to a place of the station opens that part of the game, then sends the player there. The place is a story
+  // choice with a stationArea (sql/story_plaza.sql); the scene must be the one the player is on.
   if ( isset($_POST["sentPlazaGo"]) ){
     $managerId = (int)$_SESSION["ManagerId"];
-    $places = ['arena' => [AREA_ARENA, 'battle.php'], 'archives' => [AREA_ARCHIVES, 'codex.php'], 'drone' => [AREA_DRONE, 'galaxymap.php']];
-    $place = $places[$_POST["sentPlazaGo"]] ?? null;
-    $resultPlaza = mysqli_query($connect, "SELECT 1 FROM galaxystory WHERE Active = 1 AND Tier >= ".currentStoryProgress($connect, $managerId)." LIMIT 1");
-
-    if ($place && $resultPlaza && mysqli_num_rows($resultPlaza) == 0) {   // only once the last chapter is done
-      stationAreaAdd($connect, $managerId, $place[0]);
-      header("Location: ".$place[1]);
-    } else {
-      header("Location: story.php");
-    }
+    $pages = [AREA_ARENA => 'battle.php', AREA_ARCHIVES => 'codex.php', AREA_DRONE => 'galaxymap.php'];
+    $target = 'story.php';
+    try {
+      $resultPlaza = mysqli_query($connect, "SELECT gsc.stationArea FROM galaxystorychoice gsc INNER JOIN galaxystory gs ON gs.galaxystory_ID = gsc.galaxystory_ID
+                                             WHERE gsc.Active = 1 AND gs.Active = 1 AND gsc.stationArea > 0 AND gsc.galaxystorychoice_ID = ".(int)$_POST["sentPlazaGo"]."
+                                               AND gs.Tier = ".currentStoryProgress($connect, $managerId));
+      $rowPlaza = $resultPlaza ? mysqli_fetch_assoc($resultPlaza) : null;
+      if ($rowPlaza && isset($pages[(int)$rowPlaza['stationArea']])) {
+        stationAreaAdd($connect, $managerId, (int)$rowPlaza['stationArea']);
+        $target = $pages[(int)$rowPlaza['stationArea']];
+      }
+    } catch (mysqli_sql_exception $e) { }
+    header("Location: ".$target);
     exit;
   }
+
 
   // Activity /////////
   if ( isset($_POST["sentActivityStep"]) ){
@@ -1212,6 +1217,7 @@
                  'guild' => 'Guild', 'gameLobby' => 'Guild', 'stats' => 'Stats', 'admin' => 'Admin', 'rules' => 'Rules', 'understation' => 'UnderStation'];
     $tabName = $tabNames[basename($_SERVER["PHP_SELF"], ".php")] ?? "";
   ?>
+  <script>var ARROW_SVG = <?= json_encode(arrowSvg()); ?>;</script>
   <title><?= $tabName !== '' ? $tabName.' - ' : ''; ?>Burarria Galaxy</title>
 
   <script src="//ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>

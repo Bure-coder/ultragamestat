@@ -140,7 +140,7 @@
     var per = hitDamage(h.dmg, target.armor, pierce);
     var blocked = Math.max(0, h.dmg - per);
     return '<b>' + esc(h.name) + '</b> ' + ico(kind) + ' ' + kind + ' ' + kw('Atk', hits + '&times;') + kw('Dmg', per)
-         + ' &rarr; ' + kw('Dmg', '&minus;' + (hits * per)) + ' ' + esc(target.name)
+         + ' ' + ARROW_SVG + ' ' + kw('Dmg', '&minus;' + (hits * per)) + ' ' + esc(target.name)
          + '<br><small>' + ico('armor') + ' armor ' + target.armor + ' blocks ' + blocked + ' per hit &middot; pierce ' + pierce + '%</small>';
   }
 
@@ -202,7 +202,7 @@
       $('#uInfo').html(U.selected ? preview(st, st.heroes.filter(function(h) { return h.key === U.selected; })[0]) + '<br><small>Click the targeted enemy to attack.</small>'
                                   : 'Choose an active hero to attack with.');
     } else if (st.phase === 'cleared') {
-      ctr = '<a href="javascript:;" class="button1 btForward">Move forward &rarr;</a>';
+      ctr = '<a href="javascript:;" class="button1 btForward">Move forward ' + ARROW_SVG + '</a>';
       $('#uInfo').html('Room cleared! Your heroes keep their current HP in the next room.');
     } else if (st.phase === 'won') {
       ctr = '<a href="javascript:;" class="button1 btLeave">Leave the dungeon</a>';
@@ -221,7 +221,7 @@
       html = '<div class="uRewards"><h3>' + (st.phase === 'won' ? 'Victory!' : 'Rewards') + '</h3>';
       r.heroes.forEach(function(h) {
         html += '<div class="uRewardRow"><span>' + esc(h.name)
-              + (h.levelAfter > h.levelBefore ? ' <span class="heroLevelUp inline">Level up! ' + h.levelBefore + ' &rarr; ' + h.levelAfter + '</span>' : '') + '</span><b>+' + h.xp + ' XP</b></div>';
+              + (h.levelAfter > h.levelBefore ? ' <span class="heroLevelUp inline">Level up! ' + h.levelBefore + ' ' + ARROW_SVG + ' ' + h.levelAfter + '</span>' : '') + '</span><b>+' + h.xp + ' XP</b></div>';
       });
       html += '<div class="uRewardRow"><span>Player</span><b>+' + r.playerXp + ' XP</b></div>';
       if (r.shard) { html += '<div class="uRewardRow uShard"><span>' + esc(r.shard.name) + ' shards</span><b>+' + r.shard.qty + '</b></div>'; }
@@ -237,9 +237,9 @@
   function eventLog(ev) {
     var who = ev.side === 'hero' ? '<span class="logSide logYou">You</span>' : '<span class="logSide logFoe">Foe</span>';
     var parts = ev.targets.map(function(t) {
-      return esc(t.name) + ' ' + kw('Dmg', '&minus;' + t.dmg) + ' ' + kw('Hp', t.hpBefore + ' &rarr; ' + t.hpAfter) + (t.ko ? ' ' + kw('Ko', 'KO') : '');
+      return esc(t.name) + ' ' + kw('Dmg', '&minus;' + t.dmg) + ' ' + kw('Hp', t.hpBefore + ' ' + ARROW_SVG + ' ' + t.hpAfter) + (t.ko ? ' ' + kw('Ko', 'KO') : '');
     });
-    return who + ' ' + ico(ev.kind) + ' <b>' + esc(ev.name) + '</b> ' + kw('Atk', ev.hits + '&times;') + (ev.spread ? ' <i>spread</i>' : '') + ' &rarr; ' + parts.join(' &middot; ');
+    return who + ' ' + ico(ev.kind) + ' <b>' + esc(ev.name) + '</b> ' + kw('Atk', ev.hits + '&times;') + (ev.spread ? ' <i>spread</i>' : '') + ' ' + ARROW_SVG + ' ' + parts.join(' &middot; ');
   }
 
   /* Attack effects: lunge, starburst + flying number on every hit, life bar draining ----------------------- */

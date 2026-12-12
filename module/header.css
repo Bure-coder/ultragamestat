@@ -4144,3 +4144,7 @@ h3{ font-size: 14px; }
   .vnBody{ max-height: none; padding: 22px 14px 14px; }
   .vnDialog p{ font-size: 13px; }
 }
+
+/* The arrow between two values (arrowSvg() in module/functions.php, ARROW_SVG in scripts) */
+.arrowIco{ display: inline-block; height: .95em; margin: 0 .25em; vertical-align: -.12em; width: .95em; }
+.droneWin .dronePos .arrowIco{ height: 15px; margin: 0 8px; vertical-align: -3px; width: 15px; }

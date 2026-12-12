@@ -52,7 +52,7 @@
           <div class="cardCost">'.$row['Cost'].'</div>
           <div class="cardDmg">'.$row['Dmg'].'</div>
           <div class="cardName">'.$row['cardName'].'</div>
-          <div class="cardPerk">'.$qtyPrev.' → '.$row['Qty'].'</div>
+          <div class="cardPerk">'.$qtyPrev.' '.arrowSvg().' '.$row['Qty'].'</div>
         </div>';
         echo '</div>';
 

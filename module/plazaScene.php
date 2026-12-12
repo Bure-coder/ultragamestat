@@ -1,6 +1,7 @@
 <?php
 /* Main Plaza scene of story.php, played like a visual novel: a background picture of the plaza with a doorway for each place, and a dialog
-   box at the bottom where the narration and the choices appear. Expects $plazaPlaces and $stationAreas from story.php.
+   box at the bottom where the narration and the choices appear. Expects $plazaBlock (the story scene: its text and speaker), $plazaPlaces and
+   $stationAreas from story.php; the texts come from the story data (sql/story_plaza.sql, Admin > Story).
    Own background: put an image in img/story/plaza.jpg, it replaces the drawn scene. */
 $plazaArt = file_exists(__DIR__.'/../img/story/plaza.jpg');
 $doors = ['arena' => ['x' => 19, 'label' => 'Arena', 'color' => '#ff5a4d'], 'drone' => ['x' => 50, 'label' => 'Drone Center', 'color' => '#3df5ff'], 'archives' => ['x' => 81, 'label' => 'Archives', 'color' => '#ffb02e']];
@@ -57,10 +58,10 @@ $doors = ['arena' => ['x' => 19, 'label' => 'Arena', 'color' => '#ff5a4d'], 'dro
 
   </div>
   <div class="vnDialog" id="plazaDialog">
-    <div class="vnName">Main Plaza</div>
+    <div class="vnName"><?= htmlspecialchars($plazaBlock['speakerName'] ?: 'Main Plaza'); ?></div>
     <div class="vnBody">
     <div class="vnStep" data-step="menu">
-      <p>You step out into the Main Plaza of Battle Station Alpha. Vendors call over the hum of the engines, fighters and bounty hunters cross paths under the great holo-banner, and three passages lead deeper into the station.</p>
+      <p><?= htmlspecialchars(strip_tags($plazaBlock['Descr'])); ?></p>
       <p class="vnAsk">Where do you want to go?</p>
       <div class="vnChoices">
         <?php foreach ($plazaPlaces as $pl){ $visited = ($stationAreas & $pl['bit']) ? 1 : 0; ?>
@@ -72,7 +73,7 @@ $doors = ['arena' => ['x' => 19, 'label' => 'Arena', 'color' => '#ff5a4d'], 'dro
       <div class="vnStep" data-step="<?= $pl['key']; ?>" style="display:none;">
         <p><?= htmlspecialchars($pl['text']); ?></p>
         <form method="post" action="" class="formStyle vnActions">
-          <input type="hidden" name="sentPlazaGo" value="<?= $pl['key']; ?>">
+          <input type="hidden" name="sentPlazaGo" value="<?= (int)$pl['id']; ?>">
           <button type="submit" class="button1 small"><?= $pl['go']; ?></button>
           <a href="javascript:;" class="button1 small vnBack">Not now</a>
         </form>

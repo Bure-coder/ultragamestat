@@ -810,6 +810,11 @@ function diceRoller($id, $label = 'Roll D6', $button = true) {
   return $html;
 }
 
+// The arrow between two values (e.g. 3 -> 4): an SVG that takes the text colour, instead of the tiny text arrow
+function arrowSvg() {
+  return '<svg class="arrowIco" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h17M13 5.5l7 6.5-7 6.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" stroke-linejoin="miter"/></svg>';
+}
+
 // Site menu and footer ///////////////////////////////////////////////////////
 const GAME_VERSION = 'Alpha 0.5';
 const GUILD_STORY_PROGRESS = 3;   // story progress at which the Guild page opens for players that have no guild yet

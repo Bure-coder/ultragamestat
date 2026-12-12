@@ -115,19 +115,6 @@ if ( isset($_POST["sentSupportJob"]) ){
   }
   $viewIsLive = $hasLive && $viewCat == $currentCat;
 
-  /* Main Plaza: after the last existing chapter the story goes on in the plaza of the station, where the player picks where to go
-     (Arena, Drone Center, Archives). Each place opens a part of the game (stationAreas, module/functions.php). */
-  $plazaReached = (!$hasLive && $progress >= 1 && count($cats) > 0);
-  $plazaView = ($plazaReached && !isset($_GET["cat"]));
-  $stationAreas = stationAreas($connect, $uid);
-  $plazaPlaces = [
-    ['key' => 'arena', 'bit' => AREA_ARENA, 'name' => 'Arena', 'go' => 'Go to the Arena',
-     'text' => 'The roar of the crowd carries all the way to the plaza. Behind the heavy blast doors of the Arena, challengers trade cards under the floodlights while bookmakers shout the odds. A BattleCard duel is a good place to prove yourself, and the winners always leave with something.'],
-    ['key' => 'drone', 'bit' => AREA_DRONE, 'name' => 'Drone Center', 'go' => 'Go to the Drone Center',
-     'text' => 'Rows of probe drones hum on their docking cradles. The technicians at the Drone Center will lend you one: send it out into deep space, chart the sectors around the station and see what the dark has been hiding.'],
-    ['key' => 'archives', 'bit' => AREA_ARCHIVES, 'name' => 'Archives', 'go' => 'Go to the Archives',
-     'text' => 'Quiet, cold and smelling of old paper, the Archives keep everything the station has ever learned: people, places, factions and secrets. The archivist can teach you how to research it all, one intel shard at a time.'],
-  ];
 
   // what the player picked in each scene (galaxystory_ID => galaxystorychoice_ID)
   $myChoices = [];
@@ -187,6 +174,28 @@ if ( isset($_POST["sentSupportJob"]) ){
   $hasEarlier = $viewIsLive && $lastAnswered >= 0;
   $replayEarlier = $hasEarlier && isset($_GET["earlier"]);
   $isReplay = !$viewIsLive || $replayEarlier;
+
+  /* Main Plaza (sql/story_plaza.sql): the live scene whose choices lead to a place of the station (galaxystorychoice.stationArea) is drawn as a
+     visual novel scene by module/plazaScene.php. A place opens a part of the game (stationAreas, module/functions.php). */
+  $plazaBlock = null; $plazaPlaces = [];
+  $stationAreas = stationAreas($connect, $uid);
+  $areaKeys = [AREA_ARENA => 'arena', AREA_ARCHIVES => 'archives', AREA_DRONE => 'drone'];
+  if ($viewIsLive && !$isReplay) {
+    foreach ($main as $block) {
+      $places = [];
+      try {
+        $resultPlaces = mysqli_query($connect, "SELECT galaxystorychoice_ID, btText, fcnText, stationArea FROM galaxystorychoice
+                                                WHERE Active = 1 AND stationArea > 0 AND galaxystory_ID = ".(int)$block['galaxystory_ID']." ORDER BY galaxystorychoice_ID");
+        while ($resultPlaces && ($rowPlace = mysqli_fetch_assoc($resultPlaces))) {
+          if (!isset($areaKeys[(int)$rowPlace['stationArea']])) { continue; }
+          $places[] = ['id' => (int)$rowPlace['galaxystorychoice_ID'], 'key' => $areaKeys[(int)$rowPlace['stationArea']], 'bit' => (int)$rowPlace['stationArea'],
+                       'name' => $rowPlace['btText'], 'text' => $rowPlace['fcnText'], 'go' => 'Go to the '.$rowPlace['btText']];
+        }
+      } catch (mysqli_sql_exception $e) { }   // column not created yet
+      if (count($places)) { $plazaBlock = $block; $plazaPlaces = $places; break; }
+    }
+  }
+  $plazaView = ($plazaBlock !== null);
 
   $seq = [];
   if ($isReplay) {
@@ -250,27 +259,24 @@ if ( isset($_POST["sentSupportJob"]) ){
 ?>
 
 <div class="storyLayout">
-<?php if (count($cats) > 1 || $plazaReached){ ?>
+<?php if (count($cats) > 1){ ?>
   <nav class="storyMenu">
     <h3>Chapters</h3>
     <?php foreach ($cats as $catId => $catTitle){
-      $isCurrent = ($catId == $currentCat && !$plazaReached);
-      $classes = 'storyMenuItem'.($catId == $viewCat && !$plazaView ? ' active' : '').($isCurrent ? ' current' : ' played');
+      $isCurrent = ($catId == $currentCat);
+      $classes = 'storyMenuItem'.($catId == $viewCat ? ' active' : '').($isCurrent ? ' current' : ' played');
     ?>
       <a href="story.php<?= $isCurrent ? '' : '?cat='.(int)$catId; ?>" class="<?= $classes; ?>">
         <?= htmlspecialchars($catTitle); ?>
         <?php if ($isCurrent && $hasLive){ ?><span class="storyDot" title="In progress"></span><?php } ?>
       </a>
     <?php } ?>
-    <?php if ($plazaReached){ ?>
-      <a href="story.php" class="storyMenuItem <?= $plazaView ? 'active' : ''; ?> current">Main Plaza<?php if ($plazaView){ ?><span class="storyDot" title="You are here"></span><?php } ?></a>
-    <?php } ?>
   </nav>
 <?php } ?>
 
 <div class="storyMain">
 <?php if ($plazaView){ ?>
-<h2>Main Plaza</h2>
+<h2><?= htmlspecialchars($cats[$viewCat] ?? 'Main Plaza'); ?></h2>
 <?php require __DIR__.'/module/plazaScene.php'; ?>
 <?php } else { ?>
 <h2><?= htmlspecialchars($cats[$viewCat] ?? 'Story'); ?></h2>

@@ -147,11 +147,11 @@
     var total = (t[side].total !== undefined) ? t[side].total : t[enemy].hpBefore - t[enemy].hpAfter;
     var spread = attacks.some(function(a) { return a.spread; });
     return '<div class="logLine log' + label + '"><span class="logSide">' + label + '</span>' + parts.join('<span class="logSep">+</span>')
-         + ' <span class="logArrow">&rarr;</span> ' + kw('Dmg', '&minus;' + total) + ' ' + (spread ? 'spread on the whole team' : arenaCard(t[enemy].id).name) + '</div>';
+         + ' <span class="logArrow">' + ARROW_SVG + '</span> ' + kw('Dmg', '&minus;' + total) + ' ' + (spread ? 'spread on the whole team' : arenaCard(t[enemy].id).name) + '</div>';
   }
 
   function arenaHpPart(s) {
-    return ico('hp') + ' ' + arenaCard(s.id).name + ' ' + kw('Hp', s.hpBefore + ' &rarr; ' + s.hpAfter) + (s.defeated ? ' ' + kw('Ko', 'KO') : '');
+    return ico('hp') + ' ' + arenaCard(s.id).name + ' ' + kw('Hp', s.hpBefore + ' ' + ARROW_SVG + ' ' + s.hpAfter) + (s.defeated ? ' ' + kw('Ko', 'KO') : '');
   }
 
   // other heroes hit by a spread attack

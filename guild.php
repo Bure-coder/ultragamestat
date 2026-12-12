@@ -679,7 +679,7 @@
             lines.push(esc(tg.name)+" "+(ev.side === "hero" ? dmgIcon : "")+" <b>&minus;"+tg.dmg+"</b>"+(tg.ko ? " &ndash; knocked out!" : ""));
           });
           await sleep(longest * 170 + 650);
-          log(esc(ev.name)+" "+(ev.kind === "ranged" ? rangedIcon : meleeIcon)+" &times;<b>"+ev.hits+"</b> &rarr; "+lines.join(", "), ev.side);
+          log(esc(ev.name)+" "+(ev.kind === "ranged" ? rangedIcon : meleeIcon)+" &times;<b>"+ev.hits+"</b> "+ARROW_SVG+" "+lines.join(", "), ev.side);
           await sleep(150);
         }
       }
