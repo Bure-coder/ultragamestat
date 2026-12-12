@@ -204,17 +204,17 @@
 <?php stationGuide($connect, $managerId, AREA_ARENA, <<<'JS'
   if (location.search.indexOf('mode=hero') > -1) { return null; }
   var pick = $('#cardPicker.open .pickerCard').first();
-  if (pick.length) { return {target: pick, text: 'Tap one of your cards to send it into the duel.'}; }
+  if (pick.length) { return {target: pick, text: 'Pick one of your cards to send it into the duel.'}; }
   var ok = $('.btSubmitCard:not(:disabled)').first();
-  if (ok.length) { return {target: ok, text: 'Good choice! Press Choose to confirm this card.'}; }
+  if (ok.length) { return {target: ok, text: 'Good choice! Choose confirms this card for the duel.'}; }
   var slot = $('.btChooseCard').not('.picked').first();
-  if (slot.length) { return {target: slot, text: 'Your opponent is waiting. Tap the card slot to choose which of your cards fights.'}; }
+  if (slot.length) { return {target: slot, text: 'Your opponent is waiting. The card slot is where you choose which of your cards fights.'}; }
   var next = $('.btCardFight:visible').first();
-  if (next.length) { return {target: next, text: 'Press Next to play the duel turn by turn, or Skip to jump to the end.'}; }
+  if (next.length) { return {target: next, text: 'This plays the duel turn by turn. The Skip button next to it jumps to the end.'}; }
   var conf = $('.btFightConfirm:visible').first();
-  if (conf.length) { return {target: conf, text: 'The duel is over. Press Confirm to collect the result.'}; }
+  if (conf.length) { return {target: conf, text: 'The duel is over. Confirm collects the result.', last: true}; }
   var fight = $('.arenaList form button.button1').first();
-  if (fight.length) { return {target: fight, text: 'Pick an opponent and press Fight. A duel costs 1 BattleCard token.'}; }
+  if (fight.length) { return {target: fight, text: 'Pick an opponent and start the fight. A duel costs 1 BattleCard token.'}; }
   return null;
 JS); ?>
 

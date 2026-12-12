@@ -488,21 +488,21 @@
   var win = $('#codexDetail');
   if (win.is(':visible')) {
     var msg = win.find('.codexTradeMsg.ok:visible').first();
-    if (msg.length) { return {target: msg, text: 'Research done: +1 intel shard! Collect enough shards and the entry unlocks. Close this window when you are ready.', final: 'Got it'}; }
-    if (win.hasClass('busy')) { return {target: win.find('.researchClock').first(), text: 'Researching... the clock fills up in a few seconds.'}; }
+    if (msg.length) { return {target: msg, text: 'Research done: +1 intel shard! Collect enough shards and the entry unlocks. Close the window when you are ready.', final: true}; }
+    if (win.hasClass('busy')) { return {target: win.find('.researchClock').first(), text: 'Researching... the clock fills up in a few seconds.', wait: true}; }
     var btn = win.find('.codexResearchBtn').first();
-    if (btn.length && !btn[0].disabled) { return {target: btn, text: 'Press Research: it costs 1 energy and gives 1 intel shard of this entry.'}; }
-    if (btn.length) { return {target: btn, text: 'Not enough energy for a research right now. Energy refills over time, come back later.', final: 'Got it'}; }
-    return {target: win.find('.codexDetailTitle').first(), text: 'Pick a Lore entry to research. This one is not researchable.'};
+    if (btn.length && !btn[0].disabled) { return {target: btn, text: 'Research costs 1 energy and gives 1 intel shard of this entry.'}; }
+    if (btn.length) { return {target: btn, text: 'Not enough energy for a research right now. Energy refills over time, come back later.', final: true}; }
+    return {target: win.find('.codexDetailTitle').first(), text: 'Pick a Lore entry to research. This one is not researchable.', final: true};
   }
   var section = $('.codexSection:not(.hidden)').first(), cat = String(section.data('cat') || '');
   if (!/^lore/.test(cat)) {
     var nav = $('.codexNavItem[data-cat="lore"]').first();
     if (!nav.length) { nav = $('.codexNavItem[data-cat^="lore"]').first(); }
-    if (nav.length) { return {target: nav, text: 'Open the Lore section: its entries can be researched.'}; }
+    if (nav.length) { return {target: nav, text: 'The Lore section: its entries can be researched.'}; }
   }
   var entry = section.find('.codexEntry:visible').first();
-  if (entry.length) { return {target: entry, text: 'Tap an entry to open it.'}; }
+  if (entry.length) { return {target: entry, text: 'Open an entry to see its research options.'}; }
   return null;
 JS); ?>
 

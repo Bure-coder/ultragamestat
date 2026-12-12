@@ -266,13 +266,13 @@ if ( isset($_GET["cid3"]) ){
   var pop = $('#ctnDrone:visible');
   if (pop.length) {
     var go = $('#droneGo');
-    if (go.length && !go[0].disabled) { return {target: go, text: 'Press Move to send your drone there.'}; }
+    if (go.length && !go[0].disabled) { return {target: go, text: 'Move sends your drone there. It will travel for 24 hours.', last: true}; }
     var dirs = $('.droneDirs').first();
-    if (dirs.length) { return {target: dirs, text: 'Pick a direction: your drone moves one space and scans it.'}; }
+    if (dirs.length) { return {target: dirs, act: $('.droneDir.dir2').first(), text: 'Pick a direction: your drone moves one space and scans it.'}; }
     return null;
   }
   var me = $('#gMe').first();
-  if (me.length) { return {target: me, text: 'This glowing square is your drone. Tap it to open its controls.'}; }
+  if (me.length) { return {target: me, text: 'This glowing square is your drone. Open it to see its controls.'}; }
   return null;
 JS); ?>
 
