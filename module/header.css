@@ -1925,11 +1925,12 @@ body.lootDrawerOpen #lootDrawerToggle { left: min(400px, 85vw); }
 .pickerWindow{ margin: 0; max-height: 85vh; overflow-y: auto; width: 100%; max-width: 560px; }
 .pickerHead{ align-items: center; display: flex; gap: 12px; justify-content: space-between; margin-bottom: 14px; }
 .pickerHead h2{ margin: 0; }
-.pickerGrid{ display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
+.pickerGrid{ display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
 .cardItem.pickerCard{
+  aspect-ratio: 5 / 7;
   border-radius: 10px;
   cursor: pointer;
-  height: 84px;
+  height: auto;
   margin-bottom: 0;
   min-width: 0;
   transition: transform .2s, box-shadow .2s;
@@ -4171,3 +4172,8 @@ h3{ font-size: 14px; }
 .guideClose:hover{ color: #fff; }
 .guideText{ padding-right: 14px; }
 @media (prefers-reduced-motion: reduce){ .guideRing{ animation: none; } }
+
+/* Card picker: portrait cards with life (blue) and power (yellow) */
+.cardItem.pickerCard .cardCost, .cardItem.pickerCard .cardDmg{ font: 700 15px/22px monospace; height: 22px; width: 22px; }
+.cardItem.pickerCard .cardCost{ left: 4px; top: 4px; }
+.cardItem.pickerCard .cardDmg{ right: 4px; top: 4px; }

@@ -63,7 +63,7 @@
 
 <?php } else if (count($pendingBattles) > 0) {
   /* Select card: one shared window lists the cards the player owns */
-  $myCards = arenaRows($connect, "SELECT gc.galaxycard_ID, gc.cardName, gc.tierLevel,
+  $myCards = arenaRows($connect, "SELECT gc.galaxycard_ID, gc.cardName, gc.tierLevel, gc.Cost, gc.Dmg,
                                          (SELECT SUM(Qty) FROM gshardjctmanager sjm WHERE sjm.spiritmanager_ID = $managerId AND sjm.galaxyshard_ID = gc.galaxycard_ID) AS ShardCount
                                   FROM galaxycard gc
                                   HAVING ShardCount > 0
@@ -94,7 +94,9 @@
       <div class="pickerGrid">
         <?php foreach ($myCards as $card) { ?>
           <div class="cardItem pickerCard tierLevel<?= (int)$card['tierLevel'] ?>" data-card="<?= (int)$card['galaxycard_ID'] ?>"
-               title="<?= htmlspecialchars($card['cardName']) ?>" style="background-image: url(DATA/CARD/<?= (int)$card['galaxycard_ID'] ?>_tn.jpg);">
+               title="<?= htmlspecialchars($card['cardName']) ?>" style="background-image: url(DATA/CARD/<?= (int)$card['galaxycard_ID'] ?>_mid.jpg);">
+            <div class="cardCost" title="Life"><?= (int)$card['Cost'] ?></div>
+            <div class="cardDmg" title="Power"><?= (int)$card['Dmg'] ?></div>
             <span class="pickerQty"><?= (int)$card['ShardCount'] ?></span>
           </div>
         <?php } ?>
