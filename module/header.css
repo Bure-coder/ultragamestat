@@ -4110,3 +4110,6 @@ h1{ font-size: 24px; letter-spacing: 4px; }
 h2{ font-size: 16px; letter-spacing: 4px; }
 h3{ font-size: 14px; }
 @media (max-width: 560px){ h1{ font-size: 19px; letter-spacing: 3px; } }
+
+/* Loot box names of the drawer: cyan like the headings */
+#lootDrawer .lootBoxHead .lootBoxName{ color: #3df5ff; }
