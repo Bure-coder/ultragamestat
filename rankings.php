@@ -10,6 +10,10 @@
   require_once __DIR__.'/module/arenaHelpers.php';
   // Token used by the selected ranking category (general token, or a special one: see rankingTokenType())
 
+  // A player that came in through the Stats Master only has the category of their specialty (and its starter survey until they support it)
+  $statsView = statsRankingsView($connect, (int)$managerId, $storyProgress);
+  if ($statsView) { $_GET["surveyCat"] = $statsView['cat']; }
+
   $rankCatId = isset($_GET["surveyCat"]) ? (int)$_GET["surveyCat"] : 4;
   $rankTokenTypeId = rankingTokenType($rankCatId);
   $rankTokenSpecial = ($rankTokenTypeId != 1);
@@ -109,6 +113,12 @@
 
 <h1>Rankings</h1>
 
+<?php stationTutorial($connect, (int)$managerId, AREA_RANKINGS, 'Rankings', [
+  ['Support your favorite', 'Each ranking survey lists choices. Press <b>Support</b> next to the one you like best: it costs 1 token and moves that choice up the ranking. The first bar shows everyone\'s support, the second one is yours.'],
+  ['Upgrade a choice', 'Once you gave a choice 3 supports, a <b>+</b> button appears next to it. Its menu lets you <b>upgrade</b> the choice to a higher tier for credits.'],
+  ['More rankings', 'Support your favorite of this first survey to open the other rankings of the category. The Stats Master has more work for you once you have.']
+]); ?>
+
 
 <?php ///////////////////////////////////////////////////////////////////////// 
 
@@ -132,28 +142,18 @@
         echo '<span class="tokenCtn tRank"><b>Tokens:&nbsp;</b> '.$nbToken.'<span></span></span>';
       }
 
-      if ($filterSurveyCat == 2) { $menuBtClass2 = "active"; }else{ $menuBtClass2 = ""; }
-      if ($filterSurveyCat == 4) { $menuBtClass4 = "active"; }else{ $menuBtClass4 = ""; }
-      if ($filterSurveyCat == 5) { $menuBtClass5 = "active"; }else{ $menuBtClass5 = ""; }
-      if ($filterSurveyCat == 6) { $menuBtClass6 = "active"; }else{ $menuBtClass6 = ""; }
-      if ($filterSurveyCat == 7) { $menuBtClass7 = "active"; }else{ $menuBtClass7 = ""; }
-      if ($filterSurveyCat == 8) { $menuBtClass8 = "active"; }else{ $menuBtClass8 = ""; }
-
-      echo '<div class="menuTab">
-        <a href="rankings.php?surveyCat=4" class="'.$menuBtClass4.'">Game Rankings</a>
-        <a href="rankings.php?surveyCat=5" class="'.$menuBtClass5.'">Best of the Year</a>
-        <a href="rankings.php?surveyCat=6" class="'.$menuBtClass6.'">Music</a>
-        <a href="rankings.php?surveyCat=7" class="'.$menuBtClass7.'">Battle Spirits</a>
-        <a href="rankings.php?surveyCat=2" class="'.$menuBtClass2.'">Requests</a>';
-
-      if (isAdmin()) {
-        echo '<a href="rankings.php?surveyCat=8" class="'.$menuBtClass8.'">Classified'.adminTag().'</a>';
+      $tabLinks = [4 => 'Game Rankings', 12 => 'Vids', 5 => 'Best of the Year', 6 => 'Music', 7 => 'Battle Spirits', 2 => 'Requests'];
+      if ($statsView) { $tabLinks = [$statsView['cat'] => $tabLinks[$statsView['cat']]]; }   // only the category of the specialty for now
+      if (isAdmin()) { $tabLinks[8] = 'Classified'.adminTag(); }
+      echo '<div class="menuTab">';
+      foreach ($tabLinks as $tabCat => $tabName) {
+        echo '<a href="rankings.php?surveyCat='.$tabCat.'" class="'.($filterSurveyCat == $tabCat ? 'active' : '').'">'.$tabName.'</a>';
       }
-
       echo '</div>';
 
       // Phone: the same categories as a drop down (CSS shows one or the other)
-      $catOptions = [4 => 'Game Rankings', 5 => 'Best of the Year', 6 => 'Music', 7 => 'Battle Spirits', 2 => 'Requests'];
+      $catOptions = [4 => 'Game Rankings', 12 => 'Vids', 5 => 'Best of the Year', 6 => 'Music', 7 => 'Battle Spirits', 2 => 'Requests'];
+      if ($statsView) { $catOptions = [$statsView['cat'] => $catOptions[$statsView['cat']]]; }
       if (isAdmin()) { $catOptions[8] = 'Classified (Admin only)'; }
       echo '<select class="catSelect" aria-label="Ranking category" onchange="location.href=\'rankings.php?surveyCat=\'+this.value">';
       foreach ($catOptions as $catId => $catName) {
@@ -203,6 +203,7 @@
             FROM survey s
 
             WHERE s.active = 1 AND surveyType_ID = 2 AND surveyCat_ID = $filterSurveyCat
+                  ".(($statsView && !$statsView['open']) ? 'AND s.survey_ID = '.(int)$statsView['survey'] : '')."
             ORDER BY s.survey_ID DESC
             ";
       $resultSurvey = mysqli_query($connect, $getSurvey);
@@ -220,7 +221,7 @@
         $activeClass = "";
         $activeTable = "";
 
-        if ($surveyId == $mostRecentSurveyId) {
+        if ($surveyId == $mostRecentSurveyId || ($statsView && !$statsView['open'])) {   // the starter survey of a new player starts opened
           $activeClass = "slideOpen";
           $activeTable = 'style="display: table;"';
         }

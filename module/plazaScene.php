@@ -4,7 +4,9 @@
    $stationAreas from story.php; the texts come from the story data (sql/story_plaza.sql, Admin > Story).
    Own background: put an image in img/story/plaza.jpg, it replaces the drawn scene. */
 $plazaArt = file_exists(__DIR__.'/../img/story/plaza.jpg');
-$doors = ['arena' => ['x' => 19, 'label' => 'Arena', 'color' => '#ff5a4d'], 'drone' => ['x' => 50, 'label' => 'Drone Center', 'color' => '#3df5ff'], 'archives' => ['x' => 81, 'label' => 'Archives', 'color' => '#ffb02e']];
+$doors = ['arena' => ['x' => 19, 'label' => 'Arena', 'color' => '#ff5a4d'], 'drone' => ['x' => 50, 'label' => 'Drone Center', 'color' => '#3df5ff'], 'archives' => ['x' => 81, 'label' => 'Archives', 'color' => '#ffb02e'], 'stats' => ['x' => 34, 'label' => 'Stats Master', 'color' => '#b38cff']];
+$hasStats = false; foreach ($plazaPlaces as $pl) { if ($pl['key'] == 'stats') { $hasStats = true; } }
+$statsTalk = $statsTalk ?? false; $statsSpec = $statsSpec ?? 0;
 ?>
 <div class="plazaStage" id="plazaStage">
   <div class="plazaScene">
@@ -26,7 +28,7 @@ $doors = ['arena' => ['x' => 19, 'label' => 'Arena', 'color' => '#ff5a4d'], 'dro
     <!-- ceiling ribs -->
     <g stroke="#14384a" stroke-width=".5" fill="none"><path d="M0 12 Q80 -6 160 12"/><path d="M0 22 Q80 6 160 22"/><path d="M26 0 L40 40M134 0 L120 40"/></g>
     <!-- doorways -->
-    <?php foreach ($doors as $k => $d){ $cx = $d['x'] * 1.6; $w = ($k == 'drone') ? 26 : 22; $top = ($k == 'drone') ? 30 : 36; ?>
+    <?php foreach ($doors as $k => $d){ if ($k == 'stats') { continue; } $cx = $d['x'] * 1.6; $w = ($k == 'drone') ? 26 : 22; $top = ($k == 'drone') ? 30 : 36; ?>
       <g>
         <rect x="<?= $cx - $w / 2 - 2; ?>" y="<?= $top - 2; ?>" width="<?= $w + 4; ?>" height="<?= 70 - $top + 2; ?>" rx="2" fill="#0a1824" stroke="<?= $d['color']; ?>" stroke-width=".5" opacity=".9"/>
         <rect x="<?= $cx - $w / 2; ?>" y="<?= $top; ?>" width="<?= $w; ?>" height="<?= 70 - $top; ?>" fill="<?= $d['color']; ?>" opacity=".16"/>
@@ -45,21 +47,46 @@ $doors = ['arena' => ['x' => 19, 'label' => 'Arena', 'color' => '#ff5a4d'], 'dro
     <rect x="66" y="40" width="28" height="9" rx="1" fill="#0a2230" stroke="#3df5ff" stroke-width=".4" opacity=".9"/>
     <path d="M69 45h22" stroke="#3df5ff" stroke-width=".8" opacity=".7"/>
     <g fill="#ffe9a8"><circle cx="8" cy="30" r="1.1"/><circle cx="152" cy="30" r="1.1"/><circle cx="35" cy="26" r=".9"/><circle cx="125" cy="26" r=".9"/></g>
+    <?php if ($hasStats){ ?>
+    <!-- Stats Master: a data broker in a long coat covered with glowing chips -->
+    <g transform="translate(54.4 55) scale(.95) translate(-54.4 -71)">
+      <ellipse cx="54.4" cy="71.5" rx="7" ry="1.3" fill="#000" opacity=".5"/>
+      <path d="M47.5 71 Q48.5 52 54.4 49 Q60.3 52 61.3 71Z" fill="#150d2b" stroke="#b38cff" stroke-width=".4"/>
+      <circle cx="54.4" cy="45.6" r="3.7" fill="#1c1238" stroke="#b38cff" stroke-width=".4"/>
+      <path d="M51.2 45.9 Q54.4 43.2 57.6 45.9 L57.3 48 Q54.4 46.6 51.5 48Z" fill="#b38cff" opacity=".85"/>
+      <g fill="#b38cff"><rect x="50.4" y="55" width="2.4" height="1.6" rx=".3"/><rect x="55" y="58" width="2.7" height="1.6" rx=".3"/><rect x="51.2" y="63" width="2.4" height="1.6" rx=".3" opacity=".7"/><rect x="56" y="66" width="2.4" height="1.6" rx=".3" opacity=".7"/></g>
+      <ellipse cx="54.4" cy="58" rx="11" ry="16" fill="url(#pzGlow)" opacity=".35"/>
+    </g>
+    <?php } ?>
     <!-- people -->
     <g fill="#02060b"><circle cx="40" cy="73" r="1.7"/><path d="M37 90 Q40 74 43 90Z"/><circle cx="62" cy="77" r="1.8"/><path d="M59 95 Q62 78 65 95Z"/><circle cx="108" cy="75" r="1.7"/><path d="M105 92 Q108 76 111 92Z"/><circle cx="125" cy="79" r="1.9"/><path d="M122 98 Q125 80 128 98Z"/></g>
   </svg>
   <?php } ?>
 
-  <?php foreach ($plazaPlaces as $pl){ $d = $doors[$pl['key']]; $visited = ($stationAreas & $pl['bit']) ? 1 : 0; ?>
-    <button type="button" class="plazaDoor" data-place="<?= $pl['key']; ?>" style="left: <?= $d['x']; ?>%; top: <?= $pl['key'] == 'drone' ? 22 : 28; ?>%; height: <?= $pl['key'] == 'drone' ? 48 : 42; ?>%; width: <?= $pl['key'] == 'drone' ? 18.75 : 16.25; ?>%; --door: <?= $d['color']; ?>;" aria-label="<?= $pl['name']; ?>">
+  <?php if (!$statsTalk) foreach ($plazaPlaces as $pl){ $d = $doors[$pl['key']]; $visited = ($stationAreas & $pl['bit']) ? 1 : 0; $isNpc = ($pl['key'] == 'stats'); ?>
+    <button type="button" class="plazaDoor" data-place="<?= $pl['key']; ?>" style="left: <?= $d['x']; ?>%; top: <?= $isNpc ? 30 : ($pl['key'] == 'drone' ? 22 : 28); ?>%; height: <?= $isNpc ? 25 : ($pl['key'] == 'drone' ? 48 : 42); ?>%; width: <?= $isNpc ? 8 : ($pl['key'] == 'drone' ? 18.75 : 16.25); ?>%; --door: <?= $d['color']; ?>;" aria-label="<?= $pl['name']; ?>">
       <span class="plazaSign"><?= $pl['name']; ?><?= $visited ? ' <i>&#10003;</i>' : ''; ?></span>
     </button>
   <?php } ?>
 
   </div>
   <div class="vnDialog" id="plazaDialog">
-    <div class="vnName"><?= htmlspecialchars($plazaBlock['speakerName'] ?: 'Main Plaza'); ?></div>
+    <div class="vnName"><?= $statsTalk ? 'Stats Master' : htmlspecialchars($plazaBlock['speakerName'] ?: 'Main Plaza'); ?></div>
     <div class="vnBody">
+    <?php if ($statsTalk){ ?>
+      <?php if ($statsSpec == 0){ ?>
+        <p>Fresh face on the station? Good. I buy numbers: rankings, polls, surveys, anything people argue about. Help me gather stats and I pay in credits and resources.</p>
+        <p class="vnAsk">What is your specialty?</p>
+        <form method="post" action="" class="vnChoices formStyle">
+          <button type="submit" name="sentStatsSpecialty" value="1" class="vnChoice">Gaming</button>
+          <button type="submit" name="sentStatsSpecialty" value="2" class="vnChoice">Vids <i>(TV and Movies)</i></button>
+          <button type="submit" name="sentStatsSpecialty" value="3" class="vnChoice">Music</button>
+        </form>
+      <?php } else { ?>
+        <p>Good to see you again, <?= htmlspecialchars(STATS_SPECIALTIES[$statsSpec][0] ?? ''); ?> expert. Keep supporting your favorites in the rankings: every vote is data for me.</p>
+        <div class="vnActions"><a href="rankings.php?surveyCat=<?= (int)(STATS_SPECIALTIES[$statsSpec][1] ?? 4); ?>" class="button1 small">Go to Rankings</a><a href="story.php" class="button1 small">Back to the plaza</a></div>
+      <?php } ?>
+    <?php } else { ?>
     <div class="vnStep" data-step="menu">
       <p><?= htmlspecialchars(strip_tags($plazaBlock['Descr'])); ?></p>
       <p class="vnAsk">Where do you want to go?</p>
@@ -79,6 +106,7 @@ $doors = ['arena' => ['x' => 19, 'label' => 'Arena', 'color' => '#ff5a4d'], 'dro
         </form>
       </div>
     <?php } ?>
+    <?php } /* !statsTalk */ ?>
     </div>
   </div>
 </div>

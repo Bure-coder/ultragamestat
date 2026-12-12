@@ -179,7 +179,7 @@ if ( isset($_POST["sentSupportJob"]) ){
      visual novel scene by module/plazaScene.php. A place opens a part of the game (stationAreas, module/functions.php). */
   $plazaBlock = null; $plazaPlaces = [];
   $stationAreas = stationAreas($connect, $uid);
-  $areaKeys = [1 => ['arena', AREA_ARENA], 2 => ['archives', AREA_ARCHIVES], 3 => ['drone', AREA_DRONE]];   // stationArea value => [door, area bit]
+  $areaKeys = [1 => ['arena', AREA_ARENA], 2 => ['archives', AREA_ARCHIVES], 3 => ['drone', AREA_DRONE], 4 => ['stats', 0]];   // stationArea value => [door, area bit]
   if ($viewIsLive && !$isReplay) {
     foreach ($main as $block) {
       $places = [];
@@ -188,14 +188,17 @@ if ( isset($_POST["sentSupportJob"]) ){
                                                 WHERE Active = 1 AND stationArea > 0 AND galaxystory_ID = ".(int)$block['galaxystory_ID']." ORDER BY galaxystorychoice_ID");
         while ($resultPlaces && ($rowPlace = mysqli_fetch_assoc($resultPlaces))) {
           if (!isset($areaKeys[(int)$rowPlace['stationArea']])) { continue; }
+          if ((int)$rowPlace['stationArea'] == 4 && !($stationAreas & (AREA_ARENA | AREA_ARCHIVES | AREA_DRONE))) { continue; }   // the Stats Master shows up once a place was visited
           $places[] = ['id' => (int)$rowPlace['galaxystorychoice_ID'], 'key' => $areaKeys[(int)$rowPlace['stationArea']][0], 'bit' => $areaKeys[(int)$rowPlace['stationArea']][1],
-                       'name' => $rowPlace['btText'], 'text' => $rowPlace['fcnText'], 'go' => 'Go to the '.$rowPlace['btText']];
+                       'name' => $rowPlace['btText'], 'text' => $rowPlace['fcnText'], 'go' => ((int)$rowPlace['stationArea'] == 4 ? 'Talk to the ' : 'Go to the ').$rowPlace['btText']];
         }
       } catch (mysqli_sql_exception $e) { }   // column not created yet
       if (count($places)) { $plazaBlock = $block; $plazaPlaces = $places; break; }
     }
   }
   $plazaView = ($plazaBlock !== null);
+  $statsTalk = ($plazaView && ($_GET['talk'] ?? '') == 'stats' && count(array_filter($plazaPlaces, function($pl){ return $pl['key'] == 'stats'; })) > 0);
+  $statsSpec = $statsTalk ? statsSpecialty($connect, $uid) : 0;
 
   $seq = [];
   if ($isReplay) {

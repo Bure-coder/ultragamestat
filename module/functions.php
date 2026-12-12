@@ -833,6 +833,7 @@ const ACTIVITIES_STORY_PROGRESS = 3;   // the story Activities list (they are pl
 const AREA_ARENA = 1;
 const AREA_ARCHIVES = 2;
 const AREA_DRONE = 4;
+const AREA_RANKINGS = 512;   // set when the player picks a specialty with the Stats Master: opens Rankings (tutorial bit 4096, guide bit 32768)
 const AREA_TUTORIAL_SHIFT = 8;   // tutorial bit = area bit * 8
 
 function stationAreas($connect, $managerId) {
@@ -846,6 +847,32 @@ function stationAreas($connect, $managerId) {
 function stationAreaAdd($connect, $managerId, $bits) {
   try { mysqli_query($connect, "UPDATE spiritmanager SET stationAreas = stationAreas | ".(int)$bits." WHERE SpiritManager_ID = ".(int)$managerId); }
   catch (mysqli_sql_exception $e) { }
+}
+
+// Stats Master (sql/stats_master.sql): the specialty picked in the Main Plaza: [specialty => [name, ranking category, title of the starter survey]]
+const STATS_SPECIALTIES = [1 => ['Gaming', 4, 'Video Game Genres'], 2 => ['Vids', 12, 'Favorite Movie / TV Genre'], 3 => ['Music', 6, 'Best Synthwave Song']];
+
+function statsSpecialty($connect, $managerId) {
+  try {
+    $r = mysqli_query($connect, "SELECT statsSpecialty FROM spiritmanager WHERE SpiritManager_ID = ".(int)$managerId);
+    $row = $r ? mysqli_fetch_assoc($r) : null;
+    return (int)($row['statsSpecialty'] ?? 0);
+  } catch (mysqli_sql_exception $e) { return 0; }
+}
+
+// Rankings for a player that came in through the Stats Master (null = no restriction: admins, and players of the older story steps):
+// ['cat' => the one category shown, 'survey' => the starter survey, 'open' => the starter survey was supported, so the whole category is shown]
+function statsRankingsView($connect, $managerId, $storyProgress) {
+  $spec = statsSpecialty($connect, $managerId);
+  if ($spec <= 0 || isAdmin() || (int)$storyProgress >= RANKINGS_STORY_PROGRESS || !isset(STATS_SPECIALTIES[$spec])) { return null; }
+  list($name, $cat, $title) = STATS_SPECIALTIES[$spec];
+  $r = mysqli_query($connect, "SELECT survey_ID FROM survey WHERE active = 1 AND surveyCat_ID = $cat AND Title = '".mysqli_real_escape_string($connect, $title)."' ORDER BY survey_ID LIMIT 1");
+  $row = $r ? mysqli_fetch_assoc($r) : null;
+  $survey = (int)($row['survey_ID'] ?? 0);
+  $r = mysqli_query($connect, "SELECT COUNT(*) AS n FROM galaxysurveysupport gss INNER JOIN surveychoice sc ON sc.surveyChoice_ID = gss.surveychoice_ID
+                               WHERE gss.spiritmanager_ID = ".(int)$managerId." AND sc.survey_ID = $survey");
+  $row = $r ? mysqli_fetch_assoc($r) : null;
+  return ['cat' => $cat, 'survey' => $survey, 'open' => ((int)($row['n'] ?? 0) > 0), 'name' => $name];
 }
 
 // Guided tutorial of an area (module/guide.js): after the tutorial popup it highlights the next thing to press, step by step. The steps are worked
@@ -914,7 +941,7 @@ function mainMenuLinks($storyProgress, $codexOpen, $hasGuild, $liveSetting, $sho
   if ($showAll || $p >= HOME_STORY_PROGRESS) { $links[] = ['home', ($liveSetting == 0) ? 'indexLive.php' : 'https://burarriagalaxy.ca', 'Home', ['index', 'indexLive']]; }
   $links[] = ['story', 'story.php', 'Story', ['story']];
   if ($showAll || $p >= BATTLE_STORY_PROGRESS || ($areas & AREA_ARENA)) { $links[] = ['battle', 'battle.php', 'Battle', ['battle']]; }
-  if ($showAll || $p >= RANKINGS_STORY_PROGRESS) { $links[] = ['rankings', 'rankings.php', 'Rankings', ['rankings']]; }
+  if ($showAll || $p >= RANKINGS_STORY_PROGRESS || ($areas & AREA_RANKINGS)) { $links[] = ['rankings', 'rankings.php', 'Rankings', ['rankings']]; }
   if ($showAll || $p >= MAP_STORY_PROGRESS || ($areas & AREA_DRONE)) { $links[] = ['map', 'galaxymap.php', 'Galaxy Map', ['galaxymap']]; }
   if ($codexOpen) { $links[] = ['codex', 'codex.php', 'Codex', ['codex']]; }
   if ($hasGuild) { $links[] = ['guild', 'guild.php', 'Guild', ['guild']]; }

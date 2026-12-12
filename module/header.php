@@ -985,7 +985,7 @@
   // choice with a stationArea (sql/story_plaza.sql); the scene must be the one the player is on.
   if ( isset($_POST["sentPlazaGo"]) ){
     $managerId = (int)$_SESSION["ManagerId"];
-    $pages = [1 => ['battle.php', AREA_ARENA], 2 => ['codex.php', AREA_ARCHIVES], 3 => ['galaxymap.php', AREA_DRONE]];   // stationArea value => [page, area bit]
+    $pages = [1 => ['battle.php', AREA_ARENA], 2 => ['codex.php', AREA_ARCHIVES], 3 => ['galaxymap.php', AREA_DRONE], 4 => ['story.php?talk=stats', 0]];   // stationArea value => [page, area bit]
     $target = 'story.php';
     try {
       $resultPlaza = mysqli_query($connect, "SELECT gsc.stationArea FROM galaxystorychoice gsc INNER JOIN galaxystory gs ON gs.galaxystory_ID = gsc.galaxystory_ID
@@ -993,10 +993,30 @@
                                                AND gs.Tier = ".currentStoryProgress($connect, $managerId));
       $rowPlaza = $resultPlaza ? mysqli_fetch_assoc($resultPlaza) : null;
       if ($rowPlaza && isset($pages[(int)$rowPlaza['stationArea']])) {
-        stationAreaAdd($connect, $managerId, $pages[(int)$rowPlaza['stationArea']][1]);
-        $target = $pages[(int)$rowPlaza['stationArea']][0];
+        $placeArea = (int)$rowPlaza['stationArea'];
+        // the Stats Master only talks to a player that has been to a place of the station
+        if ($placeArea != 4 || (stationAreas($connect, $managerId) & (AREA_ARENA | AREA_ARCHIVES | AREA_DRONE))) {
+          if ($pages[$placeArea][1] > 0) { stationAreaAdd($connect, $managerId, $pages[$placeArea][1]); }
+          $target = $pages[$placeArea][0];
+        }
       }
     } catch (mysqli_sql_exception $e) { }
+    header("Location: ".$target);
+    exit;
+  }
+
+  // Stats Master: the specialty picks the ranking category that opens, with its starter survey
+  if ( isset($_POST["sentStatsSpecialty"]) ){
+    $managerId = (int)$_SESSION["ManagerId"];
+    $spec = (int)$_POST["sentStatsSpecialty"];
+    $target = 'story.php';
+    if (isset(STATS_SPECIALTIES[$spec]) && statsSpecialty($connect, $managerId) == 0
+        && (stationAreas($connect, $managerId) & (AREA_ARENA | AREA_ARCHIVES | AREA_DRONE))) {
+      // the specialty opens Rankings; 3 tokens to support the starter survey and a few more choices
+      mysqli_query($connect, "UPDATE spiritmanager SET statsSpecialty = $spec, nbToken = nbToken + 3 WHERE SpiritManager_ID = $managerId AND statsSpecialty = 0");
+      stationAreaAdd($connect, $managerId, AREA_RANKINGS);
+      $target = 'rankings.php?surveyCat='.(int)STATS_SPECIALTIES[$spec][1];
+    }
     header("Location: ".$target);
     exit;
   }

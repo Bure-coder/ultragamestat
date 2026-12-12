@@ -4129,7 +4129,7 @@ h3{ font-size: 14px; }
 .vnDialog p{ color: #d6f6fb; font-size: 14px; line-height: 1.5; margin: 0 0 8px; }
 .vnDialog .vnAsk{ color: #ffe45e; }
 .vnChoices{ display: flex; flex-wrap: wrap; gap: 8px; }
-.vnChoice{ background: rgba(61,245,255,.08); border: 1px solid rgba(61,245,255,.55); color: #3df5ff; flex: 1 1 140px; font: 13px "Share Tech Mono", monospace; letter-spacing: 2px; padding: 9px 12px; text-align: center; text-decoration: none; text-transform: uppercase; }
+.vnChoice{ background: rgba(61,245,255,.08); border: 1px solid rgba(61,245,255,.55); color: #3df5ff; flex: 1 1 100px; font: 13px "Share Tech Mono", monospace; letter-spacing: 2px; padding: 9px 12px; text-align: center; text-decoration: none; text-transform: uppercase; }
 .vnChoice:hover{ background: #3df5ff; color: #041418; }
 .vnChoice i{ color: #7fb4cc; font-size: 11px; font-style: normal; letter-spacing: 1px; }
 .vnChoice:hover i{ color: #041418; }
@@ -4176,3 +4176,7 @@ h3{ font-size: 14px; }
 .cardItem.pickerCard .cardCost, .cardItem.pickerCard .cardDmg{ font: 700 15px/22px monospace; height: 22px; width: 22px; }
 .cardItem.pickerCard .cardCost{ left: 4px; top: 4px; }
 .cardItem.pickerCard .cardDmg{ right: 4px; top: 4px; }
+
+/* Stats Master (Main Plaza NPC): choices that are submit buttons */
+.vnChoices.formStyle{ margin: 0; }
+.vnChoices button.vnChoice{ cursor: pointer; }
