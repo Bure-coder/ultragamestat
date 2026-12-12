@@ -265,39 +265,13 @@ if ( isset($_POST["sentSupportJob"]) ){
     <?php if ($plazaReached){ ?>
       <a href="story.php" class="storyMenuItem <?= $plazaView ? 'active' : ''; ?> current">Main Plaza<?php if ($plazaView){ ?><span class="storyDot" title="You are here"></span><?php } ?></a>
     <?php } ?>
-    <?php if ($plazaView){ ?>
-      <h3 class="plazaMenuTitle">Where to?</h3>
-      <?php foreach ($plazaPlaces as $i => $pl){ ?>
-        <a href="javascript:;" class="storyMenuItem plazaPlaceBt <?= $i == 0 ? 'active' : ''; ?> current" data-place="<?= $pl['key']; ?>"><?= $pl['name']; ?></a>
-      <?php } ?>
-    <?php } ?>
   </nav>
 <?php } ?>
 
 <div class="storyMain">
 <?php if ($plazaView){ ?>
 <h2>Main Plaza</h2>
-<div class="textBlock storyBlock plazaIntro">
-  <p>You step out into the Main Plaza of Battle Station Alpha. Vendors call out over the hum of the engines, fighters and bounty hunters cross paths under the great holo-banner, and three passages lead deeper into the station.</p>
-  <p>Where do you want to go first?</p>
-</div>
-<?php foreach ($plazaPlaces as $i => $pl){ ?>
-  <div class="textBlock storyBlock plazaPlace" data-place="<?= $pl['key']; ?>" style="<?= $i == 0 ? '' : 'display:none;'; ?>">
-    <h3><?= $pl['name']; ?></h3>
-    <p><?= htmlspecialchars($pl['text']); ?></p>
-    <form method="post" action="" class="formStyle">
-      <input type="hidden" name="sentPlazaGo" value="<?= $pl['key']; ?>">
-      <div class="storyActions"><button type="submit" class="button1 small"><?= $pl['go']; ?></button></div>
-    </form>
-  </div>
-<?php } ?>
-<script>
-  $(".plazaPlaceBt").on("click", function(){
-    var k = $(this).data("place");
-    $(".plazaPlaceBt").removeClass("active"); $(this).addClass("active");
-    $(".plazaPlace").hide().filter("[data-place='" + k + "']").show();
-  });
-</script>
+<?php require __DIR__.'/module/plazaScene.php'; ?>
 <?php } else { ?>
 <h2><?= htmlspecialchars($cats[$viewCat] ?? 'Story'); ?></h2>
 <?php if ($hasEarlier && !$isReplay){ ?>
