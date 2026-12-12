@@ -1005,6 +1005,15 @@
     exit;
   }
 
+  // Stats Master: after the starter survey he gives the Survey Quest (the story Activities list opens with it)
+  if ( isset($_POST["sentStatsQuest"]) ){
+    $managerId = (int)$_SESSION["ManagerId"];
+    $spec = statsSpecialty($connect, $managerId);
+    if ($spec > 0 && statsStarterDone($connect, $managerId, $spec)) { stationAreaAdd($connect, $managerId, AREA_SURVEYQUEST); }
+    header("Location: story.php");
+    exit;
+  }
+
   // Stats Master: the specialty picks the ranking category that opens, with its starter survey
   if ( isset($_POST["sentStatsSpecialty"]) ){
     $managerId = (int)$_SESSION["ManagerId"];

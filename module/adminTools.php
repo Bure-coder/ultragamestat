@@ -30,7 +30,7 @@ function adminConfig() {
         'list' => ['surveyChoice_ID', 'Title', 'survey_ID', 'nbPoint', 'rank'], 'filter' => 'survey_ID',
         'fields' => ['survey_ID' => admF('Survey', 'select', admLookup('survey', 'survey_ID', 'Title')), 'Title' => admF('Title'), 'nbPoint' => admF('Points', 'int'), 'rank' => admF('Rank', 'int'),
                      'series_ID' => admF('Series id', 'int'), 'galaxycard_ID' => admF('Card', 'select', $card), 'npcImg_ID' => admF('NPC image id', 'int'),
-                     'externalImg' => admF('External image'), 'externalLink' => admF('External link')]],
+                     'externalImg' => admF('External image'), 'externalLink' => admF('External link'), 'youtubeId' => admF('YouTube video id')]],
       'galaxytree' => ['label' => 'Ranking tree', 'table' => 'galaxytree', 'pk' => 'galaxytree_ID', 'order' => 'galaxytreeParent_ID, lstOrder', 'search' => ['title'], 'tree' => 'galaxytreeParent_ID',
         'list' => ['galaxytree_ID', 'title', 'galaxytreeParent_ID', 'lstOrder', 'tierLevel', 'survey_ID', 'active'],
         'fields' => ['title' => admF('Title'), 'galaxytreeParent_ID' => admF('Parent node', 'select', admLookup('galaxytree', 'galaxytree_ID', 'title')), 'lstOrder' => admF('Order', 'int', ['default' => 999]), 'tierLevel' => admF('Tier', 'int', ['default' => 1]),

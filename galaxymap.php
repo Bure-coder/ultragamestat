@@ -12,9 +12,9 @@
 
 <h1>Galaxy Map</h1>
 <?php stationTutorial($connect, $managerId, AREA_DRONE, 'Welcome to the Drone Center', [
-  ['Your drone', 'The glowing square on the map is your drone. Click it to open its controls and choose a direction to explore.'],
-  ['24 hours of travel', 'Your drone moves one space at a time. Each trip takes 24 hours: click the drone to see a progress bar and the time left before it can move again.'],
-  ['Explore deep space', 'Zoom in and out with the buttons, look for other drones and discoveries, and bring back Deep Space Intel to trade in the Archives.'],
+  ['Your drone', 'The <b>glowing square</b> is your drone. Click it to explore.'],
+  ['24 hours', 'Each move takes <b>24 hours</b>. Click the drone to see the <b>time left</b>.'],
+  ['Deep space', 'Zoom with <b>+</b> and <b>&minus;</b>, find discoveries and bring back <b>Deep Space Intel</b>.'],
 ]); ?>
 
 

@@ -199,6 +199,8 @@ if ( isset($_POST["sentSupportJob"]) ){
   $plazaView = ($plazaBlock !== null);
   $statsTalk = ($plazaView && ($_GET['talk'] ?? '') == 'stats' && count(array_filter($plazaPlaces, function($pl){ return $pl['key'] == 'stats'; })) > 0);
   $statsSpec = $statsTalk ? statsSpecialty($connect, $uid) : 0;
+  $statsDone = ($statsTalk && $statsSpec > 0) ? statsStarterDone($connect, $uid, $statsSpec) : false;
+  $questOpen = (bool)($stationAreas & AREA_SURVEYQUEST);
 
   $seq = [];
   if ($isReplay) {
@@ -521,9 +523,16 @@ if ( isset($_POST["sentSupportJob"]) ){
 
 
 
-<?php if (isAdmin() || $storyProgress >= ACTIVITIES_STORY_PROGRESS){ ?>
-<div class="consolePanel">
+<?php $actAll = (isAdmin() || $storyProgress >= ACTIVITIES_STORY_PROGRESS);   // the Stats Master opens only the Survey Quest (tier 1) before that
+      $actOpen = ($actAll || ($stationAreas & AREA_SURVEYQUEST)); ?>
+<?php if ($actOpen){ ?>
+<div class="consolePanel" id="activities">
 <h2>Activities</h2>
+<?php stationTutorial($connect, (int)$uid, AREA_SURVEYQUEST, 'Survey Quest', [
+  ['Survey Quest', 'Answer <b>5 questions</b>. Each answer leads to the next one.'],
+  ['Start', 'Press <b>Start</b>, then answer on the <b>Rankings</b> page.'],
+  ['Hand in', 'After the 5th answer, press <b>Complete</b> to get your <b>reward</b>.'],
+]); ?>
 <div class="taskList">
 
   <?php 
@@ -550,6 +559,7 @@ if ( isset($_POST["sentSupportJob"]) ){
             LEFT JOIN gactivityjctmanager gam ON gam.galaxyactivitystep_ID = gas.galaxyactivitystep_ID AND gam.spiritmanager_ID = '$managerId' 
 
             WHERE ga.Active = 1 AND gas.Active = 1 AND (gas.tierLevel = 1 OR gam.complete = 0)
+            ".($actAll ? '' : 'AND gas.galaxyactivitystep_ID = 1')."
             ORDER BY gas.galaxyactivitystep_ID
             ";
 
@@ -599,7 +609,7 @@ if ( isset($_POST["sentSupportJob"]) ){
 
 <?php 
   
-  if (isAdmin() || $storyProgress >= ACTIVITIES_STORY_PROGRESS){
+  if ($actOpen){
     // Activities
     $getActList2 = "SELECT gas.galaxyactivitystep_ID, gas.galaxyactivity_ID, gas.surveyCat_ID, gas.surveyType_ID, gas.tierLevel, gas.maxProgress, 
                           gas.title, gas.descr, ga.title as ActivityTitle, ga.descr as ActivityDescr, gam.progressLvl
@@ -608,7 +618,7 @@ if ( isset($_POST["sentSupportJob"]) ){
             LEFT JOIN galaxyactivity ga ON ga.galaxyactivity_ID = gas.galaxyactivity_ID
             LEFT JOIN gactivityjctmanager gam ON gam.galaxyactivitystep_ID = gas.galaxyactivitystep_ID AND gam.SpiritManager_ID = $managerId
 
-            WHERE gas.Active = 1 AND gam.complete = 1
+            WHERE gas.Active = 1 AND gam.complete = 1 ".($actAll ? '' : 'AND gas.galaxyactivitystep_ID = 1')."
             ORDER BY gam.DateCompleted DESC
             ";
 

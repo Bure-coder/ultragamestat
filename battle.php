@@ -34,9 +34,9 @@
 
 <h1>Battle</h1>
 <?php stationTutorial($connect, $managerId, AREA_ARENA, 'Welcome to the Arena', [
-  ['Your cards are your army', 'Every card you collect has a cost, a damage value and sometimes a special perk. Cards come from summons and from the story, and they are all listed in your Codex.'],
-  ['Challenge, then pick a card', 'A BattleCard duel spends one Battle token. Pick an opponent, choose one of your cards, and the fight is played out turn by turn for you to watch.'],
-  ['Win to grow stronger', 'Victories give experience, credits and shards. Tokens refill over time, so come back often. The Hero Battle tab is dimmed for now: it opens in a later chapter.'],
+  ['Your cards', 'Each card has <b>life</b> and <b>power</b>. Get them from summons and the story.'],
+  ['Duel', 'Pick an opponent, spend 1 <b>Battle token</b>, choose a <b>card</b> and watch the fight.'],
+  ['Win', 'Wins give <b>XP</b>, <b>credits</b> and <b>shards</b>. <b>Hero Battle</b> unlocks later.'],
 ]); ?>
 
 <div class="menuTab">

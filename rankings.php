@@ -113,10 +113,29 @@
 
 <h1>Rankings</h1>
 
+<div class="ctnFxdWindow" id="videoWin"><div class="ctnCardDetail upgradeResult videoResult">
+  <button type="button" class="close-btn" aria-label="Close">&times;</button>
+  <div class="urLabel" id="videoTitle"></div>
+  <div class="videoFrame"></div>
+</div></div>
+<script>
+  $(function(){
+    var w = $("#videoWin");
+    function closeVideo(){ w.hide().find(".videoFrame").empty(); }
+    $(document).on("click", ".btVideo", function(){
+      $("#videoTitle").text($(this).data("title"));
+      w.find(".videoFrame").html('<iframe src="https://www.youtube.com/embed/' + encodeURIComponent($(this).data("video")) + '?autoplay=1&rel=0" title="Video" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>');
+      w.css("display", "block");
+    });
+    w.on("click", function(e){ if (e.target === this || $(e.target).closest(".close-btn").length) { closeVideo(); } });
+    $(document).on("keydown", function(e){ if (e.key === "Escape") { closeVideo(); } });
+  });
+</script>
+
 <?php stationTutorial($connect, (int)$managerId, AREA_RANKINGS, 'Rankings', [
-  ['Support your favorite', 'Each ranking survey lists choices. Press <b>Support</b> next to the one you like best: it costs 1 token and moves that choice up the ranking. The first bar shows everyone\'s support, the second one is yours.'],
-  ['Upgrade a choice', 'Once you gave a choice 3 supports, a <b>+</b> button appears next to it. Its menu lets you <b>upgrade</b> the choice to a higher tier for credits.'],
-  ['More rankings', 'Support your favorite of this first survey to open the other rankings of the category. The Stats Master has more work for you once you have.']
+  ['Support', 'Press <b>Support</b> on your favorite choice. It costs <b>1 token</b>.'],
+  ['Upgrade', 'After <b>3 supports</b>, the <b>+</b> button lets you <b>upgrade</b> that choice with credits.'],
+  ['More rankings', '<b>Support</b> your favorite here to open the <b>other rankings</b>.'],
 ]); ?>
 
 
@@ -228,7 +247,7 @@
 
 
         $getQAnswer = "SELECT sc.surveychoice_ID, sc.survey_ID, sc.Title as choiceTitle, sc.nbPoint, sc.rank, sc.galaxycard_ID, sc.npcImg_ID, 
-                              sc.externalImg
+                              sc.externalImg, sc.youtubeId
                               , gn.className, gn.typeName, gn.Dmg, gn.Stamina
 
                       ,(SELECT COUNT(sa.surveyanswer_ID) FROM surveyanswer sa WHERE sa.textAnswer = sc.Title) as OpenVoteCount
@@ -239,7 +258,7 @@
               FROM surveychoice sc
               LEFT JOIN galaxynpc gn ON gn.galaxynpc_ID = sc.npcImg_ID
               WHERE sc.survey_ID = '$surveyId'
-              ORDER BY SupportCount DESC
+              ORDER BY SupportCount DESC, sc.nbPoint DESC, sc.surveychoice_ID
         ";
         $resultQAnswer = mysqli_query($connect, $getQAnswer);
 
@@ -303,6 +322,10 @@
           if (!empty($rowA['externalImg'])) {
             $imagePath = $rowA['externalImg'];
             echo ' <span class="smallIcon" tabindex="0" title="Picture"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="10" cy="10" r="6" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15 15l6 6" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg><img src="'.htmlspecialchars($rowA['externalImg'], ENT_QUOTES).'" alt=""></span>';
+          }
+
+          if (!empty($rowA['youtubeId']) && preg_match('/^[A-Za-z0-9_-]{6,20}$/', $rowA['youtubeId'])) {
+            echo ' <a href="javascript:;" class="btVideo" data-video="'.$rowA['youtubeId'].'" data-title="'.htmlspecialchars($rowA['choiceTitle'], ENT_QUOTES).'" title="Watch the video" aria-label="Watch the video"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 9l5 3-5 3z" fill="currentColor"/></svg></a>';
           }
 
           echo '</td></div>';

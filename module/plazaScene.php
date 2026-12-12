@@ -6,7 +6,7 @@
 $plazaArt = file_exists(__DIR__.'/../img/story/plaza.jpg');
 $doors = ['arena' => ['x' => 19, 'label' => 'Arena', 'color' => '#ff5a4d'], 'drone' => ['x' => 50, 'label' => 'Drone Center', 'color' => '#3df5ff'], 'archives' => ['x' => 81, 'label' => 'Archives', 'color' => '#ffb02e'], 'stats' => ['x' => 34, 'label' => 'Stats Master', 'color' => '#b38cff']];
 $hasStats = false; foreach ($plazaPlaces as $pl) { if ($pl['key'] == 'stats') { $hasStats = true; } }
-$statsTalk = $statsTalk ?? false; $statsSpec = $statsSpec ?? 0;
+$statsTalk = $statsTalk ?? false; $statsSpec = $statsSpec ?? 0; $statsDone = $statsDone ?? false; $questOpen = $questOpen ?? false;
 ?>
 <div class="plazaStage" id="plazaStage">
   <div class="plazaScene">
@@ -82,9 +82,17 @@ $statsTalk = $statsTalk ?? false; $statsSpec = $statsSpec ?? 0;
           <button type="submit" name="sentStatsSpecialty" value="2" class="vnChoice">Vids <i>(TV and Movies)</i></button>
           <button type="submit" name="sentStatsSpecialty" value="3" class="vnChoice">Music</button>
         </form>
-      <?php } else { ?>
-        <p>Good to see you again, <?= htmlspecialchars(STATS_SPECIALTIES[$statsSpec][0] ?? ''); ?> expert. Keep supporting your favorites in the rankings: every vote is data for me.</p>
-        <div class="vnActions"><a href="rankings.php?surveyCat=<?= (int)(STATS_SPECIALTIES[$statsSpec][1] ?? 4); ?>" class="button1 small">Go to Rankings</a><a href="story.php" class="button1 small">Back to the plaza</a></div>
+      <?php } else { $statsCat = (int)(STATS_SPECIALTIES[$statsSpec][1] ?? 4); ?>
+        <?php if (!$statsDone){ ?>
+          <p>Back already? Good. Your <?= htmlspecialchars(STATS_SPECIALTIES[$statsSpec][0] ?? ''); ?> data is only worth something once you back it with a vote. Support your favorite in the starter survey, then come see me.</p>
+          <div class="vnActions"><a href="rankings.php?surveyCat=<?= $statsCat; ?>" class="button1 small">Go to Rankings</a><a href="story.php" class="button1 small">Back to the plaza</a></div>
+        <?php } else if (!$questOpen){ ?>
+          <p>Nice, that is real data. Now a bigger job: the <b>Survey Quest</b>. It is a chain of survey questions, and every answer you give leads to the next one. Five questions for the first tier. Finish it and I pay you for the data.</p>
+          <form method="post" action="" class="vnActions formStyle"><button type="submit" name="sentStatsQuest" value="1" class="button1 small">Take the Survey Quest</button><a href="story.php" class="button1 small">Not now</a></form>
+        <?php } else { ?>
+          <p>The Survey Quest is waiting in the Activities list of your Story page. Answer the five questions and bring me the data.</p>
+          <div class="vnActions"><a href="story.php#activities" class="button1 small">Go to Activities</a><a href="story.php" class="button1 small">Back to the plaza</a></div>
+        <?php } ?>
       <?php } ?>
     <?php } else { ?>
     <div class="vnStep" data-step="menu">
@@ -92,7 +100,7 @@ $statsTalk = $statsTalk ?? false; $statsSpec = $statsSpec ?? 0;
       <p class="vnAsk">Where do you want to go?</p>
       <div class="vnChoices">
         <?php foreach ($plazaPlaces as $pl){ $visited = ($stationAreas & $pl['bit']) ? 1 : 0; ?>
-          <a href="javascript:;" class="vnChoice" data-place="<?= $pl['key']; ?>"><?= $pl['name']; ?><?= $visited ? ' <i>(visited)</i>' : ''; ?></a>
+          <a href="javascript:;" class="vnChoice" data-place="<?= $pl['key']; ?>"><?= $pl['name']; ?><?= $visited ? ' <i>&#10003;</i>' : ''; ?></a>
         <?php } ?>
       </div>
     </div>

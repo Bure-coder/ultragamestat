@@ -37,9 +37,9 @@
 
 <h1>Codex</h1>
 <?php stationTutorial($connect, $managerId, AREA_ARCHIVES, 'Welcome to the Archives', [
-  ['The Codex', 'The Archives hold what the station knows. Browse the sections on the left: Cards, then Lore (characters, locations, intel) and the Factions of the galaxy.'],
-  ['Research with intel shards', 'An entry stays hidden until you collect enough intel shards for it. Shards come from the story, the rankings and your research: open an entry to see how many you have.'],
-  ['Research costs energy', 'Spend energy on research to uncover new intel. Higher tier entries need more shards, so keep digging.'],
+  ['The Codex', 'Browse <b>Cards</b>, <b>Lore</b> and <b>Factions</b> on the left.'],
+  ['Research', 'Entries stay hidden until you find enough <b>intel shards</b>. Open one to see your count.'],
+  ['Energy', 'Research costs <b>energy</b>. Higher tiers need more shards.'],
 ]); ?>
 
 <?php

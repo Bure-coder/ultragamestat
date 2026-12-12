@@ -4180,3 +4180,14 @@ h3{ font-size: 14px; }
 /* Stats Master (Main Plaza NPC): choices that are submit buttons */
 .vnChoices.formStyle{ margin: 0; }
 .vnChoices button.vnChoice{ cursor: pointer; }
+
+/* Tutorial popups: keywords in bold, same size as the text (the step title stays big) */
+.tutorialResult .tutStep p b{ color: #fff; font-size: inherit; letter-spacing: 0; text-transform: none; }
+
+/* Ranking choice video: icon button next to the name, popup with the embedded player */
+.btVideo{ color: #7fdcee; display: inline-block; margin-left: 8px; vertical-align: middle; }
+.btVideo svg{ display: block; }
+.btVideo:hover{ color: #3df5ff; filter: drop-shadow(0 0 4px rgba(61,245,255,.7)); }
+#videoWin .videoResult{ max-width: 720px; width: 92vw; }
+#videoWin .videoFrame{ aspect-ratio: 16 / 9; background: #000; width: 100%; }
+#videoWin .videoFrame iframe{ border: 0; height: 100%; width: 100%; }

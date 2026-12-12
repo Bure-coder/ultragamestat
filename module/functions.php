@@ -833,6 +833,7 @@ const ACTIVITIES_STORY_PROGRESS = 3;   // the story Activities list (they are pl
 const AREA_ARENA = 1;
 const AREA_ARCHIVES = 2;
 const AREA_DRONE = 4;
+const AREA_SURVEYQUEST = 1024;   // the Stats Master gave the Survey Quest (Story > Activities opens with it, tutorial bit 8192)
 const AREA_RANKINGS = 512;   // set when the player picks a specialty with the Stats Master: opens Rankings (tutorial bit 4096, guide bit 32768)
 const AREA_TUTORIAL_SHIFT = 8;   // tutorial bit = area bit * 8
 
@@ -862,6 +863,17 @@ function statsSpecialty($connect, $managerId) {
 
 // Rankings for a player that came in through the Stats Master (null = no restriction: admins, and players of the older story steps):
 // ['cat' => the one category shown, 'survey' => the starter survey, 'open' => the starter survey was supported, so the whole category is shown]
+// Did the player support a choice of their specialty's starter survey?
+function statsStarterDone($connect, $managerId, $spec) {
+  if (!isset(STATS_SPECIALTIES[(int)$spec])) { return false; }
+  $title = mysqli_real_escape_string($connect, STATS_SPECIALTIES[(int)$spec][2]);
+  $r = mysqli_query($connect, "SELECT COUNT(*) AS n FROM galaxysurveysupport gss INNER JOIN surveychoice sc ON sc.surveyChoice_ID = gss.surveychoice_ID
+                               INNER JOIN survey s ON s.survey_ID = sc.survey_ID
+                               WHERE gss.spiritmanager_ID = ".(int)$managerId." AND s.surveyCat_ID = ".(int)STATS_SPECIALTIES[(int)$spec][1]." AND s.Title = '$title'");
+  $row = $r ? mysqli_fetch_assoc($r) : null;
+  return ((int)($row['n'] ?? 0) > 0);
+}
+
 function statsRankingsView($connect, $managerId, $storyProgress) {
   $spec = statsSpecialty($connect, $managerId);
   if ($spec <= 0 || isAdmin() || (int)$storyProgress >= RANKINGS_STORY_PROGRESS || !isset(STATS_SPECIALTIES[$spec])) { return null; }
