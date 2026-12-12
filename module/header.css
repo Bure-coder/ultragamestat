@@ -4191,3 +4191,12 @@ h3{ font-size: 14px; }
 #videoWin .videoResult{ max-width: 720px; width: 92vw; }
 #videoWin .videoFrame{ aspect-ratio: 16 / 9; background: #000; width: 100%; }
 #videoWin .videoFrame iframe{ border: 0; height: 100%; width: 100%; }
+
+/* Check mark of a visited place (plaza menu and door signs) */
+.vnChoice .chk, .plazaSign .chk{ color: #2dff4d; height: 15px; margin-left: 7px; vertical-align: -2px; width: 15px; }
+.plazaSign .chk{ height: 12px; margin-left: 5px; vertical-align: -1px; width: 12px; }
+.vnChoice:hover .chk{ color: #041418; }
+/* Video popup: room between the title and the video */
+#videoWin .urLabel{ margin-bottom: 18px; }
+.vnChoice{ align-items: center; display: inline-flex; gap: 7px; justify-content: center; }
+.vnChoice .chk{ margin-left: 0; vertical-align: baseline; }

@@ -6,7 +6,8 @@
 $plazaArt = file_exists(__DIR__.'/../img/story/plaza.jpg');
 $doors = ['arena' => ['x' => 19, 'label' => 'Arena', 'color' => '#ff5a4d'], 'drone' => ['x' => 50, 'label' => 'Drone Center', 'color' => '#3df5ff'], 'archives' => ['x' => 81, 'label' => 'Archives', 'color' => '#ffb02e'], 'stats' => ['x' => 34, 'label' => 'Stats Master', 'color' => '#b38cff']];
 $hasStats = false; foreach ($plazaPlaces as $pl) { if ($pl['key'] == 'stats') { $hasStats = true; } }
-$statsTalk = $statsTalk ?? false; $statsSpec = $statsSpec ?? 0; $statsDone = $statsDone ?? false; $questOpen = $questOpen ?? false;
+$statsTalk = $statsTalk ?? false; $statsSpec = $statsSpec ?? 0; $statsDone = $statsDone ?? false; $questOpen = $questOpen ?? false; $statsMask = $statsMask ?? 0;
+$chk = '<svg class="chk" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12.5l5 5L19.5 6.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 ?>
 <div class="plazaStage" id="plazaStage">
   <div class="plazaScene">
@@ -65,7 +66,7 @@ $statsTalk = $statsTalk ?? false; $statsSpec = $statsSpec ?? 0; $statsDone = $st
 
   <?php if (!$statsTalk) foreach ($plazaPlaces as $pl){ $d = $doors[$pl['key']]; $visited = ($stationAreas & $pl['bit']) ? 1 : 0; $isNpc = ($pl['key'] == 'stats'); ?>
     <button type="button" class="plazaDoor" data-place="<?= $pl['key']; ?>" style="left: <?= $d['x']; ?>%; top: <?= $isNpc ? 30 : ($pl['key'] == 'drone' ? 22 : 28); ?>%; height: <?= $isNpc ? 25 : ($pl['key'] == 'drone' ? 48 : 42); ?>%; width: <?= $isNpc ? 8 : ($pl['key'] == 'drone' ? 18.75 : 16.25); ?>%; --door: <?= $d['color']; ?>;" aria-label="<?= $pl['name']; ?>">
-      <span class="plazaSign"><?= $pl['name']; ?><?= $visited ? ' <i>&#10003;</i>' : ''; ?></span>
+      <span class="plazaSign"><?= $pl['name']; ?><?= $visited ? $chk : ''; ?></span>
     </button>
   <?php } ?>
 
@@ -90,7 +91,15 @@ $statsTalk = $statsTalk ?? false; $statsSpec = $statsSpec ?? 0; $statsDone = $st
           <p>Nice, that is real data. Now a bigger job: the <b>Survey Quest</b>. It is a chain of survey questions, and every answer you give leads to the next one. Five questions for the first tier. Finish it and I pay you for the data.</p>
           <form method="post" action="" class="vnActions formStyle"><button type="submit" name="sentStatsQuest" value="1" class="button1 small">Take the Survey Quest</button><a href="story.php" class="button1 small">Not now</a></form>
         <?php } else { ?>
-          <p>The Survey Quest is waiting in the Activities list of your Story page. Answer the five questions and bring me the data.</p>
+          <?php $topicsLeft = []; foreach (STATS_TOPICS as $bit => $t) { if ($bit != $statsSpec && !($statsMask & (1 << ($bit - 1)))) { $topicsLeft[$bit] = $t[0]; } } ?>
+          <?php if (count($topicsLeft)){ ?>
+            <p>Your Survey Quest waits in the Activities list of your Story page. Want to learn about another topic while you are here? It opens its rankings.</p>
+            <form method="post" action="" class="vnChoices formStyle">
+              <?php foreach ($topicsLeft as $bit => $name){ ?><button type="submit" name="sentStatsTopic" value="<?= $bit; ?>" class="vnChoice"><?= htmlspecialchars($name); ?></button><?php } ?>
+            </form>
+          <?php } else { ?>
+            <p>Your Survey Quest waits in the Activities list of your Story page. You know every topic I teach: go gather data.</p>
+          <?php } ?>
           <div class="vnActions"><a href="story.php#activities" class="button1 small">Go to Activities</a><a href="story.php" class="button1 small">Back to the plaza</a></div>
         <?php } ?>
       <?php } ?>
@@ -100,7 +109,7 @@ $statsTalk = $statsTalk ?? false; $statsSpec = $statsSpec ?? 0; $statsDone = $st
       <p class="vnAsk">Where do you want to go?</p>
       <div class="vnChoices">
         <?php foreach ($plazaPlaces as $pl){ $visited = ($stationAreas & $pl['bit']) ? 1 : 0; ?>
-          <a href="javascript:;" class="vnChoice" data-place="<?= $pl['key']; ?>"><?= $pl['name']; ?><?= $visited ? ' <i>&#10003;</i>' : ''; ?></a>
+          <a href="javascript:;" class="vnChoice" data-place="<?= $pl['key']; ?>"><?= $pl['name']; ?><?= $visited ? $chk : ''; ?></a>
         <?php } ?>
       </div>
     </div>

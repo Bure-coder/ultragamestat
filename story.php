@@ -201,6 +201,7 @@ if ( isset($_POST["sentSupportJob"]) ){
   $statsSpec = $statsTalk ? statsSpecialty($connect, $uid) : 0;
   $statsDone = ($statsTalk && $statsSpec > 0) ? statsStarterDone($connect, $uid, $statsSpec) : false;
   $questOpen = (bool)($stationAreas & AREA_SURVEYQUEST);
+  $statsMask = $statsTalk ? statsCatsMask($connect, $uid) : 0;
 
   $seq = [];
   if ($isReplay) {

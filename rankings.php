@@ -12,7 +12,8 @@
 
   // A player that came in through the Stats Master only has the category of their specialty (and its starter survey until they support it)
   $statsView = statsRankingsView($connect, (int)$managerId, $storyProgress);
-  if ($statsView) { $_GET["surveyCat"] = $statsView['cat']; }
+  if ($statsView && !in_array((int)($_GET["surveyCat"] ?? 0), $statsView['cats'])) { $_GET["surveyCat"] = $statsView['cat']; }
+  $statsStarterOnly = ($statsView && !$statsView['open'] && (int)$_GET["surveyCat"] == $statsView['cat']);   // only the starter survey until it is supported
 
   $rankCatId = isset($_GET["surveyCat"]) ? (int)$_GET["surveyCat"] : 4;
   $rankTokenTypeId = rankingTokenType($rankCatId);
@@ -162,7 +163,7 @@
       }
 
       $tabLinks = [4 => 'Game Rankings', 12 => 'Vids', 5 => 'Best of the Year', 6 => 'Music', 7 => 'Battle Spirits', 2 => 'Requests'];
-      if ($statsView) { $tabLinks = [$statsView['cat'] => $tabLinks[$statsView['cat']]]; }   // only the category of the specialty for now
+      if ($statsView) { $tabLinks = array_intersect_key($tabLinks, array_flip($statsView['cats'])); }   // the specialty and the topics the Stats Master taught
       if (isAdmin()) { $tabLinks[8] = 'Classified'.adminTag(); }
       echo '<div class="menuTab">';
       foreach ($tabLinks as $tabCat => $tabName) {
@@ -172,7 +173,7 @@
 
       // Phone: the same categories as a drop down (CSS shows one or the other)
       $catOptions = [4 => 'Game Rankings', 12 => 'Vids', 5 => 'Best of the Year', 6 => 'Music', 7 => 'Battle Spirits', 2 => 'Requests'];
-      if ($statsView) { $catOptions = [$statsView['cat'] => $catOptions[$statsView['cat']]]; }
+      if ($statsView) { $catOptions = array_intersect_key($catOptions, array_flip($statsView['cats'])); }
       if (isAdmin()) { $catOptions[8] = 'Classified (Admin only)'; }
       echo '<select class="catSelect" aria-label="Ranking category" onchange="location.href=\'rankings.php?surveyCat=\'+this.value">';
       foreach ($catOptions as $catId => $catName) {
@@ -222,7 +223,7 @@
             FROM survey s
 
             WHERE s.active = 1 AND surveyType_ID = 2 AND surveyCat_ID = $filterSurveyCat
-                  ".(($statsView && !$statsView['open']) ? 'AND s.survey_ID = '.(int)$statsView['survey'] : '')."
+                  ".($statsStarterOnly ? 'AND s.survey_ID = '.(int)$statsView['survey'] : '')."
             ORDER BY s.survey_ID DESC
             ";
       $resultSurvey = mysqli_query($connect, $getSurvey);
@@ -240,7 +241,7 @@
         $activeClass = "";
         $activeTable = "";
 
-        if ($surveyId == $mostRecentSurveyId || ($statsView && !$statsView['open'])) {   // the starter survey of a new player starts opened
+        if ($surveyId == $mostRecentSurveyId || $statsStarterOnly) {   // the starter survey of a new player starts opened
           $activeClass = "slideOpen";
           $activeTable = 'style="display: table;"';
         }

@@ -853,6 +853,17 @@ function stationAreaAdd($connect, $managerId, $bits) {
 // Stats Master (sql/stats_master.sql): the specialty picked in the Main Plaza: [specialty => [name, ranking category, title of the starter survey]]
 const STATS_SPECIALTIES = [1 => ['Gaming', 4, 'Video Game Genres'], 2 => ['Vids', 12, 'Favorite Movie / TV Genre'], 3 => ['Music', 6, 'Best Synthwave Song']];
 
+// Topics the Stats Master teaches: [id => [name, ranking category]]; the id is also the bit of spiritmanager.statsCats. 1-3 are the specialties.
+const STATS_TOPICS = [1 => ['Gaming', 4], 2 => ['Vids', 12], 3 => ['Music', 6], 4 => ['Best of the Year', 5], 5 => ['Requests', 2], 6 => ['Battle Spirits', 7]];
+
+function statsCatsMask($connect, $managerId) {
+  try {
+    $r = mysqli_query($connect, "SELECT statsCats FROM spiritmanager WHERE SpiritManager_ID = ".(int)$managerId);
+    $row = $r ? mysqli_fetch_assoc($r) : null;
+    return (int)($row['statsCats'] ?? 0);
+  } catch (mysqli_sql_exception $e) { return 0; }
+}
+
 function statsSpecialty($connect, $managerId) {
   try {
     $r = mysqli_query($connect, "SELECT statsSpecialty FROM spiritmanager WHERE SpiritManager_ID = ".(int)$managerId);
@@ -884,7 +895,10 @@ function statsRankingsView($connect, $managerId, $storyProgress) {
   $r = mysqli_query($connect, "SELECT COUNT(*) AS n FROM galaxysurveysupport gss INNER JOIN surveychoice sc ON sc.surveyChoice_ID = gss.surveychoice_ID
                                WHERE gss.spiritmanager_ID = ".(int)$managerId." AND sc.survey_ID = $survey");
   $row = $r ? mysqli_fetch_assoc($r) : null;
-  return ['cat' => $cat, 'survey' => $survey, 'open' => ((int)($row['n'] ?? 0) > 0), 'name' => $name];
+  $cats = [$cat];
+  $mask = statsCatsMask($connect, $managerId);
+  foreach (STATS_TOPICS as $bit => $topic) { if (($mask & (1 << ($bit - 1))) && !in_array($topic[1], $cats)) { $cats[] = $topic[1]; } }
+  return ['cat' => $cat, 'cats' => $cats, 'survey' => $survey, 'open' => ((int)($row['n'] ?? 0) > 0), 'name' => $name];
 }
 
 // Guided tutorial of an area (module/guide.js): after the tutorial popup it highlights the next thing to press, step by step. The steps are worked

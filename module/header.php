@@ -1014,6 +1014,19 @@
     exit;
   }
 
+  // Stats Master: learn about a topic (a ranking category) once the Survey Quest is taken
+  if ( isset($_POST["sentStatsTopic"]) ){
+    $managerId = (int)$_SESSION["ManagerId"];
+    $topic = (int)$_POST["sentStatsTopic"];
+    $target = 'story.php';
+    if (isset(STATS_TOPICS[$topic]) && statsSpecialty($connect, $managerId) > 0 && (stationAreas($connect, $managerId) & AREA_SURVEYQUEST)) {
+      mysqli_query($connect, "UPDATE spiritmanager SET statsCats = statsCats | ".(1 << ($topic - 1))." WHERE SpiritManager_ID = $managerId");
+      $target = 'rankings.php?surveyCat='.(int)STATS_TOPICS[$topic][1];
+    }
+    header("Location: ".$target);
+    exit;
+  }
+
   // Stats Master: the specialty picks the ranking category that opens, with its starter survey
   if ( isset($_POST["sentStatsSpecialty"]) ){
     $managerId = (int)$_SESSION["ManagerId"];
