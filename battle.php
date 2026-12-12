@@ -97,7 +97,6 @@
                title="<?= htmlspecialchars($card['cardName']) ?>" style="background-image: url(DATA/CARD/<?= (int)$card['galaxycard_ID'] ?>_mid.jpg);">
             <div class="cardCost" title="Life"><?= (int)$card['Cost'] ?></div>
             <div class="cardDmg" title="Power"><?= (int)$card['Dmg'] ?></div>
-            <span class="pickerQty"><?= (int)$card['ShardCount'] ?></span>
           </div>
         <?php } ?>
       </div>
