@@ -734,3 +734,7 @@ CREATE TABLE IF NOT EXISTS `gsurveybet` (
   KEY `bet_manager` (`spiritmanager_ID`, `status`),
   KEY `bet_choice` (`surveychoice_ID`, `status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ============ notice_link ============
+-- Notices can open a page when tapped (e.g. a Bibbage game invite opens its lobby). Safe to run twice.
+ALTER TABLE `playernotice` ADD COLUMN IF NOT EXISTS `link` varchar(120) NOT NULL DEFAULT '' COMMENT 'page opened when the player taps the notice';

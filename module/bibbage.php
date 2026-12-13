@@ -404,6 +404,23 @@ function bibbageHandle($connect) {
       mysqli_query($connect, "INSERT INTO gplayerjctmanager (gplayergame_ID, spiritmanager_ID)
                               SELECT $gameId, $managerId FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM gplayerjctmanager WHERE gplayergame_ID = $gameId AND spiritmanager_ID = $managerId)");
     }
+  } elseif ($action == 'invite') {
+    $target = (int)($_POST['inviteId'] ?? 0);
+    $res = mysqli_query($connect, "SELECT sm.ManagerName FROM spiritmanager sm WHERE sm.SpiritManager_ID = $target AND sm.Active = 1");
+    $tRow = $res ? mysqli_fetch_assoc($res) : null;
+    if (!$sameGuild || !$inLobby || !bibbageIsPlayer($connect, $game, $managerId)) { $err = 'You cannot invite anyone to this game.'; }
+    elseif (!$tRow || $target == $managerId || bibbageGuildOf($connect, $target) != (int)$game['guild_ID']) { $err = 'You can only invite a member of your guild.'; }
+    elseif (bibbageIsPlayer($connect, $game, $target)) { $err = $tRow['ManagerName'].' is already in this game.'; }
+    elseif (count(bibbagePlayers($connect, $game)) >= BIBBAGE_MAX_PLAYERS) { $err = 'This game is full.'; }
+    else {
+      $link = 'gameLobby.php?roomId='.$gameId;
+      $me = mysqli_fetch_assoc(mysqli_query($connect, "SELECT ManagerName FROM spiritmanager WHERE SpiritManager_ID = $managerId"));
+      // one unread invite per game and player: inviting again does not pile up notices
+      $dup = playerNoticeLinkReady($connect) ? mysqli_query($connect, "SELECT 1 FROM playernotice WHERE spiritmanager_ID = $target AND kind = 'invite' AND seen = 0 AND link = '".mysqli_real_escape_string($connect, $link)."' LIMIT 1") : null;
+      if ($dup && mysqli_num_rows($dup) > 0) { $err = $tRow['ManagerName'].' was already invited.'; }
+      elseif (!playerNoticeAdd($connect, $target, 'invite', $me['ManagerName'].' invited you to the Bibbage game "'.$game['title'].'"', 0, null, $link)) { $err = 'Invites are not set up yet: run sql/player_notice.sql on the database.'; }
+      else { $_SESSION['toast'] = 'Invite sent to '.$tRow['ManagerName'].'.'; }
+    }
   } elseif ($action == 'ready' || $action == 'unready') {
     if ($inLobby) { mysqli_query($connect, "UPDATE gplayerjctmanager SET playerStatus = ".($action == 'ready' ? 2 : 1)." WHERE gplayergame_ID = $gameId AND spiritmanager_ID = $managerId"); }
   } elseif ($action == 'leave') {

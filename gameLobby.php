@@ -52,6 +52,22 @@
                 </form>';
         }
         echo '<h3>Players <small>'.$nbReady.' ready &middot; '.count($players).' / '.BIBBAGE_MAX_PLAYERS.'</small></h3>'.bibbagePlayersHtml($connect, $game);
+        if ($isPlayer && count($players) < BIBBAGE_MAX_PLAYERS) {
+          // invite a guild member who is not in the game yet: the invite shows up in their notices (bell of the header)
+          $resultInv = mysqli_query($connect, "SELECT sm.SpiritManager_ID, sm.ManagerName FROM guildjctmanager gjm
+                                               INNER JOIN spiritmanager sm ON sm.SpiritManager_ID = gjm.spiritmanager_ID
+                                               WHERE gjm.guild_ID = $guildId AND sm.Active = 1 ORDER BY sm.ManagerName");
+          $inGame = array_map('intval', array_column($players, 'id'));
+          $options = '';
+          while ($resultInv && ($m = mysqli_fetch_assoc($resultInv))) {
+            if (!in_array((int)$m['SpiritManager_ID'], $inGame)) { $options .= '<option value="'.(int)$m['SpiritManager_ID'].'">'.htmlspecialchars($m['ManagerName']).'</option>'; }
+          }
+          if ($options !== '') {
+            echo bibbageForm($game, 'invite', '<label>Invite a guild member <select name="inviteId">'.$options.'</select></label>', 'Invite', 'button1 small');
+          } else {
+            echo '<p class="taskDescr">Every member of your guild is already in this game.</p>';
+          }
+        }
         echo '<div class="blockBt bibActions">';
         if (!$isPlayer) {
           if (count($players) < BIBBAGE_MAX_PLAYERS) { echo bibbageForm($game, 'join', '', 'Join the game', 'button1'); }

@@ -25,14 +25,28 @@ function playerNoticeRewardsReady($connect) {
   return $ready;
 }
 
+function playerNoticeLinkReady($connect) {
+  static $ready = null;
+  if ($ready === null) {
+    $r = playerNoticeReady($connect) ? mysqli_query($connect, "SHOW COLUMNS FROM playernotice LIKE 'link'") : null;
+    $ready = ($r && mysqli_num_rows($r) > 0);
+  }
+  return $ready;
+}
+
+// $link: page opened when the player taps the notice (needs sql/notice_link.sql; without it the notice is only a text)
 // $reward: [kind, targetId, qty] given when the player opens the notice (needs the reward columns of sql/player_notice.sql)
-function playerNoticeAdd($connect, $managerId, $kind, $text, $seen = 0, $reward = null) {
+function playerNoticeAdd($connect, $managerId, $kind, $text, $seen = 0, $reward = null, $link = '') {
   if (!playerNoticeReady($connect)) { return false; }
   $kind = mysqli_real_escape_string($connect, substr($kind, 0, 20));
   $text = mysqli_real_escape_string($connect, mb_substr($text, 0, 255));
   if ($reward && playerNoticeRewardsReady($connect)) {
     mysqli_query($connect, "INSERT INTO playernotice (`spiritmanager_ID`, `kind`, `text`, `rewardKind`, `rewardTarget`, `rewardQty`, `seen`)
                             VALUES (".(int)$managerId.", '$kind', '$text', '".mysqli_real_escape_string($connect, $reward[0])."', ".(int)$reward[1].", ".(int)$reward[2].", ".($seen ? 1 : 0).")");
+    return true;
+  }
+  if ($link !== '' && playerNoticeLinkReady($connect)) {
+    mysqli_query($connect, "INSERT INTO playernotice (`spiritmanager_ID`, `kind`, `text`, `link`, `seen`) VALUES (".(int)$managerId.", '$kind', '$text', '".mysqli_real_escape_string($connect, substr($link, 0, 120))."', ".($seen ? 1 : 0).")");
     return true;
   }
   mysqli_query($connect, "INSERT INTO playernotice (`spiritmanager_ID`, `kind`, `text`, `seen`) VALUES (".(int)$managerId.", '$kind', '$text', ".($seen ? 1 : 0).")");
@@ -61,7 +75,7 @@ function playerNoticeHandle($connect) {
 
   if ( $_POST["noticeAction"] === 'open' ){
     $nid = (int)($_POST["id"] ?? 0);
-    $rewardCols = playerNoticeRewardsReady($connect) ? ", rewardKind, rewardTarget, rewardQty" : "";
+    $rewardCols = (playerNoticeRewardsReady($connect) ? ", rewardKind, rewardTarget, rewardQty" : "").(playerNoticeLinkReady($connect) ? ", link" : "");
     $r = mysqli_query($connect, "SELECT text$rewardCols FROM playernotice WHERE playernotice_ID = $nid AND spiritmanager_ID = $managerId");
     $row = $r ? mysqli_fetch_assoc($r) : null;
     if ( !$row ){ echo json_encode(['ok' => false]); exit; }
@@ -84,7 +98,7 @@ function playerNoticeHandle($connect) {
     mysqli_query($connect, "UPDATE playernotice SET seen = 1 WHERE spiritmanager_ID = $managerId AND seen = 0 $where");
   }
   $r = mysqli_query($connect, "SELECT COUNT(*) AS n FROM playernotice WHERE spiritmanager_ID = $managerId AND seen = 0");
-  echo json_encode(['ok' => true, 'unread' => $r ? (int)mysqli_fetch_assoc($r)['n'] : 0, 'popup' => $popup ?? '']);
+  echo json_encode(['ok' => true, 'unread' => $r ? (int)mysqli_fetch_assoc($r)['n'] : 0, 'popup' => $popup ?? '', 'link' => $row['link'] ?? '']);
   exit;
 }
 
@@ -92,16 +106,16 @@ function playerNoticeHandle($connect) {
 function playerNoticeMenu($connect, $managerId) {
   if (!playerNoticeReady($connect)) { return ''; }
   $managerId = (int)$managerId;
-  $r = mysqli_query($connect, "SELECT playernotice_ID, kind, text, seen, DateCreated".(playerNoticeRewardsReady($connect) ? ", rewardKind" : "")." FROM playernotice
+  $r = mysqli_query($connect, "SELECT playernotice_ID, kind, text, seen, DateCreated".(playerNoticeRewardsReady($connect) ? ", rewardKind" : "").(playerNoticeLinkReady($connect) ? ", link" : "")." FROM playernotice
                                WHERE spiritmanager_ID = $managerId ORDER BY playernotice_ID DESC LIMIT ".NOTICE_KEEP);
   $items = ''; $unread = 0;
   while ($r && ($row = mysqli_fetch_assoc($r))) {
     $new = !(int)$row['seen'];
     if ($new) { $unread++; }
     $reward = $new && !empty($row['rewardKind']);
-    $items .= '<li class="notItem'.($new ? ' new' : '').($reward ? ' reward' : '').'" data-id="'.(int)$row['playernotice_ID'].'" data-text="'.htmlspecialchars($row['text'], ENT_QUOTES).'">
+    $items .= '<li class="notItem'.($new ? ' new' : '').($reward ? ' reward' : '').'" data-id="'.(int)$row['playernotice_ID'].'" data-text="'.htmlspecialchars($row['text'], ENT_QUOTES).'"'.(!empty($row['link']) ? ' data-link="'.htmlspecialchars($row['link'], ENT_QUOTES).'"' : '').'>
                  <span class="notDot"></span><span class="notText">'.htmlspecialchars($row['text']).'</span>
-                 <span class="notAgo">'.playerNoticeAgo($row['DateCreated']).'</span>'.($reward ? '<span class="notClaim">Tap to claim</span>' : '').'
+                 <span class="notAgo">'.playerNoticeAgo($row['DateCreated']).'</span>'.($reward ? '<span class="notClaim">Tap to claim</span>' : (!empty($row['link']) ? '<span class="notClaim notGo">Open</span>' : '')).'
                </li>';
   }
   // a total of unread beyond the ones listed still counts on the bell
@@ -149,6 +163,11 @@ function playerNoticeMenu($connect, $managerId) {
               menu.addEventListener("click", function(e){
                 var li = e.target.closest(".notItem");
                 if (!li) return;
+                if (li.dataset.link) {   // a notice with a page (game invite): mark it read, then open the page
+                  var go = function(){ window.location.href = li.dataset.link; };
+                  if (li.classList.contains("new")) { post({noticeAction: "open", id: li.dataset.id}).then(go, go); } else { go(); }
+                  return;
+                }
                 if (li.classList.contains("new")) {
                   post({noticeAction: "open", id: li.dataset.id}).then(function(res){
                     if (!res.ok) return;
