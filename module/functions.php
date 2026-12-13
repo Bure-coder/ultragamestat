@@ -1239,8 +1239,35 @@ function upgradeResultWindow($id, $label, $name, $sub, $imgUrl, $pipMax, $before
 // then guess an answer: the matching surveychoice.nbPoint is the score, no match is a miss. 3 misses or
 // FEUD_MAX_ROUNDS rounds end the game. Rounds are stored in gfeudround; the 3 offered choices live in the session.
 const FEUD_MAX_MISSES = 3;
-const FEUD_MAX_ROUNDS = 10;
+const FEUD_MAX_ROUNDS = 5;
+// Game-end reward (same formula as Bibbage): credits = base + 1 per 5 points (+ bonus for playing all the rounds), XP = base + 1 per 50 points (+ bonus)
+const FEUD_CREDITS_BASE = 20;
+const FEUD_CREDITS_PER_5_POINTS = 1;
+const FEUD_CREDITS_FINISH = 30;
+const FEUD_XP_BASE = 3;
+const FEUD_XP_PER_50_POINTS = 1;
+const FEUD_XP_FINISH = 5;
 const FEUD_ACTIVITY_ID = 11;
+
+// Pays the reward of a finished game once (the unique key of gfeudresult lets only one request insert the row).
+// Returns the stored result row (credits, xp, score, finished) or null while the game is not over / the table is missing.
+function feudReward($connect, $managerId, $stepId) {
+  $managerId = (int)$managerId; $stepId = (int)$stepId;
+  $r = mysqli_query($connect, "SHOW TABLES LIKE 'gfeudresult'");
+  if (!$r || mysqli_num_rows($r) == 0) { return null; }
+  $state = feudState($connect, $managerId, $stepId);
+  if ($state['over'] === '') { return null; }
+  $finished = ($state['over'] == 'rounds') ? 1 : 0;
+  $credits = FEUD_CREDITS_BASE + intdiv($state['score'], 5) * FEUD_CREDITS_PER_5_POINTS + ($finished ? FEUD_CREDITS_FINISH : 0);
+  $xp = FEUD_XP_BASE + intdiv($state['score'], 50) * FEUD_XP_PER_50_POINTS + ($finished ? FEUD_XP_FINISH : 0);
+  mysqli_query($connect, "INSERT IGNORE INTO gfeudresult (spiritmanager_ID, galaxyactivitystep_ID, score, finished, rewardCredits, rewardXp)
+                          VALUES ($managerId, $stepId, ".(int)$state['score'].", $finished, $credits, $xp)");
+  if (mysqli_affected_rows($connect) == 1) {
+    mysqli_query($connect, "UPDATE spiritmanager SET nbCredit = nbCredit + $credits, nbExp = nbExp + $xp, DateUpdated = NOW() WHERE SpiritManager_ID = $managerId");
+  }
+  $r = mysqli_query($connect, "SELECT * FROM gfeudresult WHERE spiritmanager_ID = $managerId AND galaxyactivitystep_ID = $stepId");
+  return $r ? mysqli_fetch_assoc($r) : null;
+}
 
 function feudCategories() {
   return [4 => 'Gaming', 6 => 'Music', 12 => 'Movie / TV', 7 => 'Battle Spirits'];
@@ -1325,5 +1352,8 @@ function feudSubmit($connect, $managerId, $stepId, $surveyId, $answer) {
 
   unset($_SESSION['feud'][$stepId]); // next round: new categories
 
-  return $isMiss ? 'Miss! Not on the list.' : '+'.$points.' points!';
+  $msg = $isMiss ? 'Miss! Not on the list.' : '+'.$points.' points!';
+  $reward = feudReward($connect, $managerId, $stepId);   // the game just ended: pay it
+  if ($reward) { $msg .= ' Game over: +'.(int)$reward['rewardCredits'].' credits, +'.(int)$reward['rewardXp'].' XP.'; }
+  return $msg;
 }

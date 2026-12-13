@@ -939,7 +939,9 @@ if ($filterSurveyCat == 8) {
         if ($feudState['over'] !== '') {
           echo '<div class="feudOver"><b>Game over</b><br>'
               .($feudState['over'] == 'misses' ? 'You missed '.FEUD_MAX_MISSES.' times.' : 'You played all '.FEUD_MAX_ROUNDS.' rounds.')
-              .' Final score: <b>'.$feudState['score'].'</b></div>';
+              .' Final score: <b>'.$feudState['score'].'</b>'
+              .(($feudReward = feudReward($connect, $managerId, $activityStepId)) ? '<div class="bibReward">Your rewards: <b>+'.(int)$feudReward['rewardCredits'].'</b> credits &middot; <b>+'.(int)$feudReward['rewardXp'].'</b> XP</div>' : '')
+              .'</div>';
         } else {
           $feudChoices = feudChoices($connect, $managerId, $activityStepId);
 
