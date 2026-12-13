@@ -295,8 +295,8 @@
     <h2>Select Opponent</h2>
     <?= arenaTokenLine($arenaTokenInfo) ?>
 
-    <?php if ($teamSize == 0) { ?>
-      <p class="taskDescr">Unlock a hero in My Characters to start a Hero Battle.</p>
+    <?php if (count($myHeroes) < HERO_BATTLE_MIN_HEROES) { ?>
+      <p class="taskDescr">You need at least <?= HERO_BATTLE_MIN_HEROES ?> characters to start a Hero Battle.</p>
     <?php } ?>
 
     <div class="taskList arenaList">

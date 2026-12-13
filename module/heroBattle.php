@@ -347,7 +347,7 @@
       if ( mysqli_num_rows($resultOpen) > 0 ){
         $_SESSION["toast"] = "Finish your current battle first.";
       } else if ( count(heroPlayerHeroes($connect, $heroManagerId)) < HERO_BATTLE_MIN_HEROES ){
-        $_SESSION["toast"] = "You need at least ".HERO_BATTLE_MIN_HEROES." characters in My Characters to play Hero Battle.";
+        $_SESSION["toast"] = "You need at least ".HERO_BATTLE_MIN_HEROES." characters to play Hero Battle.";
       } else if ( $opponentId > 0 && mysqli_num_rows($resultOpp) < 1 ){
         $_SESSION["toast"] = "This opponent is not available.";
       } else if ( !spendToken($connect, $heroManagerId, TOKEN_ARENA) ){

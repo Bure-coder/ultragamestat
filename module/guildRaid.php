@@ -20,6 +20,7 @@
   const RAID_BOMB_HOURS = 12;          // x boss tier
   const RAID_TOKEN_HOURS = 10;         // 1 Raid token every 10 hours...
   const RAID_TOKEN_MAX = 3;            // ...up to 3; a fight costs 1
+  const RAID_FIRST_BOSS = 1;           // galaxyraid_ID of the boss a guild raid starts with (Rogue Crusher)
   const RAID_FIGHT_TURNS = 3;
   const RAID_FIGHT_CREDITS = [30, 15]; // credits = 30 + 15 x player level
   const RAID_FIGHT_XP = [5, 2];        // player XP = 5 + 2 x player level
@@ -202,6 +203,27 @@
     exit;
   }
 
+  /* Start the raid of a guild that has none yet (form post, then redirect) ---------------------------------- */
+  if ( isset($_POST["sentStartRaid"]) && isset($_SESSION["ManagerId"]) ){
+    $raidManagerId = (int)$_SESSION["ManagerId"];
+    $msg = "You can't do this right now.";
+    $resultMyGuild = raidReady($connect) ? mysqli_query($connect, "SELECT guild_ID FROM guildjctmanager WHERE spiritmanager_ID = $raidManagerId LIMIT 1") : null;
+    $myGuild = $resultMyGuild ? mysqli_fetch_assoc($resultMyGuild) : null;
+    if ( $myGuild ) {
+      $guildId = (int)$myGuild['guild_ID'];
+      $firstBoss = RAID_FIRST_BOSS;
+      // one conditional INSERT: a double click or two members at once create the raid only once
+      mysqli_query($connect, "INSERT INTO guildjctraid (guild_ID, galaxyraid_ID, currentHP)
+                              SELECT $guildId, gr.galaxyraid_ID, gr.maxHP FROM galaxyraid gr
+                              WHERE gr.galaxyraid_ID = $firstBoss AND gr.Active = 1
+                              AND NOT EXISTS (SELECT 1 FROM guildjctraid x WHERE x.guild_ID = $guildId AND x.galaxyraid_ID = $firstBoss)");
+      $msg = mysqli_affected_rows($connect) == 1 ? "The guild raid has started!" : "Your guild already has this raid.";
+    }
+    $_SESSION["toast"] = $msg;
+    header("Location: guild.php");
+    exit;
+  }
+
   /* Bomb (form post, then redirect) ----------------------------------------------------------------------- */
   if ( isset($_POST["sentAddRaid"]) && isset($_SESSION["ManagerId"]) ){
     $raidManagerId = (int)$_SESSION["ManagerId"];
@@ -252,7 +274,7 @@
     $owned = heroPlayerHeroes($connect, $raidManagerId);
     $teamSize = min(HERO_TEAM_SIZE, count($owned));
     $chosen = heroPlayerHeroes($connect, $raidManagerId, array_slice($ids, 0, HERO_TEAM_SIZE));
-    if ( count($owned) < GUILD_RAID_MIN_HEROES ) { raidReply(['ok' => false, 'error' => 'You need at least '.GUILD_RAID_MIN_HEROES.' character in My Characters to fight the raid boss.']); }
+    if ( count($owned) < GUILD_RAID_MIN_HEROES ) { raidReply(['ok' => false, 'error' => 'You need at least '.GUILD_RAID_MIN_HEROES.' character to fight the raid boss.']); }
     if ( $teamSize == 0 || count($chosen) != $teamSize ) { raidReply(['ok' => false, 'error' => "Choose $teamSize heroes."]); }
     raidTokenInfo($connect, $raidManagerId);
     if ( !spendToken($connect, $raidManagerId, TOKEN_RAID) ) { raidReply(['ok' => false, 'error' => 'Not enough Raid tokens.']); }

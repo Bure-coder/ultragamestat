@@ -297,7 +297,8 @@
           echo '</div>';
         }
       } else {
-        echo '<p class="taskDescr">No raids available.</p>';
+        echo '<p class="taskDescr">Your guild has no raid yet. Start one and defeat its boss together.</p>
+              <form method="post" action=""><input type="hidden" name="sentStartRaid" value="1"><button type="submit" class="button1 small" id="btStartRaid">Start Guild Raid</button></form>';
       }
 
       // Fight popup (pick 3 heroes, then the replay of the 3 turns; it has no close button)

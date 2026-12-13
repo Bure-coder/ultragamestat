@@ -253,7 +253,7 @@
 
       if ( $run ) { underReply(['ok' => false, 'error' => 'Finish your current run first.']); }
       if ( $floor < 1 || $floor > underMaxFloor($connect, $underManagerId) ) { underReply(['ok' => false, 'error' => 'This floor is locked.']); }
-      if ( count($owned) < HERO_BATTLE_MIN_HEROES ) { underReply(['ok' => false, 'error' => 'You need at least '.HERO_BATTLE_MIN_HEROES.' characters in My Characters to enter the UnderStation.']); }
+      if ( count($owned) < HERO_BATTLE_MIN_HEROES ) { underReply(['ok' => false, 'error' => 'You need at least '.HERO_BATTLE_MIN_HEROES.' characters to enter the UnderStation.']); }
       if ( $teamSize == 0 || count($chosen) != $teamSize ) { underReply(['ok' => false, 'error' => "Choose $teamSize heroes."]); }
       underTokenInfo($connect, $underManagerId);
       if ( !spendToken($connect, $underManagerId, TOKEN_UNDERSTATION) ) { underReply(['ok' => false, 'error' => 'Not enough UnderStation tokens.']); }
