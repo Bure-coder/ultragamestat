@@ -4215,3 +4215,18 @@ h3{ font-size: 14px; }
   .rankingList.betList tr > td:nth-child(5){ grid-column: 2 / span 2; grid-row: 3; justify-self: start; }
   .rankingList.betList tr > td:nth-child(6){ grid-column: 3; grid-row: 1; justify-self: end; }
 }
+
+/* Ranking + submenu: tighter links */
+.rankingList .btIconCtn .btSubmenu, .rankingList .btIconCtn:hover .btSubmenu, .rankingList .btIconCtn.open .btSubmenu{ gap: 0; }
+.rankingList .btIconCtn .btSubmenu .button1{ height: 24px; line-height: 24px; }
+
+/* Survey Quest reward popup: subtitle smaller than the orange title, readable rewards */
+#ctnFxdQuest .urLabel{ font-size: 20px; }
+#ctnFxdQuest .urName{ color: #fff; font-size: 15px; letter-spacing: 1.5px; margin-top: 12px; }
+#ctnFxdQuest .urSub{ color: #9fd6e0; font-size: 13px; margin-bottom: 14px; }
+#ctnFxdQuest .urPips{ display: none; }
+#ctnFxdQuest .urChange{ color: #ffe45e; margin: 4px 0 14px; }
+#ctnFxdQuest .urStats{ gap: 10px; }
+#ctnFxdQuest .urStats div{ background: rgba(127,220,238,.16); border-left-color: #ffe45e; min-width: 92px; padding: 8px 14px; }
+#ctnFxdQuest .urStats span{ color: #b8e6ee; font-size: 11px; }
+#ctnFxdQuest .urStats b{ color: #fff; font-size: 17px; text-shadow: 0 0 8px rgba(61,245,255,.45); }
