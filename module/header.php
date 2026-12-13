@@ -390,6 +390,8 @@
 
   // Player notices (bell menu of the sticky bar)
   require __DIR__.'/playerNotice.php';
+  require __DIR__.'/feedback.php';
+  feedbackHandle($connect);
   require __DIR__.'/missions.php';
 
   // Guild raid (bomb + fight actions)

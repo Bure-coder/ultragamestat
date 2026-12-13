@@ -558,6 +558,11 @@ SET @news_descr = '<h3>New Stuff</h3>
   <li>UnderStation: a turn-based dungeon crawler with its own tokens.</li>
   <li>Codex: research entries for 1 energy, tiered Deep Space Intel and trading for station intel.</li>
   <li>Rules page and a footer with the version and the latest news.</li>
+  <li>Stats Master (Main Plaza): pick a specialty (Gaming, Vids or Music), learn the Rankings with short tutorials, then take the Survey Quest. Learn the other categories, Best of the Year, Requests and Battle Spirits from him.</li>
+  <li>Survey Quest rewards: Tier 1 pays 100 credits, 5 tokens and 1 lore shard; Tier 2 pays 200 credits, 8 tokens and 2 lore shards. Completing Tier 1 opens the other activities, the Guild, Hero Battle and Feedback.</li>
+  <li>Rankings: a Vids category, video buttons on some choices, and Battle Spirits bets (25, 50 or 100 credits) in the + menu of a Tier 2 choice. Bets are saved; payouts come later.</li>
+  <li>Feedback: the button in the footer opens a popup to send us up to 500 characters; your message stays in the popup until the next major update.</li>
+  <li>Guild: start the Guild Raid when your guild has none, and invite guild members to a Bibbage game (the invite shows in your notices).</li>
 </ul>
 <h3>Changes</h3>
 <ul>
@@ -565,6 +570,10 @@ SET @news_descr = '<h3>New Stuff</h3>
   <li>The Jobs panel in the Story page is open to every player who started the story.</li>
   <li>Clan Feud reworked, Rankings lists are more compact and show the survey category.</li>
   <li>Updated look of buttons, popups and the Stats menu.</li>
+  <li>Clan Feud is now 5 rounds and pays credits and XP when the game ends.</li>
+  <li>Hero Battle and UnderStation need at least 3 characters, Guild Raid fights need at least 1.</li>
+  <li>The card picker in battles shows portrait cards with life and power.</li>
+  <li>Shorter tutorial popups, and locked buttons explain how to unlock them.</li>
 </ul>';
 
 INSERT INTO `galaxynews` (`galaxynewsCat_ID`, `active`, `Title`, `Descr`)
@@ -764,4 +773,16 @@ CREATE TABLE IF NOT EXISTS `gfeudresult` (
   `DateAdded` timestamp NOT NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`gfeudresult_ID`),
   UNIQUE KEY `uq_feud_player_step` (`spiritmanager_ID`, `galaxyactivitystep_ID`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ============ feedback ============
+-- Player feedback from the footer (module/feedback.php): one message per player and game version (a new major version allows a new one). Safe to run twice.
+CREATE TABLE IF NOT EXISTS `gfeedback` (
+  `gfeedback_ID` int(11) NOT NULL AUTO_INCREMENT,
+  `spiritmanager_ID` int(11) NOT NULL,
+  `version` varchar(30) NOT NULL,
+  `text` varchar(500) NOT NULL,
+  `DateAdded` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`gfeedback_ID`),
+  UNIQUE KEY `uq_feedback_player_version` (`spiritmanager_ID`, `version`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

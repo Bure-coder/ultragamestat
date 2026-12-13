@@ -1,7 +1,7 @@
 <?php
   /* Site footer (included by module/header.php, which adds it before </body> of every page).
      Expects from header.php: $connect, $currentPage, $menuLinks (mainMenuLinks()). Shows the menu links in small plain
-     text, the Rules page, the feedback link (coming soon) and the game version, which opens the latest news / changelog
+     text, the Rules page, the feedback button (opens after Survey Quest Tier 1, module/feedback.php) and the game version, which opens the latest news / changelog
      (table galaxynews, newest first). */
   $footNews = [];
   $resultNews = mysqli_query($connect, "SELECT galaxynews_ID, Title, Descr, DatePublished FROM galaxynews
@@ -14,7 +14,12 @@
       <a href="<?= $link[1]; ?>" class="<?= in_array($currentPage, $link[3]) ? 'active' : ''; ?>"><?= $link[2]; ?></a>
     <?php } ?>
     <a href="rules.php" class="<?= ($currentPage == 'rules') ? 'active' : ''; ?>">Rules</a>
-    <span class="footSoon" title="Coming soon">Feedback</span>
+    <?php $fbMine = feedbackMine($connect, $managerId ?? 0); ?>
+    <?php if (feedbackUnlocked($connect, $managerId ?? 0)) { ?>
+      <button type="button" class="footFeedback" id="footFeedback">Feedback</button>
+    <?php } else { ?>
+      <span class="footSoon" title="Complete the first Survey Quest to unlock">Feedback</span>
+    <?php } ?>
   </nav>
   <div class="footMeta">
     <span>Burarria Galaxy</span>
@@ -49,3 +54,45 @@
     document.addEventListener("keydown", function(e){ if (e.key === "Escape") win.style.display = "none"; });
   })();
 </script>
+
+<?php if (feedbackUnlocked($connect, $managerId ?? 0)) { ?>
+<div class="ctnFxdWindow" id="feedbackWin">
+  <div class="ctnCardDetail upgradeResult feedbackResult">
+    <button type="button" class="close-btn" aria-label="Close">&times;</button>
+    <div class="urLabel">Feedback</div>
+    <div class="fbSent" <?= $fbMine ? '' : 'style="display:none;"' ?>>
+      <p class="fbHint">Thanks! You sent this for <?= htmlspecialchars(GAME_VERSION); ?>. You can send new feedback after the next major update.</p>
+      <div class="fbText" id="fbSentText"><?= $fbMine ? nl2br(htmlspecialchars($fbMine['text'])) : '' ?></div>
+    </div>
+    <form class="fbForm" id="fbForm" <?= $fbMine ? 'style="display:none;"' : '' ?>>
+      <p class="fbHint">Tell us what you like or what to improve.</p>
+      <textarea id="fbBox" name="text" maxlength="<?= FEEDBACK_MAX_CHARS ?>" rows="6" placeholder="Your feedback..."></textarea>
+      <div class="fbCount"><span id="fbCount">0</span> / <?= FEEDBACK_MAX_CHARS ?></div>
+      <div class="fbError" id="fbError" hidden></div>
+      <button type="submit" class="button1 small" id="fbSend">Send</button>
+    </form>
+  </div>
+</div>
+<script>
+  (function(){
+    var win = document.getElementById("feedbackWin"), open = document.getElementById("footFeedback");
+    if (!win || !open) return;
+    var box = document.getElementById("fbBox"), count = document.getElementById("fbCount"), form = document.getElementById("fbForm"),
+        sent = win.querySelector(".fbSent"), err = document.getElementById("fbError"), send = document.getElementById("fbSend");
+    open.addEventListener("click", function(){ win.style.display = "block"; if (form.style.display !== "none") box.focus(); });
+    win.addEventListener("click", function(e){ if (e.target === win || e.target.closest(".close-btn")) win.style.display = "none"; });
+    document.addEventListener("keydown", function(e){ if (e.key === "Escape") win.style.display = "none"; });
+    box.addEventListener("input", function(){ count.textContent = box.value.length; });
+    form.addEventListener("submit", function(e){
+      e.preventDefault(); err.hidden = true; send.classList.add("disabled");
+      var fd = new FormData(); fd.append("feedbackAction", "send"); fd.append("text", box.value);
+      fetch("", {method: "POST", body: fd, credentials: "same-origin"}).then(function(r){ return r.json(); }).then(function(res){
+        send.classList.remove("disabled");
+        if (!res.ok) { err.textContent = res.error || "Could not send."; err.hidden = false; return; }
+        document.getElementById("fbSentText").textContent = res.text;
+        form.style.display = "none"; sent.style.display = "block";
+      }, function(){ send.classList.remove("disabled"); err.textContent = "Could not send. Try again."; err.hidden = false; });
+    });
+  })();
+</script>
+<?php } ?>

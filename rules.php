@@ -13,7 +13,7 @@
   /* Story progress (spiritmanager.storyProgress) at which an activity of "How to play" unlocks. Until then its entry shows
      it stays hidden (menu and text) until the player reaches it. Entries not listed here are open from the start; admins
      see everything. Set the numbers to the chapter where each activity opens in the story. */
-  $unlockAt = ['Rankings' => 1, 'Battle' => 1, 'Galaxy Map' => 1, 'Codex' => 1, 'Clan Feud' => 1,
+  $unlockAt = ['Rankings' => 1, 'Battle' => 1, 'Galaxy Map' => 1, 'Codex' => 1, 'Clan Feud' => 1, 'Survey Quest' => 0, 'Bibbage' => GUILD_STORY_PROGRESS,
                'UnderStation' => 2, 'Probe Launcher' => 2, 'Guild' => GUILD_STORY_PROGRESS,
                // Advanced entries follow the activity they explain
                'Ranking tiers' => 1, 'Hero Battle' => 1, 'Probe boosts' => 2, 'Intel and the Codex' => 1, 'Research' => 1];
@@ -23,8 +23,11 @@
     return preg_replace('/UnderStation/i', '<span class="camel">UnderStation</span>', htmlspecialchars($text));
   }
   function rulesSlug($text) { return trim(preg_replace('/[^a-z0-9]+/', '-', strtolower($text)), '-'); }
+  // Survey Quest Tier 1 opens the Guild (and what is played in it) even before the story reaches it
   function rulesUnlocked($title, $unlockAt, $progress) {
-    return isAdmin() || $progress >= ($unlockAt[$title] ?? 0);
+    global $connect, $managerId;
+    if (isAdmin() || $progress >= ($unlockAt[$title] ?? 0)) { return true; }
+    return in_array($title, ['Guild', 'Bibbage']) && surveyQuestDone($connect, (int)($managerId ?? 0));
   }
 
   $rules = [
@@ -39,24 +42,26 @@
     ]],
 
     'resources' => ['Resources', [
-      ['Credits', '<p>The money of the station. Earned from activities, loot boxes and space rocks found by probes. Spent on upgrading your supported ranking choices (25 credits for Tier 2, 100 for Tier 3).</p>'],
-      ['Energy', '<p>You have up to <b>100 energy</b> and it recharges <b>1 point every 5 minutes</b> until full. The little timer under your energy shows when the next point arrives. Energy is spent on research in the Codex (1 energy per research).</p>'],
-      ['Tokens', '<p>Tokens limit how often you can do an activity. The general tokens are spent when you support a ranking choice. Some activities have their own tokens that come back over time: Hero Battle, BattleCard, Requests and UnderStation (1 token every 10 hours, up to 3). Your tokens are listed in the Special Tokens panel on your Home page.</p>'],
+      ['Credits', '<p>The money of the station. Earned from activities, loot boxes and space rocks found by probes. Spent on upgrading your supported ranking choices (25 credits for Tier 2, 100 for Tier 3) and on Battle Spirits bets (25, 50 or 100). Survey Quests, Clan Feud and Bibbage games also pay credits when you finish them.</p>'],
+      ['Energy', '<p>You start with <b>50 maximum energy</b> and gain <b>+1 maximum</b> with every player level. It recharges <b>1 point every 5 minutes</b> until full. The little timer under your energy shows when the next point arrives. Energy is spent on research in the Codex (1 energy per research).</p>'],
+      ['Tokens', '<p>Tokens limit how often you can do an activity. The general tokens are spent when you support a ranking choice. Some activities have their own tokens that come back over time: Hero Battle, BattleCard, Requests, UnderStation and Guild Raid (1 token every 10 hours, up to 3 for UnderStation and the raid). Your tokens are listed in the Special Tokens panel on your Home page.</p>'],
       ['Experience', '<p>Your <b>player level</b> grows with experience from activities. Each kind of activity also trains a <b>skill</b> (for example Ranking), and your heroes gain their own levels when they fight.</p>'],
       ['Cards, heroes and shards', '<p>New cards come from the Summon and the Loot boxes of the menu drawer (the button at the left of the top bar). Owning more of the same card gives <b>shards</b> that upgrade it. Characters you meet in the rankings also give shards when you upgrade the choice that features them.</p>'],
       ['Intel shards', '<p>Intel shards unlock the entries of the Codex. They come from the story, the Galaxy Map, probes (Deep Space Intel and Spatial Anomaly shards) and from researching an entry in the Codex. Higher tiers of an entry need more shards: 1 for Tier 1, 2 for Tier 2, 4 for Tier 3 and so on.</p>'],
     ]],
 
     'howto' => ['How to play', [
-      ['Story', '<p>Start here. The story introduces the station and its people through short scenes where your choices matter. Chapters also open <b>activities</b> (mini games) that give experience and rewards. Finishing the first chapter unlocks the rest of the game.</p>'],
-      ['Rankings', '<p>Support your favorite choice in a survey with a token to climb the rankings, and send in new requests. Supported choices can be upgraded to Tier 2 and Tier 3 with enough support and credits, which rewards you with shards and unlocks bonuses elsewhere.</p>'],
-      ['Battle', '<p><b>BattleCard</b> is a duel between two cards. <b>Hero Battle</b> sends a team of up to 3 heroes against another player or the Station Defenders, and your heroes earn experience for every fight.</p>'],
-      ['UnderStation', '<p>A turn-based dungeon crawler under the station. Each run costs one UnderStation token. Fight through the floors with your heroes, collect rewards on the way and face the boss at the bottom for shards.</p>'],
+      ['Story', '<p>Start here. The story introduces the station and its people through short scenes where your choices matter. Chapters also open <b>activities</b> (mini games) that give experience and rewards. Finishing the first chapter unlocks the rest of the game. In the Main Plaza, the <b>Stats Master</b> asks for your help gathering data: pick a specialty to open the Rankings, then take the <b>Survey Quest</b>.</p>'],
+      ['Survey Quest', '<p>Answer surveys for the Stats Master to complete tiers. Tier 1 pays <b>100 credits, 5 tokens and 1 lore shard</b>, Tier 2 pays <b>200 credits, 8 tokens and 2 lore shards</b>. Completing <b>Tier 1</b> opens the other activities of the Story page, the <b>Guild</b>, <b>Hero Battle</b> and the <b>Feedback</b> button of the footer.</p>'],
+      ['Rankings', '<p>Support your favorite choice in a survey with a token to climb the rankings, and send in new requests. Supported choices can be upgraded to Tier 2 and Tier 3 with enough support and credits, which rewards you with shards and unlocks bonuses elsewhere. The Stats Master teaches you new categories (Gaming, Vids, Music, Best of the Year, Requests and Battle Spirits). Some choices have a video button to watch them. In <b>Battle Spirits</b>, the + menu of a Tier 2 choice lets you <b>bet 25, 50 or 100 credits</b> on a fighter to win its next fight; bets are saved and shown in the Bet column, payouts are coming.</p>'],
+      ['Battle', '<p><b>BattleCard</b> is a duel between two cards. <b>Hero Battle</b> sends a team of 3 heroes against another player or the Station Defenders, and your heroes earn experience for every fight. You need <b>at least 3 characters</b> (heroes of My Characters) to play it.</p>'],
+      ['UnderStation', '<p>A turn-based dungeon crawler under the station. You need <b>at least 3 characters</b> to enter, and each run costs one UnderStation token. Fight through the floors with your heroes, collect rewards on the way and face the boss at the bottom for shards.</p>'],
       ['Probe Launcher', '<p>Send a probe into space in a direction of your choice and watch it scan the map. Scanned spaces can hide space rocks (credits) and always give intel. You can launch a free <b>basic probe</b> every day, a <b>sponsored probe</b> (boosted by one of your Tier 2 choices) and a <b>lucky probe</b> that rolls a die for a bonus. The recharge time of each probe is shown next to it.</p>'],
-      ['Clan Feud', '<p>A survey guessing game: name the answers the community gave. You can play it from the activities of your Home page.</p>'],
+      ['Clan Feud', '<p>A survey guessing game: name the answers the community gave. Each game lasts <b>5 rounds</b> and ends early after <b>3 misses</b>. When it ends you get <b>credits and XP</b> from your points, with a bonus for playing all 5 rounds. Play it from the Activities of the Story page.</p>'],
+      ['Bibbage', '<p>Write bluffs for a real answer and find the truth. Create a game in the Guild page, <b>invite guild members</b> from the lobby (they get a notice in the bell of the top bar) and start when 3 players are ready. Everyone earns credits and XP, the winner more.</p>'],
       ['Codex', '<p>Your collection of cards, characters, locations, factions and intel. Open an entry to read what you know about it. You can <b>research</b> an entry for 1 energy to get a shard of it, and trade Deep Space Intel for shards of the stations.</p>'],
       ['Galaxy Map', '<p>Explore the map to discover places and pick up intel as you travel.</p>'],
-      ['Guild', '<p>Join a guild to follow your guildmates, take on guild activities and fight bosses together in the Guild Raid.</p>'],
+      ['Guild', '<p>Join a guild to follow your guildmates, take on guild activities and fight bosses together in the Guild Raid. A guild without a raid can <b>start one</b> from the Guild page. Fighting the raid boss needs <b>at least 1 character</b>. The Guild page opens after Survey Quest Tier 1.</p>'],
     ]],
 
     'advanced' => ['Advanced', [
