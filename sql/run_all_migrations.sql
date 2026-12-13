@@ -550,30 +550,30 @@ SELECT 1, 1, 1, 'Battle Cards', 5, 1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `
 -- Safe to run again: the entry is created once, and running the file again replaces its text with the one below.
 SET @news_descr = '<h3>New Stuff</h3>
 <ul>
-  <li>Galaxy Map: click your drone to choose a direction and explore a new space each turn. Mine rocks you find for credits and Mining experience (a rock can be mined again after 24 hours), and look for intel and the spatial anomaly. The further from the station, the better the chances.</li>
-  <li>Galaxy Map zoom: zoom out from the planetary view to the star system and the sub-sector, and up to a picture of the whole galaxy.</li>
-  <li>Golra Digging job (Story > Jobs): scan the Golra map for 5 energy, dig dirt and rock for 10 energy, find iron ore in the stone and sell what you collect for credits.</li>
-  <li>Bibbage: write bluffs for a real answer and find the truth. Play with your guild in the Guild lobby, or answer the public question of the week. Earn credits and XP, with results and your history.</li>
-  <li>Probe Launcher: launch a basic, sponsored or lucky probe to scan space for space rocks and intel.</li>
-  <li>UnderStation: a turn-based dungeon crawler with its own tokens.</li>
-  <li>Codex: research entries for 1 energy, tiered Deep Space Intel and trading for station intel.</li>
-  <li>Rules page and a footer with the version and the latest news.</li>
-  <li>Stats Master (Main Plaza): pick a specialty (Gaming, Vids or Music), learn the Rankings with short tutorials, then take the Survey Quest. Learn the other categories, Best of the Year, Requests and Battle Spirits from him.</li>
-  <li>Survey Quest rewards: Tier 1 pays 100 credits, 5 tokens and 1 lore shard; Tier 2 pays 200 credits, 8 tokens and 2 lore shards. Completing Tier 1 opens the other activities, the Guild, Hero Battle and Feedback.</li>
-  <li>Rankings: a Vids category, video buttons on some choices, and Battle Spirits bets (25, 50 or 100 credits) in the + menu of a Tier 2 choice. Bets are saved; payouts come later.</li>
-  <li>Feedback: the button in the footer opens a popup to send us up to 500 characters; your message stays in the popup until the next major update.</li>
-  <li>Guild: start the Guild Raid when your guild has none, and invite guild members to a Bibbage game (the invite shows in your notices).</li>
+  <li><b>Galaxy Map:</b> click your drone to choose a direction and explore a new space each turn. Mine rocks you find for <b>credits</b> and Mining experience (a rock can be mined again after 24 hours), and look for intel and the spatial anomaly. The further from the station, the better the chances.</li>
+  <li><b>Galaxy Map zoom:</b> zoom out from the planetary view to the star system and the sub-sector, and up to a picture of the whole galaxy.</li>
+  <li><b>Golra Digging job</b> (Story > Jobs): scan the Golra map for <b>5&nbsp;energy</b>, dig dirt and rock for <b>10&nbsp;energy</b>, find iron ore in the stone and sell what you collect for <b>credits</b>.</li>
+  <li><b>Bibbage:</b> write bluffs for a real answer and find the truth. Play with your guild in the Guild lobby, or answer the public question of the week. Earn <b>credits</b> and <b>XP</b>, with results and your history.</li>
+  <li><b>Probe Launcher:</b> launch a basic, sponsored or lucky probe to scan space for space rocks and intel.</li>
+  <li><b>UnderStation:</b> a turn-based dungeon crawler with its own tokens.</li>
+  <li><b>Codex:</b> research entries for <b>1&nbsp;energy</b>, tiered Deep Space Intel and trading for station intel.</li>
+  <li><b>Rules page</b> and a footer with the version and the latest news.</li>
+  <li><b>Stats Master (Main Plaza):</b> pick a specialty (Gaming, Vids or Music), learn the Rankings with short tutorials, then take the Survey Quest. Learn the other categories, Best of the Year, Requests and Battle Spirits from him.</li>
+  <li><b>Survey Quest rewards:</b> Tier 1 pays <b>100&nbsp;credits</b>, <b>5&nbsp;tokens</b> and <b>1&nbsp;lore shard</b>; Tier 2 pays <b>200&nbsp;credits</b>, <b>8&nbsp;tokens</b> and <b>2&nbsp;lore shards</b>. Completing Tier 1 opens the other activities, the Guild, Hero Battle and Feedback.</li>
+  <li><b>Rankings:</b> a Vids category, video buttons on some choices, and Battle Spirits bets (<b>25, 50&nbsp;or 100&nbsp;credits</b>) in the + menu of a Tier 2 choice. Bets are saved; payouts come later.</li>
+  <li><b>Feedback:</b> the button in the footer opens a popup to send us up to 500 characters; your message stays in the popup until the next major update.</li>
+  <li><b>Guild:</b> start the Guild Raid when your guild has none, and invite guild members to a Bibbage game (the invite shows in your notices).</li>
 </ul>
 <h3>Changes</h3>
 <ul>
-  <li>Energy: you start with 50 maximum energy (shown next to your energy) and it recharges 1 point every 5 minutes.</li>
-  <li>The Jobs panel in the Story page is open to every player who started the story.</li>
-  <li>Clan Feud reworked, Rankings lists are more compact and show the survey category.</li>
-  <li>Updated look of buttons, popups and the Stats menu.</li>
-  <li>Clan Feud is now 5 rounds and pays credits and XP when the game ends.</li>
-  <li>Hero Battle and UnderStation need at least 3 characters, Guild Raid fights need at least 1.</li>
-  <li>The card picker in battles shows portrait cards with life and power.</li>
-  <li>Shorter tutorial popups, and locked buttons explain how to unlock them.</li>
+  <li><b>Energy:</b> you start with <b>50&nbsp;maximum energy</b> (shown next to your energy) and it recharges <b>1&nbsp;point</b> every 5 minutes.</li>
+  <li>The <b>Jobs panel</b> in the Story page is open to every player who started the story.</li>
+  <li><b>Clan Feud</b> reworked, <b>Rankings</b> lists are more compact and show the survey category.</li>
+  <li><b>Updated look</b> of buttons, popups and the Stats menu.</li>
+  <li><b>Clan Feud</b> is now 5 rounds and pays <b>credits</b> and <b>XP</b> when the game ends.</li>
+  <li><b>Hero Battle</b> and <b>UnderStation</b> need at least <b>3&nbsp;characters</b>, <b>Guild Raid</b> fights need at least <b>1&nbsp;character</b>.</li>
+  <li>The <b>card picker</b> in battles shows portrait cards with life and power.</li>
+  <li><b>Shorter tutorial popups</b>, and locked buttons explain how to unlock them.</li>
 </ul>';
 
 INSERT INTO `galaxynews` (`galaxynewsCat_ID`, `active`, `Title`, `Descr`)

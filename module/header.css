@@ -4267,3 +4267,6 @@ h3{ font-size: 14px; }
 /* Admin > Player feedback */
 .fbRow .taskInfo{ width: 100%; }
 .fbRow .fbBody{ background: rgba(127,220,238,.08); border-left: 2px solid #3df5ff; color: #e6f7fa; font-size: 14px; line-height: 1.45; margin-top: 8px; padding: 8px 12px; word-break: break-word; }
+
+/* Changelog: bold names and amounts stand out in white */
+.footNewsText li b{ color: #fff; }
