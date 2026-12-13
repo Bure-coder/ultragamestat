@@ -57,7 +57,7 @@
           $resultInv = mysqli_query($connect, "SELECT sm.SpiritManager_ID, sm.ManagerName FROM guildjctmanager gjm
                                                INNER JOIN spiritmanager sm ON sm.SpiritManager_ID = gjm.spiritmanager_ID
                                                WHERE gjm.guild_ID = $guildId AND sm.Active = 1 ORDER BY sm.ManagerName");
-          $inGame = array_map('intval', array_column($players, 'id'));
+          $inGame = array_map('intval', array_merge(array_column($players, 'id'), array_column(bibbageInvited($connect, $game), 'id')));
           $options = '';
           while ($resultInv && ($m = mysqli_fetch_assoc($resultInv))) {
             if (!in_array((int)$m['SpiritManager_ID'], $inGame)) { $options .= '<option value="'.(int)$m['SpiritManager_ID'].'">'.htmlspecialchars($m['ManagerName']).'</option>'; }
@@ -65,7 +65,7 @@
           if ($options !== '') {
             echo bibbageForm($game, 'invite', '<label>Invite a guild member <select name="inviteId">'.$options.'</select></label>', 'Invite', 'button1 small');
           } else {
-            echo '<p class="taskDescr">Every member of your guild is already in this game.</p>';
+            echo '<p class="taskDescr">Every member of your guild is already in or invited to this game.</p>';
           }
         }
         echo '<div class="blockBt bibActions">';

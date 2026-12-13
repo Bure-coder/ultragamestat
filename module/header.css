@@ -4243,3 +4243,10 @@ h3{ font-size: 14px; }
 /* Tooltip bubble inside a locked tab: hover, keyboard focus or tap */
 .menuTab a.locked .tipBubble{ background: #03080a; border: 2px solid #1f6f7a; border-radius: 8px; box-shadow: 0 8px 20px rgba(0,0,0,.7); box-sizing: border-box; color: #cfe; cursor: default; display: none; font-size: 13px; font-weight: normal; left: 0; letter-spacing: 0; line-height: 1.35; padding: 8px 12px; position: absolute; text-align: left; text-transform: none; top: calc(100% + 8px); white-space: normal; width: 230px; z-index: 30; }
 .menuTab a.locked:hover .tipBubble, .menuTab a.locked:focus .tipBubble, .menuTab a.locked.open .tipBubble{ display: block; }
+
+/* Bibbage lobby: settings row wraps on phones; invited players are listed dimmed until they join */
+.bibSettings{ flex-wrap: wrap; }
+.bibSettings label:first-child{ flex: 1 1 200px; }
+.bibSettings label:first-child input{ flex: 1 1 auto; min-width: 0; }
+.cStatus.invited{ background: rgba(120,140,145,.08); border-color: #4f5d63; color: #8aa0a8; }
+.cMember.cInvited{ opacity: .5; }

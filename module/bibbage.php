@@ -85,6 +85,25 @@ function bibbagePlayers($connect, $game) {
   return $list;
 }
 
+function bibbageInviteReady($connect) {
+  static $ready = null;
+  if ($ready === null) { $r = mysqli_query($connect, "SHOW TABLES LIKE 'gplayerinvite'"); $ready = ($r && mysqli_num_rows($r) > 0); }
+  return $ready;
+}
+
+// Guild members invited to a game in its lobby that did not join yet (sql/bibbage_invite.sql)
+function bibbageInvited($connect, $game) {
+  if (!bibbageInviteReady($connect) || (int)$game['mode'] != BIBBAGE_MODE_GUILD) { return []; }
+  $id = (int)$game['gplayergame_ID'];
+  $r = mysqli_query($connect, "SELECT sm.SpiritManager_ID AS id, sm.ManagerName AS name, sm.galaxycard_ID AS card FROM gplayerinvite i
+                               INNER JOIN spiritmanager sm ON sm.SpiritManager_ID = i.spiritmanager_ID
+                               WHERE i.gplayergame_ID = $id AND i.spiritmanager_ID NOT IN (SELECT spiritmanager_ID FROM gplayerjctmanager WHERE gplayergame_ID = $id)
+                               ORDER BY i.gplayerinvite_ID");
+  $list = [];
+  while ($r && ($row = mysqli_fetch_assoc($r))) { $list[] = $row; }
+  return $list;
+}
+
 function bibbageIsPlayer($connect, $game, $managerId) {
   foreach (bibbagePlayers($connect, $game) as $p) { if ((int)$p['id'] == (int)$managerId) { return true; } }
   return false;
@@ -416,8 +435,13 @@ function bibbageHandle($connect) {
       $link = 'gameLobby.php?roomId='.$gameId;
       $me = mysqli_fetch_assoc(mysqli_query($connect, "SELECT ManagerName FROM spiritmanager WHERE SpiritManager_ID = $managerId"));
       // one unread invite per game and player: inviting again does not pile up notices
-      $dup = playerNoticeLinkReady($connect) ? mysqli_query($connect, "SELECT 1 FROM playernotice WHERE spiritmanager_ID = $target AND kind = 'invite' AND seen = 0 AND link = '".mysqli_real_escape_string($connect, $link)."' LIMIT 1") : null;
-      if ($dup && mysqli_num_rows($dup) > 0) { $err = $tRow['ManagerName'].' was already invited.'; }
+      $newInvite = true;
+      if (bibbageInviteReady($connect)) {
+        mysqli_query($connect, "INSERT IGNORE INTO gplayerinvite (gplayergame_ID, spiritmanager_ID, invitedBy_ID) VALUES ($gameId, $target, $managerId)");
+        $newInvite = (mysqli_affected_rows($connect) == 1);
+      }
+      $dup = (!$newInvite) ? true : ((!bibbageInviteReady($connect) && playerNoticeLinkReady($connect)) ? mysqli_query($connect, "SELECT 1 FROM playernotice WHERE spiritmanager_ID = $target AND kind = 'invite' AND seen = 0 AND link = '".mysqli_real_escape_string($connect, $link)."' LIMIT 1") : null);
+      if ($dup === true || ($dup && mysqli_num_rows($dup) > 0)) { $err = $tRow['ManagerName'].' was already invited.'; }
       elseif (!playerNoticeAdd($connect, $target, 'invite', $me['ManagerName'].' invited you to the Bibbage game "'.$game['title'].'"', 0, null, $link)) { $err = 'Invites are not set up yet: run sql/player_notice.sql on the database.'; }
       else { $_SESSION['toast'] = 'Invite sent to '.$tRow['ManagerName'].'.'; }
     }
@@ -520,6 +544,14 @@ function bibbagePlayersHtml($connect, $game) {
       : '<div class="cardItem cardAvatar cardAvatarDefault" style="background:#000;"></div>';
     $host = ((int)$p['id'] == (int)$game['spiritmanager_ID'] && (int)$game['mode'] == BIBBAGE_MODE_GUILD) ? '<span class="cCat">Host</span>' : '';
     $html .= '<div class="cRow cMember">'.$avatar.'<span class="cMain"><span class="cMemName"><b>'.htmlspecialchars($p['name']).'</b>'.$host.'</span></span>'.$state.'</div>';
+  }
+  if ($status == BIBBAGE_LOBBY) {   // invited, not joined yet: inactive until they join
+    foreach (bibbageInvited($connect, $game) as $p) {
+      $avatar = ((int)$p['card'] > 0)
+        ? '<div class="cardItem cardAvatar" style="background-image: url(DATA/CARD/'.(int)$p['card'].'_tn.jpg);"></div>'
+        : '<div class="cardItem cardAvatar cardAvatarDefault" style="background:#000;"></div>';
+      $html .= '<div class="cRow cMember cInvited">'.$avatar.'<span class="cMain"><span class="cMemName"><b>'.htmlspecialchars($p['name']).'</b></span></span><span class="cStatus invited">Invited</span></div>';
+    }
   }
   return $html.'</div>';
 }
