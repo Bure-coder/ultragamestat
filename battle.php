@@ -11,7 +11,8 @@
 
 
   $managerId = (int)$managerId;
-  $heroOpen = isAdmin() || (int)$storyProgress >= HERO_BATTLE_STORY_PROGRESS;   // Hero Battle is still locked for the players
+  $heroStory = isAdmin() || (int)$storyProgress >= HERO_BATTLE_STORY_PROGRESS || surveyQuestDone($connect, $managerId);   // opens after Survey Quest Tier 1
+  $heroOpen = $heroStory && heroCount($connect, $managerId) >= HERO_BATTLE_MIN_HEROES;   // and needs 3 heroes (My Characters)
   $battleMode = (isset($_GET['mode']) && $_GET['mode'] == 'hero' && $heroOpen) ? 'hero' : 'card';
   $power = '(SELECT SUM(Qty) FROM gshardjctmanager sjm WHERE sm.spiritmanager_ID = sjm.spiritmanager_ID)';
 
@@ -44,10 +45,8 @@
   <?php if ($heroOpen) { ?>
   <a href="battle.php?mode=hero" class="<?= ($battleMode == 'hero') ? 'active' : '' ?>">Hero Battle</a>
   <?php } else { ?>
-  <span class="tipWrap" tabindex="0">
-    <a href="javascript:;" class="locked" aria-disabled="true">Hero Battle</a>
-    <span class="tipBubble" role="tooltip">You need at least 3 characters to play before it unlocks</span>
-  </span>
+  <a href="javascript:;" class="locked" aria-disabled="true">Hero Battle
+    <span class="tipBubble" role="tooltip"><?= $heroStory ? 'You need at least '.HERO_BATTLE_MIN_HEROES.' characters to play before it unlocks' : 'Complete the first Survey Quest to unlock' ?></span></a>
   <?php } ?>
 </div>
 
@@ -222,6 +221,6 @@
   return null;
 JS); ?>
 
-<script>$(".tipWrap").on("click", function(e){ e.stopPropagation(); $(this).toggleClass("open"); }); $(document).on("click", function(){ $(".tipWrap").removeClass("open"); });</script>
+<script>$(".menuTab a.locked").on("click", function(e){ e.stopPropagation(); $(this).toggleClass("open"); }); $(document).on("click", function(){ $(".menuTab a.locked").removeClass("open"); });</script>
 </body>
 </html>

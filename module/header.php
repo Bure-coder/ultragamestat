@@ -1586,7 +1586,7 @@ document.addEventListener('DOMContentLoaded', function() {
   $stationAreas = ($managerId ?? 0) > 0 ? stationAreas($connect, $managerId) : 0;
   $codexOpen = codexUnlocked($connect, $managerId ?? 0, $storyProgress) || ($stationAreas & AREA_ARCHIVES) || (isAdmin() && ($managerId ?? 0) > 0);
   // the Guild link: for guild members, and for the players that reached the story chapter where guilds open (and admins)
-  $hasGuild = ((isset($resultGuildCheck) && $resultGuildCheck->num_rows > 0) || isAdmin() || (int)$storyProgress >= GUILD_STORY_PROGRESS);
+  $hasGuild = ((isset($resultGuildCheck) && $resultGuildCheck->num_rows > 0) || isAdmin() || (int)$storyProgress >= GUILD_STORY_PROGRESS || (($managerId ?? 0) > 0 && surveyQuestDone($connect, $managerId)));
   $menuLinks = mainMenuLinks($storyProgress, $codexOpen, $hasGuild, $liveSetting, isSuperAdmin(), isAdmin(), isAdmin(), $stationAreas);
   // extra classes of some links: the Story link blinks until the story is started, Rankings while the player has tokens
   // A page that is still locked sends the player back Home (the menu only lists what is open)

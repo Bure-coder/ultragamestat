@@ -847,6 +847,23 @@ const BATTLE_STORY_PROGRESS = 3;
 const RANKINGS_STORY_PROGRESS = 3;
 const MAP_STORY_PROGRESS = 3;
 const HERO_BATTLE_STORY_PROGRESS = 4;   // Hero Battle (a tab of Battle) stays dimmed until a later chapter
+
+const HERO_BATTLE_MIN_HEROES = 3;   // heroes (My Characters) a player needs to play Hero Battle and the UnderStation
+const GUILD_RAID_MIN_HEROES = 1;    // heroes a player needs to fight a guild raid boss
+
+// Number of heroes a player owns (My Characters)
+function heroCount($connect, $managerId) {
+  $r = mysqli_query($connect, "SELECT COUNT(*) AS n FROM gherojctmanager hjm INNER JOIN ghero gh ON gh.ghero_ID = hjm.ghero_ID WHERE hjm.spiritmanager_ID = ".(int)$managerId);
+  $row = $r ? mysqli_fetch_assoc($r) : null;
+  return (int)($row['n'] ?? 0);
+}
+
+// Survey Quest Tier 1 completed: opens the other activities, the Guild page and Hero Battle
+function surveyQuestDone($connect, $managerId) {
+  $r = mysqli_query($connect, "SELECT COUNT(*) AS n FROM gactivityjctmanager WHERE SpiritManager_ID = ".(int)$managerId." AND galaxyactivitystep_ID = 1 AND complete = 1");
+  $row = $r ? mysqli_fetch_assoc($r) : null;
+  return (int)($row['n'] ?? 0) > 0;
+}
 const ACTIVITIES_STORY_PROGRESS = 3;   // the story Activities list (they are played in Rankings)
 
 // Main Plaza areas (spiritmanager.stationAreas, sql/station_areas.sql): bits 1/2/4 = Arena / Archives / Drone Center visited,

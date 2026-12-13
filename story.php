@@ -524,8 +524,7 @@ if ( isset($_POST["sentSupportJob"]) ){
 
 
 
-<?php $q1Row = mysqli_fetch_assoc(mysqli_query($connect, "SELECT COUNT(*) AS n FROM gactivityjctmanager WHERE SpiritManager_ID = ".(int)$managerId." AND galaxyactivitystep_ID = 1 AND complete = 1"));
-      $actAll = (isAdmin() || $storyProgress >= ACTIVITIES_STORY_PROGRESS || (int)$q1Row['n'] > 0);   // the Stats Master opens only the Survey Quest (tier 1) until it is completed
+<?php $actAll = (isAdmin() || $storyProgress >= ACTIVITIES_STORY_PROGRESS || surveyQuestDone($connect, $managerId));   // the Stats Master opens only the Survey Quest (tier 1) until it is completed
       $actOpen = ($actAll || ($stationAreas & AREA_SURVEYQUEST)); ?>
 <?php if ($actOpen){ ?>
 <div class="consolePanel" id="activities">

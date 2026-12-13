@@ -4078,8 +4078,8 @@ img, svg, video, canvas{ max-width: 100%; }
 .plazaPlace h3{ color: #3df5ff; letter-spacing: 2px; margin: 0 0 8px; text-transform: uppercase; }
 .plazaPlace .storyActions{ margin-top: 14px; }
 .storyLayout .plazaPlace .button1{ text-decoration: none; }
-.menuTab a.locked{ cursor: not-allowed; filter: grayscale(1); opacity: .35; pointer-events: auto; }
-.menuTab a.locked:hover{ box-shadow: none; color: inherit; }
+.menuTab a.locked{ background: #0b1417; box-shadow: inset 0 0 0 2px rgba(120,140,145,.18); color: rgba(150,165,170,.45); cursor: not-allowed; pointer-events: auto; position: relative; }
+.menuTab a.locked:hover{ box-shadow: inset 0 0 0 2px rgba(120,140,145,.18); color: rgba(150,165,170,.45); }
 .tutorialResult{ gap: 12px; max-width: 420px; }
 .tutorialResult .tutStep{ align-items: center; display: flex; flex-direction: column; gap: 6px; text-align: center; }
 .tutorialResult .tutStep b{ color: #fff; font-size: 18px; letter-spacing: 2px; text-transform: uppercase; }
@@ -4240,7 +4240,6 @@ h3{ font-size: 14px; }
 #ctnFxdStar .urName{ font-size: 16px; letter-spacing: 1.5px; margin-top: 12px; }
 #ctnFxdStar .urSub{ color: #9fd6e0; }
 
-/* Tooltip bubble (locked tabs): hover, keyboard focus or tap */
-.tipWrap{ display: flex; position: relative; }
-.tipBubble{ background: #03080a; border: 2px solid #1f6f7a; border-radius: 8px; box-shadow: 0 8px 20px rgba(0,0,0,.7); box-sizing: border-box; color: #cfe; display: none; font-size: 13px; left: 0; line-height: 1.35; padding: 8px 12px; position: absolute; top: calc(100% + 8px); width: 230px; z-index: 30; }
-.tipWrap:hover .tipBubble, .tipWrap:focus .tipBubble, .tipWrap.open .tipBubble{ display: block; }
+/* Tooltip bubble inside a locked tab: hover, keyboard focus or tap */
+.menuTab a.locked .tipBubble{ background: #03080a; border: 2px solid #1f6f7a; border-radius: 8px; box-shadow: 0 8px 20px rgba(0,0,0,.7); box-sizing: border-box; color: #cfe; cursor: default; display: none; font-size: 13px; font-weight: normal; left: 0; letter-spacing: 0; line-height: 1.35; padding: 8px 12px; position: absolute; text-align: left; text-transform: none; top: calc(100% + 8px); white-space: normal; width: 230px; z-index: 30; }
+.menuTab a.locked:hover .tipBubble, .menuTab a.locked:focus .tipBubble, .menuTab a.locked.open .tipBubble{ display: block; }

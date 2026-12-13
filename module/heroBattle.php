@@ -330,7 +330,7 @@
 
   /* Handlers ------------------------------------------------------------------------------------------ */
   if ( isset($_SESSION["ManagerId"]) && heroTableReady($connect)
-       && (isAdmin() || currentStoryProgress($connect, (int)$_SESSION["ManagerId"]) >= HERO_BATTLE_STORY_PROGRESS) ){   // Hero Battle is locked for the players
+       && (isAdmin() || currentStoryProgress($connect, (int)$_SESSION["ManagerId"]) >= HERO_BATTLE_STORY_PROGRESS || surveyQuestDone($connect, (int)$_SESSION["ManagerId"])) ){   // Hero Battle opens after Survey Quest Tier 1
     $heroManagerId = (int)$_SESSION["ManagerId"];
 
     // 1. Pick an opponent (0 = Station Defenders): spends 1 Arena token, saves the opponent team
@@ -346,8 +346,8 @@
 
       if ( mysqli_num_rows($resultOpen) > 0 ){
         $_SESSION["toast"] = "Finish your current battle first.";
-      } else if ( count(heroPlayerHeroes($connect, $heroManagerId)) == 0 ){
-        $_SESSION["toast"] = "Unlock a hero in My Characters first.";
+      } else if ( count(heroPlayerHeroes($connect, $heroManagerId)) < HERO_BATTLE_MIN_HEROES ){
+        $_SESSION["toast"] = "You need at least ".HERO_BATTLE_MIN_HEROES." characters in My Characters to play Hero Battle.";
       } else if ( $opponentId > 0 && mysqli_num_rows($resultOpp) < 1 ){
         $_SESSION["toast"] = "This opponent is not available.";
       } else if ( !spendToken($connect, $heroManagerId, TOKEN_ARENA) ){

@@ -252,6 +252,7 @@
     $owned = heroPlayerHeroes($connect, $raidManagerId);
     $teamSize = min(HERO_TEAM_SIZE, count($owned));
     $chosen = heroPlayerHeroes($connect, $raidManagerId, array_slice($ids, 0, HERO_TEAM_SIZE));
+    if ( count($owned) < GUILD_RAID_MIN_HEROES ) { raidReply(['ok' => false, 'error' => 'You need at least '.GUILD_RAID_MIN_HEROES.' character in My Characters to fight the raid boss.']); }
     if ( $teamSize == 0 || count($chosen) != $teamSize ) { raidReply(['ok' => false, 'error' => "Choose $teamSize heroes."]); }
     raidTokenInfo($connect, $raidManagerId);
     if ( !spendToken($connect, $raidManagerId, TOKEN_RAID) ) { raidReply(['ok' => false, 'error' => 'Not enough Raid tokens.']); }
