@@ -4235,3 +4235,7 @@ h3{ font-size: 14px; }
 /* Rank upgraded popup: card name smaller than the orange title */
 #ctnFxd .urName{ font-size: 16px; letter-spacing: 1.5px; margin-top: 12px; }
 #ctnFxd .urSub{ color: #9fd6e0; }
+
+/* Star rank upgraded popup: card name smaller than the orange title */
+#ctnFxdStar .urName{ font-size: 16px; letter-spacing: 1.5px; margin-top: 12px; }
+#ctnFxdStar .urSub{ color: #9fd6e0; }
