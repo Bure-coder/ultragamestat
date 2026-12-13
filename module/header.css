@@ -4263,3 +4263,7 @@ h3{ font-size: 14px; }
 .feedbackResult .fbText{ background: rgba(127,220,238,.1); border-left: 2px solid #3df5ff; color: #fff; font-size: 14px; line-height: 1.45; padding: 10px 12px; white-space: pre-wrap; word-break: break-word; }
 .feedbackResult .fbForm, .feedbackResult .fbSent{ animation: none; }
 .feedbackResult .fbForm .button1{ display: block; margin: 0 auto; }
+
+/* Admin > Player feedback */
+.fbRow .taskInfo{ width: 100%; }
+.fbRow .fbBody{ background: rgba(127,220,238,.08); border-left: 2px solid #3df5ff; color: #e6f7fa; font-size: 14px; line-height: 1.45; margin-top: 8px; padding: 8px 12px; word-break: break-word; }

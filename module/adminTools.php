@@ -36,6 +36,7 @@ function adminConfig() {
         'fields' => ['title' => admF('Title'), 'galaxytreeParent_ID' => admF('Parent node', 'select', admLookup('galaxytree', 'galaxytree_ID', 'title')), 'lstOrder' => admF('Order', 'int', ['default' => 999]), 'tierLevel' => admF('Tier', 'int', ['default' => 1]),
                      'survey_ID' => admF('Survey', 'select', admLookup('survey', 'survey_ID', 'Title')), 'surveyRank_ID' => admF('Ranking survey id', 'int'), 'active' => admF('Active', 'bool', ['default' => 1])]],
       'requests' => ['label' => 'Request processing', 'custom' => 'requests'],
+      'feedback' => ['label' => 'Player feedback', 'custom' => 'feedback'],
     ]],
     'heroes' => ['title' => 'Heroes & cards', 'items' => [
       'ghero' => ['label' => 'Heroes', 'table' => 'ghero', 'pk' => 'ghero_ID', 'order' => 'ghero_ID', 'search' => ['name', 'title'],
@@ -390,8 +391,48 @@ function adminRequestsHtml($connect) {
   return $html.'</div></div>';
 }
 
+// Player feedback of the footer (module/feedback.php), newest first, read only. Filter by game version, search in the text or the player name.
+function adminFeedbackHtml($connect) {
+  $h = function($s) { return htmlspecialchars((string)$s, ENT_QUOTES); };
+  $html = '<div class="consolePanel adminPanel"><h2>Player feedback</h2>';
+  if (!feedbackReady($connect)) { return $html.'<p class="taskDescr">Feedback is not set up yet: run sql/feedback.sql on the database.</p></div>'; }
+  $q = trim((string)($_GET['q'] ?? ''));
+  $ver = trim((string)($_GET['ver'] ?? ''));
+  $where = [];
+  if ($q !== '') {
+    $like = mysqli_real_escape_string($connect, str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $q));
+    $where[] = "(f.text LIKE '%$like%' OR sm.ManagerName LIKE '%$like%')";
+  }
+  if ($ver !== '') { $where[] = "f.version = '".mysqli_real_escape_string($connect, $ver)."'"; }
+  $versions = [];
+  $rv = mysqli_query($connect, "SELECT version, COUNT(*) AS n FROM gfeedback GROUP BY version ORDER BY MAX(gfeedback_ID) DESC");
+  while ($rv && ($v = mysqli_fetch_assoc($rv))) { $versions[$v['version']] = (int)$v['n']; }
+
+  $html .= '<form method="get" action="" class="adminForm admBar"><input type="hidden" name="e" value="feedback">'
+         . '<label class="admField"><span>Search</span><input type="search" name="q" value="'.$h($q).'" placeholder="Text or player"></label>'
+         . '<label class="admField"><span>Version</span><select name="ver"><option value="">All versions</option>';
+  foreach ($versions as $v => $n) { $html .= '<option value="'.$h($v).'"'.($v === $ver ? ' selected' : '').'>'.$h($v).' ('.$n.')</option>'; }
+  $html .= '</select></label><button type="submit" class="button1 small">Filter</button></form>';
+
+  $res = mysqli_query($connect, "SELECT f.gfeedback_ID, f.version, f.text, f.DateAdded, sm.SpiritManager_ID, sm.ManagerName
+                                 FROM gfeedback f LEFT JOIN spiritmanager sm ON sm.SpiritManager_ID = f.spiritmanager_ID"
+                                 .($where ? ' WHERE '.implode(' AND ', $where) : '')." ORDER BY f.gfeedback_ID DESC LIMIT 100");
+  $n = 0;
+  $html .= '<div class="taskList adminList">';
+  while ($res && ($row = mysqli_fetch_assoc($res))) {
+    $n++;
+    $html .= '<div class="taskRow adminRow fbRow"><div class="taskInfo"><span class="taskTitle">'.$h($row['ManagerName'] ?? 'Unknown').' <small>(#'.(int)$row['SpiritManager_ID'].')</small></span>'
+           . '<span class="taskDescr">'.$h($row['version']).' &middot; '.$h(substr($row['DateAdded'], 0, 16)).'</span>'
+           . '<div class="fbBody">'.nl2br($h($row['text'])).'</div></div></div>';
+  }
+  $html .= '</div>';
+  if (!$n) { $html .= '<p class="taskDescr">No feedback'.(($q !== '' || $ver !== '') ? ' matches' : ' yet').'.</p>'; }
+  return $html.'</div>';
+}
+
 function adminEditorHtml($connect, $key, $cfg) {
   if (($cfg['custom'] ?? '') == 'requests') { return adminRequestsHtml($connect); }
+  if (($cfg['custom'] ?? '') == 'feedback') { return adminFeedbackHtml($connect); }
   $h = function($s) { return htmlspecialchars((string)$s, ENT_QUOTES); };
   $q = trim((string)($_GET['q'] ?? ''));
   $fv = (isset($_GET['fv']) && $_GET['fv'] !== '') ? (int)$_GET['fv'] : '';
