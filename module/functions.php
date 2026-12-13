@@ -655,6 +655,27 @@ function giveLoreShards($connect, $managerId, $loreId, $nbShard = 1) {
   return ['title' => $lore['Title'], 'kind' => $isFaction ? 'Factions' : 'Lore'];
 }
 
+// Survey Quest rewards, by activity step (tier): credits, general tokens and random lore shards (never faction shards)
+const SURVEY_QUEST_REWARDS = [1 => ['credits' => 100, 'tokens' => 5, 'lore' => 1], 2 => ['credits' => 200, 'tokens' => 8, 'lore' => 2]];
+
+// Gives the reward of a step the player just completed; returns the lines of the result window [[label, value], ...] (empty when the step has no reward)
+function surveyQuestReward($connect, $managerId, $stepId) {
+  $managerId = (int)$managerId;
+  if (!isset(SURVEY_QUEST_REWARDS[(int)$stepId])) { return []; }
+  $rw = SURVEY_QUEST_REWARDS[(int)$stepId];
+  mysqli_query($connect, "UPDATE spiritmanager SET nbCredit = nbCredit + ".(int)$rw['credits'].", nbToken = nbToken + ".(int)$rw['tokens']." WHERE SpiritManager_ID = $managerId");
+  $lines = [['Credits', '+'.$rw['credits']], ['Tokens', '+'.$rw['tokens']]];
+  $r = mysqli_query($connect, "SHOW COLUMNS FROM galaxylore LIKE 'galaxyfaction_ID'");
+  $noFaction = ($r && mysqli_num_rows($r) > 0) ? " AND galaxyfaction_ID = 0" : "";
+  for ($i = 0; $i < (int)$rw['lore']; $i++) {
+    $r = mysqli_query($connect, "SELECT galaxylore_ID FROM galaxylore WHERE Active = 1 AND galaxylorecat_ID <> 5$noFaction ORDER BY RAND() LIMIT 1");
+    $row = $r ? mysqli_fetch_assoc($r) : null;
+    $given = $row ? giveLoreShards($connect, $managerId, (int)$row['galaxylore_ID'], 1) : null;
+    if ($given) { $lines[] = ['Lore shard', $given['title']]; }
+  }
+  return $lines;
+}
+
 function timeAgo($date) {
   $timestamp = strtotime($date);
   $diff = time() - $timestamp;

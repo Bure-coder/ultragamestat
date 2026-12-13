@@ -98,6 +98,14 @@
   // Trivia Master run result (set when a run ends, shown once)
   echo triviaResultWindow();
 
+  // Survey Quest reward (set when a step is completed, shown once)
+  if ( !empty($_SESSION["questReward"]) ){
+    $questReward = $_SESSION["questReward"];
+    unset($_SESSION["questReward"]);
+    echo upgradeResultWindow('ctnFxdQuest', 'Survey Quest complete', $questReward['title'], 'Data handed in. Your reward:', '', 0, 0, 0, 'tier', 'Reward', $questReward['lines'],
+                             '<a href="javascript:;" class="button1 small btCloseResult">Continue</a>');
+  }
+
   // NPC star upgrade result (set by the upgrade handler, shown once)
   if ( !empty($_SESSION["npcStarResult"]) ){
     $starResult = $_SESSION["npcStarResult"];
@@ -255,6 +263,7 @@
                       ,(SELECT SUM(gss.supportNb) FROM galaxysurveysupport gss WHERE gss.surveychoice_ID = sc.surveychoice_ID ) as SupportCount
                       ,(SELECT SUM(gss.supportNb) FROM galaxysurveysupport gss WHERE gss.surveychoice_ID = sc.surveychoice_ID AND gss.spiritmanager_ID = '$managerId' ) as MySupportCount
                       ,(SELECT gss.tierLevel FROM galaxysurveysupport gss WHERE gss.surveychoice_ID = sc.surveychoice_ID AND gss.spiritmanager_ID = '$managerId' ) as MyTierLevel
+                      ,".($filterSurveyCat == 7 ? "(SELECT SUM(b.amount) FROM gsurveybet b WHERE b.surveychoice_ID = sc.surveychoice_ID AND b.spiritmanager_ID = '$managerId' AND b.status = 0)" : "0")." as MyBet
 
               FROM surveychoice sc
               LEFT JOIN galaxynpc gn ON gn.galaxynpc_ID = sc.npcImg_ID
@@ -268,9 +277,9 @@
             <td><strong>'.$row['Question'].' <a href="javascript:;" class="btToggleRanking '.$activeClass.'" rel="'.$row['survey_ID'].'">+</a><span class="rkSum">Total '.(int)$row['TotalSupportCount'].'<br><em>You '.(int)$row['MySupportCount'].'</em></span></strong> 
             <span class="supportTotal">Total:'.$row['MySupportCount'].'</span>';
 
-        echo '<div id="rankingList'.$row['survey_ID'].'" class="rankingList listToggle" '.$activeTable.'><div class="rkLegend"><span class="rkLgTotal">Total support</span><span class="rkLgMine">Yours</span></div><table>';
+        echo '<div id="rankingList'.$row['survey_ID'].'" class="rankingList listToggle'.($filterSurveyCat == 7 ? ' betList' : '').'" '.$activeTable.'><div class="rkLegend"><span class="rkLgTotal">Total support</span><span class="rkLgMine">Yours</span></div><table>';
 
-        echo '<tr><td></td><td>Name</td><td>Support</td><td></td><td></td></tr>';
+        echo '<tr><td></td><td>Name</td><td>Support</td><td></td>'.($filterSurveyCat == 7 ? '<td>Bet</td>' : '').'<td></td></tr>';
 
         $rowCount = 0;
 
@@ -337,6 +346,11 @@
 
           echo '<td class="colStatBar small"><span class="statBar tier'.$myTierLevel.'" style="width:'.$statLvlProgress.'%">'.$nbMySupport.'</span></td>';
 
+          if ($filterSurveyCat == 7) {   // Battle Spirits: the credits I bet on this fighter
+            $myBet = (int)$rowA['MyBet'];
+            echo '<td class="colBet">'.($myBet > 0 ? '<span class="betAmount" title="Your bet on this fighter">'.$myBet.' cr</span>' : '<span class="betNone">&ndash;</span>').'</td>';
+          }
+
           if ($nbRankToken < 1){
             echo '<td><a title="Out of tokens" class="button1 small disabled">Support</a></td>';
           }else{
@@ -362,6 +376,21 @@
                             }
                           }else{
                             echo '<a href="javascript:;" class="button1 small btDetail" rel="'.$rowA['surveychoice_ID'].'">Details</a>';
+                          }
+
+                          // Battle Spirits: bet credits on this fighter to win its next fight (upgraded choices only)
+                          if ($filterSurveyCat == 7 && $myTierLevel >= 2) {
+                            if ((int)$rowA['MyBet'] > 0) {
+                              echo '<span class="betPlaced">Bet placed: '.(int)$rowA['MyBet'].' cr</span>';
+                            } else {
+                              foreach ([25, 50, 100] as $betAmount) {
+                                if ($nbCredit >= $betAmount) {
+                                  echo '<a href="javascript:;" class="button1 small btBet" rel="'.$rowA['surveychoice_ID'].'" data-amount="'.$betAmount.'" title="Bet on this fighter\'s next fight">Bet '.$betAmount.' cr</a>';
+                                } else {
+                                  echo '<a title="Not enough credits" class="button1 small disabled">Bet '.$betAmount.' cr</a>';
+                                }
+                              }
+                            }
                           }
                           
 
@@ -488,6 +517,11 @@
       echo '</div></td></tr>';
       echo '</table></div><br><br>';
 
+
+      echo '<form id="surveyBetForm" method="post" action="" class="formStyle">
+              <input type="hidden" name="sentSurveyBet" id="betChoiceId" value="">
+              <input type="hidden" name="betAmount" id="betAmountId" value="">
+            </form>';
 
       echo '<form id="surveyUpgradeForm" method="post" action="" class="formStyle">
               <input type="hidden" name="sentSurveyUpgrade" value="1">
@@ -1065,6 +1099,12 @@ if ($filterSurveyCat == 8) {
   /* Upgrade Confirm */
   $(".btUpradeConfirm").click(function() {
     $("#upradeConfirmForm").submit();
+  });
+
+  $(".btBet").click(function() {
+    $("#betChoiceId").val($(this).attr('rel'));
+    $("#betAmountId").val($(this).attr('data-amount'));
+    $("#surveyBetForm").submit();
   });
 
   /* Choice Detail */

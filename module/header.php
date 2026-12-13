@@ -1014,6 +1014,49 @@
     exit;
   }
 
+  // Battle Spirits bet: credits on a fighter (an upgraded choice) for its next fight. The credits are spent now; the payout comes with the fight results.
+  if ( isset($_POST["sentSurveyBet"]) ){
+    $managerId = (int)$_SESSION["ManagerId"];
+    $betChoiceId = (int)$_POST["sentSurveyBet"];
+    $betAmount = (int)($_POST["betAmount"] ?? 0);
+    $betMsg = "Could not place the bet.";
+
+    if (in_array($betAmount, [25, 50, 100], true)) {
+      try {
+        $resultBetChoice = mysqli_query($connect, "SELECT sc.Title, (SELECT gss.tierLevel FROM galaxysurveysupport gss WHERE gss.surveychoice_ID = sc.surveyChoice_ID AND gss.spiritmanager_ID = $managerId LIMIT 1) AS myTier
+                                                   FROM surveychoice sc INNER JOIN survey s ON s.survey_ID = sc.survey_ID
+                                                   WHERE sc.surveyChoice_ID = $betChoiceId AND s.surveyCat_ID = 7 AND s.active = 1");
+        $rowBetChoice = $resultBetChoice ? mysqli_fetch_assoc($resultBetChoice) : null;
+
+        if ($rowBetChoice && (int)$rowBetChoice['myTier'] >= 2) {
+          $resultBetOpen = mysqli_query($connect, "SELECT 1 FROM gsurveybet WHERE spiritmanager_ID = $managerId AND surveychoice_ID = $betChoiceId AND status = 0");
+          if ($resultBetOpen && mysqli_num_rows($resultBetOpen) > 0) {
+            $betMsg = "You already have a bet on this fighter.";
+          } else {
+            // spend the credits in one query (only while the player has them), then save the bet
+            mysqli_query($connect, "UPDATE spiritmanager SET nbCredit = nbCredit - $betAmount WHERE SpiritManager_ID = $managerId AND nbCredit >= $betAmount");
+            if (mysqli_affected_rows($connect) == 1) {
+              try {
+                mysqli_query($connect, "INSERT INTO gsurveybet (spiritmanager_ID, surveychoice_ID, amount) VALUES ($managerId, $betChoiceId, $betAmount)");
+                $betMsg = "Bet placed: $betAmount credits on ".$rowBetChoice['Title'].".";
+              } catch (mysqli_sql_exception $e) {
+                mysqli_query($connect, "UPDATE spiritmanager SET nbCredit = nbCredit + $betAmount WHERE SpiritManager_ID = $managerId");   // the bet was not saved: refund
+              }
+            } else {
+              $betMsg = "Not enough credits.";
+            }
+          }
+        } else {
+          $betMsg = "Upgrade this fighter to place a bet.";
+        }
+      } catch (mysqli_sql_exception $e) { }
+    }
+
+    $_SESSION["toast"] = $betMsg;
+    header("Location: rankings.php?surveyCat=7");
+    exit;
+  }
+
   // Stats Master: learn about a topic (a ranking category) once the Survey Quest is taken
   if ( isset($_POST["sentStatsTopic"]) ){
     $managerId = (int)$_SESSION["ManagerId"];
@@ -1109,8 +1152,14 @@
       echo '<span>You completed all objectives!</span>';
 
       $queryActivity = "UPDATE gactivityjctmanager SET progressLvl = $surveyProgress, complete = 1, DateEdit = NOW(), DateCompleted = NOW() 
-                        WHERE galaxyactivitystep_ID = $activityStepId AND SpiritManager_ID = $managerId;";
+                        WHERE galaxyactivitystep_ID = $activityStepId AND SpiritManager_ID = $managerId AND complete = 0;";
       $resultActivity = mysqli_query($connect, $queryActivity);
+
+      // first completion only: the reward of the step (shown once in a result window)
+      if (mysqli_affected_rows($connect) == 1) {
+        $questLines = surveyQuestReward($connect, $managerId, $activityStepId);
+        if (count($questLines)) { $_SESSION["questReward"] = ['title' => $rowActivityInfo['title'], 'lines' => $questLines]; }
+      }
 
       /*$queryActivityTier = "UPDATE gactivityjctmanager SET tierLevel = $newTierLevel 
                         WHERE galaxyactivity_ID = $activityId AND SpiritManager_ID = $managerId;";

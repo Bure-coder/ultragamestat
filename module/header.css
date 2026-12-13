@@ -4200,3 +4200,18 @@ h3{ font-size: 14px; }
 #videoWin .urLabel{ margin-bottom: 18px; }
 .vnChoice{ align-items: center; display: inline-flex; gap: 7px; justify-content: center; }
 .vnChoice .chk{ margin-left: 0; vertical-align: baseline; }
+
+/* Battle Spirits bets */
+.colBet{ text-align: center; }
+.betAmount{ background: rgba(229,175,24,.15); border: 1px solid #e5af18; border-radius: 10px; color: #ffe08a; font: 13px "Share Tech Mono", monospace; padding: 2px 9px; white-space: nowrap; }
+.betNone{ color: #4d6a6e; }
+.betPlaced{ color: #ffe08a; display: block; font-size: 13px; padding: 6px 4px; white-space: nowrap; }
+/* Battle Spirits list: one more column (Bet) before the Support button */
+.rankingList.betList tr{ grid-template-columns: 26px 1fr 240px 70px 84px 150px; }
+.rankingList.betList tr > td:nth-child(5){ justify-self: center; }
+.rankingList.betList tr > td:nth-child(6){ justify-self: end; }
+@media (max-width: 560px){
+  .rankingList.betList tr{ grid-template-columns: 22px 1fr auto; }
+  .rankingList.betList tr > td:nth-child(5){ grid-column: 2 / span 2; grid-row: 3; justify-self: start; }
+  .rankingList.betList tr > td:nth-child(6){ grid-column: 3; grid-row: 1; justify-self: end; }
+}
