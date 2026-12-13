@@ -4239,3 +4239,8 @@ h3{ font-size: 14px; }
 /* Star rank upgraded popup: card name smaller than the orange title */
 #ctnFxdStar .urName{ font-size: 16px; letter-spacing: 1.5px; margin-top: 12px; }
 #ctnFxdStar .urSub{ color: #9fd6e0; }
+
+/* Tooltip bubble (locked tabs): hover, keyboard focus or tap */
+.tipWrap{ display: inline-block; position: relative; }
+.tipBubble{ background: #03080a; border: 2px solid #1f6f7a; border-radius: 8px; box-shadow: 0 8px 20px rgba(0,0,0,.7); box-sizing: border-box; color: #cfe; display: none; font-size: 13px; left: 0; line-height: 1.35; padding: 8px 12px; position: absolute; top: calc(100% + 8px); width: 230px; z-index: 30; }
+.tipWrap:hover .tipBubble, .tipWrap:focus .tipBubble, .tipWrap.open .tipBubble{ display: block; }

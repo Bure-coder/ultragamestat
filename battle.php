@@ -44,7 +44,10 @@
   <?php if ($heroOpen) { ?>
   <a href="battle.php?mode=hero" class="<?= ($battleMode == 'hero') ? 'active' : '' ?>">Hero Battle</a>
   <?php } else { ?>
-  <a href="javascript:;" class="locked" aria-disabled="true" title="Locked: opens in a later chapter">Hero Battle</a>
+  <span class="tipWrap" tabindex="0">
+    <a href="javascript:;" class="locked" aria-disabled="true">Hero Battle</a>
+    <span class="tipBubble" role="tooltip">You need at least 3 characters to play before it unlocks</span>
+  </span>
   <?php } ?>
 </div>
 
@@ -219,5 +222,6 @@
   return null;
 JS); ?>
 
+<script>$(".tipWrap").on("click", function(e){ e.stopPropagation(); $(this).toggleClass("open"); }); $(document).on("click", function(){ $(".tipWrap").removeClass("open"); });</script>
 </body>
 </html>
