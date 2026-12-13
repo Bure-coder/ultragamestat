@@ -4218,7 +4218,8 @@ h3{ font-size: 14px; }
 
 /* Ranking + submenu: tighter links */
 .rankingList .btIconCtn .btSubmenu, .rankingList .btIconCtn:hover .btSubmenu, .rankingList .btIconCtn.open .btSubmenu{ gap: 0; }
-.rankingList .btIconCtn .btSubmenu .button1{ height: 24px; line-height: 24px; }
+.rankingList .btIconCtn .btSubmenu{ padding: 8px 4px; }
+.rankingList .btIconCtn .btSubmenu .button1{ height: 20px; line-height: 20px; }
 
 /* Survey Quest reward popup: subtitle smaller than the orange title, readable rewards */
 #ctnFxdQuest .urLabel{ font-size: 20px; }
@@ -4230,3 +4231,7 @@ h3{ font-size: 14px; }
 #ctnFxdQuest .urStats div{ background: rgba(127,220,238,.16); border-left-color: #ffe45e; min-width: 92px; padding: 8px 14px; }
 #ctnFxdQuest .urStats span{ color: #b8e6ee; font-size: 11px; }
 #ctnFxdQuest .urStats b{ color: #fff; font-size: 17px; text-shadow: 0 0 8px rgba(61,245,255,.45); }
+
+/* Rank upgraded popup: card name smaller than the orange title */
+#ctnFxd .urName{ font-size: 16px; letter-spacing: 1.5px; margin-top: 12px; }
+#ctnFxd .urSub{ color: #9fd6e0; }
