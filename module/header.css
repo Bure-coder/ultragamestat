@@ -4325,3 +4325,5 @@ body select.selOpen.selOpenUp:not([multiple]):not([size]):not(.catSelect){ borde
 .acctDone[hidden]{ display: none; }
 .feedbackResult .acctDone .button1{ margin: 8px auto 0; }
 .acctDone{ padding-top: 18px; }
+/* Account popup title: same look as the Log in popup title */
+#accountWin .urLabel{ color: #fff; font-family: "Trebuchet MS", Arial, Helvetica, sans-serif; font-size: 30px; letter-spacing: 3px; margin: 0 0 6px; padding: 0; text-shadow: 0 0 14px rgba(61,245,255,.7); }
