@@ -90,7 +90,7 @@ function adminConfig() {
       'galaxylootbox' => ['label' => 'Loot boxes', 'table' => 'galaxylootbox', 'pk' => 'galaxylootbox_ID', 'order' => 'galaxylootbox_ID', 'search' => ['Name'],
         'list' => ['galaxylootbox_ID', 'Name', 'galaxylootboxCat_ID', 'nbHour', 'lootAmount', 'galaxytokentype_ID', 'hidden', 'Active'],
         'fields' => ['Name' => admF('Name'), 'Abrv' => admF('Abbreviation'), 'galaxylootboxCat_ID' => admF('Category', 'select', ['opts' => [1 => 'Card shards', 2 => 'XP & tokens', 3 => 'Credits', 4 => 'Tokens'], 'required' => true, 'default' => 1]), 'tierLevel' => admF('Tier', 'int', ['default' => 1]),
-                     'nbHour' => admF('Time', 'int', ['default' => 6, 'suffix' => 'h', 'formLabel' => 'Time (hours between claims)']), 'lootAmount' => admF('Loot amount', 'int', ['default' => 1]), 'minCredit' => admF('Min credits', 'int'), 'maxCredit' => admF('Max credits', 'int'),
+                     'nbHour' => admF('Time', 'int', ['default' => 6, 'suffix' => 'h', 'formHint' => 'hours between claims']), 'lootAmount' => admF('Loot amount', 'int', ['default' => 1]), 'minCredit' => admF('Min credits', 'int'), 'maxCredit' => admF('Max credits', 'int'),
                      'galaxytokentype_ID' => admF('Token type', 'select', $token), 'hidden' => admF('Hidden (setting only)', 'bool'), 'Active' => admF('Active', 'bool', ['default' => 1])]],
       'galaxytokentype' => ['label' => 'Special tokens', 'table' => 'galaxytokentype', 'pk' => 'galaxytokentype_ID', 'order' => 'galaxytokentype_ID', 'search' => ['Name'],
         'list' => ['galaxytokentype_ID', 'Name', 'active'],
@@ -394,7 +394,7 @@ function adminFormHtml($connect, $cfg, $key, $row, $hidden) {
   $html = '<form method="post" action="" class="admEdit" id="admEditForm"><input type="hidden" name="adminAction" value="save"><input type="hidden" name="csrf" value="'.adminCsrf().'"><input type="hidden" name="e" value="'.$h($key).'"><input type="hidden" name="id" value="'.$id.'">'.$hidden.'<div class="admFields">';
   foreach ($cfg['fields'] as $col => $spec) {
     $val = $row ? ($row[$col] ?? '') : ($spec['default'] ?? '');
-    $html .= '<label class="admField'.($spec['type'] == 'textarea' ? ' wide' : '').'"><span>'.$h($spec['formLabel'] ?? $spec['label']).'</span>';
+    $html .= '<label class="admField'.($spec['type'] == 'textarea' ? ' wide' : '').'"><span>'.$h($spec['label']).(isset($spec['formHint']) ? ' <em class="admLabelHint">('.$h($spec['formHint']).')</em>' : '').'</span>';
     if ($spec['type'] == 'bool') { $html .= '<input type="checkbox" name="f['.$h($col).']" value="1"'.($val ? ' checked' : '').'>'; }
     elseif ($spec['type'] == 'textarea') { $html .= '<textarea name="f['.$h($col).']" rows="4">'.$h($val).'</textarea>'; }
     elseif ($spec['type'] == 'int') { $html .= '<input type="number" name="f['.$h($col).']" value="'.$h($val).'">'; }

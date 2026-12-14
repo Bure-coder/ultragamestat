@@ -8,6 +8,7 @@
 const TRIVIA_ACTIVITY_ID = 17;
 const TRIVIA_STEPS = 5;
 const TRIVIA_LIVES = 3;
+const TRIVIA_OPTIONS = 4;   // buttons shown per question: the right answer and up to 3 wrong ones
 // Rewards, given once when the run ends: per question answered right, plus a bonus for reaching the top of the ladder
 const TRIVIA_CREDITS_PER_ANSWER = 10;
 const TRIVIA_XP_PER_ANSWER = 2;
@@ -67,7 +68,12 @@ function triviaQuestion($connect, $surveyId, $runId) {
     $t = trim($c['Title']);
     if ($t !== '' && mb_strtolower($t) !== mb_strtolower($true) && !in_array($t, $options, true)) { $options[] = $t; }
   }
-  usort($options, fn($a, $b) => strcmp(md5($runId.'|'.$surveyId.'|'.$a), md5($runId.'|'.$surveyId.'|'.$b)));
+  // the same order and the same wrong answers on every page load of a run (so a refresh shows the same buttons), different between runs
+  $byHash = fn($a, $b) => strcmp(md5($runId.'|'.$surveyId.'|'.$a), md5($runId.'|'.$surveyId.'|'.$b));
+  $wrong = array_slice($options, 1);
+  usort($wrong, $byHash);
+  $options = array_merge([$true], array_slice($wrong, 0, TRIVIA_OPTIONS - 1));
+  usort($options, $byHash);
   return ['question' => $s['Question'], 'true' => $true, 'options' => $options];
 }
 
