@@ -47,6 +47,7 @@
   require_once __DIR__.'/mining.php';
   require_once __DIR__.'/mapExplore.php';
   require_once __DIR__.'/adminTools.php';
+  require_once __DIR__.'/account.php';
 
 
   if ( isset($_GET["uuid"]) ){
@@ -62,6 +63,11 @@
 
     if ( count($fails) >= 5 ){
       $_SESSION["loginError"] = "Too many tries. Please wait a few minutes.";
+    }else if ( isset($_POST["loginName"]) && $_POST["loginName"] !== '' ){
+      // username + password (module/account.php, which also counts the failed tries per username and per IP)
+      $msg = accountLogin($connect, $_POST["loginName"], $_POST["loginPassword"] ?? '');
+      if ( $msg === '' ){ $fails = []; unset($_SESSION["loginError"]); }
+      else{ $_SESSION["loginError"] = $msg; $fails[] = $now; }
     }else if ( loginWithUuid($connect, $_POST["loginUuid"] ?? '') ){
       $fails = [];
       unset($_SESSION["loginError"]);
@@ -77,7 +83,7 @@
 
   // Guests can only log in: ignore every other form so no handler runs without a player.
   if ( !isset($_SESSION["ManagerId"]) ){
-    $_POST = array_intersect_key($_POST, ["sentLogin" => 1, "loginUuid" => 1]);
+    $_POST = array_intersect_key($_POST, ["sentLogin" => 1, "loginUuid" => 1, "loginName" => 1, "loginPassword" => 1]);
   }
 
 
@@ -392,6 +398,7 @@
   require __DIR__.'/playerNotice.php';
   require __DIR__.'/feedback.php';
   feedbackHandle($connect);
+  accountHandle($connect);
   require __DIR__.'/missions.php';
 
   // Guild raid (bomb + fight actions)
@@ -1565,9 +1572,16 @@ document.addEventListener('DOMContentLoaded', function() {
 
     <form action="" method="post" class="formStyle loginForm">
       <input type="hidden" name="sentLogin" value="1">
-      <input type="text" name="loginUuid" id="loginUuid" placeholder="Your unique ID" maxlength="64" autocomplete="off" spellcheck="false" required>
+      <div class="loginByName">
+        <input type="text" name="loginName" id="loginName" placeholder="Username" maxlength="30" autocomplete="username" autocapitalize="none" spellcheck="false">
+        <input type="password" name="loginPassword" id="loginPassword" placeholder="Password" maxlength="72" autocomplete="current-password">
+      </div>
+      <div class="loginById" hidden>
+        <input type="text" name="loginUuid" id="loginUuid" placeholder="Your unique ID" maxlength="64" autocomplete="off" spellcheck="false" disabled>
+      </div>
       <?php if ($loginError != ''){ ?><p class="loginError"><?= htmlspecialchars($loginError); ?></p><?php } ?>
       <button type="submit" class="button1 small">Log in</button>
+      <button type="button" class="loginSwitch" id="loginSwitch">Use a tester ID instead</button>
     </form>
   </div>
 </div>
@@ -1576,7 +1590,17 @@ document.addEventListener('DOMContentLoaded', function() {
   (function(){
     var win = document.getElementById("ctnLogin"), bt = document.getElementById("btLogin");
     if (!win || !bt) return;
-    function openLogin(){ win.style.display = "block"; document.getElementById("loginUuid").focus(); }
+    var byName = win.querySelector(".loginByName"), byId = win.querySelector(".loginById"), sw = document.getElementById("loginSwitch"),
+        nameBox = document.getElementById("loginName"), passBox = document.getElementById("loginPassword"), idBox = document.getElementById("loginUuid");
+    function showMode(useId){   // one of the two ways to log in at a time; the hidden one is disabled so it is not sent
+      byName.hidden = useId; byId.hidden = !useId; nameBox.disabled = passBox.disabled = useId; idBox.disabled = !useId;
+      nameBox.required = passBox.required = !useId; idBox.required = useId;
+      sw.textContent = useId ? "Use username and password" : "Use a tester ID instead";
+      (useId ? idBox : nameBox).focus();
+    }
+    sw.addEventListener("click", function(){ showMode(!byName.hidden); });
+    nameBox.required = passBox.required = true;
+    function openLogin(){ win.style.display = "block"; (byName.hidden ? idBox : nameBox).focus(); }
     function closeLogin(){ win.style.display = "none"; }
     bt.addEventListener("click", openLogin);
     win.addEventListener("click", function(e){ if (e.target === win || e.target.closest(".close-btn")) closeLogin(); });

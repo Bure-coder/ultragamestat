@@ -20,6 +20,8 @@
     <?php } else { ?>
       <span class="footSoon" title="Complete the first Survey Quest to unlock">Feedback</span>
     <?php } ?>
+    <?php $acct = accountMine($connect, $managerId ?? 0); ?>
+    <?php if ($acct) { ?><button type="button" class="footFeedback" id="footAccount">Account</button><?php } ?>
   </nav>
   <div class="footMeta">
     <span>Burarria Galaxy</span>
@@ -92,6 +94,48 @@
         document.getElementById("fbSentText").textContent = res.text;
         form.style.display = "none"; sent.style.display = "block";
       }, function(){ send.classList.remove("disabled"); err.textContent = "Could not send. Try again."; err.hidden = false; });
+    });
+  })();
+</script>
+<?php } ?>
+
+<?php if ($acct) { ?>
+<div class="ctnFxdWindow" id="accountWin">
+  <div class="ctnCardDetail upgradeResult feedbackResult">
+    <button type="button" class="close-btn" aria-label="Close">&times;</button>
+    <div class="urLabel">Account</div>
+    <form class="fbForm acctForm" id="acctForm" autocomplete="off">
+      <p class="fbHint" id="acctHint"><?= $acct['hasPassword'] ? 'Your login. Enter your current password to change anything.' : 'Choose a username and password to log in without your ID link.' ?></p>
+      <label>Username<input type="text" name="loginName" id="acctName" maxlength="<?= ACCOUNT_NAME_MAX ?>" value="<?= htmlspecialchars($acct['loginName']); ?>" autocapitalize="none" spellcheck="false"></label>
+      <label id="acctCurRow" <?= $acct['hasPassword'] ? '' : 'hidden' ?>>Current password<input type="password" name="currentPassword" id="acctCur" maxlength="<?= ACCOUNT_PASS_MAX ?>" autocomplete="current-password"></label>
+      <label><span id="acctNewLabel"><?= $acct['hasPassword'] ? 'New password (leave empty to keep it)' : 'Password' ?></span><input type="password" name="newPassword" id="acctNew" maxlength="<?= ACCOUNT_PASS_MAX ?>" autocomplete="new-password"></label>
+      <label>Email (optional)<input type="email" name="email" id="acctMail" maxlength="120" value="<?= htmlspecialchars($acct['email']); ?>" autocapitalize="none"></label>
+      <div class="fbError" id="acctError" hidden></div>
+      <div class="acctOk" id="acctOk" hidden></div>
+      <button type="submit" class="button1 small" id="acctSave">Save</button>
+    </form>
+  </div>
+</div>
+<script>
+  (function(){
+    var win = document.getElementById("accountWin"), open = document.getElementById("footAccount");
+    if (!win || !open) return;
+    var form = document.getElementById("acctForm"), err = document.getElementById("acctError"), ok = document.getElementById("acctOk"), save = document.getElementById("acctSave");
+    open.addEventListener("click", function(){ win.style.display = "block"; });
+    win.addEventListener("click", function(e){ if (e.target === win || e.target.closest(".close-btn")) win.style.display = "none"; });
+    document.addEventListener("keydown", function(e){ if (e.key === "Escape") win.style.display = "none"; });
+    form.addEventListener("submit", function(e){
+      e.preventDefault(); err.hidden = true; ok.hidden = true; save.classList.add("disabled");
+      var fd = new FormData(form); fd.append("accountAction", "save");
+      fetch("", {method: "POST", body: fd, credentials: "same-origin"}).then(function(r){ return r.json(); }).then(function(res){
+        save.classList.remove("disabled");
+        if (!res.ok) { err.textContent = res.error || "Could not save."; err.hidden = false; return; }
+        ok.textContent = res.message; ok.hidden = false;
+        document.getElementById("acctCurRow").hidden = false;
+        document.getElementById("acctNewLabel").textContent = "New password (leave empty to keep it)";
+        document.getElementById("acctHint").textContent = "Your login. Enter your current password to change anything.";
+        document.getElementById("acctCur").value = ""; document.getElementById("acctNew").value = "";
+      }, function(){ save.classList.remove("disabled"); err.textContent = "Could not save. Try again."; err.hidden = false; });
     });
   })();
 </script>

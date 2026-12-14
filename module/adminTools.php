@@ -250,6 +250,15 @@ function adminHandle($connect) {
     header('Location: '.$back); exit;
   }
 
+  // Reset a player's password (super admin): a random temporary password is shown once, to give to the player
+  if ($action == 'resetpw' && !empty($cfg['invite']) && isSuperAdmin()) {
+    $pid = (int)($_POST['id'] ?? 0);
+    $pass = $pid > 0 ? accountAdminReset($connect, $pid) : null;
+    if ($pass !== null) { $_SESSION['adminReset'] = ['id' => $pid, 'pass' => $pass]; adminToast('Password reset.'); }
+    else { adminToast('Could not reset the password (run sql/account_login.sql first).'); }
+    header('Location: '.$back.'&edit='.$pid); exit;
+  }
+
   if ($action == 'delete' && !empty($cfg['delete'])) {
     $id = (int)($_POST['id'] ?? 0);
     if ($id > 0) { mysqli_query($connect, "DELETE FROM `{$cfg['table']}` WHERE `{$cfg['pk']}` = $id LIMIT 1"); adminToast('Deleted.'); }
@@ -356,6 +365,13 @@ function adminFormHtml($connect, $cfg, $key, $row, $hidden) {
   }
   if ($id && $key == 'spiritmanager' && !empty($row['uuid'])) {
     $html .= '<p class="admNote">Login link: <input type="text" class="admLink" value="'.$h(adminInviteLink($row['uuid'])).'" readonly onclick="this.select()"></p>';
+    if (!empty($cfg['invite']) && isSuperAdmin() && $id) {
+      if (!empty($_SESSION['adminReset']) && (int)$_SESSION['adminReset']['id'] === $id) {
+        $html .= '<p class="admNote">Temporary password (shown once, give it to the player, who changes it in Account): <input type="text" class="admLink" value="'.$h($_SESSION['adminReset']['pass']).'" readonly onclick="this.select()"></p>';
+        unset($_SESSION['adminReset']);
+      }
+      $html .= '<form method="post" action="" class="admNote" onsubmit="return confirm(\'Reset the password of this player? The old password stops working.\');"><input type="hidden" name="adminAction" value="resetpw"><input type="hidden" name="csrf" value="'.adminCsrf().'"><input type="hidden" name="e" value="'.$h($key).'"><input type="hidden" name="id" value="'.$id.'">'.$hidden.'<button type="submit" class="button1 small">Reset password</button></form>';
+    }
   }
   return $html;
 }
