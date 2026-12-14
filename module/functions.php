@@ -873,6 +873,65 @@ const AREA_ARCHIVES = 2;
 const AREA_DRONE = 4;
 const AREA_SURVEYQUEST = 1024;   // the Stats Master gave the Survey Quest (Story > Activities opens with it, tutorial bit 8192)
 const AREA_RANKINGS = 512;   // set when the player picks a specialty with the Stats Master: opens Rankings (tutorial bit 4096, guide bit 32768)
+const AREA_CLOCKDONE = 65536;   // the "Standard Time" chapter (galaxystorycat.unlockQuest = 1) was finished
+
+// Chapter that opens once the Survey Quest is done, without moving storyProgress (sql/clock_chapter.sql). 0 = none.
+function questChapterCat($connect) {
+  static $cat = null;
+  if ($cat === null) {
+    $cat = 0;
+    try {
+      $r = mysqli_query($connect, "SELECT galaxystoryCat_ID FROM galaxystorycat WHERE active = 1 AND unlockQuest = 1 ORDER BY galaxystoryCat_ID LIMIT 1");
+      $row = $r ? mysqli_fetch_assoc($r) : null;
+      $cat = (int)($row['galaxystoryCat_ID'] ?? 0);
+    } catch (mysqli_sql_exception $e) { }
+  }
+  return $cat;
+}
+
+// The chapter above when this player can play it now (Survey Quest done, chapter not finished yet), else 0.
+function questChapterLive($connect, $managerId) {
+  $cat = questChapterCat($connect);
+  if ($cat <= 0 || (int)$managerId <= 0 || !surveyQuestDone($connect, $managerId)) { return 0; }
+  return (stationAreas($connect, $managerId) & AREA_CLOCKDONE) ? 0 : $cat;
+}
+
+// Star Date (Standard Space Calendar): 25 hours of 60 minutes per day, 30 days per month, 12 months per year, 1000 years per millennium.
+// spiritmanager.starDate = minutes since Star Date 00-0-01-01 00:00 (sql/clock_chapter.sql). New players start at STAR_START.
+const STAR_DAY_MINUTES = 1500;
+const STAR_START = 28621710000;   // 53-3-03-01 00:00
+
+function starDateParts($minutes) {
+  $minutes = max(0, (int)$minutes);
+  $day = intdiv($minutes, STAR_DAY_MINUTES);
+  $inDay = $minutes % STAR_DAY_MINUTES;
+  $months = intdiv($day, 30);
+  $years = intdiv($months, 12);
+  return ['millennium' => intdiv($years, 1000), 'year' => $years % 1000, 'month' => $months % 12 + 1, 'day' => $day % 30 + 1,
+          'hour' => intdiv($inDay, 60), 'minute' => $inDay % 60];
+}
+
+function starDateFormat($minutes) {
+  $d = starDateParts($minutes);
+  return ['time' => sprintf('%02d:%02d', $d['hour'], $d['minute']),
+          'date' => $d['millennium'].'-'.$d['year'].'-'.sprintf('%02d', $d['month']).'-'.sprintf('%02d', $d['day'])];
+}
+
+function starDate($connect, $managerId) {
+  if ((int)$managerId <= 0) { return STAR_START; }
+  try {
+    $r = mysqli_query($connect, "SELECT starDate FROM spiritmanager WHERE SpiritManager_ID = ".(int)$managerId);
+    $row = $r ? mysqli_fetch_assoc($r) : null;
+    return $row ? (int)$row['starDate'] : STAR_START;
+  } catch (mysqli_sql_exception $e) { return STAR_START; }
+}
+
+// Move the player's clock forward (actions that take time call this).
+function starAdvance($connect, $managerId, $minutes) {
+  if ((int)$minutes <= 0) { return; }
+  try { mysqli_query($connect, "UPDATE spiritmanager SET starDate = starDate + ".(int)$minutes." WHERE SpiritManager_ID = ".(int)$managerId); }
+  catch (mysqli_sql_exception $e) { }
+}
 const AREA_TUTORIAL_SHIFT = 8;   // tutorial bit = area bit * 8
 
 function stationAreas($connect, $managerId) {

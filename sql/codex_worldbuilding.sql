@@ -10,5 +10,5 @@ INSERT INTO `galaxylore` (`Active`, `galaxylorecat_ID`, `Tier`, `Title`, `Descr`
 
 A day lasts 25 hours. The clock starts at midnight, 00:00, and every month has exactly 30 days.
 
-The Star Date under the clock has four numbers: millennium, year, month and day. 53-3-03-01 is the first day of the third month of year 3, in the 53rd millennium.'
+The Star Date under the clock has four numbers: the millennium, the year, the month and the day.'
   FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `galaxylore` WHERE `Title` = 'The Standard Space Calendar');

@@ -101,6 +101,15 @@ if ( isset($_POST["sentSupportJob"]) ){
     $cats[(int)$rowCat['galaxystoryCat_ID']] = $rowCat['Title'];
   }
 
+  // the chapter that opens after the Survey Quest (does not move storyProgress): listed once it is open
+  $qLive = questChapterLive($connect, $uid);
+  $qCat = questChapterCat($connect);
+  if ($qCat > 0 && ($qLive > 0 || (stationAreas($connect, $uid) & AREA_CLOCKDONE))) {
+    $resultQ = mysqli_query($connect, "SELECT Title FROM galaxystorycat WHERE galaxystoryCat_ID = $qCat");
+    $rowQ = mysqli_fetch_assoc($resultQ);
+    if ($rowQ) { $cats[$qCat] = $rowQ['Title']; }
+  }
+
   // Is there a chapter to play at the player's current step? If not (the last chapter was just finished)
   // we stay on the last chapter, as a replay, instead of opening an empty one.
   $resultLive = mysqli_query($connect, "SELECT MAX(galaxystoryCat_ID) AS catId FROM galaxystory WHERE Active = 1 AND Tier = $progress");
@@ -113,7 +122,7 @@ if ( isset($_POST["sentSupportJob"]) ){
   if (isset($_GET["cat"]) && isset($cats[(int)$_GET["cat"]])) {
     $viewCat = (int)$_GET["cat"];
   }
-  $viewIsLive = $hasLive && $viewCat == $currentCat;
+  $viewIsLive = ($hasLive && $viewCat == $currentCat) || ($qLive > 0 && $viewCat == $qLive);
 
 
   // what the player picked in each scene (galaxystory_ID => galaxystorychoice_ID)
@@ -163,8 +172,9 @@ if ( isset($_POST["sentSupportJob"]) ){
   }
 
   // the blocks to show, in order
-  list($main, $replies) = $viewIsLive ? storyBlocks($connect, $viewCat, $progress, $progress)
-                                      : storyBlocks($connect, $viewCat, 0, $progress);
+  list($main, $replies) = ($viewIsLive && $viewCat == $qLive) ? storyBlocks($connect, $viewCat, 0, 9999)
+                                      : ($viewIsLive ? storyBlocks($connect, $viewCat, $progress, $progress)
+                                      : storyBlocks($connect, $viewCat, 0, ($viewCat == $qCat ? 9999 : $progress)));
 
   $lastAnswered = -1; // index of the last main block that has a saved pick
   foreach ($main as $idx => $block) {
@@ -274,7 +284,7 @@ if ( isset($_POST["sentSupportJob"]) ){
     ?>
       <a href="story.php<?= $isCurrent ? '' : '?cat='.(int)$catId; ?>" class="<?= $classes; ?>">
         <?= htmlspecialchars($catTitle); ?>
-        <?php if ($isCurrent && $hasLive){ ?><span class="storyDot" title="In progress"></span><?php } ?>
+        <?php if (($isCurrent && $hasLive) || $catId == $qLive){ ?><span class="storyDot" title="<?= $catId == $qLive ? 'New chapter' : 'In progress'; ?>"></span><?php } ?>
       </a>
     <?php } ?>
   </nav>

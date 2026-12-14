@@ -871,7 +871,8 @@
     $rowStoryChoice = mysqli_fetch_assoc($resultStoryChoice);
 
     // only for the chapter the player is really in (a replayed or forged choice does nothing)
-    if ($rowStoryChoice && (int)$rowStoryChoice['Tier'] == currentStoryProgress($connect, $managerId)) {
+    $choiceQuestCat = $rowStoryChoice ? questChapterLive($connect, $managerId) : 0;
+    if ($rowStoryChoice && ((int)$rowStoryChoice['Tier'] == currentStoryProgress($connect, $managerId) || ($choiceQuestCat > 0 && (int)$rowStoryChoice['galaxystoryCat_ID'] == $choiceQuestCat))) {
       $choiceStoryId = (int)$rowStoryChoice['galaxystory_ID'];
       $skillId = (int)$rowStoryChoice['galaxyskill_ID'];
       $cardId = (int)$rowStoryChoice['galaxycard_ID'];
@@ -933,8 +934,12 @@
       $rowMore = mysqli_fetch_assoc($resultMore);
 
       if ($rowMore['n'] == 0) {
-        mysqli_query($connect, "UPDATE spiritmanager SET DateUpdated = now(), storyProgress = GREATEST(storyProgress, ".($choiceTier + 1).")
-                                WHERE SpiritManager_ID = $managerId;");
+        if ($choiceQuestCat > 0 && $choiceCat == $choiceQuestCat) {   // the Survey Quest chapter does not move storyProgress
+          stationAreaAdd($connect, $managerId, AREA_CLOCKDONE);
+        } else {
+          mysqli_query($connect, "UPDATE spiritmanager SET DateUpdated = now(), storyProgress = GREATEST(storyProgress, ".($choiceTier + 1).")
+                                  WHERE SpiritManager_ID = $managerId;");
+        }
       }
     }
 
@@ -975,7 +980,9 @@
     $resultFinish = mysqli_query($connect, "SELECT MAX(Tier) AS tier FROM galaxystory WHERE Active = 1 AND galaxystoryCat_ID = $finishCat");
     $rowFinish = mysqli_fetch_assoc($resultFinish);
 
-    if ($rowFinish && $rowFinish['tier'] !== null && (int)$rowFinish['tier'] == currentStoryProgress($connect, $managerId)) {
+    if ($finishCat > 0 && $finishCat == questChapterLive($connect, $managerId)) {
+      stationAreaAdd($connect, $managerId, AREA_CLOCKDONE);
+    } else if ($rowFinish && $rowFinish['tier'] !== null && (int)$rowFinish['tier'] == currentStoryProgress($connect, $managerId)) {
       mysqli_query($connect, "UPDATE spiritmanager SET DateUpdated = now(), storyProgress = GREATEST(storyProgress, ".((int)$rowFinish['tier'] + 1).")
                               WHERE SpiritManager_ID = $managerId;");
     }
@@ -1631,9 +1638,10 @@ document.addEventListener('DOMContentLoaded', function() {
   <?php } ?>
   <!--<a href="javascript:;" class="button1">Characters</a> -->
 
+  <?php $clock = starDateFormat(starDate($connect, (int)($managerId ?? 0))); ?>
   <div class="datetime-seg">
-    <div class="dt-time" id="dtTime">00:00</div>
-    <div class="dt-date" id="dtDate">53-3-03-01</div>
+    <div class="dt-time" id="dtTime"><?= $clock['time']; ?></div>
+    <div class="dt-date" id="dtDate"><?= $clock['date']; ?></div>
   </div>
 </div>
 
@@ -1666,7 +1674,7 @@ document.addEventListener('DOMContentLoaded', function() {
 <div class="menuDrawer" id="menuDrawer" aria-hidden="true">
   <div class="menuDrawerSheet" role="dialog" aria-label="Menu">
     <div class="menuDrawerHead"><span>Menu</span><button type="button" class="close-btn" id="menuDrawerClose" aria-label="Close">&times;</button></div>
-    <div class="menuDrawerClock"><span class="dt-time">00:00</span><span class="dt-date">53-3-03-01</span></div>
+    <div class="menuDrawerClock"><span class="dt-time"><?= $clock['time']; ?></span><span class="dt-date"><?= $clock['date']; ?></span></div>
     <div class="menuDrawerLinks">
       <?php foreach ($menuLinks as $link){ ?>
         <a href="<?= $link[1]; ?>" class="button1 <?= in_array($currentPage, $link[3]) ? 'active' : ''; ?> <?= $menuExtra[$link[0]] ?? ''; ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><?= $tabIcons[$link[0]] ?? '<circle cx="12" cy="12" r="3"/>'; ?></svg><?= $link[2]; ?></a>
