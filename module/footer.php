@@ -115,7 +115,6 @@
     </form>
     <div class="acctDone" id="acctDone" hidden>
       <div class="acctOk" id="acctOk"></div>
-      <p class="fbHint">Username: <b id="acctDoneName"></b></p>
       <button type="button" class="button1 small" id="acctClose">Close</button>
     </div>
   </div>
@@ -137,7 +136,7 @@
       fetch("", {method: "POST", body: fd, credentials: "same-origin"}).then(function(r){ return r.json(); }).then(function(res){
         save.classList.remove("disabled");
         if (!res.ok) { err.textContent = res.error || "Could not save."; err.hidden = false; return; }
-        ok.textContent = res.message; document.getElementById("acctDoneName").textContent = res.loginName;
+        ok.textContent = res.message;
         form.style.display = "none"; done.hidden = false;
         document.getElementById("acctCurRow").hidden = false;
         document.getElementById("acctNewLabel").textContent = "New password (leave empty to keep it)";

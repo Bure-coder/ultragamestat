@@ -4323,6 +4323,5 @@ body select.selOpen.selOpenUp:not([multiple]):not([size]):not(.catSelect){ borde
 .feedbackResult .acctForm .button1{ margin: 26px auto 0; }
 .acctDone{ display: flex; flex-direction: column; gap: 14px; padding: 4px 0 22px; text-align: center; }
 .acctDone[hidden]{ display: none; }
-.acctDone .fbHint b{ color: #fff; }
 .feedbackResult .acctDone .button1{ margin: 8px auto 0; }
 .acctDone{ padding-top: 18px; }
