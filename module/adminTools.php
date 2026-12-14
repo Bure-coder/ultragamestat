@@ -90,7 +90,7 @@ function adminConfig() {
       'galaxylootbox' => ['label' => 'Loot boxes', 'table' => 'galaxylootbox', 'pk' => 'galaxylootbox_ID', 'order' => 'galaxylootbox_ID', 'search' => ['Name'],
         'list' => ['galaxylootbox_ID', 'Name', 'galaxylootboxCat_ID', 'nbHour', 'lootAmount', 'galaxytokentype_ID', 'hidden', 'Active'],
         'fields' => ['Name' => admF('Name'), 'Abrv' => admF('Abbreviation'), 'galaxylootboxCat_ID' => admF('Category', 'select', ['opts' => [1 => 'Card shards', 2 => 'XP & tokens', 3 => 'Credits', 4 => 'Tokens'], 'required' => true, 'default' => 1]), 'tierLevel' => admF('Tier', 'int', ['default' => 1]),
-                     'nbHour' => admF('Time', 'int', ['default' => 6]), 'lootAmount' => admF('Loot amount', 'int', ['default' => 1]), 'minCredit' => admF('Min credits', 'int'), 'maxCredit' => admF('Max credits', 'int'),
+                     'nbHour' => admF('Time', 'int', ['default' => 6, 'suffix' => 'h', 'hint' => 'Hours between claims']), 'lootAmount' => admF('Loot amount', 'int', ['default' => 1]), 'minCredit' => admF('Min credits', 'int'), 'maxCredit' => admF('Max credits', 'int'),
                      'galaxytokentype_ID' => admF('Token type', 'select', $token), 'hidden' => admF('Hidden (setting only)', 'bool'), 'Active' => admF('Active', 'bool', ['default' => 1])]],
       'galaxytokentype' => ['label' => 'Special tokens', 'table' => 'galaxytokentype', 'pk' => 'galaxytokentype_ID', 'order' => 'galaxytokentype_ID', 'search' => ['Name'],
         'list' => ['galaxytokentype_ID', 'Name', 'active'],
@@ -397,7 +397,7 @@ function adminFormHtml($connect, $cfg, $key, $row, $hidden) {
     $html .= '<label class="admField'.($spec['type'] == 'textarea' ? ' wide' : '').'"><span>'.$h($spec['label']).'</span>';
     if ($spec['type'] == 'bool') { $html .= '<input type="checkbox" name="f['.$h($col).']" value="1"'.($val ? ' checked' : '').'>'; }
     elseif ($spec['type'] == 'textarea') { $html .= '<textarea name="f['.$h($col).']" rows="4">'.$h($val).'</textarea>'; }
-    elseif ($spec['type'] == 'int') { $html .= '<input type="number" name="f['.$h($col).']" value="'.$h($val).'">'; }
+    elseif ($spec['type'] == 'int') { $html .= '<input type="number" name="f['.$h($col).']" value="'.$h($val).'">'.(isset($spec['hint']) ? '<small class="admHint">'.$h($spec['hint']).'</small>' : ''); }
     elseif ($spec['type'] == 'readonly') { $html .= '<input type="text" value="'.$h($val).'" readonly>'; }
     elseif ($spec['type'] == 'video') {
       $vid = adminYoutubeId($val);
@@ -590,7 +590,7 @@ function adminEditorHtml($connect, $key, $cfg) {
     if ($spec && $spec['type'] == 'video') { $vid = adminYoutubeId($val); return $vid === '' ? '' : '<a href="https://www.youtube.com/watch?v='.$h($vid).'" target="_blank" rel="noopener" class="admVideo" title="Open the video">&#9654; Video</a>'; }
     if ($spec && $spec['type'] == 'select') { $o = adminOptions($connect, $spec); return (int)$val === 0 ? '' : (isset($o[$val]) ? $h($o[$val]) : $h($val)); }
     $t = (string)$val;
-    return $h(mb_strlen($t) > 40 ? mb_substr($t, 0, 40).'…' : $t);
+    return $h(mb_strlen($t) > 40 ? mb_substr($t, 0, 40).'…' : $t).(($spec && isset($spec['suffix']) && $t !== '') ? $h($spec['suffix']) : '');   // a unit after the value, e.g. 24h
   };
   $nv = count($valCols);
   $cells = function($vals) use ($nv) {   // the value cells of a row, one per column even when empty so that the columns line up
