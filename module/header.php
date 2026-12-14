@@ -1596,6 +1596,7 @@ document.addEventListener('DOMContentLoaded', function() {
       byName.hidden = useId; byId.hidden = !useId; nameBox.disabled = passBox.disabled = useId; idBox.disabled = !useId;
       nameBox.required = passBox.required = !useId; idBox.required = useId;
       sw.textContent = useId ? "Use username and password" : "Use a tester ID instead";
+      var oldError = win.querySelector(".loginError"); if (oldError) oldError.hidden = true;   // the message belongs to the other way of logging in
       (useId ? idBox : nameBox).focus();
     }
     sw.addEventListener("click", function(){ showMode(!byName.hidden); });

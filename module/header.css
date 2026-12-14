@@ -4303,3 +4303,14 @@ body select.selOpen.selOpenUp:not([multiple]):not([size]):not(.catSelect){ borde
 .acctForm input:focus{ border-color: #fff; color: #fff; outline: none; }
 .acctForm{ display: flex; flex-direction: column; gap: 12px; }
 .acctForm .button1{ align-self: center; margin-top: 4px; }
+
+/* Login popup: both fields identical, more air between the rows */
+.loginByName, .loginById{ gap: 12px; }
+.loginForm{ gap: 0; }
+.loginForm input{ background: #000; border: 1px solid #98e7e4; border-radius: 6px; box-shadow: none; box-sizing: border-box; color: #98e7e4; font-family: inherit; font-size: 14px; height: 36px; padding: 0 12px; width: 100%; }
+.loginForm input::placeholder{ color: #7fb9b7; }
+.loginForm input:focus{ border-color: #fff; box-shadow: none; color: #fff; outline: none; }
+.loginForm .loginError{ margin-top: 12px; }
+.loginForm .button1{ margin-top: 18px; }
+.loginForm .loginSwitch{ align-self: center; margin-top: 14px; }
+.loginError[hidden]{ display: none; }
