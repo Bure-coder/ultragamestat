@@ -4339,3 +4339,10 @@ body select.selOpen.selOpenUp:not([multiple]):not([size]):not(.catSelect){ borde
 .admVideo:hover{ color: #fff; text-decoration: underline; }
 .statsMain select:not([multiple]):not([size]){ box-sizing: border-box; font-size: 14px; height: 32px; }
 @media (max-width: 560px){ .admTabs{ flex-wrap: nowrap; overflow-x: auto; } .admTabs a{ flex: 0 0 auto; font-size: 11px; letter-spacing: 1px; padding: 8px 9px; white-space: nowrap; } }
+/* Admin list bars on a phone: search on its own row, Filter and + Add side by side, nothing past the screen edge */
+@media (max-width: 480px){
+  .admBar .admField{ flex: 1 1 100%; min-width: 0; }
+  .admBar .admField input, .admBar .admField select{ width: 100%; }
+  .adminForm .button1{ box-sizing: border-box; max-width: 100%; }
+  .admBar .button1{ flex: 1 1 calc(50% - 6px); text-align: center; width: auto; }
+}
