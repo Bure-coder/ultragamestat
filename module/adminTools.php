@@ -27,10 +27,10 @@ function adminConfig() {
         'fields' => ['Title' => admF('Title'), 'tierLevel' => admF('Tier', 'int', ['default' => 1]), 'active' => admF('Active', 'bool', ['default' => 1])]],
       'surveychoice' => ['label' => 'Choices', 'table' => 'surveychoice', 'pk' => 'surveyChoice_ID', 'order' => 'surveyChoice_ID', 'search' => ['Title'], 'delete' => true,
         'group' => 'survey_ID', 'groupTable' => ['survey', 'survey_ID', 'Title', 'survey'],
-        'list' => ['surveyChoice_ID', 'Title', 'survey_ID', 'nbPoint', 'rank'], 'filter' => 'survey_ID',
+        'list' => ['surveyChoice_ID', 'Title', 'survey_ID', 'nbPoint', 'rank', 'youtubeId'], 'filter' => 'survey_ID',
         'fields' => ['survey_ID' => admF('Survey', 'select', admLookup('survey', 'survey_ID', 'Title')), 'Title' => admF('Title'), 'nbPoint' => admF('Points', 'int'), 'rank' => admF('Rank', 'int'),
                      'series_ID' => admF('Series id', 'int'), 'galaxycard_ID' => admF('Card', 'select', $card), 'npcImg_ID' => admF('NPC image id', 'int'),
-                     'externalImg' => admF('External image'), 'externalLink' => admF('External link'), 'youtubeId' => admF('YouTube video id')]],
+                     'externalImg' => admF('External image'), 'externalLink' => admF('External link'), 'youtubeId' => admF('YouTube video link', 'video')]],
       'galaxytree' => ['label' => 'Ranking tree', 'table' => 'galaxytree', 'pk' => 'galaxytree_ID', 'order' => 'galaxytreeParent_ID, lstOrder', 'search' => ['title'], 'tree' => 'galaxytreeParent_ID',
         'list' => ['galaxytree_ID', 'title', 'galaxytreeParent_ID', 'lstOrder', 'tierLevel', 'survey_ID', 'active'],
         'fields' => ['title' => admF('Title'), 'galaxytreeParent_ID' => admF('Parent node', 'select', admLookup('galaxytree', 'galaxytree_ID', 'title')), 'lstOrder' => admF('Order', 'int', ['default' => 999]), 'tierLevel' => admF('Tier', 'int', ['default' => 1]),
@@ -117,8 +117,39 @@ function adminConfig() {
     ]],
   ];
   $c = ['players' => $c['players']] + $c;   // the player manager is the first section
+
+  // Editors that share one entry of the side menu: the first one is the menu link (navLabel), all of them show as tabs on top of the editor.
+  // Every editor keeps its own key and address (admin.php?e=...), only the menu is shorter.
+  $tabGroups = [
+    'survey'           => ['Surveys', ['surveychoice', 'surveycat']],
+    'requests'         => ['Requests & feedback', ['feedback']],
+    'galaxycard'       => ['Cards', ['galaxycardset']],
+    'galaxystorycat'   => ['Story', ['galaxystory', 'galaxystorychoice']],
+    'galaxyactivity'   => ['Activities', ['galaxyactivitystep']],
+    'galaxylootbox'    => ['Loot & tokens', ['galaxytokentype', 'galaxysummontype']],
+  ];
+  foreach ($c as $sk => $sec) {
+    foreach ($tabGroups as $parent => $g) {
+      if (!isset($sec['items'][$parent])) { continue; }
+      $c[$sk]['items'][$parent]['navLabel'] = $g[0];
+      $c[$sk]['items'][$parent]['tabs'] = array_merge([$parent], $g[1]);
+      foreach ($g[1] as $child) { if (isset($c[$sk]['items'][$child])) { $c[$sk]['items'][$child]['tabOf'] = $parent; } }
+    }
+  }
   return $c;
 
+}
+
+// The id of a YouTube video from what was pasted: a watch / youtu.be / shorts / embed / live link or the bare id. '' when it is none of those.
+function adminYoutubeId($text) {
+  $t = trim((string)$text);
+  if ($t === '') { return ''; }
+  if (preg_match('/^[A-Za-z0-9_-]{11}$/', $t)) { return $t; }
+  if (!preg_match('#^(?:https?://)?(?:www\.|m\.|music\.)?(youtube\.com|youtu\.be|youtube-nocookie\.com)(/[^\s]*)?$#i', $t, $m)) { return ''; }
+  $host = strtolower($m[1]); $rest = $m[2] ?? '';
+  if ($host === 'youtu.be') { return preg_match('#^/([A-Za-z0-9_-]{11})(?:[/?&\#]|$)#', $rest, $x) ? $x[1] : ''; }
+  if (preg_match('#^/(?:shorts|embed|live|v)/([A-Za-z0-9_-]{11})(?:[/?&\#]|$)#', $rest, $x)) { return $x[1]; }
+  return preg_match('#[?&]v=([A-Za-z0-9_-]{11})(?:[&\#]|$)#', $rest, $x) ? $x[1] : '';
 }
 
 function adminCsrf() {
@@ -271,7 +302,12 @@ function adminHandle($connect) {
     foreach ($cfg['fields'] as $col => $spec) {
       if ($spec['type'] == 'readonly') { continue; }
       $raw = $_POST['f'][$col] ?? '';
-      if ($spec['type'] == 'bool') { $vals[$col] = isset($_POST['f'][$col]) ? '1' : '0'; }
+      if ($spec['type'] == 'video') {   // a pasted link is stored as the video id; empty clears it
+        $vid = adminYoutubeId($raw);
+        if (trim((string)$raw) !== '' && $vid === '') { adminToast('Not saved: that is not a YouTube link.'); header('Location: '.$back.(($id ?? 0) > 0 ? '&edit='.(int)$id : '')); exit; }
+        $vals[$col] = $vid === '' ? 'NULL' : "'".mysqli_real_escape_string($connect, $vid)."'";
+      }
+      elseif ($spec['type'] == 'bool') { $vals[$col] = isset($_POST['f'][$col]) ? '1' : '0'; }
       elseif ($spec['type'] == 'int' || ($spec['type'] == 'select' && !isset($spec['opts']))) { $vals[$col] = (string)(int)$raw; }
       else { $vals[$col] = "'".mysqli_real_escape_string($connect, (string)$raw)."'"; }
     }
@@ -326,10 +362,30 @@ function adminMenuHtml($current) {
   foreach (adminSections() as $sec) {
     $html .= '<div class="admNavGroup">'.htmlspecialchars($sec['title']).'</div>';
     foreach ($sec['items'] as $key => $it) {
-      $html .= '<a href="'.adminBackUrl($key).'"'.($key === $current ? ' class="active"' : '').'>'.htmlspecialchars($it['label']).'</a>';
+      if (!empty($it['tabOf'])) { continue; }   // shown as a tab of its group
+      $active = ($key === $current) || (!empty($it['tabs']) && in_array($current, $it['tabs'], true));
+      $html .= '<a href="'.adminBackUrl($key).'"'.($active ? ' class="active"' : '').'>'.htmlspecialchars($it['navLabel'] ?? $it['label']).'</a>';
     }
   }
   return $html.'</nav>';
+}
+
+// Tabs on top of an editor that shares its menu entry with others (see $tabGroups in adminConfig())
+function adminTabsHtml($key) {
+  $found = adminFindEditor($key);
+  if (!$found) { return ''; }
+  $it = $found[1];
+  $parent = $it['tabOf'] ?? (!empty($it['tabs']) ? $key : '');
+  if ($parent === '') { return ''; }
+  $pf = adminFindEditor($parent);
+  if (!$pf || empty($pf[1]['tabs'])) { return ''; }
+  $html = '<div class="admTabs" role="tablist">';
+  foreach ($pf[1]['tabs'] as $tk) {
+    $tf = adminFindEditor($tk);
+    if (!$tf) { continue; }
+    $html .= '<a href="'.adminBackUrl($tk).'" role="tab"'.($tk === $key ? ' class="active" aria-selected="true"' : '').'>'.htmlspecialchars($tf[1]['label']).'</a>';
+  }
+  return $html.'</div>';
 }
 
 function adminFormHtml($connect, $cfg, $key, $row, $hidden) {
@@ -343,6 +399,11 @@ function adminFormHtml($connect, $cfg, $key, $row, $hidden) {
     elseif ($spec['type'] == 'textarea') { $html .= '<textarea name="f['.$h($col).']" rows="4">'.$h($val).'</textarea>'; }
     elseif ($spec['type'] == 'int') { $html .= '<input type="number" name="f['.$h($col).']" value="'.$h($val).'">'; }
     elseif ($spec['type'] == 'readonly') { $html .= '<input type="text" value="'.$h($val).'" readonly>'; }
+    elseif ($spec['type'] == 'video') {
+      $vid = adminYoutubeId($val);
+      $html .= '<input type="text" name="f['.$h($col).']" value="'.($vid !== '' ? $h('https://youtu.be/'.$vid) : '').'" placeholder="Paste a YouTube link" autocomplete="off" spellcheck="false">'
+             .($vid !== '' ? '<small class="admHint"><a href="https://www.youtube.com/watch?v='.$h($vid).'" target="_blank" rel="noopener">Open the video</a> to check it</small>' : '<small class="admHint">Any YouTube link (watch, youtu.be, shorts). Empty = no video.</small>');
+    }
     elseif ($spec['type'] == 'select') {
       $isParent = (stripos($col, 'parent') !== false);   // a parent column: no "none" wording of a normal list, a row is never its own parent
       $html .= '<select name="f['.$h($col).']"><option value="0">'.($isParent ? '- none (top level) -' : '- none -').'</option>';
@@ -447,8 +508,8 @@ function adminFeedbackHtml($connect) {
 }
 
 function adminEditorHtml($connect, $key, $cfg) {
-  if (($cfg['custom'] ?? '') == 'requests') { return adminRequestsHtml($connect); }
-  if (($cfg['custom'] ?? '') == 'feedback') { return adminFeedbackHtml($connect); }
+  if (($cfg['custom'] ?? '') == 'requests') { return adminTabsHtml($key).adminRequestsHtml($connect); }
+  if (($cfg['custom'] ?? '') == 'feedback') { return adminTabsHtml($key).adminFeedbackHtml($connect); }
   $h = function($s) { return htmlspecialchars((string)$s, ENT_QUOTES); };
   $q = trim((string)($_GET['q'] ?? ''));
   $fv = (isset($_GET['fv']) && $_GET['fv'] !== '') ? (int)$_GET['fv'] : '';
@@ -466,7 +527,7 @@ function adminEditorHtml($connect, $key, $cfg) {
   if (!empty($cfg['filter']) && $fv !== '') { $where[] = "`{$cfg['filter']}` = $fv"; }
   $wsql = $where ? ' WHERE '.implode(' AND ', $where) : '';
 
-  $html = '<h2>'.$h($cfg['label']).'</h2>';
+  $html = adminTabsHtml($key).'<h2>'.$h($cfg['label']).'</h2>';
 
   // the row being edited, or a new one
   if (isset($_GET['edit'])) {
@@ -526,6 +587,7 @@ function adminEditorHtml($connect, $key, $cfg) {
   $value = function($c, $val) use ($connect, $cfg, $h) {   // compact text of a cell, '' when there is nothing to show
     $spec = $cfg['fields'][$c] ?? null;
     if ($spec && $spec['type'] == 'bool') { return $val ? 'Yes' : ''; }
+    if ($spec && $spec['type'] == 'video') { $vid = adminYoutubeId($val); return $vid === '' ? '' : '<a href="https://www.youtube.com/watch?v='.$h($vid).'" target="_blank" rel="noopener" class="admVideo" title="Open the video">&#9654; Video</a>'; }
     if ($spec && $spec['type'] == 'select') { $o = adminOptions($connect, $spec); return (int)$val === 0 ? '' : (isset($o[$val]) ? $h($o[$val]) : $h($val)); }
     $t = (string)$val;
     return $h(mb_strlen($t) > 40 ? mb_substr($t, 0, 40).'…' : $t);
