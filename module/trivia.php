@@ -42,10 +42,10 @@ function triviaRun($connect, $managerId, $stepId) {
 }
 
 // A question for this ladder step: unseen by the player (all runs), closest tier first. Returns the survey id, 0 when there is none.
-function triviaPickQuestion($connect, $managerId, $catId, $ladderStep) {
+function triviaPickQuestion($connect, $managerId, $catId, $ladderStep, $excludeSurveyId = 0) {   // $excludeSurveyId: the question just answered (not saved as a round yet)
   foreach ([true, false] as $unseenOnly) {   // second try: allow questions already asked
     $r = mysqli_query($connect, "SELECT s.survey_ID FROM survey s
-        WHERE s.active = 1 AND s.surveyCat_ID = ".(int)$catId." AND TRIM(s.trueAnswer) <> ''
+        WHERE s.active = 1 AND s.surveyCat_ID = ".(int)$catId." AND s.survey_ID <> ".(int)$excludeSurveyId." AND TRIM(s.trueAnswer) <> ''
           AND (SELECT COUNT(*) FROM surveychoice sc WHERE sc.survey_ID = s.survey_ID AND LOWER(TRIM(sc.Title)) <> LOWER(TRIM(s.trueAnswer))) >= 1
           ".($unseenOnly ? "AND NOT EXISTS (SELECT 1 FROM gtriviaround tr WHERE tr.survey_ID = s.survey_ID AND tr.spiritmanager_ID = ".(int)$managerId.")" : "")."
         ORDER BY ABS(s.tierLevel - ".(int)$ladderStep."), RAND() LIMIT 1");
@@ -122,7 +122,7 @@ function triviaAnswer($connect, $managerId, $stepId, $runId, $answer) {
   if ($correct && $ladder > TRIVIA_STEPS) { $status = 2; }
   elseif (!$correct && $lives <= 0) { $status = 3; }
   else {
-    $next = triviaPickQuestion($connect, $managerId, (int)$step['surveyCat_ID'], $ladder);
+    $next = triviaPickQuestion($connect, $managerId, (int)$step['surveyCat_ID'], $ladder, $surveyId);
     if ($next < 1) { $status = $correct ? 2 : 3; }   // out of questions: the run ends
   }
 

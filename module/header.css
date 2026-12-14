@@ -4346,4 +4346,3 @@ body select.selOpen.selOpenUp:not([multiple]):not([size]):not(.catSelect){ borde
   .adminForm .button1{ box-sizing: border-box; max-width: 100%; }
   .admBar .button1{ flex: 1 1 calc(50% - 6px); text-align: center; width: auto; }
 }
-.admField .admHint{ margin-bottom: 10px; }
