@@ -11,15 +11,20 @@
     if(cur){ cur.classList.remove('selOpen'); cur = null; }
   }
 
+  var MAX_H = 340;   // a long list scrolls inside this height
+
   function place(){
     if(!list || !cur) return;
-    var r = cur.getBoundingClientRect(), h = list.offsetHeight, below = window.innerHeight - r.bottom, up = below < h && r.top > below;
+    var r = cur.getBoundingClientRect();
+    list.style.maxHeight = MAX_H + 'px';           // measure the list with its height already capped, never its full length
+    var h = list.offsetHeight, below = window.innerHeight - r.bottom, above = r.top, up = below < h && above > below;
+    list.style.maxHeight = Math.max(120, Math.min(MAX_H, (up ? above : below) - 12)) + 'px';
+    h = list.offsetHeight;
     list.style.left = (r.left + window.scrollX) + 'px';
     list.style.width = r.width + 'px';
     list.classList.toggle('selUp', up);
     cur.classList.toggle('selOpenUp', up);
     list.style.top = (up ? r.top - h : r.bottom) + window.scrollY + 'px';
-    list.style.maxHeight = Math.max(120, (up ? r.top : below) - 12) + 'px';
   }
 
   function choose(s, i){

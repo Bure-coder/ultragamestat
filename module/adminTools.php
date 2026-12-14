@@ -20,7 +20,7 @@ function adminConfig() {
     'surveys' => ['title' => 'Surveys & rankings', 'items' => [
       'survey' => ['label' => 'Surveys / rankings', 'table' => 'survey', 'pk' => 'survey_ID', 'order' => 'survey_ID', 'search' => ['Title', 'Question'], 'tree' => 'surveyParent_ID',
         'list' => ['survey_ID', 'Title', 'surveyCat_ID', 'surveyType_ID', 'tierLevel', 'active'], 'filter' => 'surveyCat_ID',
-        'fields' => ['Title' => admF('Title'), 'Question' => admF('Question'), 'surveyCat_ID' => admF('Category', 'select', $cat), 'surveyType_ID' => admF('Type id', 'int'),
+        'fields' => ['Title' => admF('Title'), 'Question' => admF('Question'), 'surveyCat_ID' => admF('Category', 'select', $cat), 'surveyType_ID' => admF('Type', 'select', ['opts' => [1 => 'Survey', 2 => 'Ranking'], 'required' => true, 'default' => 1]),
                      'surveyParent_ID' => admF('Parent survey', 'select', admLookup('survey', 'survey_ID', 'Title')), 'tierLevel' => admF('Tier', 'int', ['default' => 1]), 'trueAnswer' => admF('True answer'), 'active' => admF('Active', 'bool', ['default' => 1])]],
       'surveycat' => ['label' => 'Categories', 'table' => 'surveycat', 'pk' => 'surveyCat_ID', 'order' => 'tierLevel, surveyCat_ID', 'search' => ['Title'],
         'list' => ['surveyCat_ID', 'Title', 'tierLevel', 'active'],
@@ -29,12 +29,12 @@ function adminConfig() {
         'group' => 'survey_ID', 'groupTable' => ['survey', 'survey_ID', 'Title', 'survey'],
         'list' => ['surveyChoice_ID', 'Title', 'survey_ID', 'nbPoint', 'rank', 'youtubeId'], 'filter' => 'survey_ID',
         'fields' => ['survey_ID' => admF('Survey', 'select', admLookup('survey', 'survey_ID', 'Title')), 'Title' => admF('Title'), 'nbPoint' => admF('Points', 'int'), 'rank' => admF('Rank', 'int'),
-                     'series_ID' => admF('Series id', 'int'), 'galaxycard_ID' => admF('Card', 'select', $card), 'npcImg_ID' => admF('NPC image id', 'int'),
+                     'series_ID' => admF('Series', 'select', admLookup('series', 'SERIES_ID', 'Name')), 'galaxycard_ID' => admF('Card', 'select', $card), 'npcImg_ID' => admF('NPC image', 'select', admLookup('galaxynpc', 'galaxynpc_ID', 'npcName')),
                      'externalImg' => admF('External image'), 'externalLink' => admF('External link'), 'youtubeId' => admF('YouTube video link', 'video')]],
       'galaxytree' => ['label' => 'Ranking tree', 'table' => 'galaxytree', 'pk' => 'galaxytree_ID', 'order' => 'galaxytreeParent_ID, lstOrder', 'search' => ['title'], 'tree' => 'galaxytreeParent_ID',
         'list' => ['galaxytree_ID', 'title', 'galaxytreeParent_ID', 'lstOrder', 'tierLevel', 'survey_ID', 'active'],
         'fields' => ['title' => admF('Title'), 'galaxytreeParent_ID' => admF('Parent node', 'select', admLookup('galaxytree', 'galaxytree_ID', 'title')), 'lstOrder' => admF('Order', 'int', ['default' => 999]), 'tierLevel' => admF('Tier', 'int', ['default' => 1]),
-                     'survey_ID' => admF('Survey', 'select', admLookup('survey', 'survey_ID', 'Title')), 'surveyRank_ID' => admF('Ranking survey id', 'int'), 'active' => admF('Active', 'bool', ['default' => 1])]],
+                     'survey_ID' => admF('Survey', 'select', admLookup('survey', 'survey_ID', 'Title')), 'surveyRank_ID' => admF('Ranking survey', 'select', admLookup('survey', 'survey_ID', 'Title')), 'active' => admF('Active', 'bool', ['default' => 1])]],
       'requests' => ['label' => 'Request processing', 'custom' => 'requests'],
       'feedback' => ['label' => 'Player feedback', 'custom' => 'feedback'],
     ]],
@@ -79,7 +79,7 @@ function adminConfig() {
       'galaxyactivitystep' => ['label' => 'Activity steps', 'table' => 'galaxyactivitystep', 'pk' => 'galaxyactivitystep_ID', 'order' => 'galaxyactivity_ID, listOrder', 'search' => ['title', 'descr'],
         'list' => ['galaxyactivitystep_ID', 'title', 'galaxyactivity_ID', 'listOrder', 'minProgress', 'maxProgress', 'Active'], 'filter' => 'galaxyactivity_ID',
         'fields' => ['galaxyactivity_ID' => admF('Activity', 'select', admLookup('galaxyactivity', 'galaxyactivity_ID', 'title')), 'title' => admF('Title'), 'descr' => admF('Description', 'textarea'),
-                     'surveyCat_ID' => admF('Survey category', 'select', $cat), 'surveyType_ID' => admF('Survey type id', 'int'), 'listOrder' => admF('Order', 'int', ['default' => 1]), 'tierLevel' => admF('Tier', 'int', ['default' => 1]),
+                     'surveyCat_ID' => admF('Survey category', 'select', $cat), 'surveyType_ID' => admF('Survey type', 'select', ['opts' => [1 => 'Survey', 2 => 'Ranking'], 'required' => true, 'default' => 1]), 'listOrder' => admF('Order', 'int', ['default' => 1]), 'tierLevel' => admF('Tier', 'int', ['default' => 1]),
                      'minProgress' => admF('Min story progress', 'int'), 'maxProgress' => admF('Max story progress', 'int', ['default' => 99]), 'Active' => admF('Active', 'bool', ['default' => 1])]],
       'galaxyjob' => ['label' => 'Jobs', 'table' => 'galaxyjob', 'pk' => 'galaxyJob_ID', 'order' => 'galaxyJob_ID', 'search' => ['Name', 'descr'], 'tree' => 'Parent_ID',
         'list' => ['galaxyJob_ID', 'Name', 'Abrv', 'tierLevel', 'Parent_ID', 'galaxyworld_ID', 'Active'],
@@ -89,7 +89,7 @@ function adminConfig() {
     'economy' => ['title' => 'Loot, tokens & summons', 'items' => [
       'galaxylootbox' => ['label' => 'Loot boxes', 'table' => 'galaxylootbox', 'pk' => 'galaxylootbox_ID', 'order' => 'galaxylootbox_ID', 'search' => ['Name'],
         'list' => ['galaxylootbox_ID', 'Name', 'galaxylootboxCat_ID', 'nbHour', 'lootAmount', 'galaxytokentype_ID', 'hidden', 'Active'],
-        'fields' => ['Name' => admF('Name'), 'Abrv' => admF('Abbreviation'), 'galaxylootboxCat_ID' => admF('Category id', 'int', ['default' => 1]), 'tierLevel' => admF('Tier', 'int', ['default' => 1]),
+        'fields' => ['Name' => admF('Name'), 'Abrv' => admF('Abbreviation'), 'galaxylootboxCat_ID' => admF('Category', 'select', ['opts' => [1 => 'Card shard box', 2 => 'XP & token box', 3 => 'Credit box', 4 => 'Special token box'], 'required' => true, 'default' => 1]), 'tierLevel' => admF('Tier', 'int', ['default' => 1]),
                      'nbHour' => admF('Hours between claims', 'int', ['default' => 6]), 'lootAmount' => admF('Loot amount', 'int', ['default' => 1]), 'minCredit' => admF('Min credits', 'int'), 'maxCredit' => admF('Max credits', 'int'),
                      'galaxytokentype_ID' => admF('Token type', 'select', $token), 'hidden' => admF('Hidden (setting only)', 'bool'), 'Active' => admF('Active', 'bool', ['default' => 1])]],
       'galaxytokentype' => ['label' => 'Special tokens', 'table' => 'galaxytokentype', 'pk' => 'galaxytokentype_ID', 'order' => 'galaxytokentype_ID', 'search' => ['Name'],
@@ -104,7 +104,7 @@ function adminConfig() {
       'gsummon' => ['label' => 'Player summons', 'table' => 'gsummon', 'pk' => 'gsummon_ID', 'order' => 'gsummon_ID DESC', 'delete' => true, 'search' => [],
         'list' => ['gsummon_ID', 'spiritmanager_ID', 'galaxycard_ID', 'Qty', 'totalClaim', 'nbSummoned'], 'filter' => 'spiritmanager_ID',
         'fields' => ['spiritmanager_ID' => admF('Player', 'select', admLookup('spiritmanager', 'SpiritManager_ID', 'ManagerName')), 'galaxycard_ID' => admF('Card', 'select', $card),
-                     'galaxySummonType_ID' => admF('Summon type id', 'int', ['default' => 1]), 'Qty' => admF('Summons waiting', 'int'), 'totalClaim' => admF('Total claimed', 'int'), 'nbSummoned' => admF('Already summoned', 'int'),
+                     'galaxySummonType_ID' => admF('Summon type', 'select', admLookup('galaxysummontype', 'galaxySummonType_ID', 'Name') + ['required' => true, 'default' => 1]), 'Qty' => admF('Summons waiting', 'int'), 'totalClaim' => admF('Total claimed', 'int'), 'nbSummoned' => admF('Already summoned', 'int'),
                      'pending' => admF('Pending notice', 'bool')]],
     ]],
     'players' => ['title' => 'Players', 'super' => true, 'items' => [
@@ -308,7 +308,7 @@ function adminHandle($connect) {
         $vals[$col] = $vid === '' ? 'NULL' : "'".mysqli_real_escape_string($connect, $vid)."'";
       }
       elseif ($spec['type'] == 'bool') { $vals[$col] = isset($_POST['f'][$col]) ? '1' : '0'; }
-      elseif ($spec['type'] == 'int' || ($spec['type'] == 'select' && !isset($spec['opts']))) { $vals[$col] = (string)(int)$raw; }
+      elseif ($spec['type'] == 'int' || $spec['type'] == 'select') { $vals[$col] = (string)(int)$raw; }
       else { $vals[$col] = "'".mysqli_real_escape_string($connect, (string)$raw)."'"; }
     }
     if (!$vals) { header('Location: '.$back); exit; }
@@ -406,7 +406,7 @@ function adminFormHtml($connect, $cfg, $key, $row, $hidden) {
     }
     elseif ($spec['type'] == 'select') {
       $isParent = (stripos($col, 'parent') !== false);   // a parent column: no "none" wording of a normal list, a row is never its own parent
-      $html .= '<select name="f['.$h($col).']"><option value="0">'.($isParent ? '- none (top level) -' : '- none -').'</option>';
+      $html .= '<select name="f['.$h($col).']">'.(empty($spec['required']) ? '<option value="0">'.($isParent ? '- none (top level) -' : '- none -').'</option>' : '');
       foreach (adminOptions($connect, $spec) as $k => $l) {
         if ($isParent && (int)$k === $id) { continue; }
         $html .= '<option value="'.$h($k).'"'.((string)$k === (string)$val ? ' selected' : '').'>'.$h($l).(($isParent && !empty($cfg['noIds'])) ? '' : ' ('.$h($k).')').'</option>';
