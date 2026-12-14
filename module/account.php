@@ -112,7 +112,7 @@ function accountHandle($connect) {
   } catch (mysqli_sql_exception $e) {   // PHP 8.1+ throws on a duplicate key
     accountJson(false, $e->getCode() == 1062 ? 'That username is already taken.' : 'Could not save.');
   }
-  accountJson(true, '', ['loginName' => $name, 'message' => 'Saved. You can now log in with your username and password.']);
+  accountJson(true, '', ['loginName' => $name, 'message' => 'Saved. Next time, tap Log in and enter your username and password. Your ID link still works too.']);
 }
 
 // Admin reset (super admin, Admin > Players): sets a random temporary password and returns it, to give to the player who then changes it

@@ -4317,3 +4317,7 @@ body select.selOpen.selOpenUp:not([multiple]):not([size]):not(.catSelect){ borde
 .acctForm{ padding-bottom: 22px; }
 .acctForm .button1{ margin-top: 12px; }
 .acctForm .fbHint{ margin-bottom: 6px; }
+.acctForm .button1{ margin-top: 26px; }
+.acctOk{ background: rgba(140,240,168,.10); border-left: 3px solid #8cf0a8; line-height: 1.45; padding: 10px 12px; text-align: left; }
+.acctForm .fbError{ margin-top: 0; }
+.feedbackResult .acctForm .button1{ margin: 26px auto 0; }
