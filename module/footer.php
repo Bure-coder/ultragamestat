@@ -127,6 +127,8 @@
         done = document.getElementById("acctDone");
     // opening the popup shows the form again, after a save it only shows the result (until the popup is opened again)
     open.addEventListener("click", function(){ done.hidden = true; form.style.display = ""; err.hidden = true; win.style.display = "block"; });
+    // the "Set a username and password" notice of the bell links here
+    if (/[?&]openAccount=1/.test(location.search)) { open.click(); history.replaceState(null, "", location.pathname + location.search.replace(/[?&]openAccount=1/, "").replace(/^&/, "?")); }
     document.getElementById("acctClose").addEventListener("click", function(){ win.style.display = "none"; });
     win.addEventListener("click", function(e){ if (e.target === win || e.target.closest(".close-btn")) win.style.display = "none"; });
     document.addEventListener("keydown", function(e){ if (e.key === "Escape") win.style.display = "none"; });

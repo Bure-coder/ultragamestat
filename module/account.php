@@ -112,6 +112,7 @@ function accountHandle($connect) {
   } catch (mysqli_sql_exception $e) {   // PHP 8.1+ throws on a duplicate key
     accountJson(false, $e->getCode() == 1062 ? 'That username is already taken.' : 'Could not save.');
   }
+  if (playerNoticeReady($connect)) { mysqli_query($connect, "DELETE FROM playernotice WHERE spiritmanager_ID = $id AND kind = 'account'"); }
   accountJson(true, '', ['loginName' => $name, 'message' => 'Saved. Next time, tap Log in and enter your username and password. Your ID link still works too.']);
 }
 
@@ -123,4 +124,18 @@ function accountAdminReset($connect, $playerId) {
   for ($i = 0; $i < 12; $i++) { $pass .= $alphabet[random_int(0, strlen($alphabet) - 1)]; }
   mysqli_query($connect, "UPDATE spiritmanager SET passwordHash = '".mysqli_real_escape_string($connect, password_hash($pass, PASSWORD_DEFAULT))."' WHERE SpiritManager_ID = ".(int)$playerId);
   return mysqli_affected_rows($connect) > 0 ? $pass : null;
+}
+
+// Notice in the bell of the header for a player who has no password yet: tapping it opens the Account popup (?openAccount=1, see module/footer.php).
+// Added once per player (kind 'account'); it is removed when the player saves the account.
+function accountNoticeEnsure($connect, $managerId) {
+  $managerId = (int)$managerId;
+  if ($managerId <= 0 || !accountReady($connect) || !playerNoticeLinkReady($connect)) { return; }
+  $r = mysqli_query($connect, "SELECT passwordHash FROM spiritmanager WHERE SpiritManager_ID = $managerId");
+  $row = $r ? mysqli_fetch_assoc($r) : null;
+  if (!$row || ($row['passwordHash'] ?? '') !== '') { return; }
+  // one statement: nothing is added when the player already has this notice (even with two requests at once)
+  mysqli_query($connect, "INSERT INTO playernotice (`spiritmanager_ID`, `kind`, `text`, `link`, `seen`)
+                          SELECT $managerId, 'account', 'Set a username and password to log in without your ID link.', '?openAccount=1', 0 FROM DUAL
+                          WHERE NOT EXISTS (SELECT 1 FROM playernotice WHERE spiritmanager_ID = $managerId AND kind = 'account')");
 }

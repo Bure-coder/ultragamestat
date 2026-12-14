@@ -399,6 +399,7 @@
   require __DIR__.'/feedback.php';
   feedbackHandle($connect);
   accountHandle($connect);
+  accountNoticeEnsure($connect, $_SESSION['ManagerId'] ?? 0);
   require __DIR__.'/missions.php';
 
   // Guild raid (bomb + fight actions)
