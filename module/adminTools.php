@@ -90,7 +90,7 @@ function adminConfig() {
       'galaxylootbox' => ['label' => 'Loot boxes', 'table' => 'galaxylootbox', 'pk' => 'galaxylootbox_ID', 'order' => 'galaxylootbox_ID', 'search' => ['Name'],
         'list' => ['galaxylootbox_ID', 'Name', 'galaxylootboxCat_ID', 'nbHour', 'lootAmount', 'galaxytokentype_ID', 'hidden', 'Active'],
         'fields' => ['Name' => admF('Name'), 'Abrv' => admF('Abbreviation'), 'galaxylootboxCat_ID' => admF('Category', 'select', ['opts' => [1 => 'Card shards', 2 => 'XP & tokens', 3 => 'Credits', 4 => 'Tokens'], 'required' => true, 'default' => 1]), 'tierLevel' => admF('Tier', 'int', ['default' => 1]),
-                     'nbHour' => admF('Hours between claims', 'int', ['default' => 6]), 'lootAmount' => admF('Loot amount', 'int', ['default' => 1]), 'minCredit' => admF('Min credits', 'int'), 'maxCredit' => admF('Max credits', 'int'),
+                     'nbHour' => admF('Time', 'int', ['default' => 6]), 'lootAmount' => admF('Loot amount', 'int', ['default' => 1]), 'minCredit' => admF('Min credits', 'int'), 'maxCredit' => admF('Max credits', 'int'),
                      'galaxytokentype_ID' => admF('Token type', 'select', $token), 'hidden' => admF('Hidden (setting only)', 'bool'), 'Active' => admF('Active', 'bool', ['default' => 1])]],
       'galaxytokentype' => ['label' => 'Special tokens', 'table' => 'galaxytokentype', 'pk' => 'galaxytokentype_ID', 'order' => 'galaxytokentype_ID', 'search' => ['Name'],
         'list' => ['galaxytokentype_ID', 'Name', 'active'],
