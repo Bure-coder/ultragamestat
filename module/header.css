@@ -4347,3 +4347,23 @@ body select.selOpen.selOpenUp:not([multiple]):not([size]):not(.catSelect){ borde
   .admBar .button1{ flex: 1 1 calc(50% - 6px); text-align: center; width: auto; }
 }
 .admField .admLabelHint{ font-style: normal; letter-spacing: 0; text-transform: none; }
+
+/* Star Date clock: a small sci-fi screen (dark glass, cyan frame, scan lines, corner marks) */
+.datetime-seg, .menuDrawerClock{
+  position: relative;
+  background: linear-gradient(180deg, rgba(61,245,255,.10) 0%, rgba(61,245,255,0) 45%), #030b12;
+  background-image: repeating-linear-gradient(0deg, rgba(61,245,255,.07) 0 1px, transparent 1px 3px), linear-gradient(180deg, rgba(61,245,255,.10) 0%, rgba(61,245,255,0) 45%);
+  border: 1px solid #1f7f8c;
+  border-radius: 6px;
+  box-shadow: 0 0 10px rgba(61,245,255,.28), inset 0 0 14px rgba(61,245,255,.16);
+  padding: 5px 12px 6px;
+  text-align: center;
+}
+.datetime-seg::before, .datetime-seg::after, .menuDrawerClock::before, .menuDrawerClock::after{
+  content: ""; position: absolute; width: 7px; height: 7px; border: 0 solid #3df5ff; pointer-events: none;
+}
+.datetime-seg::before, .menuDrawerClock::before{ top: 2px; left: 2px; border-width: 1px 0 0 1px; }
+.datetime-seg::after, .menuDrawerClock::after{ bottom: 2px; right: 2px; border-width: 0 1px 1px 0; }
+.datetime-seg .dt-time, .menuDrawerClock .dt-time{ color: #7ff3ff; text-shadow: 0 0 8px rgba(61,245,255,.75); }
+.datetime-seg .dt-date, .menuDrawerClock .dt-date{ color: #6fb9d6; }
+@media (max-width: 560px){ .menuDrawerClock{ justify-content: center; margin: 0 0 12px; padding: 8px 12px; } }
