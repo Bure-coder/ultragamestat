@@ -111,26 +111,34 @@
       <label><span id="acctNewLabel"><?= $acct['hasPassword'] ? 'New password (leave empty to keep it)' : 'Password' ?></span><input type="password" name="newPassword" id="acctNew" maxlength="<?= ACCOUNT_PASS_MAX ?>" autocomplete="new-password"></label>
       <label>Email (optional)<input type="email" name="email" id="acctMail" maxlength="120" value="<?= htmlspecialchars($acct['email']); ?>" autocapitalize="none"></label>
       <div class="fbError" id="acctError" hidden></div>
-      <div class="acctOk" id="acctOk" hidden></div>
       <button type="submit" class="button1 small" id="acctSave">Save</button>
     </form>
+    <div class="acctDone" id="acctDone" hidden>
+      <div class="acctOk" id="acctOk"></div>
+      <p class="fbHint">Username: <b id="acctDoneName"></b></p>
+      <button type="button" class="button1 small" id="acctClose">Close</button>
+    </div>
   </div>
 </div>
 <script>
   (function(){
     var win = document.getElementById("accountWin"), open = document.getElementById("footAccount");
     if (!win || !open) return;
-    var form = document.getElementById("acctForm"), err = document.getElementById("acctError"), ok = document.getElementById("acctOk"), save = document.getElementById("acctSave");
-    open.addEventListener("click", function(){ win.style.display = "block"; });
+    var form = document.getElementById("acctForm"), err = document.getElementById("acctError"), ok = document.getElementById("acctOk"), save = document.getElementById("acctSave"),
+        done = document.getElementById("acctDone");
+    // opening the popup shows the form again, after a save it only shows the result (until the popup is opened again)
+    open.addEventListener("click", function(){ done.hidden = true; form.style.display = ""; err.hidden = true; win.style.display = "block"; });
+    document.getElementById("acctClose").addEventListener("click", function(){ win.style.display = "none"; });
     win.addEventListener("click", function(e){ if (e.target === win || e.target.closest(".close-btn")) win.style.display = "none"; });
     document.addEventListener("keydown", function(e){ if (e.key === "Escape") win.style.display = "none"; });
     form.addEventListener("submit", function(e){
-      e.preventDefault(); err.hidden = true; ok.hidden = true; save.classList.add("disabled");
+      e.preventDefault(); err.hidden = true; save.classList.add("disabled");
       var fd = new FormData(form); fd.append("accountAction", "save");
       fetch("", {method: "POST", body: fd, credentials: "same-origin"}).then(function(r){ return r.json(); }).then(function(res){
         save.classList.remove("disabled");
         if (!res.ok) { err.textContent = res.error || "Could not save."; err.hidden = false; return; }
-        ok.textContent = res.message; ok.hidden = false;
+        ok.textContent = res.message; document.getElementById("acctDoneName").textContent = res.loginName;
+        form.style.display = "none"; done.hidden = false;
         document.getElementById("acctCurRow").hidden = false;
         document.getElementById("acctNewLabel").textContent = "New password (leave empty to keep it)";
         document.getElementById("acctHint").textContent = "Your login. Enter your current password to change anything.";

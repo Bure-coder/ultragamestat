@@ -4321,3 +4321,8 @@ body select.selOpen.selOpenUp:not([multiple]):not([size]):not(.catSelect){ borde
 .acctOk{ background: rgba(140,240,168,.10); border-left: 3px solid #8cf0a8; line-height: 1.45; padding: 10px 12px; text-align: left; }
 .acctForm .fbError{ margin-top: 0; }
 .feedbackResult .acctForm .button1{ margin: 26px auto 0; }
+.acctDone{ display: flex; flex-direction: column; gap: 14px; padding: 4px 0 22px; text-align: center; }
+.acctDone[hidden]{ display: none; }
+.acctDone .fbHint b{ color: #fff; }
+.feedbackResult .acctDone .button1{ margin: 8px auto 0; }
+.acctDone{ padding-top: 18px; }
