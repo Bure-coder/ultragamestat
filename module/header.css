@@ -4436,7 +4436,7 @@ body select.selOpen.selOpenUp:not([multiple]):not([size]):not(.catSelect){ borde
 /* Speaker portrait (galaxystory.speakerCard): the card picture stands above the text box, the name tab is its base.
    Phone: the square _tn picture, desktop: the taller _mid picture (both set inline as --tn / --mid). */
 .storyCtn .storyBlock.hasPortrait{ margin-top: 160px; padding-top: 28px; }
-.storyPortrait{ box-sizing: border-box; background-position: center top; background-size: cover; border: 1px solid #98e7e4; border-bottom: 0; bottom: calc(100% + 12px); height: 130px; left: 14px; position: absolute; width: 130px; }
-.storyCtn .storyBlock.hasPortrait .dialogName{ border-radius: 0; bottom: auto; box-sizing: border-box; font-size: 14px; height: 26px; left: 14px; letter-spacing: 1px; line-height: 24px; padding: 0 6px; right: auto; text-align: center; top: -13px; white-space: nowrap; width: 130px; z-index: 2; }
+.storyPortrait{ box-sizing: border-box; background-position: center top; background-size: cover; border: 1px solid #98e7e4; border-bottom: 0; bottom: calc(100% + 12px); height: 130px; left: 20px; position: absolute; width: 130px; }
+.storyCtn .storyBlock.hasPortrait .dialogName{ border-radius: 0; bottom: auto; box-sizing: border-box; font-size: 14px; height: 26px; left: 20px; letter-spacing: 1px; line-height: 24px; color: #fff; overflow: hidden; padding: 0 6px; right: auto; text-align: center; top: -13px; text-overflow: ellipsis; white-space: nowrap; width: 130px; z-index: 2; }
 @media (max-width: 560px){ .storyPortrait.pMid{ display: none; } }
 @media (min-width: 561px){ .storyPortrait.pTn{ display: none; } }
