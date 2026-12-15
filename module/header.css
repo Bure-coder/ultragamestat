@@ -4408,11 +4408,6 @@ body select.selOpen.selOpenUp:not([multiple]):not([size]):not(.catSelect){ borde
 /* character creator: result screen */
 .charDone{ height: 225px; width: 150px; }
 .charIssued{ color: #9fd6e0; font-size: 14px; margin: 14px 0 10px; text-align: center; }
-.charSheet{ display: grid; gap: 8px 12px; grid-template-columns: 1fr auto; margin: 0 auto 18px; max-width: 300px; }
-.charSheet dt{ color: #98e7e4; font-size: 13px; }
-.charSheet dd{ align-items: center; color: #fff; display: flex; font-size: 14px; font-weight: bold; gap: 8px; justify-content: flex-end; margin: 0; }
-.charSheet dd i{ border: 1px solid #fff; border-radius: 4px; display: block; height: 16px; width: 16px; }
-.charSheet dd span{ font-family: 'Share Tech Mono', monospace; font-weight: normal; }
 #charWin #charClose{ display: block; margin: 0 auto; }
 
 /* Profile page: a short summary on Home with a button, the details on galaxyProfile.php */
@@ -4424,10 +4419,16 @@ body select.selOpen.selOpenUp:not([multiple]):not([size]):not(.catSelect){ borde
 .profileCharStats div{ flex: none; padding: 10px 16px; }
 .profileCharStats span{ font-size: 12px; }
 .profileCharStats b{ font-size: 26px; }
-.profileColor{ align-items: center; display: flex; gap: 10px; }
-.profileColor i{ border: 1px solid #fff; border-radius: 6px; display: block; height: 24px; width: 24px; }
+.profileColor{ align-items: center; display: flex; gap: 8px; }
+.profileColor i{ border: 1px solid #fff; border-radius: 4px; display: block; height: 16px; width: 16px; }
 .skillGroup{ align-items: baseline; border-bottom: 1px solid #1d3550; color: #3df5ff; display: flex; font-size: 12px; justify-content: space-between; letter-spacing: 3px; margin: 14px 0 8px; padding-bottom: 4px; text-transform: uppercase; }
 .skillGroup:first-of-type{ margin-top: 0; }
 .skillGroup b{ color: #c0dcf8; font-family: 'Share Tech Mono', 'Space Mono', monospace; font-weight: normal; letter-spacing: 1px; }
 .skillRowNoRank{ grid-template-columns: minmax(90px, 1.2fr) minmax(60px, 2fr) 84px; }
 @media (max-width: 480px){ .skillRowNoRank{ grid-template-columns: minmax(60px, 1fr) 56px 66px; } .profileCharArt{ margin: 0 auto; } }
+/* attribute / color tiles of the profile and of the creator result: lighter labels */
+.profileCharStats span, .charTiles span{ color: #b6e3ee; }
+.charTiles{ flex-direction: column; gap: 8px; margin: 0 auto 18px; max-width: 300px; }
+.charTiles div{ flex: none; padding: 8px 14px; }
+.charTiles b{ font-size: 22px; }
+.charTiles .profileColor em{ font-style: normal; }

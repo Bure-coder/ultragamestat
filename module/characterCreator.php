@@ -46,11 +46,11 @@
     <div class="charStep" id="charStep3" hidden>
       <div class="charMini charDone" id="charDone"></div>
       <p class="charIssued">Your file has been issued.</p>
-      <dl class="charSheet">
-        <dt>Main attribute</dt><dd id="charResMain"></dd>
-        <dt>Secondary attribute</dt><dd id="charResSecond"></dd>
-        <dt>Main color</dt><dd><i id="charResColor"></i><span id="charResHex"></span></dd>
-      </dl>
+      <div class="codexStats charTiles">
+        <div><span>Main attribute</span><b id="charResMain"></b></div>
+        <div><span>Secondary attribute</span><b id="charResSecond"></b></div>
+        <div><span>Main color</span><b class="profileColor"><i id="charResColor"></i><em id="charResHex"></em></b></div>
+      </div>
       <button type="button" class="button1 small" id="charClose">Continue</button>
     </div>
   </div>
