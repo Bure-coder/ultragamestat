@@ -94,8 +94,8 @@
       '<path d="M83 192 L82 258 L98 258 L99 192 Z" fill="#2a3d54" ' + W + ' stroke-linejoin="round"/><path d="M101 192 L102 258 L118 258 L117 192 Z" fill="#2a3d54" ' + W + ' stroke-linejoin="round"/>' +
       '<path d="M99 196 L100 258" stroke="#1b2a3c" stroke-width="1.6"/>' +
       '<path d="M79 254 Q78 270 84 272 L99 272 L99 254 Z" fill="#1d1d28" ' + W + ' stroke-linejoin="round"/><path d="M121 254 Q122 270 116 272 L101 272 L101 254 Z" fill="#1d1d28" ' + W + ' stroke-linejoin="round"/>' +
-      '<rect x="54" y="127" width="15" height="62" rx="7.5" fill="' + mid + '" ' + W + '/><rect x="131" y="127" width="15" height="62" rx="7.5" fill="' + mid + '" ' + W + '/>' +
-      '<ellipse cx="61.5" cy="193" rx="6" ry="6.6" fill="' + SKIN + '" ' + W + '/><ellipse cx="138.5" cy="193" rx="6" ry="6.6" fill="' + SKIN + '" ' + W + '/>' +
+      '<rect x="61" y="127" width="15" height="62" rx="7.5" fill="' + mid + '" ' + W + '/><rect x="124" y="127" width="15" height="62" rx="7.5" fill="' + mid + '" ' + W + '/>' +
+      '<ellipse cx="68.5" cy="193" rx="6" ry="6.6" fill="' + SKIN + '" ' + W + '/><ellipse cx="131.5" cy="193" rx="6" ry="6.6" fill="' + SKIN + '" ' + W + '/>' +
       '<path d="M69 130 Q100 120 131 130 L128 156 L125 194 Q100 200 75 194 L72 156 Z" fill="' + color + '" ' + W + ' stroke-linejoin="round"/>' +
       '<path d="M72 156 L75 194 Q100 200 125 194 L128 156 Q122 176 100 178 Q78 176 72 156 Z" fill="' + shade(color, -0.1) + '" opacity=".55"/>' +
       '<path d="M74 186 H126" stroke="' + dark + '" stroke-width="7"/><rect x="95" y="182" width="10" height="8" rx="1.8" fill="' + shade(color, 0.5) + '" ' + W + '/>' +
@@ -152,7 +152,7 @@
   hex.addEventListener('blur', function(){ if (!/^#?[0-9a-fA-F]{6}$/.test(hex.value)) { setValid(false); } });
 
   // steps
-  var s1 = document.getElementById('charStep1'), s2 = document.getElementById('charStep2');
+  var s1 = document.getElementById('charStep1'), s2 = document.getElementById('charStep2'), s3 = document.getElementById('charStep3'), finished = false;
   var main = document.getElementById('charMain'), second = document.getElementById('charSecond'), save = document.getElementById('charSave'), err = document.getElementById('charError');
   function sync(){   // the same attribute cannot be picked twice
     [[main, second], [second, main]].forEach(function(pair){
@@ -178,13 +178,22 @@
     ['hair', 'face', 'body', 'color'].forEach(function(k){ fd.append(k, state[k]); });
     fd.append('main', main.value); fd.append('second', second.value);
     fetch('', {method: 'POST', body: fd, credentials: 'same-origin'}).then(function(r){ return r.json(); }).then(function(res){
-      if (res.ok) { location.href = 'story.php'; return; }
+      if (res.ok) {   // the result screen: the finished character and the chosen attributes
+        finished = true;
+        document.getElementById('charDone').innerHTML = svgOf(true);
+        document.getElementById('charResMain').textContent = main.options[main.selectedIndex].text;
+        document.getElementById('charResSecond').textContent = second.options[second.selectedIndex].text;
+        document.getElementById('charResColor').style.background = '#' + state.color;
+        document.getElementById('charResHex').textContent = '#' + state.color;
+        s2.hidden = true; s3.hidden = false; return;
+      }
       err.textContent = res.error || 'Could not save.'; err.hidden = false; sync();
     }, function(){ err.textContent = 'Could not save. Try again.'; err.hidden = false; sync(); });
   });
 
   function open(){ s2.hidden = true; s1.hidden = false; draw(); marks(); setValid(true); win.style.display = 'block'; }
-  function close(){ win.style.display = 'none'; }
+  function close(){ if (finished) { location.href = 'story.php'; return; } win.style.display = 'none'; }
+  document.getElementById('charClose').addEventListener('click', close);
   document.addEventListener('click', function(e){ if (e.target.closest && e.target.closest('.btOpenCreator')) open(); });
   win.addEventListener('click', function(e){ if (e.target === win || e.target.closest('.close-btn')) close(); });
   document.addEventListener('keydown', function(e){ if (e.key === 'Escape') close(); });

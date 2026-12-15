@@ -42,6 +42,17 @@
         </div>
       </form>
     </div>
+
+    <div class="charStep" id="charStep3" hidden>
+      <div class="charMini charDone" id="charDone"></div>
+      <p class="charIssued">Your file has been issued.</p>
+      <dl class="charSheet">
+        <dt>Main attribute</dt><dd id="charResMain"></dd>
+        <dt>Secondary attribute</dt><dd id="charResSecond"></dd>
+        <dt>Main color</dt><dd><i id="charResColor"></i><span id="charResHex"></span></dd>
+      </dl>
+      <button type="button" class="button1 small" id="charClose">Continue</button>
+    </div>
   </div>
 </div>
 <script>window.charStart = <?= json_encode(['hair' => $charMine['hair'], 'face' => $charMine['face'], 'body' => $charMine['body'], 'color' => $charMine['color'], 'main' => $charMine['main'], 'second' => $charMine['second']]); ?>;</script>

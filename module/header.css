@@ -4403,3 +4403,14 @@ body select.selOpen.selOpenUp:not([multiple]):not([size]):not(.catSelect){ borde
 #charWin .button1.disabled{ filter: grayscale(1); opacity: .4; pointer-events: none; }
 #charWin .charBtns{ gap: 10px; padding: 0 4px; }
 #charWin .charBtns .button1{ flex: 1 1 0; max-width: 150px; min-width: 0; padding-left: 0; padding-right: 0; text-align: center; }
+/* the speaker tab sits above the text box: leave room for it under the chapter title */
+.storyCtn .storyBlock:has(.dialogName){ margin-top: 40px; }
+/* character creator: result screen */
+.charDone{ height: 225px; width: 150px; }
+.charIssued{ color: #9fd6e0; font-size: 14px; margin: 14px 0 10px; text-align: center; }
+.charSheet{ display: grid; gap: 8px 12px; grid-template-columns: 1fr auto; margin: 0 auto 18px; max-width: 300px; }
+.charSheet dt{ color: #98e7e4; font-size: 13px; }
+.charSheet dd{ align-items: center; color: #fff; display: flex; font-size: 14px; font-weight: bold; gap: 8px; justify-content: flex-end; margin: 0; }
+.charSheet dd i{ border: 1px solid #fff; border-radius: 4px; display: block; height: 16px; width: 16px; }
+.charSheet dd span{ font-family: 'Share Tech Mono', monospace; font-weight: normal; }
+#charWin #charClose{ display: block; margin: 0 auto; }
