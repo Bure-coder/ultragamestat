@@ -43,10 +43,10 @@
     function pt(deg, rx, ry){ return (100 + rx * Math.cos(rad(deg))).toFixed(1) + ' ' + (98 + ry * Math.sin(rad(deg))).toFixed(1); }
     var d = 'M' + pt(a0 - 6, 47, 42);
     for (var i = 0; i < N; i++) {
-      var a = a0 + i * step, len = (i === 0 || i === N - 1) ? 9 : 14 + (i % 2 ? 3 : 8) + (i === 4 ? 3 : 0);
-      d += ' L' + pt(a - 5.5, 48, 44) + ' L' + pt(a + (i % 3 - 1) * 1.5, 48 + len, 44 + len) + ' L' + pt(a + 5.5, 48, 44);
+      var a = a0 + i * step, len = (i === 0 || i === N - 1) ? 5 : 7 + (i % 2 ? 1 : 4);
+      d += ' L' + pt(a - 7.5, 48, 44) + ' L' + pt(a + (i % 3 - 1) * 1.5, 48 + len, 44 + len) + ' L' + pt(a + 7.5, 48, 44);
     }
-    d += ' L' + pt(a1 + 6, 47, 42) + ' Q150 74 138 70 Q100 60 62 70 Q50 74 ' + pt(a0 - 6, 47, 42).replace(' ', ' ') + ' Z';
+    d += ' L' + pt(a1 + 6, 47, 42) + ' Q151 82 138 80 Q100 72 62 80 Q49 82 ' + pt(a0 - 6, 47, 42).replace(' ', ' ') + ' Z';
     return d;
   }
   function hairFront(h){
