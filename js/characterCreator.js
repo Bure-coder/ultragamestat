@@ -36,7 +36,7 @@
   // a softer, less cartoony figure: about 4 heads tall, thin outlines, a little shading
   function hairBack(h){
     if (h !== 1) return '';
-    return '<path d="M70 84 Q60 106 66 128 Q72 124 80 118 L100 122 L120 118 Q128 124 134 128 Q140 106 130 84 Z" fill="' + shade(HAIR.replace('#', ''), -0.18) + '" stroke="' + OUT + '" stroke-width="' + LN + '" stroke-linejoin="round"/>';
+    return '<path d="M70 84 Q62 100 67 116 Q73 114 80 108 L100 110 L120 108 Q127 114 133 116 Q138 100 130 84 Z" fill="' + shade(HAIR.replace('#', ''), -0.18) + '" stroke="' + OUT + '" stroke-width="' + LN + '" stroke-linejoin="round"/>';
   }
   // short spiky top: small spikes round the top of the head, drawn as one outline
   function spikes(){
@@ -47,7 +47,7 @@
       var a = a0 + i * step, len = (i === 0 || i === N - 1) ? 3 : 4 + (i % 2 ? 1 : 3);
       d += ' L' + pt(a - 6, 32, 31) + ' L' + pt(a + (i % 3 - 1), 32 + len, 31 + len) + ' L' + pt(a + 6, 32, 31);
     }
-    d += ' L' + pt(a1 + 5, 31, 30) + ' L129 76 Q118 62 100 62 Q82 62 71 76 Z';
+    d += ' L' + pt(a1 + 5, 31, 30) + ' L129 70 Q118 56 100 55 Q82 56 71 70 Z';
     return d;
   }
   function hairFront(h){
@@ -61,7 +61,7 @@
              '<path d="' + spikes() + '" ' + st + '/><path d="M78 54 Q90 46 106 46" ' + shine + '/>';
     }
     // buzzcut: a close cap with a real hairline, temples a little receded and short sideburns
-    return '<path d="M71 78 Q66 42 100 42 Q134 42 129 78 L127 86 L125 76 Q123 67 116 63 Q108 59 100 58 Q92 59 84 63 Q77 67 75 76 L73 86 Z" fill="#a9744a" stroke="' + OUT + '" stroke-width="1.5" stroke-linejoin="round"/>' +
+    return '<path d="M71 78 Q66 42 100 42 Q134 42 129 78 L127 86 L125 72 Q123 61 116 56 Q108 52 100 51 Q92 52 84 56 Q77 61 75 72 L73 86 Z" fill="#a9744a" stroke="' + OUT + '" stroke-width="1.5" stroke-linejoin="round"/>' +
            '<path d="M82 52 Q90 46 100 46" fill="none" stroke="#c49266" stroke-width="1.6" stroke-linecap="round" opacity=".8"/>';
   }
   function face(f, id){
@@ -105,9 +105,9 @@
   function character(s){
     var id = 'cbe' + (++uid) + '_', W = 'stroke="' + OUT + '" stroke-width="' + LN + '"';
     return '<g transform="translate(100 272) scale(1.12) translate(-100 -272)"><ellipse cx="100" cy="272" rx="44" ry="6.5" fill="#000" opacity=".45"/>' +
+      hairBack(s.hair) +
       '<rect x="91" y="104" width="18" height="30" rx="6" fill="' + SKIN + '" ' + W + '/><path d="M91 118 Q100 126 109 118 L109 128 L91 128 Z" fill="' + SKIN_SH + '" opacity=".75"/>' +
       body(s.body, '#' + s.color) +
-      hairBack(s.hair) +
       '<path d="M73 72 Q65 70 64.5 79 Q65 90 73 94 Z" fill="' + SKIN + '" ' + W + ' stroke-linejoin="round"/><path d="M127 72 Q135 70 135.5 79 Q135 90 127 94 Z" fill="' + SKIN + '" ' + W + ' stroke-linejoin="round"/>' +
       '<path d="M69.5 76 Q67.5 81 70.5 87" fill="none" stroke="' + SKIN_SH + '" stroke-width="1.4" stroke-linecap="round"/><path d="M130.5 76 Q132.5 81 129.5 87" fill="none" stroke="' + SKIN_SH + '" stroke-width="1.4" stroke-linecap="round"/>' +
       '<path d="M73 74 Q73 47 100 45 Q127 47 127 74 Q127 92 118 104 Q109 115 100 115 Q91 115 82 104 Q73 92 73 74 Z" fill="' + SKIN + '" ' + W + ' stroke-linejoin="round"/>' +
