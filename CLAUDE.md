@@ -15,7 +15,11 @@ Before you show anything, finish this review and write the answers down. Do not 
 4. **Contrast and size:** text on dark backgrounds must be clearly readable. A subtitle is never bigger than its title. Touch targets are big enough.
 5. **Consistency:** same radius, border, font, colours and wording as the rest of the game. Hints are not in all caps.
 6. **Every state and size:** empty, first-time, error, long text, disabled, hover; phone and desktop; the other pages that use the same class (a CSS change is checked on those pages too).
-7. **Criticise your own result.** Look at the screenshot like a player who sees it for the first time and list what is wrong or unpolished. You must find something to
+7. **Double-check the CSS with the tool, always, even when nothing looks wrong.** Run
+   `NODE_PATH=$(npm root -g) node tools/layoutCheck.js "<url with ?uuid=...>"` (phone and desktop; the optional 3rd argument is JS to run first, for example to open
+   the next scene or a popup). It reports page overflow, overlapping controls and labels, text that wrapped or is cut off, and elements that stick out of their parent.
+   Every line it prints is either fixed or explained (a known false positive) in your answer. It does not replace looking at the screenshot.
+8. **Criticise your own result.** Look at the screenshot like a player who sees it for the first time and list what is wrong or unpolished. You must find something to
    improve in the first pass; if you really find nothing, look again. Fix, look again, and only then show the final result.
 
 Say plainly what was not checked (for example a real phone). Never show broken or unfinished work. Never claim a check you did not do.
