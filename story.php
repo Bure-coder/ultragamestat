@@ -140,9 +140,23 @@ if ( isset($_POST["sentSupportJob"]) ){
     $main = [];
     $replies = [];
 
-    $result = mysqli_query($connect, "SELECT gs.galaxystory_ID, gs.galaxystoryCat_ID, gs.Tier, gs.speakerName, gs.Descr, gs.replyToChoice_ID
+    // sql/first_mission.sql: speakerCard = card whose picture is the speaker's portrait; originOnly = the background (galaxyorigin_ID) a scene is for,
+    // -1 = for every background that has no scene of its own in the chapter, 0 = everyone
+    $resultCols = mysqli_query($connect, "SHOW COLUMNS FROM galaxystory LIKE 'originOnly'");
+    $hasOriginCols = ($resultCols && mysqli_num_rows($resultCols) > 0);
+    $cardCol = $hasOriginCols ? "gs.speakerCard" : "0 AS speakerCard";
+    $originWhere = "";
+    if ($hasOriginCols) {
+      $resultMyOrigin = mysqli_query($connect, "SELECT galaxyOrigin_ID FROM spiritmanager WHERE SpiritManager_ID = ".(int)($_SESSION["ManagerId"] ?? 0));
+      $rowMyOrigin = $resultMyOrigin ? mysqli_fetch_assoc($resultMyOrigin) : null;
+      $myOriginId = (int)($rowMyOrigin['galaxyOrigin_ID'] ?? 0);
+      $originWhere = " AND (gs.originOnly = 0 OR gs.originOnly = $myOriginId
+          OR (gs.originOnly = -1 AND NOT EXISTS (SELECT 1 FROM galaxystory o WHERE o.Active = 1 AND o.galaxystoryCat_ID = gs.galaxystoryCat_ID AND o.originOnly = $myOriginId)))";
+    }
+
+    $result = mysqli_query($connect, "SELECT gs.galaxystory_ID, gs.galaxystoryCat_ID, gs.Tier, gs.speakerName, $cardCol, gs.Descr, gs.replyToChoice_ID
         FROM galaxystory gs
-        WHERE gs.Active = 1 AND gs.galaxystoryCat_ID = ".(int)$catId." AND gs.Tier BETWEEN ".(int)$minTier." AND ".(int)$maxTier."
+        WHERE gs.Active = 1 AND gs.galaxystoryCat_ID = ".(int)$catId." AND gs.Tier BETWEEN ".(int)$minTier." AND ".(int)$maxTier."$originWhere
         ORDER BY gs.Tier, gs.galaxystory_ID");
 
     while ($row = mysqli_fetch_array($result)) {
@@ -334,7 +348,8 @@ if ( isset($_POST["sentSupportJob"]) ){
     $picked = $myChoices[$storyId] ?? 0;
     $isOrigin = ($row['galaxystoryCat_ID'] == 1 && $row['Tier'] == 0 && ($mainPos[$storyId] ?? 0) == 3);
 
-    echo '<div id="storyBlock'.$rowCount.'" class="textBlock storyBlock">'.$row['Descr'].'<br>';
+    $portrait = ((int)($row['speakerCard'] ?? 0) > 0) ? '<span class="storyPortrait" style="background-image: url(DATA/CARD/'.(int)$row['speakerCard'].'_tn.jpg);"></span>' : '';
+    echo '<div id="storyBlock'.$rowCount.'" class="textBlock storyBlock'.($portrait ? ' hasPortrait' : '').'">'.$portrait.$row['Descr'].'<br>';
 
     if (strlen($row['speakerName'])) {
       echo '<span class="dialogName">'.$row['speakerName'].'</span>';
