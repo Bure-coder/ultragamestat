@@ -7,6 +7,10 @@ Global CSS is `module/header.css`. The game is played on phones (about 412px wid
 
 Before you show anything, finish this review and write the answers down. Do not report a UI change as done without it.
 
+0. **Never copy CSS from your own earlier work, copy the game's standard.** A new popup / button / tile uses the existing base classes with NO override of
+   position, size or colour unless you can say why the standard fails. Then compare the new element with an existing one of the same kind (same viewport): measure
+   both (getBoundingClientRect / getComputedStyle) and make them match. Example of the mistake: a popup close button is half outside the box
+   (`.ctnCardDetail.upgradeResult .close-btn`); a copied `right: 8px; top: 8px` override put it inside. If the box clips it (overflow), scroll an inner wrapper instead.
 1. **Look for an existing pattern first.** Search the whole repo for the same kind of control (Next / Back, popups, tiles, tabs, tooltips, select menus) and
    reuse how it already looks and behaves. Back and Next are left / right of one row, in the same style, in the tutorial popup and the character creator.
    Never invent a second style for something that exists.
@@ -27,6 +31,8 @@ Say plainly what was not checked (for example a real phone). Never show broken o
 ## Screenshots
 
 - Playwright and Chromium are pre-installed. Use a 412px viewport for phone and 1100 to 1280px for desktop. Remove the tutorial overlays before shooting.
+- Every image you open is shown to the user at once, including broken intermediate states. So run the non-visual checks first (tools/layoutCheck.js, measurements
+  against a reference element), fix what they find, and only then open a screenshot, once, as the final picture.
 - View screenshots at normal size, whole component and its surroundings, so layout problems are visible; zoom only to inspect details after that.
 - The user sees every image opened with Read: never both Read and send the same image. Put phone comparisons in ONE labelled montage; desktop shots separate.
 - Files the user can open must be in the working directory or the session scratchpad.

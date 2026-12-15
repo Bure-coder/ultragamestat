@@ -6,7 +6,7 @@
   var grid = document.getElementById('usGrid'), msg = document.getElementById('usMsg'), elevBtn = document.getElementById('usElevator');
   var state = null, busy = false, scanKey = '', last = null, finished = false;
   var ICON = {
-    intel: '<svg viewBox="0 0 24 24"><path d="M12 3l2.4 5.6L20 9.2l-4.2 3.9L17 19l-5-3-5 3 1.2-5.9L4 9.2l5.6-.6z"/></svg>',
+    intel: '<svg viewBox="0 0 24 24"><path d="M12 2.5l6 6.5-6 12.5L6 9zM6 9h12M12 2.5L9.5 9 12 21.5 14.5 9z"/></svg>',
     empty: '<svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg>',
     junk: '<svg viewBox="0 0 24 24"><path d="M5 9h14l-1.5 10h-11zM9 9V6h6v3"/></svg>',
     lock: '<svg viewBox="0 0 24 24"><rect x="6" y="11" width="12" height="9" rx="1.5"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg>',
@@ -22,24 +22,25 @@
   function scansOf(){ return state && state.scans ? state.scans : {}; }
   function say(html, cls){ msg.className = 'usMsg' + (cls ? ' ' + cls : ''); msg.innerHTML = html; }
 
+  var SHARD = '<i class="usShard">' + ICON.intel + '</i>';
   function elevatorText(){
-    if (state.open) { return ['The <b>elevator</b> door is open. Your team of <b>' + state.heroes + ' characters</b> can go down.', 'ok']; }
-    return ['The <b>elevator</b> door stays shut. It only opens for a team of at least <b>' + state.need + ' characters</b>. You have <b>' + state.heroes + '</b>.', 'warn'];
+    if (state.open) { return ['Elevator <b>open</b>: your team of <b>' + state.heroes + '</b> can go down.', 'ok']; }
+    return ['Elevator <b>locked</b>: it needs <b>' + state.need + ' characters</b>. You have <b>' + state.heroes + '</b>.', 'warn'];
   }
   function caption(){
-    if (finished) { return ['The elevator door slides open and the lift starts down. <b>Floor -1</b> is next.', 'ok']; }
-    var scanned = Object.keys(scansOf()).length, text = '', cls = '';
+    if (finished) { return ['Going down to <b>Floor -1</b>…', 'ok']; }
+    var text = '', cls = '';
     if (last) {
       var r = last.result;
-      if (r.k == 'intel') { text = (last.first ? '<b>Intel!</b> ' : '') + 'You found <b>1 UnderStation Intel shard</b>. Collect enough of them in the <b>Codex</b> to unlock its entries.' + (last.first ? ' Scans can also find <b>credits</b>, or nothing.' : ''); cls = 'ok'; }
-      else if (r.k == 'empty') { text = 'Nothing in this room.'; }
-      else { text = 'Junk: <b>' + r.name + '</b>. You sold it for <b>' + r.credits + ' credits</b>.'; cls = 'ok'; }
+      if (r.k == 'intel') { text = '<b>+1</b> ' + SHARD + ' UnderStation Intel' + (last.first ? '<br>Scans can also find <b>credits</b>.' : ''); cls = 'ok'; }
+      else if (r.k == 'empty') { text = 'Empty room.'; }
+      else { text = r.name + ': <b>+' + r.credits + ' credits</b>'; cls = 'ok'; }
       if (state.row == 0) { var e = elevatorText(); return [text + '<br>' + e[0], e[1] == 'warn' ? 'warn' : cls]; }
-      return [text + (r.k == 'empty' ? ' Scan the other room or <b>move</b> on.' : ''), cls];
+      return [text, cls];
     }
     if (state.row == 0) { return elevatorText(); }
-    if (scanned == 0) { return ['You step off the lift onto <b>Floor 0</b>. No enemies here. Tap a glowing room next to you to <b>scan</b> it.', '']; }
-    return ['Tap a glowing room to <b>scan</b> it, or the <b>corridor room</b> above or below you to <b>move</b>. Reach the <b>elevator</b> at the top.', ''];
+    if (!Object.keys(scansOf()).length) { return ['<b>Floor 0</b>: no enemies. Tap a glowing room to <b>scan</b> it.', '']; }
+    return ['Tap a glowing room to <b>scan</b>, or the corridor to <b>move</b>.', ''];
   }
 
   function draw(){
