@@ -348,7 +348,7 @@ if ( isset($_POST["sentSupportJob"]) ){
     $picked = $myChoices[$storyId] ?? 0;
     $isOrigin = ($row['galaxystoryCat_ID'] == 1 && $row['Tier'] == 0 && ($mainPos[$storyId] ?? 0) == 3);
 
-    $portrait = ((int)($row['speakerCard'] ?? 0) > 0) ? '<span class="storyPortrait" style="background-image: url(DATA/CARD/'.(int)$row['speakerCard'].'_tn.jpg);"></span>' : '';
+    $portrait = ((int)($row['speakerCard'] ?? 0) > 0) ? '<span class="storyPortrait" style="background-image: url(DATA/CARD/'.(int)$row['speakerCard'].'_mid.jpg);"></span>' : '';
     echo '<div id="storyBlock'.$rowCount.'" class="textBlock storyBlock'.($portrait ? ' hasPortrait' : '').'">'.$portrait.$row['Descr'].'<br>';
 
     if (strlen($row['speakerName'])) {

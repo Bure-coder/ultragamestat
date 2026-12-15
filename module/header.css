@@ -4433,7 +4433,7 @@ body select.selOpen.selOpenUp:not([multiple]):not([size]):not(.catSelect){ borde
 .charTiles b{ font-size: 22px; }
 .charTiles .profileColor em{ font-style: normal; }
 
-/* Speaker portrait (galaxystory.speakerCard): the card picture next to the dialogue text */
-.storyBlock.hasPortrait::after{ clear: both; content: ""; display: block; }
-.storyPortrait{ background-position: center; background-size: cover; border: 1px solid #98e7e4; border-radius: 8px; box-shadow: 0 0 12px rgba(43, 237, 230, 0.25); float: left; height: 84px; margin: 2px 14px 6px 0; width: 84px; }
-.storyCtn .storyBlock.hasPortrait .dialogName{ left: -1px; right: auto; }
+/* Speaker portrait (galaxystory.speakerCard): the card picture stands above the text box, the name tab is its base */
+.storyCtn .storyBlock.hasPortrait{ margin-top: 150px; }
+.storyPortrait{ background-position: center top; background-size: cover; border: 1px solid #98e7e4; border-bottom: 0; border-radius: 10px 10px 0 0; bottom: 100%; height: 130px; left: 14px; position: absolute; width: 130px; }
+.storyCtn .storyBlock.hasPortrait .dialogName{ border-radius: 0 8px 0 0; box-sizing: border-box; left: 14px; right: auto; text-align: center; width: 130px; z-index: 2; }
