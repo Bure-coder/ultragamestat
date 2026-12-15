@@ -35,6 +35,13 @@ Compare every new popup / button / tile with the existing one of the same kind, 
 `NODE_PATH=$(npm root -g) node tools/compareStyle.js "<url>" "<new selector>" "<reference selector>" [412,1100] [js to run first]`
 (styles must be identical; position differences must be explained, e.g. Back left / Next right, or a different box width). Popup close buttons: compare `#newWin .close-btn` with `#charWin .close-btn` / `#tutorialWin .close-btn`.
 
+## Safety margin for absolutely positioned elements (user rule)
+
+Anything `position:absolute` (close button, badge, sign, portrait, tooltip) needs reserved space on the CONTAINER of all the content, never only on the one title next to it, because the next overlap will be another element. Every new title / label: check that it fits at 412px and 1100px with room to spare, and run
+`NODE_PATH=$(npm root -g) node tools/stressCheck.js "<url>" 412,1100 "<js that really opens the popup, never display:block by hand>" "<label>"`
+(it makes every text ~25 characters longer, one at a time, and reports overlaps with absolute elements and text leaving the screen; nothing found is required, every line is fixed or explained).
+Before answering, look at the final screenshot for anything overlapping or oddly placed. "The tool found nothing" never replaces looking; if the screenshot shows a problem, it is a problem.
+
 ## Screenshots
 
 - Playwright and Chromium are pre-installed. Use a 412px viewport for phone and 1100 to 1280px for desktop. Remove the tutorial overlays before shooting.
