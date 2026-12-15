@@ -67,11 +67,11 @@ if ( isset($_POST["sentMainCard"]) ){
     <?php if ($me['created']){ ?>
       <div class="profileChar">
         <div class="profileCharArt" id="profileCharArt"></div>
-        <dl class="charSheet profileSheet">
-          <dt>Main attribute</dt><dd><?= htmlspecialchars(CHAR_ATTRS[$me['main']] ?? '-'); ?></dd>
-          <dt>Secondary attribute</dt><dd><?= htmlspecialchars(CHAR_ATTRS[$me['second']] ?? '-'); ?></dd>
-          <dt>Main color</dt><dd><i style="background: #<?= htmlspecialchars($me['color']); ?>"></i><span>#<?= htmlspecialchars($me['color']); ?></span></dd>
-        </dl>
+        <div class="codexStats profileStats profileCharStats">
+          <div><span>Main attribute</span><b><?= htmlspecialchars(CHAR_ATTRS[$me['main']] ?? '-'); ?></b></div>
+          <div><span>Secondary attribute</span><b><?= htmlspecialchars(CHAR_ATTRS[$me['second']] ?? '-'); ?></b></div>
+          <div><span>Main color</span><b class="profileColor"><i style="background: #<?= htmlspecialchars($me['color']); ?>"></i>#<?= htmlspecialchars($me['color']); ?></b></div>
+        </div>
       </div>
       <script src="js/characterCreator.js?v=2"></script>
       <script>document.getElementById("profileCharArt").innerHTML = window.charSvg(<?= json_encode(['hair' => $me['hair'], 'face' => $me['face'], 'body' => $me['body'], 'color' => $me['color']]); ?>, true);</script>
