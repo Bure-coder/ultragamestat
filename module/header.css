@@ -4414,3 +4414,15 @@ body select.selOpen.selOpenUp:not([multiple]):not([size]):not(.catSelect){ borde
 .charSheet dd i{ border: 1px solid #fff; border-radius: 4px; display: block; height: 16px; width: 16px; }
 .charSheet dd span{ font-family: 'Share Tech Mono', monospace; font-weight: normal; }
 #charWin #charClose{ display: block; margin: 0 auto; }
+
+/* Profile page: a short summary on Home with a button, the details on galaxyProfile.php */
+.profileMore{ margin-top: 16px; }
+.profileChar{ align-items: center; display: flex; flex-wrap: wrap; gap: 20px; }
+.profileCharArt{ border: 1px solid #1f7f8c; border-radius: 10px; flex: none; height: 270px; overflow: hidden; width: 180px; }
+.profileCharArt svg{ display: block; height: 100%; width: 100%; }
+.profileSheet{ flex: 1 1 200px; margin: 0; max-width: 320px; }
+.skillGroup{ align-items: baseline; border-bottom: 1px solid #1d3550; color: #3df5ff; display: flex; font-size: 12px; justify-content: space-between; letter-spacing: 3px; margin: 14px 0 8px; padding-bottom: 4px; text-transform: uppercase; }
+.skillGroup:first-of-type{ margin-top: 0; }
+.skillGroup b{ color: #c0dcf8; font-family: 'Share Tech Mono', 'Space Mono', monospace; font-weight: normal; letter-spacing: 1px; }
+.skillRowNoRank{ grid-template-columns: minmax(90px, 1.2fr) minmax(60px, 2fr) 84px; }
+@media (max-width: 480px){ .skillRowNoRank{ grid-template-columns: minmax(60px, 1fr) 56px 66px; } .profileCharArt{ margin: 0 auto; } }

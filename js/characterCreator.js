@@ -2,7 +2,6 @@
    picks the main color (hex) and the two attributes, then saves them (module/character.php). */
 (function(){
   var win = document.getElementById('charWin');
-  if (!win) return;
   var NS = 'http://www.w3.org/2000/svg', START = window.charStart || {};
   var state = {hair: START.hair || 1, face: START.face || 1, body: START.body || 1, color: START.color || '3df5ff'};
   var OUT = '#241610', SKIN = '#ffdcbc', HAIR = '#5a3a24';
@@ -118,6 +117,8 @@
     return '<svg xmlns="' + NS + '" viewBox="0 0 200 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + (withBackground ? background() : '') + character(state) + '</svg>';
   }
 
+  window.charSvg = function(s, withBackground){ var keep = state; state = s; var out = svgOf(withBackground); state = keep; return out; };   // also used by the profile page
+  if (!win) return;
   var scene = document.getElementById('charScene'), art = document.createElement('div');
   art.className = 'charArt'; scene.insertBefore(art, scene.firstChild);
   var mini = document.getElementById('charMini');

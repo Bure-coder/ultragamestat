@@ -1080,7 +1080,7 @@ function pageLocked($pageKey, $links) {
 function mainMenuLinks($storyProgress, $codexOpen, $hasGuild, $liveSetting, $showStats = false, $showAdmin = false, $showAll = false, $areas = 0) {   // $hasGuild: the Guild link is shown
   $p = (int)$storyProgress;
   $links = [];
-  if ($showAll || $p >= HOME_STORY_PROGRESS) { $links[] = ['home', ($liveSetting == 0) ? 'indexLive.php' : 'https://burarriagalaxy.ca', 'Home', ['index', 'indexLive']]; }
+  if ($showAll || $p >= HOME_STORY_PROGRESS) { $links[] = ['home', ($liveSetting == 0) ? 'indexLive.php' : 'https://burarriagalaxy.ca', 'Home', ['index', 'indexLive', 'galaxyProfile']]; }
   $links[] = ['story', 'story.php', 'Story', ['story']];
   if ($showAll || $p >= BATTLE_STORY_PROGRESS || ($areas & AREA_ARENA)) { $links[] = ['battle', 'battle.php', 'Battle', ['battle']]; }
   if ($showAll || $p >= RANKINGS_STORY_PROGRESS || ($areas & AREA_RANKINGS)) { $links[] = ['rankings', 'rankings.php', 'Rankings', ['rankings']]; }

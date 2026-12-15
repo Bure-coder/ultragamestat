@@ -56,4 +56,4 @@
   </div>
 </div>
 <script>window.charStart = <?= json_encode(['hair' => $charMine['hair'], 'face' => $charMine['face'], 'body' => $charMine['body'], 'color' => $charMine['color'], 'main' => $charMine['main'], 'second' => $charMine['second']]); ?>;</script>
-<script src="js/characterCreator.js?v=1"></script>
+<script src="js/characterCreator.js?v=2"></script>
