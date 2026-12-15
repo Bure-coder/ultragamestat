@@ -59,7 +59,7 @@
       return '<path d="M52 98 Q47 84 55 76 L60 104 Z" fill="' + HAIR + '" opacity=".4"/><path d="M148 98 Q153 84 145 76 L140 104 Z" fill="' + HAIR + '" opacity=".4"/>' +
              '<path d="' + spikes() + '" ' + st + '/><path d="M70 66 Q86 58 104 58" ' + shine + '/>';
     }
-    return '<path d="M51 94 Q48 54 100 54 Q152 54 149 94 Q143 74 100 72 Q57 74 51 94 Z" fill="#3b2616" opacity=".82" stroke="' + OUT + '" stroke-width="1.6" stroke-linejoin="round"/>';   // buzzcut
+    return '<path d="M51 94 Q48 54 100 54 Q152 54 149 94 Q143 74 100 72 Q57 74 51 94 Z" fill="#a9744a" stroke="' + OUT + '" stroke-width="2" stroke-linejoin="round"/>';   // buzzcut
   }
   function face(f){
     var e = EYES[f], eye = function(cx){
