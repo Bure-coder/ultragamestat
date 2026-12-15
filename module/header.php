@@ -48,6 +48,7 @@
   require_once __DIR__.'/mapExplore.php';
   require_once __DIR__.'/adminTools.php';
   require_once __DIR__.'/account.php';
+  require_once __DIR__.'/character.php';
 
 
   if ( isset($_GET["uuid"]) ){
@@ -399,6 +400,7 @@
   require __DIR__.'/feedback.php';
   feedbackHandle($connect);
   accountHandle($connect);
+  charHandle($connect);
   accountNoticeEnsure($connect, $_SESSION['ManagerId'] ?? 0);
   require __DIR__.'/missions.php';
 
@@ -935,7 +937,7 @@
 
       if ($rowMore['n'] == 0) {
         if ($choiceQuestCat > 0 && $choiceCat == $choiceQuestCat) {   // the Survey Quest chapter does not move storyProgress
-          stationAreaAdd($connect, $managerId, AREA_CLOCKDONE);
+          stationAreaAdd($connect, $managerId, questChapterBit($connect, $choiceCat));
         } else {
           mysqli_query($connect, "UPDATE spiritmanager SET DateUpdated = now(), storyProgress = GREATEST(storyProgress, ".($choiceTier + 1).")
                                   WHERE SpiritManager_ID = $managerId;");
@@ -981,7 +983,7 @@
     $rowFinish = mysqli_fetch_assoc($resultFinish);
 
     if ($finishCat > 0 && $finishCat == questChapterLive($connect, $managerId)) {
-      stationAreaAdd($connect, $managerId, AREA_CLOCKDONE);
+      stationAreaAdd($connect, $managerId, questChapterBit($connect, $finishCat));
     } else if ($rowFinish && $rowFinish['tier'] !== null && (int)$rowFinish['tier'] == currentStoryProgress($connect, $managerId)) {
       mysqli_query($connect, "UPDATE spiritmanager SET DateUpdated = now(), storyProgress = GREATEST(storyProgress, ".((int)$rowFinish['tier'] + 1).")
                               WHERE SpiritManager_ID = $managerId;");

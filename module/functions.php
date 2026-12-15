@@ -875,25 +875,44 @@ const AREA_SURVEYQUEST = 1024;   // the Stats Master gave the Survey Quest (Stor
 const AREA_RANKINGS = 512;   // set when the player picks a specialty with the Stats Master: opens Rankings (tutorial bit 4096, guide bit 32768)
 const AREA_CLOCKDONE = 65536;   // the "Standard Time" chapter (galaxystorycat.unlockQuest = 1) was finished
 
-// Chapter that opens once the Survey Quest is done, without moving storyProgress (sql/clock_chapter.sql). 0 = none.
-function questChapterCat($connect) {
-  static $cat = null;
-  if ($cat === null) {
-    $cat = 0;
+// Chapters that open after the Survey Quest without moving storyProgress (galaxystorycat.unlockQuest = 1, 2, 3 ... = their order, sql/clock_chapter.sql).
+// Chapter n opens when the Survey Quest is done and chapter n-1 is finished; finishing it sets bit (AREA_CLOCKDONE << (n - 1)) of stationAreas.
+function questChapterList($connect) {
+  static $list = null;
+  if ($list === null) {
+    $list = [];
     try {
-      $r = mysqli_query($connect, "SELECT galaxystoryCat_ID FROM galaxystorycat WHERE active = 1 AND unlockQuest = 1 ORDER BY galaxystoryCat_ID LIMIT 1");
-      $row = $r ? mysqli_fetch_assoc($r) : null;
-      $cat = (int)($row['galaxystoryCat_ID'] ?? 0);
+      $r = mysqli_query($connect, "SELECT galaxystoryCat_ID, Title, unlockQuest FROM galaxystorycat WHERE active = 1 AND unlockQuest > 0 ORDER BY unlockQuest, galaxystoryCat_ID");
+      while ($r && ($row = mysqli_fetch_assoc($r))) { $list[] = ['cat' => (int)$row['galaxystoryCat_ID'], 'title' => $row['Title'], 'order' => (int)$row['unlockQuest']]; }
     } catch (mysqli_sql_exception $e) { }
   }
-  return $cat;
+  return $list;
 }
 
-// The chapter above when this player can play it now (Survey Quest done, chapter not finished yet), else 0.
+function questChapterBit($connect, $catId) {
+  foreach (questChapterList($connect) as $c) { if ($c['cat'] == (int)$catId) { return AREA_CLOCKDONE << ($c['order'] - 1); } }
+  return 0;
+}
+
+// For this player: the chapters above that are open, [cat => ['title' =>, 'order' =>, 'done' => bool]], in order.
+function questChapters($connect, $managerId) {
+  $out = [];
+  if ((int)$managerId <= 0 || !questChapterList($connect) || !surveyQuestDone($connect, $managerId)) { return $out; }
+  $areas = stationAreas($connect, $managerId);
+  $prevDone = true;
+  foreach (questChapterList($connect) as $c) {
+    if (!$prevDone) { break; }
+    $done = (bool)($areas & (AREA_CLOCKDONE << ($c['order'] - 1)));
+    $out[$c['cat']] = ['title' => $c['title'], 'order' => $c['order'], 'done' => $done];
+    $prevDone = $done;
+  }
+  return $out;
+}
+
+// The chapter above the player can play now (open, not finished yet), else 0.
 function questChapterLive($connect, $managerId) {
-  $cat = questChapterCat($connect);
-  if ($cat <= 0 || (int)$managerId <= 0 || !surveyQuestDone($connect, $managerId)) { return 0; }
-  return (stationAreas($connect, $managerId) & AREA_CLOCKDONE) ? 0 : $cat;
+  foreach (questChapters($connect, $managerId) as $cat => $c) { if (!$c['done']) { return $cat; } }
+  return 0;
 }
 
 // Star Date (Standard Space Calendar): 25 hours of 60 minutes per day, 30 days per month, 12 months per year, 1000 years per millennium.

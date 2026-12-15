@@ -4367,3 +4367,39 @@ body select.selOpen.selOpenUp:not([multiple]):not([size]):not(.catSelect){ borde
 .datetime-seg .dt-time, .menuDrawerClock .dt-time{ color: #7ff3ff; text-shadow: 0 0 8px rgba(61,245,255,.75); }
 .datetime-seg .dt-date, .menuDrawerClock .dt-date{ color: #6fb9d6; }
 @media (max-width: 560px){ .menuDrawerClock{ justify-content: center; margin: 0 0 12px; padding: 8px 12px; } }
+
+/* Character creator popup (module/characterCreator.php, js/characterCreator.js) */
+#charWin .charBox{ max-width: 392px; width: calc(100% - 24px); max-height: calc(100vh - 24px); overflow-y: auto; box-sizing: border-box; }
+#charWin .urLabel{ font-size: 22px; letter-spacing: 2px; margin-bottom: 10px; white-space: nowrap; }
+#charWin .close-btn{ right: 8px; top: 8px; }
+.charScene{ position: relative; margin: 0 auto; max-width: 300px; aspect-ratio: 2 / 3; border: 1px solid #1f7f8c; border-radius: 10px; overflow: hidden; box-shadow: 0 0 12px rgba(61,245,255,.25), inset 0 0 18px rgba(61,245,255,.15); background: #050c18; }
+.charArt, .charArt svg, .charMini svg{ display: block; height: 100%; width: 100%; }
+.charArrows{ position: absolute; left: 0; right: 0; height: 0; pointer-events: none; }
+.charArrow{ align-items: center; background: rgba(3,11,18,.82); border: 1px solid #3df5ff; border-radius: 50%; box-shadow: 0 0 8px rgba(61,245,255,.4); cursor: pointer; display: flex; height: 34px; justify-content: center; padding: 0; pointer-events: auto; position: absolute; top: -17px; width: 34px; }
+.charArrow.left{ left: 8px; } .charArrow.right{ right: 8px; }
+.charArrow svg{ fill: none; height: 18px; stroke: #7ff3ff; stroke-linecap: round; stroke-linejoin: round; stroke-width: 3; width: 18px; }
+.charArrow:hover, .charArrow:active{ background: #3df5ff; } .charArrow:hover svg, .charArrow:active svg{ stroke: #021016; }
+.charCap{ color: #7ff3ff; font-size: 10px; left: 8px; letter-spacing: 2px; position: absolute; text-shadow: 0 0 4px #000, 0 0 4px #000; text-transform: uppercase; top: -32px; }
+.charCap.right{ left: auto; right: 8px; }
+.charColor{ margin: 14px auto 0; max-width: 300px; }
+.charSwatches{ display: grid; gap: 6px; grid-template-columns: repeat(6, 1fr); }
+.charSwatch{ aspect-ratio: 1; border: 2px solid rgba(255,255,255,.25); border-radius: 8px; cursor: pointer; padding: 0; }
+.charSwatch.on{ border-color: #fff; box-shadow: 0 0 8px #fff; }
+.charHex{ align-items: center; color: #9fd6e0; display: flex; font-size: 13px; gap: 10px; justify-content: space-between; margin-top: 12px; }
+.charHexBox{ align-items: center; background: #000; border: 1px solid #98e7e4; border-radius: 6px; display: inline-flex; gap: 6px; padding: 0 8px 0 6px; }
+.charHexBox i{ border: 1px solid #fff; border-radius: 4px; display: block; height: 18px; width: 18px; }
+.charHexBox b{ color: #98e7e4; font-weight: normal; }
+.charHexBox input{ background: transparent; border: 0; color: #cfe; font-family: 'Share Tech Mono', monospace; font-size: 15px; height: 32px; outline: 0; padding: 0; width: 76px; }
+.charHexBox:has(input.bad){ border-color: #ff5a4d; }
+#charWin .fbError{ margin-top: 8px; text-align: center; }
+#charWin #charNext{ display: block; margin: 16px auto 0; }
+.charMini{ border: 1px solid #1f7f8c; border-radius: 10px; height: 150px; margin: 0 auto 4px; overflow: hidden; width: 100px; }
+.charBtns{ display: flex; gap: 12px; justify-content: center; margin-top: 18px; }
+#charWin .charBtns .button1{ margin: 0; }
+#charWin .charBox{ display: block; }
+#charWin .charStep{ width: 100%; }
+#charWin select{ box-sizing: border-box; height: 32px; width: 100%; }
+#charWin .charMini{ margin-bottom: 12px; }
+#charWin .button1.disabled{ filter: grayscale(1); opacity: .4; pointer-events: none; }
+#charWin .charBtns{ gap: 10px; padding: 0 4px; }
+#charWin .charBtns .button1{ flex: 1 1 0; max-width: 150px; min-width: 0; padding-left: 0; padding-right: 0; text-align: center; }

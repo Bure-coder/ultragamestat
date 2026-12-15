@@ -101,14 +101,10 @@ if ( isset($_POST["sentSupportJob"]) ){
     $cats[(int)$rowCat['galaxystoryCat_ID']] = $rowCat['Title'];
   }
 
-  // the chapter that opens after the Survey Quest (does not move storyProgress): listed once it is open
+  // the chapters that open after the Survey Quest (they do not move storyProgress): listed once they are open
+  $qChapters = questChapters($connect, $uid);
   $qLive = questChapterLive($connect, $uid);
-  $qCat = questChapterCat($connect);
-  if ($qCat > 0 && ($qLive > 0 || (stationAreas($connect, $uid) & AREA_CLOCKDONE))) {
-    $resultQ = mysqli_query($connect, "SELECT Title FROM galaxystorycat WHERE galaxystoryCat_ID = $qCat");
-    $rowQ = mysqli_fetch_assoc($resultQ);
-    if ($rowQ) { $cats[$qCat] = $rowQ['Title']; }
-  }
+  foreach ($qChapters as $qCatId => $qc) { $cats[$qCatId] = $qc['title']; }
 
   // Is there a chapter to play at the player's current step? If not (the last chapter was just finished)
   // we stay on the last chapter, as a replay, instead of opening an empty one.
@@ -162,7 +158,7 @@ if ( isset($_POST["sentSupportJob"]) ){
 
   function blockChoices($connect, $storyId) {
     $choices = [];
-    $result = mysqli_query($connect, "SELECT gsc.galaxystorychoice_ID, gsc.btText
+    $result = mysqli_query($connect, "SELECT gsc.galaxystorychoice_ID, gsc.btText, gsc.stationArea
         FROM galaxystorychoice gsc
         WHERE gsc.Active = 1 AND gsc.galaxystory_ID = ".(int)$storyId."
         ORDER BY gsc.galaxystorychoice_ID");
@@ -174,7 +170,7 @@ if ( isset($_POST["sentSupportJob"]) ){
   // the blocks to show, in order
   list($main, $replies) = ($viewIsLive && $viewCat == $qLive) ? storyBlocks($connect, $viewCat, 0, 9999)
                                       : ($viewIsLive ? storyBlocks($connect, $viewCat, $progress, $progress)
-                                      : storyBlocks($connect, $viewCat, 0, ($viewCat == $qCat ? 9999 : $progress)));
+                                      : storyBlocks($connect, $viewCat, 0, (isset($qChapters[$viewCat]) ? 9999 : $progress)));
 
   $lastAnswered = -1; // index of the last main block that has a saved pick
   foreach ($main as $idx => $block) {
@@ -334,6 +330,7 @@ if ( isset($_POST["sentSupportJob"]) ){
     $storyId = (int)$row['galaxystory_ID'];
     $isLast = ($rowCount == $totalBlocks);
     $choices = blockChoices($connect, $storyId);
+    if ($isReplay) { $choices = array_values(array_filter($choices, function($c){ return (int)$c['stationArea'] != CHAR_STORY_AREA; })); }   // the character creator is not an answer to replay
     $picked = $myChoices[$storyId] ?? 0;
     $isOrigin = ($row['galaxystoryCat_ID'] == 1 && $row['Tier'] == 0 && ($mainPos[$storyId] ?? 0) == 3);
 
@@ -407,6 +404,10 @@ if ( isset($_POST["sentSupportJob"]) ){
     } else if (count($choices) > 0) {
 
       foreach ($choices as $choice) {
+        if ((int)$choice['stationArea'] == CHAR_STORY_AREA) {   // opens the character creator popup (module/characterCreator.php)
+          echo '<br><a href="javascript:;" class="button1 small btOpenCreator">'.htmlspecialchars($choice['btText']).'</a><br>';
+          continue;
+        }
         echo '<br><a href="javascript:;" class="button1 small btStoryChoice" rel="'.$choice['galaxystorychoice_ID'].'">'.htmlspecialchars($choice['btText']).'</a><br>';
       }
 
@@ -461,6 +462,7 @@ if ( isset($_POST["sentSupportJob"]) ){
 <?php } // /plazaView ?>
 </div><!-- /storyMain -->
 </div><!-- /storyLayout -->
+<?php if ($viewIsLive && $qLive > 0 && $viewCat == $qLive && charReady($connect)) { $charMine = charMine($connect, $uid); require __DIR__.'/module/characterCreator.php'; } ?>
 
 
 
