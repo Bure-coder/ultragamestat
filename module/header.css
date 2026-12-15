@@ -1796,6 +1796,11 @@ body.lootDrawerOpen #lootDrawerToggle { left: min(400px, 85vw); }
 
 /* back to the previous text block */
 .storyActions .storyBackBtn{ margin-right: 10px; }
+/* Back is the secondary action (dim outline), Next / Continue / the answer is the main button of the row (filled) */
+.button1.storyBackBtn{ background: transparent; border-color: rgba(143, 196, 204, .35); box-shadow: none; color: #8fc4cc; }
+.button1.storyBackBtn:hover{ background: rgba(61, 245, 255, .08); border-color: #3df5ff; color: #3df5ff; }
+.storyBlock .storyActions .button1:not(.storyBackBtn){ background: #3df5ff; border-color: #3df5ff; color: #041418; font-weight: bold; }
+.storyBlock .storyActions .button1:not(.storyBackBtn):hover{ background: #8ffaff; border-color: #8ffaff; color: #041418; }
 
 /* Survey activity (rankings.php?surveyAct=) */
 .surveyPanel h3{ color: #7fdcee; font-size: 1em; margin: 18px 0 8px; }

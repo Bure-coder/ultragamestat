@@ -420,6 +420,14 @@ if ( isset($_POST["sentSupportJob"]) ){
 
     } else if (count($choices) > 0) {
 
+      if (count($choices) == 1) {   // one answer: Back and the answer share one row, like Back and Next
+        $choice = $choices[0];
+        $isCreator = ((int)$choice['stationArea'] == CHAR_STORY_AREA);
+        echo '<div class="storyActions">'.$backBtn.'<a href="javascript:;" class="button1 small '.($isCreator ? 'btOpenCreator' : 'btStoryChoice').'"'.($isCreator ? '' : ' rel="'.$choice['galaxystorychoice_ID'].'"').'>'.htmlspecialchars($choice['btText']).'</a></div>';
+        $backDone = true;
+        $choices = [];
+      }
+
       foreach ($choices as $choice) {
         if ((int)$choice['stationArea'] == CHAR_STORY_AREA) {   // opens the character creator popup (module/characterCreator.php)
           echo '<br><a href="javascript:;" class="button1 small btOpenCreator">'.htmlspecialchars($choice['btText']).'</a><br>';
