@@ -1795,9 +1795,7 @@ body.lootDrawerOpen #lootDrawerToggle { left: min(400px, 85vw); }
 .storyCtn .dialogName{ left: auto; right: -1px; }
 
 /* back to the previous text block */
-.storyBack{ margin-top: 12px; }
-.storyBack a{ color: #7fdcee; font-size: .85em; opacity: .7; text-decoration: none; }
-.storyBack a:hover{ opacity: 1; text-decoration: underline; }
+.storyActions .storyBackBtn{ margin-right: 10px; }
 
 /* Survey activity (rankings.php?surveyAct=) */
 .surveyPanel h3{ color: #7fdcee; font-size: 1em; margin: 18px 0 8px; }

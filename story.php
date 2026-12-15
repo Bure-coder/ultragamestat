@@ -346,6 +346,8 @@ if ( isset($_POST["sentSupportJob"]) ){
     $choices = blockChoices($connect, $storyId);
     if ($isReplay) { $choices = array_values(array_filter($choices, function($c){ return (int)$c['stationArea'] != CHAR_STORY_AREA; })); }   // the character creator is not an answer to replay
     $picked = $myChoices[$storyId] ?? 0;
+    $backBtn = ($rowCount > 1) ? '<a href="javascript:;" class="button1 small storyBackBtn btBackStory" rel="'.$rowCount.'">Back</a>' : '';
+    $backDone = false;
     $isOrigin = ($row['galaxystoryCat_ID'] == 1 && $row['Tier'] == 0 && ($mainPos[$storyId] ?? 0) == 3);
 
     $portrait = ((int)($row['speakerCard'] ?? 0) > 0) ? '<span class="storyPortrait pTn" style="background-image: url(DATA/CARD/'.(int)$row['speakerCard'].'_tn.jpg);"></span><span class="storyPortrait pMid" style="background-image: url(DATA/CARD/'.(int)$row['speakerCard'].'_mid.jpg);"></span>' : '';
@@ -384,7 +386,7 @@ if ( isset($_POST["sentSupportJob"]) ){
       }
 
       if (!$isLast) {
-        echo '<div class="storyActions"><a href="javascript:;" class="button1 small btNextStory" rel="'.$rowCount.'">Next</a></div>';
+        echo '<div class="storyActions">'.$backBtn.'<a href="javascript:;" class="button1 small btNextStory" rel="'.$rowCount.'">Next</a></div>'; $backDone = true;
       }
 
     } else if ($isOrigin) {
@@ -432,20 +434,21 @@ if ( isset($_POST["sentSupportJob"]) ){
 
     } else if (!$isLast) {
 
-      echo '<div class="storyActions"><a href="javascript:;" class="button1 small btNextStory" rel="'.$rowCount.'">Next</a></div>';
+      echo '<div class="storyActions">'.$backBtn.'<a href="javascript:;" class="button1 small btNextStory" rel="'.$rowCount.'">Next</a></div>'; $backDone = true;
 
     } else {
 
       // last block of the chapter, nothing to choose: confirm to move on
-      echo '<div class="storyActions"><a href="javascript:;" class="button1 small btFinishStory">Continue</a></div>
+      echo '<div class="storyActions">'.$backBtn.'<a href="javascript:;" class="button1 small btFinishStory">Continue</a></div>
             <form id="finishStoryForm" method="post" action="" class="formStyle">
               <input type="hidden" name="sentStoryFinish" value="1">
               <input type="hidden" name="storyCat" value="'.(int)$viewCat.'">
             </form>';
+      $backDone = true;
     }
 
-    if ($rowCount > 1) {
-      echo '<div class="storyBack"><a href="javascript:;" class="btBackStory" rel="'.$rowCount.'">&lsaquo; Back</a></div>';
+    if ($backBtn && !$backDone) {   // the blocks with answers (or no button): Back on its own row
+      echo '<div class="storyActions">'.$backBtn.'</div>';
     }
 
     echo '</div>';
