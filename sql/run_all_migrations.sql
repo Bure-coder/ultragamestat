@@ -1046,7 +1046,7 @@ ORDER BY t.ord;
 
 INSERT INTO galaxystory (Active, galaxystoryCat_ID, Tier, Title, speakerName, speakerCard, originOnly, Descr, replyToChoice_ID)
 SELECT b'1', @cat, 5, 'First Mission', '', 0, 0,
-  '<b>Mission:</b> explore the <b>UnderStation</b>. You will find it under <b>Activities</b> in the Story page. You need at least <b>3 characters</b> to go down, and it costs <b>UnderStation tokens</b>.', 0
+  '<b>Mission:</b> explore the <b>UnderStation</b>. You will find it under <b>Activities</b> in the Story page. You need at least <b>3 characters</b> to go down.', 0
 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM galaxystory g WHERE g.galaxystoryCat_ID = @cat AND g.Descr LIKE '<b>Mission:</b>%');
 SET @last := (SELECT galaxystory_ID FROM galaxystory WHERE galaxystoryCat_ID = @cat ORDER BY galaxystory_ID DESC LIMIT 1);
 
