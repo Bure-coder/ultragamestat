@@ -28,6 +28,13 @@ Before you show anything, finish this review and write the answers down. Do not 
 
 Say plainly what was not checked (for example a real phone). Never show broken or unfinished work. Never claim a check you did not do.
 
+## Order of work for every UI change (the user's first rule)
+
+Change, measure, screenshot, look, fix, look again, and only then show the FINAL result. Never open or send an intermediate picture. Commit only finished work.
+Compare every new popup / button / tile with the existing one of the same kind, with the tool, before the screenshot:
+`NODE_PATH=$(npm root -g) node tools/compareStyle.js "<url>" "<new selector>" "<reference selector>" [412,1100] [js to run first]`
+(styles must be identical; position differences must be explained, e.g. Back left / Next right, or a different box width). Popup close buttons: compare `#newWin .close-btn` with `#charWin .close-btn` / `#tutorialWin .close-btn`.
+
 ## Screenshots
 
 - Playwright and Chromium are pre-installed. Use a 412px viewport for phone and 1100 to 1280px for desktop. Remove the tutorial overlays before shooting.
