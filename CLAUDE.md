@@ -1,0 +1,50 @@
+# Burarria Galaxy (PHP 8 + mysqli + jQuery)
+
+Global CSS is `module/header.css`. The game is played on phones (about 412px wide, breakpoint `max-width:560px`) and on desktop. Work on branch
+`feature-menuUI`; no pull request unless asked. Commit messages end with the Co-Authored-By / Claude-Session lines the session gives.
+
+## The visual design is half of the product: not "it works" but "it is good"
+
+Before you show anything, finish this review and write the answers down. Do not report a UI change as done without it.
+
+1. **Look for an existing pattern first.** Search the whole repo for the same kind of control (Next / Back, popups, tiles, tabs, tooltips, select menus) and
+   reuse how it already looks and behaves. Back and Next are left / right of one row, in the same style, in the tutorial popup and the character creator.
+   Never invent a second style for something that exists.
+2. **Hierarchy:** which element is primary? Is it clearly the most noticeable one? Secondary actions must look secondary.
+3. **Alignment and spacing:** do edges line up with the neighbouring elements (text, boxes, titles)? Are the gaps the same everywhere? Is anything cramped, tight, or floating?
+4. **Contrast and size:** text on dark backgrounds must be clearly readable. A subtitle is never bigger than its title. Touch targets are big enough.
+5. **Consistency:** same radius, border, font, colours and wording as the rest of the game. Hints are not in all caps.
+6. **Every state and size:** empty, first-time, error, long text, disabled, hover; phone and desktop; the other pages that use the same class (a CSS change is checked on those pages too).
+7. **Criticise your own result.** Look at the screenshot like a player who sees it for the first time and list what is wrong or unpolished. You must find something to
+   improve in the first pass; if you really find nothing, look again. Fix, look again, and only then show the final result.
+
+Say plainly what was not checked (for example a real phone). Never show broken or unfinished work. Never claim a check you did not do.
+
+## Screenshots
+
+- Playwright and Chromium are pre-installed. Use a 412px viewport for phone and 1100 to 1280px for desktop. Remove the tutorial overlays before shooting.
+- View screenshots at normal size, whole component and its surroundings, so layout problems are visible; zoom only to inspect details after that.
+- The user sees every image opened with Read: never both Read and send the same image. Put phone comparisons in ONE labelled montage; desktop shots separate.
+- Files the user can open must be in the working directory or the session scratchpad.
+
+## Working rules
+
+- Do only what is asked. Read requests literally; if a phrase is ambiguous, pick the plain meaning and say what you assumed, or ask one short question.
+- Never make the user repeat a rule. Rules given once are rules for everything after (they are collected here).
+- Be honest: if something cannot be done or was not done, say so. Never agree to a rule you will not follow.
+- Replies are short: state the result, then what was not checked. No excuses.
+- Text of SQL-inserted story content can be edited in place in the `sql/` files (the live site has not run `sql/updates_latest.sql` yet unless told otherwise).
+
+## Design rules the user has given
+
+- Tutorial popup text is short, with bold keywords. Menu and submenu links are tight.
+- Never wrap a button in an extra span. Tooltips live inside the element with `position:absolute`.
+- Fix overflow bugs without first showing them broken. Error messages never say "in My Characters".
+- Story text boxes: the speaker name is a square box, as wide as the portrait, half inside the text box; no rounded corners with a portrait.
+
+## Technical notes
+
+- Test DB: start MariaDB per command with `/tmp/startdb.sh` (it can reset between commands, so set up data and test in the same command). PHP server:
+  `php -S localhost:80 -t /home/user/ultragamestat`. Log in with `?uuid=<uuid>`.
+- `module/header.php` holds production DB credentials: leave it alone and never share them.
+- Stop only processes you started.
