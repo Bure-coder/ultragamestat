@@ -344,7 +344,7 @@ if ( isset($_POST["sentSupportJob"]) ){
     $storyId = (int)$row['galaxystory_ID'];
     $isLast = ($rowCount == $totalBlocks);
     $choices = blockChoices($connect, $storyId);
-    if ($isReplay) { $choices = array_values(array_filter($choices, function($c){ return (int)$c['stationArea'] != CHAR_STORY_AREA; })); }   // the character creator is not an answer to replay
+    if ($isReplay) { $choices = array_values(array_filter($choices, function($c){ return !in_array((int)$c['stationArea'], [CHAR_STORY_AREA, UNDERSTORY_AREA]); })); }   // the character creator is not an answer to replay
     $picked = $myChoices[$storyId] ?? 0;
     $backBtn = ($rowCount > 1) ? '<a href="javascript:;" class="button1 small storyBackBtn btBackStory" rel="'.$rowCount.'">Back</a>' : '';
     $backDone = false;
@@ -422,8 +422,8 @@ if ( isset($_POST["sentSupportJob"]) ){
 
       if (count($choices) == 1) {   // one answer: Back and the answer share one row, like Back and Next
         $choice = $choices[0];
-        $isCreator = ((int)$choice['stationArea'] == CHAR_STORY_AREA);
-        echo '<div class="storyActions">'.$backBtn.'<a href="javascript:;" class="button1 small '.($isCreator ? 'btOpenCreator' : 'btStoryChoice').'"'.($isCreator ? '' : ' rel="'.$choice['galaxystorychoice_ID'].'"').'>'.htmlspecialchars($choice['btText']).'</a></div>';
+        $opener = ((int)$choice['stationArea'] == CHAR_STORY_AREA) ? 'btOpenCreator' : (((int)$choice['stationArea'] == UNDERSTORY_AREA) ? 'btOpenUnder' : '');   // popups instead of an answer
+        echo '<div class="storyActions">'.$backBtn.'<a href="javascript:;" class="button1 small '.($opener ?: 'btStoryChoice').'"'.($opener ? '' : ' rel="'.$choice['galaxystorychoice_ID'].'"').'>'.htmlspecialchars($choice['btText']).'</a></div>';
         $backDone = true;
         $choices = [];
       }
@@ -489,6 +489,7 @@ if ( isset($_POST["sentSupportJob"]) ){
 </div><!-- /storyMain -->
 </div><!-- /storyLayout -->
 <?php if ($viewIsLive && $qLive > 0 && $viewCat == $qLive && charReady($connect)) { $charMine = charMine($connect, $uid); require __DIR__.'/module/characterCreator.php'; } ?>
+<?php if ($viewIsLive && $qLive > 0 && $viewCat == $qLive && underStoryReady($connect) && underStoryChapter($connect, $uid) == $qLive) { require __DIR__.'/module/underStoryPopup.php'; } ?>
 
 
 

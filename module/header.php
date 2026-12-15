@@ -410,6 +410,10 @@
   // Probe Launcher (JSON action)
   require __DIR__.'/probe.php';
 
+  // Story chapter "Into the UnderStation": Floor 0 (JSON actions)
+  require_once __DIR__.'/underStory.php';
+  underStoryHandle($connect);
+
   // Shards sent by an admin: given when the player opens the notice in the bell menu
   require __DIR__.'/shardLog.php';
   playerNoticeHandle($connect);
