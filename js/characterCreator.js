@@ -30,23 +30,34 @@
       '<g fill="#ffe9a8"><circle cx="12" cy="120" r="2.2"/><circle cx="188" cy="120" r="2.2"/></g>';
   }
 
-  var BODY_SCALE = {1: [1, 1], 2: [0.86, 1.07], 3: [1.17, 0.95]};         // medium, a little taller and slimmer, a little sturdier
+  var BODY_SCALE = {1: [1, 1], 2: [0.86, 1.07], 3: [1.17, 0.985]};         // medium, a little taller and slimmer, a little sturdier
   var EYES = {1: [5.2, 7.2], 2: [4.2, 5.4], 3: [6.4, 9]};               // normal, smaller, bigger eyes
 
   function hairBack(h){
     if (h !== 1) return '';
-    return '<path d="M51 96 Q42 128 56 156 L74 144 L100 150 L126 144 L144 156 Q158 128 149 96 Z" fill="' + HAIR + '" stroke="' + OUT + '" stroke-width="2.4" stroke-linejoin="round"/>';
+    return '<path d="M51 98 Q42 128 55 156 Q66 150 74 143 L100 148 L126 143 Q134 150 145 156 Q158 128 149 98 Z" fill="' + HAIR + '" stroke="' + OUT + '" stroke-width="2.4" stroke-linejoin="round"/>';
+  }
+  // short spiky top: thin spikes round the top of the head, drawn as one outline
+  function spikes(){
+    var pts = [], N = 9, a0 = 214, a1 = 326, step = (a1 - a0) / (N - 1), rad = function(d){ return d * Math.PI / 180; };
+    function pt(deg, rx, ry){ return (100 + rx * Math.cos(rad(deg))).toFixed(1) + ' ' + (98 + ry * Math.sin(rad(deg))).toFixed(1); }
+    var d = 'M' + pt(a0 - 6, 47, 42);
+    for (var i = 0; i < N; i++) {
+      var a = a0 + i * step, len = (i === 0 || i === N - 1) ? 9 : 14 + (i % 2 ? 3 : 8) + (i === 4 ? 3 : 0);
+      d += ' L' + pt(a - 5.5, 48, 44) + ' L' + pt(a + (i % 3 - 1) * 1.5, 48 + len, 44 + len) + ' L' + pt(a + 5.5, 48, 44);
+    }
+    d += ' L' + pt(a1 + 6, 47, 42) + ' Q150 74 138 70 Q100 60 62 70 Q50 74 ' + pt(a0 - 6, 47, 42).replace(' ', ' ') + ' Z';
+    return d;
   }
   function hairFront(h){
-    var st = 'fill="' + HAIR + '" stroke="' + OUT + '" stroke-width="2.4" stroke-linejoin="round"';
-    if (h === 1) {   // medium length, disheveled, falling in front of the face
-      return '<path d="M49 96 Q46 50 100 48 Q154 50 151 96 Q147 80 139 78 L131 104 L121 82 L108 112 L98 84 L88 108 L76 80 L68 102 L60 80 Q53 86 49 96 Z" ' + st + '/>' +
-             '<path d="M56 86 L74 92 L69 128 L58 142 L52 112 Z" ' + st + '/><path d="M144 86 L127 92 L132 124 L143 140 L148 110 Z" ' + st + '/>' +
-             '<path d="M92 50 L102 36 L112 52 Z" ' + st + '/>';
+    var st = 'fill="' + HAIR + '" stroke="' + OUT + '" stroke-width="2.4" stroke-linejoin="round"', shine = 'fill="none" stroke="#8a5e3a" stroke-width="2.4" stroke-linecap="round" opacity=".8"';
+    if (h === 1) {   // medium length, disheveled, one piece: the side locks run into the fringe that falls over the face
+      return '<path d="M49 104 Q43 56 100 46 Q157 56 151 104 L150 132 Q149 145 141 150 L137 122 Q135 110 132 98 L125 106 L119 88 L111 102 L104 84 L97 98 L91 83 L85 104 L78 89 L71 99 L65 91 L62 112 L61 132 L58 150 Q50 145 49 128 Z" ' + st + '/>' +
+             '<path d="M90 51 L101 36 L113 51 Z" ' + st + '/><path d="M64 66 Q80 52 102 52" ' + shine + '/>';
     }
     if (h === 2) {   // short spiky top, shaved sides
-      return '<path d="M52 92 Q48 80 56 74 L61 100 Z" fill="' + HAIR + '" opacity=".4"/><path d="M148 92 Q152 80 144 74 L139 100 Z" fill="' + HAIR + '" opacity=".4"/>' +
-             '<path d="M56 84 Q58 60 100 58 Q142 60 144 84 L138 78 L143 52 L126 68 L122 42 L108 64 L100 34 L90 64 L76 44 L75 68 L58 54 L62 80 Z" ' + st + '/>';
+      return '<path d="M52 98 Q47 84 55 76 L60 104 Z" fill="' + HAIR + '" opacity=".4"/><path d="M148 98 Q153 84 145 76 L140 104 Z" fill="' + HAIR + '" opacity=".4"/>' +
+             '<path d="' + spikes() + '" ' + st + '/><path d="M70 66 Q86 58 104 58" ' + shine + '/>';
     }
     return '<path d="M51 94 Q48 54 100 54 Q152 54 149 94 Q143 74 100 72 Q57 74 51 94 Z" fill="#3b2616" opacity=".82" stroke="' + OUT + '" stroke-width="1.6" stroke-linejoin="round"/>';   // buzzcut
   }
@@ -54,7 +65,8 @@
     var e = EYES[f], eye = function(cx){
       return '<ellipse cx="' + cx + '" cy="106" rx="' + e[0] + '" ry="' + e[1] + '" fill="#1c1420"/><circle cx="' + (cx - e[0] * 0.3) + '" cy="' + (106 - e[1] * 0.35) + '" r="' + (e[0] * 0.38) + '" fill="#fff"/>';
     };
-    return eye(80) + eye(120) +
+    var brow = function(cx, tilt){ return '<path d="M' + (cx - 9) + ' ' + (92 + tilt) + ' Q' + cx + ' ' + (88 - tilt) + ' ' + (cx + 9) + ' ' + (92 - tilt) + '" fill="none" stroke="' + HAIR + '" stroke-width="2.4" stroke-linecap="round"/>'; };
+    return brow(80, 1) + brow(120, -1) + eye(80) + eye(120) +
       '<ellipse cx="68" cy="120" rx="7" ry="4" fill="#ff8f8f" opacity=".45"/><ellipse cx="132" cy="120" rx="7" ry="4" fill="#ff8f8f" opacity=".45"/>' +
       '<path d="M93 124 Q100 131 107 124" fill="none" stroke="' + OUT + '" stroke-width="2.2" stroke-linecap="round"/>';
   }
@@ -67,12 +79,13 @@
       '<circle cx="71" cy="208" r="6.5" fill="' + SKIN + '" stroke="' + OUT + '" stroke-width="2.2"/><circle cx="129" cy="208" r="6.5" fill="' + SKIN + '" stroke="' + OUT + '" stroke-width="2.2"/>' +
       '<rect x="74" y="148" width="52" height="72" rx="14" fill="' + color + '" stroke="' + OUT + '" stroke-width="2.4"/>' +
       '<path d="M74 204 H126" stroke="' + dark + '" stroke-width="7"/><rect x="94" y="200" width="12" height="9" rx="2" fill="' + shade(color, 0.45) + '" stroke="' + OUT + '" stroke-width="1.6"/>' +
-      '<path d="M92 148 L100 164 L108 148" fill="none" stroke="' + dark + '" stroke-width="3" stroke-linejoin="round"/></g>';
+      '<path d="M90 149 L100 166 L110 149 Z" fill="' + SKIN + '" stroke="' + OUT + '" stroke-width="2.2" stroke-linejoin="round"/>' +
+      '<path d="M82 160 L82 190" stroke="' + shade(color, 0.4) + '" stroke-width="4" stroke-linecap="round" opacity=".7"/></g>';
   }
   function character(s){
     return '<ellipse cx="100" cy="274" rx="44" ry="7" fill="#000" opacity=".45"/>' +
+      '<rect x="92" y="136" width="16" height="20" rx="4" fill="' + SKIN + '" stroke="' + OUT + '" stroke-width="2.2"/>' +
       body(s.body, '#' + s.color) +
-      '<rect x="91" y="140" width="18" height="16" fill="' + SKIN + '"/>' +
       hairBack(s.hair) +
       '<ellipse cx="100" cy="100" rx="49" ry="45" fill="' + SKIN + '" stroke="' + OUT + '" stroke-width="2.6"/>' +
       '<ellipse cx="51" cy="106" rx="5" ry="8" fill="' + SKIN + '" stroke="' + OUT + '" stroke-width="2"/><ellipse cx="149" cy="106" rx="5" ry="8" fill="' + SKIN + '" stroke="' + OUT + '" stroke-width="2"/>' +
