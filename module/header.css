@@ -4435,4 +4435,5 @@ body select.selOpen.selOpenUp:not([multiple]):not([size]):not(.catSelect){ borde
 
 /* Speaker portrait (galaxystory.speakerCard): the card picture next to the dialogue text */
 .storyBlock.hasPortrait::after{ clear: both; content: ""; display: block; }
-.storyPortrait{ background-position: center; background-size: cover; border: 1px solid #98e7e4; border-radius: 8px; box-shadow: 0 0 12px rgba(43, 237, 230, 0.25); float: right; height: 84px; margin: 2px 0 6px 14px; width: 84px; }
+.storyPortrait{ background-position: center; background-size: cover; border: 1px solid #98e7e4; border-radius: 8px; box-shadow: 0 0 12px rgba(43, 237, 230, 0.25); float: left; height: 84px; margin: 2px 14px 6px 0; width: 84px; }
+.storyCtn .storyBlock.hasPortrait .dialogName{ left: -1px; right: auto; }
