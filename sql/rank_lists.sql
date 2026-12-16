@@ -1,6 +1,8 @@
 -- Ranking lists: a player builds a top 3 / 5 / 10 list of one ranking survey, locks the choices in order, then can submit it to the science
 -- archives for review (the super admin gives it a score of 1 to 5) and share it with the guild (guild members vote Agree / Disagree).
 -- Safe to run more than once.
+ALTER TABLE `survey` ADD COLUMN IF NOT EXISTS `featured` tinyint(1) NOT NULL DEFAULT 0;   -- featured ranking: first Rankings tab, double Ranking exp for lists
+UPDATE `survey` SET `featured` = 1 WHERE `Title` = 'Game of the Year 2026' AND `surveyType_ID` = 2;
 CREATE TABLE IF NOT EXISTS `granklist` (
   `granklist_ID` int(11) NOT NULL AUTO_INCREMENT,
   `spiritmanager_ID` int(11) NOT NULL,

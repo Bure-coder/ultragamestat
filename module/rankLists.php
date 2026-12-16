@@ -6,7 +6,6 @@
    A survey with fewer choices than the list needs lets the player add a choice for one Survey token.
    A complete list can be sent to the science archives for review (the super admin gives it 1 to 5, module/adminTools.php) and shared with the guild
    (one list per 24 hours; the guild members vote Agree / Disagree once, panel on guild.php). The page is drawn here, the actions are AJAX (js/rankLists.js). */
-const RANKLIST_FEATURED_TITLE = 'Game of the Year 2026';   // the featured survey: always offered, double experience
 const RANKLIST_COSTS = [3 => 100, 5 => 200, 10 => 300];    // credits to start a list of that size
 const RANKLIST_MAX = 5;                                    // lists a player can have (drafts included)
 const RANKLIST_SKILL_ID = 14;                              // galaxyskill 'Ranking'
@@ -23,24 +22,18 @@ function rankListReady($connect) {
   return $ready;
 }
 
-// The featured survey (a ranking survey titled RANKLIST_FEATURED_TITLE), 0 when it does not exist
-function rankListFeaturedId($connect) {
-  $t = mysqli_real_escape_string($connect, RANKLIST_FEATURED_TITLE);
-  $r = mysqli_query($connect, "SELECT survey_ID FROM survey WHERE active = 1 AND surveyType_ID = 2 AND Title = '$t' ORDER BY survey_ID LIMIT 1");
-  $row = $r ? mysqli_fetch_assoc($r) : null;
-  return (int)($row['survey_ID'] ?? 0);
+// The featured ranking surveys (survey.featured = 1, set in the admin tools), newest first: double experience
+function rankListFeaturedSurveys($connect) {
+  $out = [];
+  $r = mysqli_query($connect, "SELECT survey_ID, Title FROM survey WHERE active = 1 AND surveyType_ID = 2 AND featured = 1 ORDER BY survey_ID DESC");
+  while ($r && ($row = mysqli_fetch_assoc($r))) { $out[(int)$row['survey_ID']] = ['id' => (int)$row['survey_ID'], 'title' => (string)$row['Title'], 'featured' => true]; }
+  return $out;
 }
 
-// The ranking surveys a player can make a list of: the ones with a choice upgraded to Tier 2, and the featured one (first) whatever the player did
+// The ranking surveys a player can make a list of: the featured ones (newest first, always offered), then the ones with a choice upgraded to Tier 2
 function rankListSurveys($connect, $managerId) {
   $managerId = (int)$managerId;
-  $featured = rankListFeaturedId($connect);
-  $out = [];
-  if ($featured > 0) {
-    $r = mysqli_query($connect, "SELECT Title FROM survey WHERE survey_ID = $featured");
-    $row = $r ? mysqli_fetch_assoc($r) : null;
-    $out[$featured] = ['id' => $featured, 'title' => (string)($row['Title'] ?? ''), 'featured' => true];
-  }
+  $out = rankListFeaturedSurveys($connect);
   $r = mysqli_query($connect, "SELECT DISTINCT s.survey_ID, s.Title
                                FROM survey s
                                INNER JOIN surveychoice sc ON sc.survey_ID = s.survey_ID

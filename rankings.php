@@ -151,7 +151,7 @@
 <?php ///////////////////////////////////////////////////////////////////////// 
 
   if ( isset($_GET["surveyCat"]) ){
-    $filterSurveyCat = $_GET["surveyCat"];
+    $filterSurveyCat = (int)$_GET["surveyCat"];   // 0 = Featured
   }else{
     $filterSurveyCat = 4; //default: Game
   }
@@ -170,7 +170,7 @@
         echo '<span class="tokenCtn tRank"><b>Tokens:&nbsp;</b> '.$nbToken.'<span></span></span>';
       }
 
-      $tabLinks = [4 => 'Game Rankings', 12 => 'Vids', 5 => 'Best of the Year', 6 => 'Music', 7 => 'Battle Spirits', 2 => 'Requests'];
+      $tabLinks = [0 => 'Featured', 4 => 'Game Rankings', 12 => 'Vids', 5 => 'Best of the Year', 6 => 'Music', 7 => 'Battle Spirits', 2 => 'Requests'];
       if ($statsView) { $tabLinks = array_intersect_key($tabLinks, array_flip($statsView['cats'])); }   // the specialty and the topics the Stats Master taught
       if (isAdmin()) { $tabLinks[8] = 'Classified'.adminTag(); }
       echo '<div class="menuTab">';
@@ -180,7 +180,7 @@
       echo '</div>';
 
       // Phone: the same categories as a drop down (CSS shows one or the other)
-      $catOptions = [4 => 'Game Rankings', 12 => 'Vids', 5 => 'Best of the Year', 6 => 'Music', 7 => 'Battle Spirits', 2 => 'Requests'];
+      $catOptions = [0 => 'Featured', 4 => 'Game Rankings', 12 => 'Vids', 5 => 'Best of the Year', 6 => 'Music', 7 => 'Battle Spirits', 2 => 'Requests'];
       if ($statsView) { $catOptions = array_intersect_key($catOptions, array_flip($statsView['cats'])); }
       if (isAdmin()) { $catOptions[8] = 'Classified (Admin only)'; }
       echo '<select class="catSelect" aria-label="Ranking category" onchange="location.href=\'rankings.php?surveyCat=\'+this.value">';
@@ -206,7 +206,7 @@
       $resultStats = mysqli_query($connect, $getStats);
 
       /* Survey Type 2 Choice */
-      $getSurvey = "SELECT s.survey_ID, s.Title, s.Question
+      $getSurvey = "SELECT s.survey_ID, s.Title, s.Question, s.featured
                     ,(SELECT SUM(gss.supportNb) 
                       FROM galaxysurveysupport gss 
                       LEFT JOIN surveychoice sc ON sc.surveyChoice_ID = gss.surveychoice_ID
@@ -230,7 +230,7 @@
 
             FROM survey s
 
-            WHERE s.active = 1 AND surveyType_ID = 2 AND surveyCat_ID = $filterSurveyCat
+            WHERE s.active = 1 AND surveyType_ID = 2 AND ".($filterSurveyCat == 0 ? 's.featured = 1' : "surveyCat_ID = $filterSurveyCat")."
                   ".($statsStarterOnly ? 'AND s.survey_ID = '.(int)$statsView['survey'] : '')."
             ORDER BY s.survey_ID DESC
             ";
@@ -274,7 +274,7 @@
 
         
         echo '<tr>
-            <td><strong>'.$row['Question'].' <a href="javascript:;" class="btToggleRanking '.$activeClass.'" rel="'.$row['survey_ID'].'">+</a><span class="rkSum">Total '.(int)$row['TotalSupportCount'].'<br><em>You '.(int)$row['MySupportCount'].'</em></span></strong> 
+            <td><strong>'.$row['Question'].((int)$row['featured'] === 1 ? ' <span class="rlTag">2x exp</span>' : '').' <a href="javascript:;" class="btToggleRanking '.$activeClass.'" rel="'.$row['survey_ID'].'">+</a><span class="rkSum">Total '.(int)$row['TotalSupportCount'].'<br><em>You '.(int)$row['MySupportCount'].'</em></span></strong> 
             <span class="supportTotal">Total:'.$row['MySupportCount'].'</span>';
 
         echo '<div id="rankingList'.$row['survey_ID'].'" class="rankingList listToggle'.($filterSurveyCat == 7 ? ' betList' : '').'" '.$activeTable.'><div class="rkLegend"><span class="rkLgTotal">Total support</span><span class="rkLgMine">Yours</span></div><table>';
