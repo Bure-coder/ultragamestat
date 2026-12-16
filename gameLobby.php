@@ -68,6 +68,18 @@
             echo '<p class="taskDescr">Every member of your guild is already in or invited to this game.</p>';
           }
         }
+        if ($isPlayer && bibbageQuestionsReady($connect)) {
+          // the players can add their own question: it becomes an extra round (never the final one)
+          $rq = mysqli_query($connect, "SELECT spiritmanager_ID, question, trueAnswer FROM gplayerquestion WHERE gplayergame_ID = $gameRoomId");
+          $myQ = null; $nbQ = 0;
+          while ($rq && ($q = mysqli_fetch_assoc($rq))) { $nbQ++; if ((int)$q['spiritmanager_ID'] == (int)$managerId) { $myQ = $q; } }
+          echo '<h3>Your question <small>'.$nbQ.' in the game</small></h3>
+                <p class="taskDescr">Add a question with its true answer: it can come up as a round of this game. The last round is always one of the game\'s own questions.</p>'
+             . bibbageForm($game, 'question', '<input type="text" name="question" maxlength="'.BIBBAGE_QUESTION_MAX.'" placeholder="Your question" aria-label="Your question" autocomplete="off" required value="'.htmlspecialchars($myQ['question'] ?? '', ENT_QUOTES).'">'
+                 . '<input type="text" name="trueAnswer" maxlength="'.BIBBAGE_ANSWER_MAX.'" placeholder="The true answer" aria-label="The true answer" autocomplete="off" required value="'.htmlspecialchars($myQ['trueAnswer'] ?? '', ENT_QUOTES).'">',
+                 $myQ ? 'Save' : 'Add question', 'button1 small');
+          if ($myQ) { echo bibbageForm($game, 'delquestion', '', 'Remove my question', 'button1 small btDanger'); }
+        }
         echo '<div class="blockBt bibActions">';
         if (!$isPlayer) {
           if (count($players) < BIBBAGE_MAX_PLAYERS) { echo bibbageForm($game, 'join', '', 'Join the game', 'button1'); }

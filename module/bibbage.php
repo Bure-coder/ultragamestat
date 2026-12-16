@@ -19,6 +19,9 @@ const BIBBAGE_MODE_PUBLIC = 2;
 const BIBBAGE_MIN_PLAYERS = 3;      // ready players needed to start (and to count a public question)
 const BIBBAGE_MAX_PLAYERS = 8;
 const BIBBAGE_MAX_ROUNDS = 3;
+const BIBBAGE_MAX_PLAYER_ROUNDS = 3;   // player questions added to a game, before its final round
+const BIBBAGE_QUESTION_MAX = 160;
+const BIBBAGE_ANSWER_MAX = 60;
 const BIBBAGE_PUBLIC_LIE_DAYS = 7;  // public question: time to write a lie
 const BIBBAGE_PUBLIC_PICK_DAYS = 3; // then time to pick the truth
 const BIBBAGE_HISTORY_KEEP = 10;    // finished games kept in the history of a guild (and of the public question)
@@ -47,6 +50,24 @@ function bibbageReady($connect) {
   return $ready;
 }
 
+// Player questions (sql/bibbage_questions.sql): columns of the round and the table exist
+function bibbageQuestionsReady($connect) {
+  static $ready = null;
+  if ($ready === null) {
+    $r = @mysqli_query($connect, "SHOW COLUMNS FROM gplayergameround LIKE 'author_ID'");
+    $t = @mysqli_query($connect, "SHOW TABLES LIKE 'gplayerquestion'");
+    $ready = ($r && mysqli_num_rows($r) > 0 && $t && mysqli_num_rows($t) > 0);
+  }
+  return $ready;
+}
+
+// The question columns of a round ($gr = alias of gplayergameround, $s = alias of survey): a player question wins over the survey
+function bibbageRoundCols($connect, $gr = 'gr', $s = 's') {
+  return bibbageQuestionsReady($connect)
+    ? "COALESCE(NULLIF($gr.question, ''), $s.Question) AS Question, COALESCE(NULLIF($gr.trueAnswer, ''), $s.trueAnswer) AS trueAnswer, $gr.author_ID"
+    : "$s.Question, $s.trueAnswer, 0 AS author_ID";
+}
+
 function bibbageGame($connect, $gameId) {
   $r = mysqli_query($connect, "SELECT * FROM gplayergame WHERE gplayergame_ID = ".(int)$gameId." AND active = 1");
   return $r ? (mysqli_fetch_assoc($r) ?: null) : null;
@@ -60,8 +81,8 @@ function bibbageGuildOf($connect, $managerId) {
 
 // Round (gplayergameround row) being played
 function bibbageRound($connect, $game) {
-  $r = mysqli_query($connect, "SELECT gr.gplayergameround_ID, gr.survey_ID, gr.roundNb, s.Question, s.trueAnswer
-                               FROM gplayergameround gr INNER JOIN survey s ON s.survey_ID = gr.survey_ID
+  $r = mysqli_query($connect, "SELECT gr.gplayergameround_ID, gr.survey_ID, gr.roundNb, ".bibbageRoundCols($connect)."
+                               FROM gplayergameround gr LEFT JOIN survey s ON s.survey_ID = gr.survey_ID
                                WHERE gr.gplayergame_ID = ".(int)$game['gplayergame_ID']." AND gr.roundNb = ".(int)$game['currentRound']);
   return $r ? (mysqli_fetch_assoc($r) ?: null) : null;
 }
@@ -138,6 +159,13 @@ function bibbageOptions($connect, $round, $managerId) {
   return $options;
 }
 
+// Players who answer the round: the author of a player question sits it out (they know the truth)
+function bibbageAnswerers($connect, $game, $round) {
+  $n = count(bibbagePlayers($connect, $game));
+  $author = (int)($round['author_ID'] ?? 0);
+  return ($author > 0 && bibbageIsPlayer($connect, $game, $author)) ? $n - 1 : $n;
+}
+
 function bibbageSameText($a, $b) {
   return mb_strtolower(trim(preg_replace('/\s+/', ' ', $a))) === mb_strtolower(trim(preg_replace('/\s+/', ' ', $b)));
 }
@@ -184,15 +212,37 @@ function bibbageStart($connect, $game, $managerId) {
   $rounds = max(1, min(BIBBAGE_MAX_ROUNDS, (int)$game['maxRounds']));
   $surveys = bibbagePickSurveys($connect, (int)$game['guild_ID'], $rounds);
   if (count($surveys) < $rounds) { return 'Not enough Bibbage questions yet.'; }
+  // questions written by the players that stay in the game: they come before the final round, which is always one of the game's own
+  $playerQs = [];
+  if (bibbageQuestionsReady($connect)) {
+    $qr = mysqli_query($connect, "SELECT q.question, q.trueAnswer, q.spiritmanager_ID FROM gplayerquestion q
+                                  INNER JOIN gplayerjctmanager j ON j.gplayergame_ID = q.gplayergame_ID AND j.spiritmanager_ID = q.spiritmanager_ID AND j.playerStatus = 2
+                                  WHERE q.gplayergame_ID = $gameId");
+    while ($qr && ($q = mysqli_fetch_assoc($qr))) { $playerQs[] = $q; }
+    shuffle($playerQs);
+    $playerQs = array_slice($playerQs, 0, BIBBAGE_MAX_PLAYER_ROUNDS);
+  }
+  $final = array_pop($surveys);
+  $plan = [];
+  foreach ($surveys as $sid) { $plan[] = ['survey' => $sid]; }
+  foreach ($playerQs as $q) { $plan[] = ['q' => $q]; }
+  shuffle($plan);
+  $plan[] = ['survey' => $final];
 
   // claim the start first, so two clicks cannot create the rounds twice
   mysqli_query($connect, "UPDATE gplayergame SET gameStatus_ID = ".BIBBAGE_LIES.", currentRound = 1, DateEdit = NOW()
                           WHERE gplayergame_ID = $gameId AND gameStatus_ID = ".BIBBAGE_LOBBY);
   if (mysqli_affected_rows($connect) < 1) { return ''; }
   mysqli_query($connect, "DELETE FROM gplayerjctmanager WHERE gplayergame_ID = $gameId AND playerStatus <> 2");
-  foreach ($surveys as $i => $surveyId) {
-    mysqli_query($connect, "INSERT INTO gplayergameround (gplayergame_ID, survey_ID, roundNb) VALUES ($gameId, $surveyId, ".($i + 1).")");
+  foreach ($plan as $i => $step) {
+    if (isset($step['q'])) {
+      mysqli_query($connect, "INSERT INTO gplayergameround (gplayergame_ID, survey_ID, roundNb, question, trueAnswer, author_ID)
+                              VALUES ($gameId, 0, ".($i + 1).", '".mysqli_real_escape_string($connect, $step['q']['question'])."', '".mysqli_real_escape_string($connect, $step['q']['trueAnswer'])."', ".(int)$step['q']['spiritmanager_ID'].")");
+    } else {
+      mysqli_query($connect, "INSERT INTO gplayergameround (gplayergame_ID, survey_ID, roundNb) VALUES ($gameId, ".(int)$step['survey'].", ".($i + 1).")");
+    }
   }
+  mysqli_query($connect, "UPDATE gplayergame SET maxRounds = ".count($plan)." WHERE gplayergame_ID = $gameId");   // the player questions are extra rounds
   return '';
 }
 
@@ -208,6 +258,7 @@ function bibbageSubmitLie($connect, $game, $managerId, $text) {
   $text = trim(preg_replace('/\s+/', ' ', $text));
   if ($text === '') { return 'Write an answer first.'; }
   $text = mb_substr($text, 0, 60);
+  if ((int)$round['author_ID'] == (int)$managerId) { return 'This is your question: wait for the others.'; }
   if (bibbageMyLie($connect, $round, $managerId)) { return 'You already answered.'; }
   if (bibbageSameText($text, $round['trueAnswer'])) { return 'That is too close to the real answer, write another lie.'; }
   $r = mysqli_query($connect, "SELECT textAnswer FROM gplayeranswer WHERE gplayergameround_ID = ".(int)$round['gplayergameround_ID']);
@@ -227,6 +278,7 @@ function bibbageSubmitPick($connect, $game, $managerId, $pickId) {
   if (!bibbageIsPlayer($connect, $game, $managerId)) { return 'Only players who wrote an answer can pick.'; }
   $round = bibbageRound($connect, $game);
   if (!$round) { return 'No question found.'; }
+  if ((int)$round['author_ID'] == (int)$managerId) { return 'This is your question: wait for the others.'; }
   if (bibbageMyPick($connect, $round, $managerId)) { return 'You already picked.'; }
   $valid = false;
   foreach (bibbageOptions($connect, $round, $managerId) as $o) { if ($o['id'] == (int)$pickId) { $valid = true; } }
@@ -245,7 +297,7 @@ function bibbageAdvance($connect, $gameId) {
   if ($status != BIBBAGE_LIES && $status != BIBBAGE_PICK) { return; }
   $round = bibbageRound($connect, $game);
   if (!$round) { return; }
-  $players = count(bibbagePlayers($connect, $game));
+  $players = bibbageAnswerers($connect, $game, $round);
   $roundNb = (int)$game['currentRound'];
   $id = (int)$gameId;
 
@@ -334,6 +386,7 @@ function bibbagePrune($connect, $game) {
   mysqli_query($connect, "DELETE p FROM gplayerpick p INNER JOIN gplayergameround gr ON gr.gplayergameround_ID = p.gplayergameround_ID WHERE gr.gplayergame_ID IN ($list)");
   mysqli_query($connect, "DELETE a FROM gplayeranswer a INNER JOIN gplayergameround gr ON gr.gplayergameround_ID = a.gplayergameround_ID WHERE gr.gplayergame_ID IN ($list)");
   mysqli_query($connect, "DELETE FROM gplayergameround WHERE gplayergame_ID IN ($list)");
+  if (bibbageQuestionsReady($connect)) { mysqli_query($connect, "DELETE FROM gplayerquestion WHERE gplayergame_ID IN ($list)"); }
   mysqli_query($connect, "DELETE FROM gplayerresult WHERE gplayergame_ID IN ($list)");
   mysqli_query($connect, "DELETE FROM gplayerjctmanager WHERE gplayergame_ID IN ($list)");
   mysqli_query($connect, "DELETE FROM gplayergame WHERE gplayergame_ID IN ($list)");
@@ -457,6 +510,22 @@ function bibbageHandle($connect) {
       $title = mysqli_real_escape_string($connect, mb_substr($title !== '' ? $title : $game['title'], 0, 40));
       mysqli_query($connect, "UPDATE gplayergame SET maxRounds = $rounds, title = '$title', DateEdit = NOW() WHERE gplayergame_ID = $gameId AND gameStatus_ID = ".BIBBAGE_LOBBY);
     }
+  } elseif ($action == 'question' || $action == 'delquestion') {
+    if (!$inLobby || !bibbageIsPlayer($connect, $game, $managerId)) { $err = 'Join the game to add a question.'; }
+    elseif (!bibbageQuestionsReady($connect)) { $err = 'Player questions are not set up yet: run sql/bibbage_questions.sql on the database.'; }
+    elseif ($action == 'delquestion') { mysqli_query($connect, "DELETE FROM gplayerquestion WHERE gplayergame_ID = $gameId AND spiritmanager_ID = $managerId"); }
+    else {
+      $q = trim(preg_replace('/\s+/', ' ', (string)($_POST['question'] ?? '')));
+      $a = trim(preg_replace('/\s+/', ' ', (string)($_POST['trueAnswer'] ?? '')));
+      if (mb_strlen($q) < 10) { $err = 'Write the whole question (at least 10 characters).'; }
+      elseif ($a === '') { $err = 'Write the true answer.'; }
+      else {
+        $q = mb_substr($q, 0, BIBBAGE_QUESTION_MAX); $a = mb_substr($a, 0, BIBBAGE_ANSWER_MAX);
+        mysqli_query($connect, "INSERT INTO gplayerquestion (gplayergame_ID, spiritmanager_ID, question, trueAnswer) VALUES ($gameId, $managerId, '".mysqli_real_escape_string($connect, $q)."', '".mysqli_real_escape_string($connect, $a)."')
+                                ON DUPLICATE KEY UPDATE question = VALUES(question), trueAnswer = VALUES(trueAnswer), DateCreated = NOW()");
+        $_SESSION['toast'] = 'Your question is in. It may come up during the game.';
+      }
+    }
   } elseif ($action == 'start') {
     $err = bibbageStart($connect, $game, $managerId);
   } elseif ($action == 'cancel') {
@@ -472,6 +541,12 @@ function bibbageHandle($connect) {
 }
 
 /* --- Display -------------------------------------------------------------------------------------------------------- */
+
+function bibbagePlayerName($connect, $id) {
+  $r = mysqli_query($connect, "SELECT ManagerName FROM spiritmanager WHERE SpiritManager_ID = ".(int)$id);
+  $row = $r ? mysqli_fetch_assoc($r) : null;
+  return $row['ManagerName'] ?? 'a player';
+}
 
 function bibbageForm($game, $action, $fields = '', $button = '', $class = 'button1 small', $extra = '') {
   return '<form method="post" action="" class="formStyle bibForm" '.$extra.'><input type="hidden" name="bibbageAction" value="'.$action.'">
@@ -494,8 +569,13 @@ function bibbagePhaseHtml($connect, $game, $managerId, $extraFields = '') {
   $players = bibbagePlayers($connect, $game);
   $isPublic = ((int)$game['mode'] == BIBBAGE_MODE_PUBLIC);
   $isPlayer = bibbageIsPlayer($connect, $game, $managerId);
-  $nbPlayers = count($players);
-  $html = '<div class="bibQuestion"><span class="bibRound">'.($game['maxRounds'] > 1 ? 'Round '.(int)$game['currentRound'].' / '.(int)$game['maxRounds'] : 'Question').'</span>'.htmlspecialchars($round['Question']).'</div>';
+  $nbPlayers = bibbageAnswerers($connect, $game, $round);
+  $isAuthor = ((int)$round['author_ID'] == (int)$managerId);
+  $html = '<div class="bibQuestion"><span class="bibRound">'.($game['maxRounds'] > 1 ? 'Round '.(int)$game['currentRound'].' / '.(int)$game['maxRounds'] : 'Question').'</span>'.htmlspecialchars($round['Question'])
+        . ((int)$round['author_ID'] > 0 ? '<span class="bibAuthor">Question by '.htmlspecialchars(bibbagePlayerName($connect, (int)$round['author_ID'])).'</span>' : '').'</div>';
+  if ($isAuthor && ($status == BIBBAGE_LIES || $status == BIBBAGE_PICK)) {
+    return $html.'<p class="taskDescr">This is your question: the true answer is <b>'.htmlspecialchars($round['trueAnswer']).'</b>. You sit this round out while the others '.($status == BIBBAGE_LIES ? 'write fake answers' : 'pick the truth').' ('.bibbageCount($connect, $game, $round, $status == BIBBAGE_LIES ? 'lie' : 'pick').' / '.$nbPlayers.').</p>';
+  }
 
   if ($status == BIBBAGE_LIES) {
     $mine = bibbageMyLie($connect, $round, $managerId);
@@ -536,6 +616,7 @@ function bibbagePlayersHtml($connect, $game) {
   $html = '<div class="cList">';
   foreach (bibbagePlayers($connect, $game) as $p) {
     if ($status == BIBBAGE_LOBBY) { $state = ((int)$p['playerStatus'] == 2) ? '<span class="cStatus started">Ready</span>' : '<span class="cStatus waiting">Not ready</span>'; }
+    elseif ($round && (int)$round['author_ID'] == (int)$p['id'] && ($status == BIBBAGE_LIES || $status == BIBBAGE_PICK)) { $state = '<span class="cStatus invited">Author</span>'; }
     elseif ($round && $status == BIBBAGE_LIES) { $state = bibbageMyLie($connect, $round, $p['id']) ? '<span class="cStatus started">Answered</span>' : '<span class="cStatus waiting">Writing</span>'; }
     elseif ($round && $status == BIBBAGE_PICK) { $state = bibbageMyPick($connect, $round, $p['id']) ? '<span class="cStatus started">Picked</span>' : '<span class="cStatus waiting">Choosing</span>'; }
     else { $state = ''; }
@@ -581,11 +662,11 @@ function bibbageResultHtml($connect, $game, $managerId, $compact = false) {
     $html .= '<div class="bibReward">Your rewards: <b>+'.(int)$mine['rewardCredits'].'</b> credits &middot; <b>+'.(int)$mine['rewardXp'].'</b> XP</div>';
   }
   if (!$compact) {
-    $rr = mysqli_query($connect, "SELECT gr.gplayergameround_ID, gr.roundNb, s.Question, s.trueAnswer FROM gplayergameround gr
-                                  INNER JOIN survey s ON s.survey_ID = gr.survey_ID WHERE gr.gplayergame_ID = $id ORDER BY gr.roundNb");
+    $rr = mysqli_query($connect, "SELECT gr.gplayergameround_ID, gr.roundNb, ".bibbageRoundCols($connect).", am.ManagerName AS authorName FROM gplayergameround gr
+                                  LEFT JOIN survey s ON s.survey_ID = gr.survey_ID".(bibbageQuestionsReady($connect) ? " LEFT JOIN spiritmanager am ON am.SpiritManager_ID = gr.author_ID" : " LEFT JOIN spiritmanager am ON 1 = 0")." WHERE gr.gplayergame_ID = $id ORDER BY gr.roundNb");
     while ($rr && ($round = mysqli_fetch_assoc($rr))) {
       $rid = (int)$round['gplayergameround_ID'];
-      $html .= '<div class="bibRoundBox"><div class="bibQuestion"><span class="bibRound">Round '.(int)$round['roundNb'].'</span>'.htmlspecialchars($round['Question']).'</div>';
+      $html .= '<div class="bibRoundBox"><div class="bibQuestion"><span class="bibRound">Round '.(int)$round['roundNb'].'</span>'.htmlspecialchars($round['Question']).((int)$round['author_ID'] > 0 ? '<span class="bibAuthor">Question by '.htmlspecialchars($round['authorName'] ?? 'a player').'</span>' : '').'</div>';
       // who picked the truth
       $t = mysqli_query($connect, "SELECT sm.ManagerName FROM gplayerpick p INNER JOIN spiritmanager sm ON sm.SpiritManager_ID = p.spiritmanager_ID
                                    WHERE p.gplayergameround_ID = $rid AND p.pickAnswer_ID = 0 ORDER BY sm.ManagerName");

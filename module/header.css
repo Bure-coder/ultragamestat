@@ -3455,6 +3455,7 @@ html{ scroll-behavior: smooth; }
 .bibSettings{ background: rgba(43,237,230,.08); border: 1px solid rgba(152,231,228,.35); margin-bottom: 10px; padding: 10px; }
 .bibSettings label{ align-items: center; color: #9fd8e6; display: flex; font-size: 13px; gap: 6px; }
 .bibQuestion{ background: linear-gradient(to bottom, rgba(43,237,230,.1), rgba(43,237,230,.2)); border: 1px solid #98e7e4; color: #fff; font-size: 17px; margin: 8px 0; padding: 12px 14px; }
+.bibAuthor{ color: #9fd8e6; display: block; font-size: 12px; margin-top: 6px; }
 .bibRound{ color: #98e7e4; display: block; font-size: 11px; letter-spacing: 3px; margin-bottom: 4px; text-transform: uppercase; }
 .bibChoices{ display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); }
 .bibChoices form{ margin: 0; }
