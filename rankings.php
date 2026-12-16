@@ -12,7 +12,7 @@
 
   // A player that came in through the Stats Master only has the category of their specialty (and its starter survey until they support it)
   $statsView = statsRankingsView($connect, (int)$managerId, $storyProgress);
-  if ($statsView && !in_array((int)($_GET["surveyCat"] ?? 0), $statsView['cats'])) { $_GET["surveyCat"] = $statsView['cat']; }
+  if ($statsView && !(isset($_GET["surveyCat"]) && (int)$_GET["surveyCat"] === 0) && !in_array((int)($_GET["surveyCat"] ?? 0), $statsView['cats'])) { $_GET["surveyCat"] = $statsView['cat']; }
   $statsStarterOnly = ($statsView && !$statsView['open'] && (int)$_GET["surveyCat"] == $statsView['cat']);   // only the starter survey until it is supported
 
   $rankCatId = isset($_GET["surveyCat"]) ? (int)$_GET["surveyCat"] : 4;
@@ -171,7 +171,7 @@
       }
 
       $tabLinks = [0 => 'Featured', 4 => 'Game Rankings', 12 => 'Vids', 5 => 'Best of the Year', 6 => 'Music', 7 => 'Battle Spirits', 2 => 'Requests'];
-      if ($statsView) { $tabLinks = array_intersect_key($tabLinks, array_flip($statsView['cats'])); }   // the specialty and the topics the Stats Master taught
+      if ($statsView) { $tabLinks = [0 => 'Featured'] + array_intersect_key($tabLinks, array_flip($statsView['cats'])); }   // Featured is always there the specialty and the topics the Stats Master taught
       if (isAdmin()) { $tabLinks[8] = 'Classified'.adminTag(); }
       echo '<div class="menuTab">';
       foreach ($tabLinks as $tabCat => $tabName) {
@@ -181,7 +181,7 @@
 
       // Phone: the same categories as a drop down (CSS shows one or the other)
       $catOptions = [0 => 'Featured', 4 => 'Game Rankings', 12 => 'Vids', 5 => 'Best of the Year', 6 => 'Music', 7 => 'Battle Spirits', 2 => 'Requests'];
-      if ($statsView) { $catOptions = array_intersect_key($catOptions, array_flip($statsView['cats'])); }
+      if ($statsView) { $catOptions = [0 => 'Featured'] + array_intersect_key($catOptions, array_flip($statsView['cats'])); }   // Featured is always there
       if (isAdmin()) { $catOptions[8] = 'Classified (Admin only)'; }
       echo '<select class="catSelect" aria-label="Ranking category" onchange="location.href=\'rankings.php?surveyCat=\'+this.value">';
       foreach ($catOptions as $catId => $catName) {
