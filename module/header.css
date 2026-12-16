@@ -4483,3 +4483,87 @@ body select.selOpen.selOpenUp:not([multiple]):not([size]):not(.catSelect){ borde
 .usActions{ margin-top: 14px; text-align: center; }
 .usActions .button1{ margin: 0 auto; min-width: 150px; }
 .usActions .button1[hidden]{ display: none; }
+
+/* Ranking lists (module/rankLists.php, js/rankLists.js): profile panel, list builder, guild panel, admin */
+.rlIntro{ margin: 0 0 12px; }
+.rlForm{ background: rgba(61,245,255,.04); margin-top: 12px; padding: 14px; }
+.rlField{ margin-bottom: 14px; }
+.rlField > label{ color: #9bb; display: block; font-size: 13px; margin-bottom: 6px; }
+.rlPick .charPickBtn, .rlPick .charPickItem{ padding-left: 12px; }
+.rlTag{ background: rgba(255,159,46,.14); border: 1px solid #ff9f2e; color: #ffb35c; flex: none; font-size: 11px; letter-spacing: .5px; padding: 1px 6px; white-space: nowrap; }
+.rlSizes{ display: grid; gap: 8px; grid-template-columns: repeat(3, 1fr); }
+.rlSize{ cursor: pointer; display: block; position: relative; }
+.rlSize input{ opacity: 0; position: absolute; }
+.rlSize span{ background: linear-gradient(180deg, rgba(61,245,255,.10), rgba(61,245,255,.02)), #0b1417; border-radius: 10px; box-shadow: inset 0 0 0 2px rgba(61,245,255,.40); box-sizing: border-box; color: #3df5ff; display: block; padding: 9px 6px; text-align: center; transition: color .25s, background-color .25s, box-shadow .25s; }
+.rlSize b{ display: block; font: bold 14px 'Space Mono', monospace; letter-spacing: 1px; text-transform: uppercase; }
+.rlSize i{ display: block; font: 12px 'Share Tech Mono', monospace; font-style: normal; margin-top: 2px; opacity: .85; }
+.rlSize:hover span, .rlSize input:checked + span{ background: #3df5ff; box-shadow: inset 0 0 0 2px #3df5ff, 0 0 14px rgba(61,245,255,.7); color: #041418; }
+.rlSize input:focus-visible + span{ outline: 2px solid #fff; outline-offset: 2px; }
+.rlMsg{ color: #ff8f8f; font-size: 13px; margin: 0 0 8px; }
+.rlMsg:empty{ display: none; }
+.rlBuild{ margin-top: 14px; }
+.rlBuildHead{ align-items: baseline; display: flex; gap: 12px; justify-content: space-between; }
+.rlBuildTitle{ color: #9bb; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rlBuildTitle b{ color: #fff; }
+.rlCount{ color: #9bb; flex: none; font-size: 13px; white-space: nowrap; }
+.rlCount b{ color: #ffb35c; }
+.rlHint{ color: #9bb; font-size: 13px; margin: 6px 0 10px; }
+.rlRows{ display: flex; flex-direction: column; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.rlRow{ align-items: center; background: linear-gradient(180deg, rgba(61,245,255,.08), rgba(61,245,255,.02)), #0b1417; box-shadow: inset 0 0 0 1px rgba(61,245,255,.3); display: flex; gap: 8px; min-height: 48px; padding: 4px 4px 4px 4px; position: relative; user-select: none; -webkit-user-select: none; }
+.rlRow.locked{ background: rgba(255,159,46,.08); box-shadow: inset 0 0 0 2px rgba(255,159,46,.6); }
+.rlRow.dragging{ box-shadow: inset 0 0 0 2px #3df5ff, 0 8px 22px rgba(0,0,0,.65); z-index: 5; }
+.rlRow.justLocked{ animation: rlFlash .7s ease-out; }
+@keyframes rlFlash{ from{ background: rgba(255,159,46,.5); } to{ background: rgba(255,159,46,.08); } }
+.rlGrip{ align-items: center; background: #000; border: 1px solid rgba(61,245,255,.35); cursor: grab; display: flex; flex: none; height: 40px; justify-content: center; padding: 0; touch-action: none; width: 40px; }
+.rlGrip svg{ fill: none; height: 22px; stroke: #c0dcf8; stroke-linecap: round; stroke-width: 2.4; width: 22px; }
+.rlGrip:hover:not(:disabled){ border-color: #3df5ff; }
+.rlGrip:disabled{ cursor: default; opacity: .3; }
+.rlRow.dragging .rlGrip{ cursor: grabbing; }
+.rlRank{ color: #ffb35c; flex: none; font: bold 15px 'Share Tech Mono', monospace; text-align: center; width: 22px; }
+.rlName{ color: #e0f0ff; cursor: pointer; flex: 1 1 0; font: 14px 'Share Tech Mono', 'Space Mono', monospace; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rlRow.open .rlName{ overflow: visible; overflow-wrap: anywhere; padding: 4px 0; white-space: normal; }
+.rlRow .button1.btSquare{ height: 40px; width: 40px; }
+.rlRow .button1.btSquare svg{ fill: none; height: 22px; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2.4; width: 22px; }
+.rlRow .button1.btSquare.on{ background: #ff9f2e; color: #1a0f00; }
+.rlAdd{ display: block; margin-top: 12px; }
+.rlAddNote{ color: #9bb; font-size: 13px; margin: 0 0 8px; }
+.rlAddRow{ align-items: center; display: flex; gap: 8px; }
+.rlAddRow input{ box-sizing: border-box; flex: 1 1 0; font-size: 14px; height: 36px; min-width: 0; }
+.rlActions{ display: flex; justify-content: flex-end; margin-top: 14px; }
+.rlActions .button1:first-child{ margin-right: auto; }
+.rlDraft{ align-items: center; background: rgba(61,245,255,.04); display: flex; flex-wrap: wrap; gap: 6px 10px; margin-top: 12px; padding: 8px 10px; }
+.rlDraft .rlName, .rlCardHead .rlName{ color: #9bb; cursor: default; flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rlDraft .rlName b, .rlCardHead .rlName b{ color: #fff; }
+.rlProgress{ color: #9bb; flex: none; font-size: 13px; white-space: nowrap; }
+@media (max-width: 560px){ .rlDraft .rlName{ flex-basis: 100%; } .rlProgress{ margin-right: auto; } }
+.rlLists{ display: flex; flex-direction: column; gap: 12px; margin-top: 14px; }
+.rlCard{ background: rgba(61,245,255,.04); padding: 10px 12px; }
+.rlCardHead{ align-items: center; display: flex; gap: 10px; }
+.rlItems{ counter-reset: rl; list-style: none; margin: 8px 0; padding: 0; }
+.rlItems[hidden]{ display: none; }
+.rlItems li{ align-items: baseline; border-bottom: 1px solid rgba(127,220,238,.1); counter-increment: rl; display: flex; gap: 8px; padding: 4px 0; }
+.rlItems li:last-child{ border-bottom: 0; }
+.rlItems li::before{ color: #ffb35c; content: counter(rl); flex: none; font: bold 13px 'Share Tech Mono', monospace; text-align: center; width: 22px; }
+.rlItemName{ color: #e0f0ff; cursor: pointer; flex: 1 1 0; font-size: 14px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rlItemName.open{ overflow-wrap: anywhere; white-space: normal; }
+.rlCardFoot{ align-items: center; display: flex; flex-wrap: wrap; gap: 8px 12px; justify-content: space-between; }
+.rlStatus{ color: #9bb; font-size: 13px; }
+.rlBtns{ align-items: center; display: flex; flex-wrap: wrap; gap: 8px; }
+.rlShared{ color: #2dff4d; font-size: 13px; }
+.rlNote{ color: #6a9aa6; font-size: 12px; margin-top: 6px; }
+.rlStars{ color: #ffd060; letter-spacing: 1px; }
+.rlStars i{ color: #3a4a55; font-style: normal; }
+.rlShareMain{ cursor: pointer; }
+.rlShareItems{ margin: 2px 0 8px 40px; }
+.rlVotes{ display: flex; flex: none; gap: 6px; }
+.rlVote{ align-items: center; background: #0b1417; border: 1px solid rgba(61,245,255,.45); color: #9bd; cursor: pointer; display: flex; font: bold 13px 'Share Tech Mono', monospace; gap: 5px; min-height: 32px; padding: 3px 9px; }
+.rlVote svg{ height: 16px; width: 16px; }
+.rlVote:hover:not(:disabled){ border-color: #3df5ff; color: #fff; }
+.rlVote:disabled{ cursor: default; opacity: .6; }
+.rlVote.mine{ opacity: 1; }
+.rlUp.mine{ border-color: #2dff4d; color: #2dff4d; }
+.rlDown.mine{ border-color: #ff6b6b; color: #ff6b6b; }
+.rlScoreForm{ align-items: flex-end; display: flex; gap: 8px; }
+.rlAdminItems{ margin: 6px 0 0; }
+.rlBuild{ scroll-margin-top: 76px; }
+@media (max-width: 560px){ .rlBtns{ width: 100%; } .rlBtns .button1{ flex: 1 1 100%; } }

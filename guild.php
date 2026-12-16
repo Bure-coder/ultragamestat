@@ -350,8 +350,8 @@
 
     echo '</div>';
 
-
-
+    // Ranking lists the members shared (Agree / Disagree votes)
+    echo rankListGuildHtml($connect, $guildId, (int)$_SESSION["ManagerId"]);
 
     /* Survey Stats */
     echo '<br><h2>Guild Stats</h2>';
@@ -711,5 +711,6 @@
 </script>
 
 
+<script src="js/rankLists.js?v=1"></script>
 </body>
 </html> 

@@ -62,6 +62,8 @@ if ( isset($_POST["sentMainCard"]) ){
     </div>
   </div>
 
+  <?= rankListProfileHtml($connect, (int)$_SESSION["ManagerId"]); ?>
+
   <div class="consolePanel profilePanel">
     <h2>Character</h2>
     <?php if ($me['created']){ ?>
@@ -205,5 +207,6 @@ if ( isset($_POST["sentMainCard"]) ){
 <?php } ?>
 
 
+<script src="js/rankLists.js?v=1"></script>
 </body>
 </html>

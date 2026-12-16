@@ -502,3 +502,45 @@ SET @last := (SELECT galaxystory_ID FROM galaxystory WHERE galaxystoryCat_ID = @
 INSERT INTO galaxystorychoice (galaxystory_ID, Active, btText, fcnText, stationArea)
 SELECT @last, 1, 'Go down to Floor 0', '', 6 FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM galaxystorychoice WHERE galaxystory_ID = @last);
+-- Ranking lists: a player builds a top 3 / 5 / 10 list of one ranking survey, locks the choices in order, then can submit it to the science
+-- archives for review (the super admin gives it a score of 1 to 5) and share it with the guild (guild members vote Agree / Disagree).
+-- Safe to run more than once.
+CREATE TABLE IF NOT EXISTS `granklist` (
+  `granklist_ID` int(11) NOT NULL AUTO_INCREMENT,
+  `spiritmanager_ID` int(11) NOT NULL,
+  `survey_ID` int(11) NOT NULL,
+  `size` tinyint(4) NOT NULL,                       -- 3, 5 or 10
+  `status` tinyint(4) NOT NULL DEFAULT 0,           -- 0 = being built (draft), 1 = complete
+  `featured` tinyint(1) NOT NULL DEFAULT 0,         -- built on the featured survey (double experience)
+  `cost` int(11) NOT NULL DEFAULT 0,                -- credits paid to start it
+  `expGained` int(11) NOT NULL DEFAULT 0,           -- Ranking skill experience given when it was completed
+  `reviewStatus` tinyint(4) NOT NULL DEFAULT 0,     -- 0 = not sent, 1 = waiting for science review, 2 = reviewed
+  `score` tinyint(4) NOT NULL DEFAULT 0,            -- 1 to 5, given by the super admin
+  `DateCreated` datetime NOT NULL DEFAULT current_timestamp(),
+  `DateCompleted` datetime DEFAULT NULL,
+  `DateSubmitted` datetime DEFAULT NULL,
+  `DateShared` datetime DEFAULT NULL,
+  `guild_ID` int(11) NOT NULL DEFAULT 0,            -- the guild it was shared with
+  PRIMARY KEY (`granklist_ID`),
+  KEY `spiritmanager_ID` (`spiritmanager_ID`),
+  KEY `guild_ID` (`guild_ID`, `DateShared`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `granklistitem` (
+  `granklistitem_ID` int(11) NOT NULL AUTO_INCREMENT,
+  `granklist_ID` int(11) NOT NULL,
+  `surveychoice_ID` int(11) NOT NULL DEFAULT 0,     -- 0 for a choice the player added with a Survey token
+  `title` varchar(120) NOT NULL,
+  `pos` int(11) NOT NULL,                           -- order in the list (locked choices come first)
+  `locked` tinyint(1) NOT NULL DEFAULT 0,
+  PRIMARY KEY (`granklistitem_ID`),
+  KEY `granklist_ID` (`granklist_ID`, `pos`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `granklistvote` (
+  `granklist_ID` int(11) NOT NULL,
+  `spiritmanager_ID` int(11) NOT NULL,
+  `vote` tinyint(4) NOT NULL,                       -- 1 = Agree, -1 = Disagree
+  `DateCreated` datetime NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`granklist_ID`, `spiritmanager_ID`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

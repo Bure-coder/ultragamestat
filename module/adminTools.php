@@ -35,6 +35,7 @@ function adminConfig() {
         'list' => ['galaxytree_ID', 'title', 'galaxytreeParent_ID', 'lstOrder', 'tierLevel', 'survey_ID', 'active'],
         'fields' => ['title' => admF('Title'), 'galaxytreeParent_ID' => admF('Parent node', 'select', admLookup('galaxytree', 'galaxytree_ID', 'title')), 'lstOrder' => admF('Order', 'int', ['default' => 999]), 'tierLevel' => admF('Tier', 'int', ['default' => 1]),
                      'survey_ID' => admF('Survey', 'select', admLookup('survey', 'survey_ID', 'Title')), 'surveyRank_ID' => admF('Ranking survey', 'select', admLookup('survey', 'survey_ID', 'Title')), 'active' => admF('Active', 'bool', ['default' => 1])]],
+      'ranklists' => ['label' => 'Ranking lists', 'custom' => 'ranklists'],
       'requests' => ['label' => 'Request processing', 'custom' => 'requests'],
       'feedback' => ['label' => 'Player feedback', 'custom' => 'feedback'],
     ]],
@@ -121,7 +122,7 @@ function adminConfig() {
   // Editors that share one entry of the side menu: the first one is the menu link (navLabel), all of them show as tabs on top of the editor.
   // Every editor keeps its own key and address (admin.php?e=...), only the menu is shorter.
   $tabGroups = [
-    'survey'           => ['Surveys', ['surveychoice', 'surveycat']],
+    'survey'           => ['Surveys', ['surveychoice', 'surveycat', 'ranklists']],
     'requests'         => ['Requests & feedback', ['feedback']],
     'galaxycard'       => ['Cards', ['galaxycardset']],
     'galaxystorycat'   => ['Story', ['galaxystory', 'galaxystorychoice']],
@@ -264,6 +265,12 @@ function adminHandle($connect) {
   if ($action == 'approve' && ($cfg['custom'] ?? '') == 'requests') {
     adminToast(adminApproveRequest($connect, (int)($_SESSION['ManagerId'] ?? 0), (int)($_POST['answerId'] ?? 0)));
     header('Location: '.adminBackUrl('requests')); exit;
+  }
+
+  // Ranking lists: the super admin scores a list sent to the science archives
+  if ($action == 'ranklistScore' && ($cfg['custom'] ?? '') == 'ranklists') {
+    adminToast(rankListScore($connect, (int)($_POST['listId'] ?? 0), (int)($_POST['score'] ?? 0)));
+    header('Location: '.adminBackUrl('ranklists').(($_POST['st'] ?? '') !== '' ? '&st='.urlencode((string)$_POST['st']) : '')); exit;
   }
 
   if ($action == 'invite' && !empty($cfg['invite'])) {
@@ -510,6 +517,7 @@ function adminFeedbackHtml($connect) {
 function adminEditorHtml($connect, $key, $cfg) {
   if (($cfg['custom'] ?? '') == 'requests') { return adminTabsHtml($key).adminRequestsHtml($connect); }
   if (($cfg['custom'] ?? '') == 'feedback') { return adminTabsHtml($key).adminFeedbackHtml($connect); }
+  if (($cfg['custom'] ?? '') == 'ranklists') { return adminTabsHtml($key).rankListAdminHtml($connect); }
   $h = function($s) { return htmlspecialchars((string)$s, ENT_QUOTES); };
   $q = trim((string)($_GET['q'] ?? ''));
   $fv = (isset($_GET['fv']) && $_GET['fv'] !== '') ? (int)$_GET['fv'] : '';

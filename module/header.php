@@ -47,6 +47,7 @@
   require_once __DIR__.'/mining.php';
   require_once __DIR__.'/mapExplore.php';
   require_once __DIR__.'/adminTools.php';
+  require_once __DIR__.'/rankLists.php';
   require_once __DIR__.'/account.php';
   require_once __DIR__.'/character.php';
 
@@ -413,6 +414,7 @@
   // Story chapter "Into the UnderStation": Floor 0 (JSON actions)
   require_once __DIR__.'/underStory.php';
   underStoryHandle($connect);
+  rankListHandle($connect);
 
   // Shards sent by an admin: given when the player opens the notice in the bell menu
   require __DIR__.'/shardLog.php';
