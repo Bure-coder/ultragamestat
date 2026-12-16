@@ -943,7 +943,7 @@
 
       if ($rowMore['n'] == 0) {
         if ($choiceQuestCat > 0 && $choiceCat == $choiceQuestCat) {   // the Survey Quest chapter does not move storyProgress
-          stationAreaAdd($connect, $managerId, questChapterBit($connect, $choiceCat));
+          questChapterFinish($connect, $managerId, $choiceCat);
         } else {
           mysqli_query($connect, "UPDATE spiritmanager SET DateUpdated = now(), storyProgress = GREATEST(storyProgress, ".($choiceTier + 1).")
                                   WHERE SpiritManager_ID = $managerId;");
@@ -989,7 +989,7 @@
     $rowFinish = mysqli_fetch_assoc($resultFinish);
 
     if ($finishCat > 0 && $finishCat == questChapterLive($connect, $managerId)) {
-      stationAreaAdd($connect, $managerId, questChapterBit($connect, $finishCat));
+      questChapterFinish($connect, $managerId, $finishCat);
     } else if ($rowFinish && $rowFinish['tier'] !== null && (int)$rowFinish['tier'] == currentStoryProgress($connect, $managerId)) {
       mysqli_query($connect, "UPDATE spiritmanager SET DateUpdated = now(), storyProgress = GREATEST(storyProgress, ".((int)$rowFinish['tier'] + 1).")
                               WHERE SpiritManager_ID = $managerId;");

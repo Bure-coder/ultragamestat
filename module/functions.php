@@ -894,6 +894,17 @@ function questChapterBit($connect, $catId) {
   return 0;
 }
 
+// The chapter that ends the story content of this version (galaxystorycat.Title): finishing it moves the clock to 08:00 the next morning.
+const STORY_END_TITLE = 'The End of Act 1';
+
+// A quest chapter was finished: remember it (and apply what that chapter does when it ends).
+function questChapterFinish($connect, $managerId, $catId) {
+  stationAreaAdd($connect, $managerId, questChapterBit($connect, $catId));
+  foreach (questChapterList($connect) as $c) {
+    if ($c['cat'] == (int)$catId && $c['title'] === STORY_END_TITLE) { starNextMorning($connect, $managerId); }
+  }
+}
+
 // For this player: the chapters above that are open, [cat => ['title' =>, 'order' =>, 'done' => bool]], in order.
 function questChapters($connect, $managerId) {
   $out = [];
@@ -943,6 +954,14 @@ function starDate($connect, $managerId) {
     $row = $r ? mysqli_fetch_assoc($r) : null;
     return $row ? (int)$row['starDate'] : STAR_START;
   } catch (mysqli_sql_exception $e) { return STAR_START; }
+}
+
+// The clock jumps to 08:00 of the next day (the night passes).
+function starNextMorning($connect, $managerId) {
+  $now = starDate($connect, $managerId);
+  $next = (intdiv($now, STAR_DAY_MINUTES) + 1) * STAR_DAY_MINUTES + 8 * 60;
+  try { mysqli_query($connect, "UPDATE spiritmanager SET starDate = $next WHERE SpiritManager_ID = ".(int)$managerId); }
+  catch (mysqli_sql_exception $e) { }
 }
 
 // Move the player's clock forward (actions that take time call this).
