@@ -4578,9 +4578,11 @@ body select.selOpen.selOpenUp:not([multiple]):not([size]):not(.catSelect){ borde
 .rlHeadText .rlName{ cursor: pointer; flex: none; }
 .rlCardBody .rlItems{ margin-top: 0; }
 /* Data Broker of the plaza */
-.brokerList{ display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
-.brokerRow{ align-items: center; display: flex; gap: 10px; }
+.brokerList{ display: flex; flex-direction: column; margin-bottom: 8px; }
+.brokerRow{ align-items: center; border-bottom: 1px solid rgba(127,220,238,.12); display: flex; gap: 4px 10px; padding: 8px 0; }
+.brokerRow:last-child{ border-bottom: 0; }
 .brokerName{ color: #9bb; flex: 1 1 0; font-size: 14px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .brokerName b{ color: #fff; }
 .brokerSold{ color: #2dff4d; flex: none; font-size: 13px; white-space: nowrap; }
 @media (max-width: 560px){ .brokerRow{ flex-wrap: wrap; } .brokerName{ flex-basis: 100%; } .brokerRow .rlStars{ margin-right: auto; } }
+@media (min-width: 561px){ .vnDialog.broker .vnBody{ max-height: 250px; } .brokerList{ max-height: 130px; overflow-y: auto; } .brokerRow{ padding: 6px 0; } }

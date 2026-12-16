@@ -149,6 +149,7 @@ $chk = '<svg class="chk" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12
     function show(step){
       var $s = stage.find(".vnStep").hide().filter("[data-step='" + step + "']").show();
       nameBox.text($s.data("name") || plazaName);
+      stage.find(".vnDialog").toggleClass("broker", step == "broker");
       stage.find(".plazaDoor").removeClass("on").filter("[data-place='" + step + "']").addClass("on");
     }
     stage.on("click", ".vnChoice, .plazaDoor", function(){ show($(this).data("place")); });
