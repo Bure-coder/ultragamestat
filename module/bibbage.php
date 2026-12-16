@@ -19,7 +19,6 @@ const BIBBAGE_MODE_PUBLIC = 2;
 const BIBBAGE_MIN_PLAYERS = 3;      // ready players needed to start (and to count a public question)
 const BIBBAGE_MAX_PLAYERS = 8;
 const BIBBAGE_MAX_ROUNDS = 3;
-const BIBBAGE_MAX_PLAYER_ROUNDS = 3;   // player questions added to a game, before its final round
 const BIBBAGE_QUESTION_MAX = 160;
 const BIBBAGE_ANSWER_MAX = 60;
 const BIBBAGE_PUBLIC_LIE_DAYS = 7;  // public question: time to write a lie
@@ -212,22 +211,17 @@ function bibbageStart($connect, $game, $managerId) {
   $rounds = max(1, min(BIBBAGE_MAX_ROUNDS, (int)$game['maxRounds']));
   $surveys = bibbagePickSurveys($connect, (int)$game['guild_ID'], $rounds);
   if (count($surveys) < $rounds) { return 'Not enough Bibbage questions yet.'; }
-  // questions written by the players that stay in the game: they come before the final round, which is always one of the game's own
-  $playerQs = [];
-  if (bibbageQuestionsReady($connect)) {
+  // a question written by a player that stays in the game replaces the middle round (round 2 of 3, round 1 of 2); the final round is always one of the game's own
+  $playerQ = null;
+  if ($rounds >= 2 && bibbageQuestionsReady($connect)) {
     $qr = mysqli_query($connect, "SELECT q.question, q.trueAnswer, q.spiritmanager_ID FROM gplayerquestion q
                                   INNER JOIN gplayerjctmanager j ON j.gplayergame_ID = q.gplayergame_ID AND j.spiritmanager_ID = q.spiritmanager_ID AND j.playerStatus = 2
-                                  WHERE q.gplayergame_ID = $gameId");
-    while ($qr && ($q = mysqli_fetch_assoc($qr))) { $playerQs[] = $q; }
-    shuffle($playerQs);
-    $playerQs = array_slice($playerQs, 0, BIBBAGE_MAX_PLAYER_ROUNDS);
+                                  WHERE q.gplayergame_ID = $gameId ORDER BY RAND() LIMIT 1");
+    $playerQ = $qr ? (mysqli_fetch_assoc($qr) ?: null) : null;
   }
-  $final = array_pop($surveys);
   $plan = [];
   foreach ($surveys as $sid) { $plan[] = ['survey' => $sid]; }
-  foreach ($playerQs as $q) { $plan[] = ['q' => $q]; }
-  shuffle($plan);
-  $plan[] = ['survey' => $final];
+  if ($playerQ) { $plan[intdiv($rounds - 1, 2)] = ['q' => $playerQ]; }
 
   // claim the start first, so two clicks cannot create the rounds twice
   mysqli_query($connect, "UPDATE gplayergame SET gameStatus_ID = ".BIBBAGE_LIES.", currentRound = 1, DateEdit = NOW()
@@ -242,7 +236,6 @@ function bibbageStart($connect, $game, $managerId) {
       mysqli_query($connect, "INSERT INTO gplayergameround (gplayergame_ID, survey_ID, roundNb) VALUES ($gameId, ".(int)$step['survey'].", ".($i + 1).")");
     }
   }
-  mysqli_query($connect, "UPDATE gplayergame SET maxRounds = ".count($plan)." WHERE gplayergame_ID = $gameId");   // the player questions are extra rounds
   return '';
 }
 

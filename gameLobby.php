@@ -73,12 +73,14 @@
           $rq = mysqli_query($connect, "SELECT spiritmanager_ID, question, trueAnswer FROM gplayerquestion WHERE gplayergame_ID = $gameRoomId");
           $myQ = null; $nbQ = 0;
           while ($rq && ($q = mysqli_fetch_assoc($rq))) { $nbQ++; if ((int)$q['spiritmanager_ID'] == (int)$managerId) { $myQ = $q; } }
-          echo '<h3>Your question <small>'.$nbQ.' in the game</small></h3>
-                <p class="taskDescr">Add a question with its true answer: it can come up as a round of this game. The last round is always one of the game\'s own questions.</p>'
+          echo '<h3>Player question <small>'.$nbQ.' in the game</small></h3>
+                <p class="taskDescr">One question written by a player replaces the middle round (needs 2 or 3 rounds). The last round is always one of the game\'s own questions.</p>
+                <button type="button" class="button1 small" id="bibQToggle" aria-expanded="false" aria-controls="bibQForm">'.($myQ ? 'Edit my question' : 'Add a question').'</button>'
              . bibbageForm($game, 'question', '<input type="text" name="question" maxlength="'.BIBBAGE_QUESTION_MAX.'" placeholder="Your question" aria-label="Your question" autocomplete="off" required value="'.htmlspecialchars($myQ['question'] ?? '', ENT_QUOTES).'">'
                  . '<input type="text" name="trueAnswer" maxlength="'.BIBBAGE_ANSWER_MAX.'" placeholder="The true answer" aria-label="The true answer" autocomplete="off" required value="'.htmlspecialchars($myQ['trueAnswer'] ?? '', ENT_QUOTES).'">',
-                 $myQ ? 'Save' : 'Add question', 'button1 small');
+                 $myQ ? 'Save' : 'Send', 'button1 small', 'id="bibQForm" style="display: none;"');
           if ($myQ) { echo bibbageForm($game, 'delquestion', '', 'Remove my question', 'button1 small btDanger'); }
+          echo '<script>$(function(){ $("#bibQToggle").on("click", function(){ $("#bibQForm").stop(true, true).slideToggle(220); $(this).attr("aria-expanded", $(this).attr("aria-expanded") == "true" ? "false" : "true"); }); });</script>';
         }
         echo '<div class="blockBt bibActions">';
         if (!$isPlayer) {
