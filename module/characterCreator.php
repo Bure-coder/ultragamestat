@@ -9,10 +9,10 @@
 
     <div class="charStep" id="charStep1">
       <div class="charScene" id="charScene">
-        <div class="charArrows" data-part="hair" style="top: 10%"><span class="charCap">Hair</span><span class="charCap right" data-count="hair">1/3</span>
+        <div class="charArrows" data-part="hair" style="top: 12%"><span class="charCap">Hair</span><span class="charCap right" data-count="hair">1/3</span>
           <button type="button" class="charArrow left" data-part="hair" data-dir="-1" aria-label="Previous hair"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
           <button type="button" class="charArrow right" data-part="hair" data-dir="1" aria-label="Next hair"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
-        <div class="charArrows" data-part="face" style="top: 22%"><span class="charCap">Face</span><span class="charCap right" data-count="face">1/3</span>
+        <div class="charArrows" data-part="face" style="top: 28%"><span class="charCap">Face</span><span class="charCap right" data-count="face">1/3</span>
           <button type="button" class="charArrow left" data-part="face" data-dir="-1" aria-label="Previous face"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
           <button type="button" class="charArrow right" data-part="face" data-dir="1" aria-label="Next face"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
         <div class="charArrows" data-part="body" style="top: 52%"><span class="charCap">Body</span><span class="charCap right" data-count="body">1/3</span>
