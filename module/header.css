@@ -4090,8 +4090,8 @@ img, svg, video, canvas{ max-width: 100%; }
 .tutorialResult .tutDots{ display: flex; gap: 6px; justify-content: center; }
 .tutorialResult .tutDots i{ background: rgba(61,245,255,.3); border-radius: 50%; height: 8px; width: 8px; }
 .tutorialResult .tutDots i.on{ background: #3df5ff; }
-.tutorialResult .tutActions{ display: grid; gap: 10px; grid-template-columns: 1fr 1fr; width: 100%; }
-.tutorialResult .tutActions .button1{ box-sizing: border-box; margin: 0; max-width: 100%; min-width: 0; width: 100%; }
+.tutorialResult .tutActions{ align-items: center; display: flex; gap: 10px; justify-content: space-between; width: 100%; }
+.tutorialResult .tutActions .button1{ box-sizing: border-box; margin: 0; max-width: 100%; min-width: 0; width: auto; }
 .tutorialResult .button1{ text-decoration: none; }
 
 /* Drone travel (galaxymap.php popup) */
