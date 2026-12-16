@@ -4509,7 +4509,7 @@ body select.selOpen.selOpenUp:not([multiple]):not([size]):not(.catSelect){ borde
 .rlCount b{ color: #2dff4d; }
 .rlHint{ color: #9bb; font-size: 13px; margin: 6px 0 10px; }
 .rlRows{ display: flex; flex-direction: column; gap: 6px; list-style: none; margin: 0; padding: 0; }
-.rlRow{ align-items: center; background: linear-gradient(180deg, rgba(61,245,255,.08), rgba(61,245,255,.02)), #0b1417; box-shadow: inset 0 0 0 1px rgba(61,245,255,.3); display: flex; gap: 8px; min-height: 48px; padding: 4px 4px 4px 4px; position: relative; user-select: none; -webkit-user-select: none; }
+.rlRow{ align-items: center; background: linear-gradient(180deg, rgba(61,245,255,.08), rgba(61,245,255,.02)), #0b1417; box-shadow: inset 0 0 0 1px rgba(61,245,255,.3); display: flex; gap: 8px; min-height: 48px; padding: 4px 8px; position: relative; user-select: none; -webkit-user-select: none; }
 .rlRow.locked{ background: rgba(45,255,77,.07); box-shadow: inset 0 0 0 2px rgba(45,255,77,.55); }
 .rlRow.dragging{ box-shadow: inset 0 0 0 2px #3df5ff, 0 8px 22px rgba(0,0,0,.65); z-index: 5; }
 .rlRow.justLocked{ animation: rlFlash .7s ease-out; }
