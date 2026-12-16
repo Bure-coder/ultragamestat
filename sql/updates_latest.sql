@@ -167,6 +167,8 @@ SET @news_descr = '<h3>New Stuff</h3>
   <li><b>Stats Master (Main Plaza):</b> pick a specialty (Gaming, Vids or Music), learn the Rankings with short tutorials, then take the Survey Quest. Learn the other categories, Best of the Year, Requests and Battle Spirits from him.</li>
   <li><b>Survey Quest rewards:</b> Tier 1 pays <b>100&nbsp;credits</b>, <b>5&nbsp;tokens</b> and <b>1&nbsp;lore shard</b>; Tier 2 pays <b>200&nbsp;credits</b>, <b>8&nbsp;tokens</b> and <b>2&nbsp;lore shards</b>. Completing Tier 1 opens the other activities, the Guild, Hero Battle and Feedback.</li>
   <li><b>Rankings:</b> a Vids category, video buttons on some choices, and Battle Spirits bets (<b>25, 50&nbsp;or 100&nbsp;credits</b>) in the + menu of a Tier 2 choice. Bets are saved; payouts come later.</li>
+  <li><b>Character creator:</b> after your registration at the station, design your character: pick the <b>hair</b>, <b>face</b>, <b>body</b> and <b>main color</b>, then a <b>main and secondary attribute</b>.</li>
+  <li><b>End of Act 1:</b> the story of this version now ends after the UnderStation. Your character calls it a night, the clock jumps to <b>08:00</b> and you are free to explore the Main Plaza, play the Activities and take Jobs.</li>
   <li><b>Feedback:</b> the button in the footer opens a popup to send us up to 500 characters; your message stays in the popup until the next major update.</li>
   <li><b>Guild:</b> start the Guild Raid when your guild has none, and invite guild members to a Bibbage game (the invite shows in your notices).</li>
 </ul>
