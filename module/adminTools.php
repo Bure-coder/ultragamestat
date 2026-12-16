@@ -109,6 +109,7 @@ function adminConfig() {
                      'pending' => admF('Pending notice', 'bool')]],
     ]],
     'players' => ['title' => 'Players', 'super' => true, 'items' => [
+      'sendres' => ['label' => 'Send resources', 'custom' => 'sendres'],
       'spiritmanager' => ['label' => 'Players', 'table' => 'spiritmanager', 'pk' => 'SpiritManager_ID', 'order' => 'SpiritManager_ID', 'search' => ['ManagerName', 'uuid'], 'invite' => true, 'link' => 'uuid',
         'list' => ['SpiritManager_ID', 'ManagerName', 'nbCredit', 'nbExp', 'storyProgress', 'DateLogin', 'Active'],
         'fields' => ['ManagerName' => admF('Name'), 'Active' => admF('Active', 'bool', ['default' => 1]), 'nbCredit' => admF('Credits', 'int'), 'nbExp' => admF('Experience', 'int'),
@@ -122,6 +123,7 @@ function adminConfig() {
   // Editors that share one entry of the side menu: the first one is the menu link (navLabel), all of them show as tabs on top of the editor.
   // Every editor keeps its own key and address (admin.php?e=...), only the menu is shorter.
   $tabGroups = [
+    'spiritmanager'    => ['Players', ['sendres']],
     'survey'           => ['Surveys', ['surveychoice', 'surveycat', 'ranklists']],
     'requests'         => ['Requests & feedback', ['feedback']],
     'galaxycard'       => ['Cards', ['galaxycardset']],
@@ -271,6 +273,12 @@ function adminHandle($connect) {
   if ($action == 'ranklistScore' && ($cfg['custom'] ?? '') == 'ranklists') {
     adminToast(rankListScore($connect, (int)($_POST['listId'] ?? 0), (int)($_POST['score'] ?? 0)));
     header('Location: '.adminBackUrl('ranklists').(($_POST['st'] ?? '') !== '' ? '&st='.urlencode((string)$_POST['st']) : '')); exit;
+  }
+
+  // Players: the super admin sends credits, energy, experience or extra tokens to a player (the player gets a notice in the bell menu)
+  if ($action == 'sendres' && ($cfg['custom'] ?? '') == 'sendres') {
+    adminToast(adminSendResource($connect, (int)($_POST['playerId'] ?? 0), (string)($_POST['resource'] ?? ''), (int)($_POST['amount'] ?? 0)));
+    header('Location: '.adminBackUrl('sendres')); exit;
   }
 
   if ($action == 'invite' && !empty($cfg['invite'])) {
@@ -514,7 +522,52 @@ function adminFeedbackHtml($connect) {
   return $html.'</div>';
 }
 
+// The resources an admin can send: key => [label, spiritmanager column or token type id]
+function adminResourceList($connect) {
+  $list = ['credits' => ['Credits', 'nbCredit'], 'energy' => ['Energy', 'nbEnergy'], 'exp' => ['Experience', 'nbExp']];
+  $r = mysqli_query($connect, "SELECT galaxytokentype_ID, Name FROM galaxytokentype ORDER BY galaxytokentype_ID");
+  while ($r && ($row = mysqli_fetch_assoc($r))) { $list['token'.(int)$row['galaxytokentype_ID']] = [$row['Name'].' tokens', (int)$row['galaxytokentype_ID']]; }
+  return $list;
+}
+
+// Gives a player credits, energy, experience or extra tokens (tokens may go over the usual maximum). Returns the message to show.
+function adminSendResource($connect, $playerId, $resource, $amount) {
+  if (!isSuperAdmin()) { return 'Only the super admin can send resources.'; }
+  $list = adminResourceList($connect);
+  if (!isset($list[$resource])) { return 'Pick what to send.'; }
+  if ($amount < 1 || $amount > 100000) { return 'The amount is 1 to 100,000.'; }
+  $r = mysqli_query($connect, "SELECT ManagerName FROM spiritmanager WHERE SpiritManager_ID = ".(int)$playerId);
+  $p = $r ? mysqli_fetch_assoc($r) : null;
+  if (!$p) { return 'Pick a player.'; }
+  list($label, $target) = $list[$resource];
+  if (is_int($target)) {
+    mysqli_query($connect, "UPDATE gtokenjctmanager SET Qty = Qty + $amount, totalNb = totalNb + $amount WHERE galaxytokentype_ID = $target AND spiritmanager_ID = ".(int)$playerId);
+    if (mysqli_affected_rows($connect) < 1) {
+      mysqli_query($connect, "INSERT INTO gtokenjctmanager (galaxytokentype_ID, spiritmanager_ID, Qty, qtyMax, totalNb, DateLastClaim) VALUES ($target, ".(int)$playerId.", $amount, 10, $amount, NOW())");
+    }
+  } else {
+    mysqli_query($connect, "UPDATE spiritmanager SET `$target` = `$target` + $amount, DateUpdated = NOW() WHERE SpiritManager_ID = ".(int)$playerId);
+  }
+  playerNoticeAdd($connect, (int)$playerId, 'gift', 'A gift from the admins: '.number_format($amount).' '.strtolower($label).'.', 0);
+  return 'Sent '.number_format($amount).' '.strtolower($label).' to '.$p['ManagerName'].'.';
+}
+
+function adminSendResourceHtml($connect) {
+  $h = function($s) { return htmlspecialchars((string)$s, ENT_QUOTES); };
+  $html = '<div class="consolePanel adminPanel"><h2>Send resources</h2><p class="taskDescr">Gives a player credits, energy, experience or extra tokens. They get a notice in their bell menu.</p>'
+        . '<form method="post" action="" class="adminForm" onsubmit="return confirm(\'Send this to the player?\')"><input type="hidden" name="adminAction" value="sendres"><input type="hidden" name="csrf" value="'.adminCsrf().'"><input type="hidden" name="e" value="sendres">'
+        . '<label class="admField"><span>Player</span><select name="playerId" required><option value="">Pick a player</option>';
+  $r = mysqli_query($connect, "SELECT SpiritManager_ID, ManagerName FROM spiritmanager ORDER BY ManagerName");
+  while ($r && ($row = mysqli_fetch_assoc($r))) { $html .= '<option value="'.(int)$row['SpiritManager_ID'].'">'.$h($row['ManagerName']).' (#'.(int)$row['SpiritManager_ID'].')</option>'; }
+  $html .= '</select></label><label class="admField"><span>Resource</span><select name="resource">';
+  foreach (adminResourceList($connect) as $k => $v) { $html .= '<option value="'.$h($k).'">'.$h($v[0]).'</option>'; }
+  $html .= '</select></label><label class="admField"><span>Amount</span><input type="number" name="amount" min="1" max="100000" value="1" required></label>'
+         . '<button type="submit" class="button1 small">Send</button></form></div>';
+  return $html;
+}
+
 function adminEditorHtml($connect, $key, $cfg) {
+  if (($cfg['custom'] ?? '') == 'sendres') { return adminTabsHtml($key).adminSendResourceHtml($connect); }
   if (($cfg['custom'] ?? '') == 'requests') { return adminTabsHtml($key).adminRequestsHtml($connect); }
   if (($cfg['custom'] ?? '') == 'feedback') { return adminTabsHtml($key).adminFeedbackHtml($connect); }
   if (($cfg['custom'] ?? '') == 'ranklists') { return adminTabsHtml($key).rankListAdminHtml($connect); }
