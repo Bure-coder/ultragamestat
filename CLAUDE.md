@@ -45,6 +45,7 @@ Before answering, look at the final screenshot for anything overlapping or oddly
 ## Screenshots
 
 - Playwright and Chromium are pre-installed. Use a 412px viewport for phone and 1100 to 1280px for desktop. Remove the tutorial overlays before shooting.
+- Wait until fade-in animations of popups, toasts and steps are finished (about 1.5 s after the popup shows or a step changes) before the screenshot: a half-faded text is not a final picture.
 - Every image you open is shown to the user at once, including broken intermediate states. So run the non-visual checks first (tools/layoutCheck.js, measurements
   against a reference element), fix what they find, and only then open a screenshot, once, as the final picture.
 - View screenshots at normal size, whole component and its surroundings, so layout problems are visible; zoom only to inspect details after that.
