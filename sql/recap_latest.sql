@@ -1,5 +1,6 @@
 -- RECAP of the SQL changes of the latest work (ranking lists, Featured tab, Vids surveys, End of Act 1, Bibbage player questions, changelog).
--- Everything here is safe to run more than once. Run this one file on the live database; the separate files stay in sql/ for reference.
+-- Everything here is safe to run more than once. This file is only the RECAP of the newest work: it needs the earlier migrations (e.g. sql/story_plaza.sql, the
+-- column galaxystorychoice.stationArea). A live database that has not run sql/updates_latest.sql yet must run THAT file instead (it contains all of this).
 -- Admin "Send resources" and the sell popup / toasts need no SQL.
 -- Order: 1 rank_lists, 2 vids_surveys, 3 story_end, 4 bibbage_questions, 5 changelog.
 
