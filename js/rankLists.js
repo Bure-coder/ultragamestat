@@ -187,7 +187,21 @@
       this.focus(); saveOrder();
     });
 
-    /* finished lists */
+    /* finished lists: an accordion, the open cards are remembered over the page reload that follows an action */
+    var openIds = [];
+    try { openIds = JSON.parse(sessionStorage.getItem('rlOpen') || '[]'); } catch (e) { openIds = []; }
+    function setCard($card, open, instant){
+      var $body = $card.children('.rlCardBody');
+      $card.toggleClass('open', open).children('.rlCardHead').attr('aria-expanded', open);
+      if (instant) { $body.toggle(open); } else { $body.stop(true, true)[open ? 'slideDown' : 'slideUp'](200); }
+    }
+    $('.rlCard').each(function(){ if (openIds.indexOf($(this).data('list')) >= 0) { setCard($(this), true, true); } });
+    $(panel).on('click', '.rlCardHead', function(){
+      var $card = $(this).closest('.rlCard'), id = $card.data('list'), open = !$card.hasClass('open');
+      setCard($card, open, false);
+      openIds = openIds.filter(function(x){ return x !== id; }); if (open) { openIds.push(id); }
+      try { sessionStorage.setItem('rlOpen', JSON.stringify(openIds)); } catch (e) { }
+    });
     $(panel).on('click', '.rlReview', function(){
       var $b = $(this); if ($b.prop('disabled')) { return; }
       post({rankListAction: 'review', list: $b.data('list')}).then(function(r){ if (r.ok) { location.reload(); } else { alert(r.error); } });

@@ -521,6 +521,8 @@ CREATE TABLE IF NOT EXISTS `granklist` (
   `DateSubmitted` datetime DEFAULT NULL,
   `DateShared` datetime DEFAULT NULL,
   `guild_ID` int(11) NOT NULL DEFAULT 0,            -- the guild it was shared with
+  `DateSold` datetime DEFAULT NULL,                 -- a copy was sold to the Data Broker
+  `soldFor` int(11) NOT NULL DEFAULT 0,             -- credits paid for it
   PRIMARY KEY (`granklist_ID`),
   KEY `spiritmanager_ID` (`spiritmanager_ID`),
   KEY `guild_ID` (`guild_ID`, `DateShared`)
@@ -544,3 +546,14 @@ CREATE TABLE IF NOT EXISTS `granklistvote` (
   `DateCreated` datetime NOT NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`granklist_ID`, `spiritmanager_ID`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- lists made before the Data Broker (DateSold, soldFor)
+ALTER TABLE `granklist` ADD COLUMN IF NOT EXISTS `DateSold` datetime DEFAULT NULL;
+ALTER TABLE `granklist` ADD COLUMN IF NOT EXISTS `soldFor` int(11) NOT NULL DEFAULT 0;
+
+-- The Data Broker: a choice of the Main Plaza scene (stationArea 7), it shows once the player met the Stats Master. No door and no character on the plaza.
+INSERT INTO galaxystorychoice (galaxystory_ID, Active, btText, fcnText, stationArea)
+SELECT gs.galaxystory_ID, 1, 'Data Broker', 'A quiet trader who buys what the science archives have reviewed.', 7
+FROM galaxystory gs INNER JOIN galaxystorycat gc ON gc.galaxystoryCat_ID = gs.galaxystoryCat_ID
+WHERE gc.Title = 'Main Plaza' AND NOT EXISTS (SELECT 1 FROM galaxystorychoice c WHERE c.galaxystory_ID = gs.galaxystory_ID AND c.stationArea = 7)
+ORDER BY gs.galaxystory_ID LIMIT 1;

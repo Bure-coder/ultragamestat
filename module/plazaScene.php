@@ -64,7 +64,7 @@ $chk = '<svg class="chk" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12
   </svg>
   <?php } ?>
 
-  <?php if (!$statsTalk) foreach ($plazaPlaces as $pl){ $d = $doors[$pl['key']]; $visited = ($stationAreas & $pl['bit']) ? 1 : 0; $isNpc = ($pl['key'] == 'stats'); ?>
+  <?php if (!$statsTalk) foreach ($plazaPlaces as $pl){ if ($pl['key'] == 'broker') { continue; } $d = $doors[$pl['key']]; $visited = ($stationAreas & $pl['bit']) ? 1 : 0; $isNpc = ($pl['key'] == 'stats'); ?>
     <button type="button" class="plazaDoor" data-place="<?= $pl['key']; ?>" style="left: <?= $d['x']; ?>%; top: <?= $isNpc ? 30 : ($pl['key'] == 'drone' ? 22 : 28); ?>%; height: <?= $isNpc ? 25 : ($pl['key'] == 'drone' ? 48 : 42); ?>%; width: <?= $isNpc ? 8 : ($pl['key'] == 'drone' ? 18.75 : 16.25); ?>%; --door: <?= $d['color']; ?>;" aria-label="<?= $pl['name']; ?>">
       <span class="plazaSign"><?= $pl['name']; ?><?= $visited ? $chk : ''; ?></span>
     </button>
@@ -113,7 +113,22 @@ $chk = '<svg class="chk" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12
         <?php } ?>
       </div>
     </div>
-    <?php foreach ($plazaPlaces as $pl){ ?>
+    <?php foreach ($plazaPlaces as $pl){ if ($pl['key'] == 'broker') { ?>
+      <div class="vnStep" data-step="broker" data-name="Data Broker" style="display:none;">
+        <?php if ($brokerLists){ ?>
+          <p>I buy a copy of every list the science archives reviewed. The better the score, the better the price. You keep yours.</p>
+          <div class="brokerList">
+            <?php foreach ($brokerLists as $bl){ ?>
+              <div class="brokerRow"><span class="brokerName"><b>Top <?= (int)$bl['size']; ?></b> <span><?= htmlspecialchars($bl['surveyTitle']); ?></span></span><?= rankListStars($bl['score']); ?>
+                <button type="button" class="button1 small brokerSell" data-list="<?= (int)$bl['granklist_ID']; ?>">Sell &middot; <?= number_format((int)$bl['price']); ?> cr</button></div>
+            <?php } ?>
+          </div>
+        <?php } else { ?>
+          <p>Bring me a list the science archives reviewed. Send one in from your profile.</p>
+        <?php } ?>
+        <div class="vnActions"><a href="javascript:;" class="button1 small vnBack">Not now</a></div>
+      </div>
+    <?php continue; } ?>
       <div class="vnStep" data-step="<?= $pl['key']; ?>" style="display:none;">
         <p><?= htmlspecialchars($pl['text']); ?></p>
         <form method="post" action="" class="formStyle vnActions">
@@ -130,11 +145,23 @@ $chk = '<svg class="chk" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12
 <script>
   (function(){
     var stage = $("#plazaStage");
+    var nameBox = stage.find(".vnName"), plazaName = nameBox.text();
     function show(step){
-      stage.find(".vnStep").hide().filter("[data-step='" + step + "']").show();
+      var $s = stage.find(".vnStep").hide().filter("[data-step='" + step + "']").show();
+      nameBox.text($s.data("name") || plazaName);
       stage.find(".plazaDoor").removeClass("on").filter("[data-place='" + step + "']").addClass("on");
     }
     stage.on("click", ".vnChoice, .plazaDoor", function(){ show($(this).data("place")); });
     stage.on("click", ".vnBack", function(){ show("menu"); });
+    stage.on("click", ".brokerSell", function(){
+      var $b = $(this); if ($b.prop("disabled")) { return; }
+      $b.prop("disabled", true);
+      var fd = new FormData(); fd.append("rankListAction", "sell"); fd.append("list", $b.data("list"));
+      fetch("", {method: "POST", body: fd, credentials: "same-origin"}).then(function(r){ return r.json(); }).then(function(r){
+        if (!r.ok) { $b.prop("disabled", false); $b.closest(".brokerRow").after('<p class="vnAsk">' + r.error + '</p>'); return; }
+        var hud = document.querySelector(".hudVal.credits"); if (hud) { hud.textContent = Number(r.credits).toLocaleString("en-US"); }
+        $b.replaceWith('<span class="brokerSold">Sold +' + Number(r.price).toLocaleString("en-US") + ' cr</span>');
+      });
+    });
   })();
 </script>

@@ -4506,25 +4506,25 @@ body select.selOpen.selOpenUp:not([multiple]):not([size]):not(.catSelect){ borde
 .rlBuildTitle{ color: #9bb; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rlBuildTitle b{ color: #fff; }
 .rlCount{ color: #9bb; flex: none; font-size: 13px; white-space: nowrap; }
-.rlCount b{ color: #ffb35c; }
+.rlCount b{ color: #2dff4d; }
 .rlHint{ color: #9bb; font-size: 13px; margin: 6px 0 10px; }
 .rlRows{ display: flex; flex-direction: column; gap: 6px; list-style: none; margin: 0; padding: 0; }
 .rlRow{ align-items: center; background: linear-gradient(180deg, rgba(61,245,255,.08), rgba(61,245,255,.02)), #0b1417; box-shadow: inset 0 0 0 1px rgba(61,245,255,.3); display: flex; gap: 8px; min-height: 48px; padding: 4px 4px 4px 4px; position: relative; user-select: none; -webkit-user-select: none; }
-.rlRow.locked{ background: rgba(255,159,46,.08); box-shadow: inset 0 0 0 2px rgba(255,159,46,.6); }
+.rlRow.locked{ background: rgba(45,255,77,.07); box-shadow: inset 0 0 0 2px rgba(45,255,77,.55); }
 .rlRow.dragging{ box-shadow: inset 0 0 0 2px #3df5ff, 0 8px 22px rgba(0,0,0,.65); z-index: 5; }
 .rlRow.justLocked{ animation: rlFlash .7s ease-out; }
-@keyframes rlFlash{ from{ background: rgba(255,159,46,.5); } to{ background: rgba(255,159,46,.08); } }
+@keyframes rlFlash{ from{ background: rgba(45,255,77,.45); } to{ background: rgba(45,255,77,.07); } }
 .rlGrip{ align-items: center; background: #000; border: 1px solid rgba(61,245,255,.35); cursor: grab; display: flex; flex: none; height: 40px; justify-content: center; padding: 0; touch-action: none; width: 40px; }
 .rlGrip svg{ fill: none; height: 22px; stroke: #c0dcf8; stroke-linecap: round; stroke-width: 2.4; width: 22px; }
 .rlGrip:hover:not(:disabled){ border-color: #3df5ff; }
 .rlGrip:disabled{ cursor: default; opacity: .3; }
 .rlRow.dragging .rlGrip{ cursor: grabbing; }
-.rlRank{ color: #ffb35c; flex: none; font: bold 15px 'Share Tech Mono', monospace; text-align: center; width: 22px; }
+.rlRank{ color: #2dff4d; flex: none; font: bold 15px 'Share Tech Mono', monospace; text-align: center; width: 22px; }
 .rlName{ color: #e0f0ff; cursor: pointer; flex: 1 1 0; font: 14px 'Share Tech Mono', 'Space Mono', monospace; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rlRow.open .rlName{ overflow: visible; overflow-wrap: anywhere; padding: 4px 0; white-space: normal; }
 .rlRow .button1.btSquare{ height: 40px; width: 40px; }
 .rlRow .button1.btSquare svg{ fill: none; height: 22px; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2.4; width: 22px; }
-.rlRow .button1.btSquare.on{ background: #ff9f2e; color: #1a0f00; }
+.rlRow .button1.btSquare.on{ background: #2dff4d; border-color: #2dff4d; box-shadow: 0 0 10px rgba(45,255,77,.45); color: #04210a; }
 .rlAdd{ display: block; margin-top: 12px; }
 .rlAddNote{ color: #9bb; font-size: 13px; margin: 0 0 8px; }
 .rlAddRow{ align-items: center; display: flex; gap: 8px; }
@@ -4537,8 +4537,8 @@ body select.selOpen.selOpenUp:not([multiple]):not([size]):not(.catSelect){ borde
 .rlProgress{ color: #9bb; flex: none; font-size: 13px; white-space: nowrap; }
 @media (max-width: 560px){ .rlDraft .rlName{ flex-basis: 100%; } .rlProgress{ margin-right: auto; } }
 .rlLists{ display: flex; flex-direction: column; gap: 12px; margin-top: 14px; }
-.rlCard{ background: rgba(61,245,255,.04); padding: 10px 12px; }
-.rlCardHead{ align-items: center; display: flex; gap: 10px; }
+.rlCard{ background: rgba(61,245,255,.04); }
+.rlCard.open{ box-shadow: inset 0 0 0 1px rgba(61,245,255,.45); }
 .rlItems{ counter-reset: rl; list-style: none; margin: 8px 0; padding: 0; }
 .rlItems[hidden]{ display: none; }
 .rlItems li{ align-items: baseline; border-bottom: 1px solid rgba(127,220,238,.1); counter-increment: rl; display: flex; gap: 8px; padding: 4px 0; }
@@ -4567,3 +4567,20 @@ body select.selOpen.selOpenUp:not([multiple]):not([size]):not(.catSelect){ borde
 .rlAdminItems{ margin: 6px 0 0; }
 .rlBuild{ scroll-margin-top: 76px; }
 @media (max-width: 560px){ .rlBtns{ width: 100%; } .rlBtns .button1{ flex: 1 1 100%; } }
+
+/* finished lists: accordion, same chevron as the ranking surveys of Rankings */
+.rlCardHead{ align-items: center; background: none; border: 0; color: inherit; cursor: pointer; display: flex; font: inherit; gap: 10px; padding: 10px 12px; text-align: left; width: 100%; }
+.rlHeadText{ display: flex; flex: 1 1 0; flex-direction: column; gap: 2px; min-width: 0; }
+.rlCardHead .rlStatus{ font-size: 12px; }
+.rlChevron{ border: solid #3ff; border-width: 0 3px 3px 0; flex: none; height: 8px; margin: 0 4px 4px 0; transform: rotate(45deg); transition: transform .2s; width: 8px; }
+.rlCard.open .rlChevron{ margin-bottom: 0; margin-top: 4px; transform: rotate(-135deg); }
+.rlCardBody{ padding: 0 12px 10px; }
+.rlHeadText .rlName{ cursor: pointer; flex: none; }
+.rlCardBody .rlItems{ margin-top: 0; }
+/* Data Broker of the plaza */
+.brokerList{ display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+.brokerRow{ align-items: center; display: flex; gap: 10px; }
+.brokerName{ color: #9bb; flex: 1 1 0; font-size: 14px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.brokerName b{ color: #fff; }
+.brokerSold{ color: #2dff4d; flex: none; font-size: 13px; white-space: nowrap; }
+@media (max-width: 560px){ .brokerRow{ flex-wrap: wrap; } .brokerName{ flex-basis: 100%; } .brokerRow .rlStars{ margin-right: auto; } }

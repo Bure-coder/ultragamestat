@@ -12,6 +12,7 @@ const RANKLIST_MAX = 5;                                    // lists a player can
 const RANKLIST_SKILL_ID = 14;                              // galaxyskill 'Ranking'
 const RANKLIST_SHARE_HOURS = 24;                           // one list shared per player per 24 hours
 const RANKLIST_TITLE_MAX = 60;
+const RANKLIST_SELL_PER_POINT = 10;                        // credits per choice and per point of score when a reviewed list is sold to the Data Broker
 
 function rankListReady($connect) {
   static $ready = null;
@@ -249,6 +250,16 @@ function rankListHandle($connect) {
     echo json_encode($out); exit;
   }
 
+  if ($action === 'sell') {
+    if ((int)$list['reviewStatus'] !== 2) { $fail('Only a reviewed list can be sold.'); }
+    $price = rankListPrice($list);
+    mysqli_query($connect, "UPDATE granklist SET DateSold = NOW(), soldFor = $price WHERE granklist_ID = $listId AND DateSold IS NULL AND reviewStatus = 2");
+    if (mysqli_affected_rows($connect) < 1) { $fail('You already sold a copy of this list.'); }
+    mysqli_query($connect, "UPDATE spiritmanager SET nbCredit = nbCredit + $price, DateUpdated = NOW() WHERE SpiritManager_ID = $managerId");
+    $out['price'] = $price; $out['credits'] = rankListCredits($connect, $managerId);
+    echo json_encode($out); exit;
+  }
+
   if ($action === 'share') {
     $guildId = rankListGuildId($connect, $managerId);
     if ($guildId <= 0) { $fail('Join a guild to share a list.'); }
@@ -278,6 +289,21 @@ function rankListVoteHandle($connect) {
   mysqli_query($connect, "INSERT IGNORE INTO granklistvote (granklist_ID, spiritmanager_ID, vote) VALUES ($listId, $managerId, $vote)");
   if (mysqli_affected_rows($connect) < 1) { $fail('You already voted on this list.'); }
   echo json_encode(['ok' => true, 'votes' => rankListVotes($connect, $listId, $managerId)]); exit;
+}
+
+// What the Data Broker pays for a copy of a reviewed list: the better its score, the more it is worth
+function rankListPrice($list) {
+  return (int)$list['size'] * (int)$list['score'] * RANKLIST_SELL_PER_POINT;
+}
+
+// The reviewed lists of the player the Data Broker can still buy a copy of (plaza, module/plazaScene.php)
+function rankListSellable($connect, $managerId) {
+  if (!rankListReady($connect)) { return []; }
+  $out = [];
+  $r = mysqli_query($connect, "SELECT l.*, s.Title AS surveyTitle FROM granklist l LEFT JOIN survey s ON s.survey_ID = l.survey_ID
+                               WHERE l.spiritmanager_ID = ".(int)$managerId." AND l.status = 1 AND l.reviewStatus = 2 AND l.DateSold IS NULL ORDER BY l.score DESC, l.granklist_ID DESC");
+  while ($r && ($row = mysqli_fetch_assoc($r))) { $row['price'] = rankListPrice($row); $out[] = $row; }
+  return $out;
 }
 
 function rankListStars($score) {
@@ -337,13 +363,17 @@ function rankListProfileHtml($connect, $managerId) {
     $html .= '<div class="rlLists">';
     foreach ($done as $l) {
       $id = (int)$l['granklist_ID']; $items = rankListItems($connect, $id);
-      $html .= '<div class="rlCard" data-list="'.$id.'"><div class="rlCardHead"><span class="rlName"><b>Top '.(int)$l['size'].'</b> <span>'.$h($l['surveyTitle']).'</span></span>'
-             . ((int)$l['featured'] === 1 ? '<span class="rlTag">Featured</span>' : '').'</div><ol class="rlItems">';
+      if ((int)$l['reviewStatus'] === 2) { $status = 'Reviewed '.rankListStars($l['score']); }
+      else if ((int)$l['reviewStatus'] === 1) { $status = 'Waiting for science review'; }
+      else { $status = '+'.(int)$l['expGained'].' Ranking Exp'; }
+      $html .= '<div class="rlCard" data-list="'.$id.'"><button type="button" class="rlCardHead" aria-expanded="false" aria-controls="rlBody'.$id.'">'
+             . '<span class="rlHeadText"><span class="rlName"><b>Top '.(int)$l['size'].'</b> <span>'.$h($l['surveyTitle']).'</span></span><span class="rlStatus">'.$status.'</span></span>'
+             . ((int)$l['featured'] === 1 ? '<span class="rlTag">Featured</span>' : '').'<span class="rlChevron" aria-hidden="true"></span></button>'
+             . '<div class="rlCardBody" id="rlBody'.$id.'" style="display: none;"><ol class="rlItems">';
       foreach ($items as $it) { $html .= '<li><span class="rlItemName">'.$h($it['title']).'</span></li>'; }
       $html .= '</ol><div class="rlCardFoot"><span class="rlStatus">';
-      if ((int)$l['reviewStatus'] === 2) { $html .= 'Reviewed '.rankListStars($l['score']); }
-      else if ((int)$l['reviewStatus'] === 1) { $html .= 'Waiting for science review'; }
-      else { $html .= '+'.(int)$l['expGained'].' Ranking Exp'; }
+      if ($l['DateSold'] !== null) { $html .= 'Copy sold: +'.number_format((int)$l['soldFor']).' credits'; }
+      else if ((int)$l['reviewStatus'] === 2) { $html .= 'Worth '.number_format(rankListPrice($l)).' credits to the Data Broker'; }
       $html .= '</span><span class="rlBtns">';
       if ((int)$l['reviewStatus'] === 0) { $html .= '<button type="button" class="button1 small rlReview" data-list="'.$id.'">Submit for review</button>'; }
       if ($l['DateShared'] !== null) { $html .= '<span class="rlShared">Shared with your guild</span>'; }
@@ -351,7 +381,7 @@ function rankListProfileHtml($connect, $managerId) {
         $why = !$inGuild ? 'Join a guild to share a list' : ($wait > 0 ? 'You can share another list in '.rankListWaitText($wait) : '');
         $html .= '<button type="button" class="button1 small rlShare'.($why !== '' ? ' disabled' : '').'" data-list="'.$id.'"'.($why !== '' ? ' disabled title="'.$h($why).'"' : '').'>Share with guild</button>';
       }
-      $html .= '</span></div>'.(($wait > 0 && $inGuild && $l['DateShared'] === null) ? '<div class="rlNote">Next share in '.rankListWaitText($wait).'</div>' : '').'</div>';
+      $html .= '</span></div>'.(($wait > 0 && $inGuild && $l['DateShared'] === null) ? '<div class="rlNote">Next share in '.rankListWaitText($wait).'</div>' : '').'</div></div>';
     }
     $html .= '</div>';
   }
