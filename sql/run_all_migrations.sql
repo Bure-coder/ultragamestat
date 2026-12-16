@@ -566,7 +566,6 @@ SET @news_descr = '<h3>New Stuff</h3>
   <li><b>Ranking lists:</b> build a <b>top 3, 5 or 10</b> from a ranking survey in your profile (<b>100, 200 or 300&nbsp;credits</b>), drag and lock your choices in order, and earn <b>Ranking</b> experience. Submit a list for review, share it with your guild once every <b>24&nbsp;hours</b> and vote <b>Agree</b> or <b>Disagree</b> on guild lists.</li>
   <li><b>Data Broker (Main Plaza):</b> sell a copy of a reviewed ranking list for <b>credits</b>; the better its score, the more it pays.</li>
   <li><b>Featured rankings:</b> a new <b>Featured</b> tab in Rankings lists the featured surveys, newest first. Ranking lists made on them give <b>double experience</b>.</li>
-  <li><b>More Vids surveys:</b> sci-fi movies, TV series, animated series, anime, villains, horror movies and trilogies.</li>
   <li><b>Character creator:</b> after your registration at the station, design your character: pick the <b>hair</b>, <b>face</b>, <b>body</b> and <b>main color</b>, then a <b>main and secondary attribute</b>.</li>
   <li><b>End of Act 1:</b> the story of this version now ends after the UnderStation. Your character calls it a night, the clock jumps to <b>08:00</b> and you are free to explore the Main Plaza, play the Activities and take Jobs.</li>
   <li><b>Feedback:</b> the button in the footer opens a popup to send us up to 500 characters; your message stays in the popup until the next major update.</li>
