@@ -2423,7 +2423,7 @@ a.heroHistoryRow{ color: inherit; text-decoration: none; }
 .hudLbl{ color: #4a7090; font-family: 'Share Tech Mono', 'Space Mono', monospace; font-size: 9px; letter-spacing: 2px; line-height: 1; margin-bottom: 3px; text-transform: uppercase; }
 .hudVal{ color: #c0dcf8; font-family: 'Share Tech Mono', 'Space Mono', monospace; font-size: 14px; line-height: 1; white-space: nowrap; }
 .hudVal .dim{ color: #46688a; font-size: 11px; }
-.hudVal.credits{ color: #ffd060; }
+.hudVal.credits{ color: #ffd060; max-width: 10ch; overflow: hidden; text-overflow: ellipsis; }
 .hudBar{ background: #1a2d45; display: block; height: 3px; margin-top: 4px; overflow: hidden; width: 100%; }
 .hudBarFill{ background: #2a9fff; display: block; height: 100%; transition: width .5s; }
 .hudBarFill.warn{ background: #f08a20; }
@@ -4123,7 +4123,7 @@ h3{ font-size: 14px; }
 .plazaStage .plazaBg{ height: 100%; inset: 0; object-fit: cover; position: absolute; width: 100%; }
 .plazaDoor{ background: none; border: 0; border-radius: 3px; cursor: pointer; padding: 0; position: absolute; transform: translateX(-50%); }
 .plazaDoor:hover, .plazaDoor.on{ box-shadow: 0 0 0 2px var(--door), 0 0 20px 4px color-mix(in srgb, var(--door) 55%, transparent); }
-.plazaSign{ background: rgba(2,8,14,.85); border: 1px solid var(--door); color: var(--door); font: 11px "Share Tech Mono", monospace; left: 50%; letter-spacing: 2px; padding: 3px 8px; position: absolute; text-transform: uppercase; top: -2%; transform: translateX(-50%); white-space: nowrap; }
+.plazaSign{ background: rgba(2,8,14,.85); border: 1px solid var(--door); color: var(--door); font: 11px "Share Tech Mono", monospace; left: 50%; letter-spacing: 2px; padding: 3px 8px; position: absolute; text-transform: uppercase; top: -2%; transform: translateX(-50%); white-space: nowrap; max-width: 130px; overflow: hidden; text-overflow: ellipsis; width: max-content; }
 .plazaSign i{ color: #2dff4d; font-style: normal; }
 /* the Stats Master's sign has two lines, so it fits the gap between the Arena and the Drone Center doors and stays above the figure's head */
 .plazaDoor[data-place="stats"] .plazaSign{ line-height: 1.3; padding: 3px 6px; text-align: center; top: -34%; white-space: normal; width: 62px; }
@@ -4143,7 +4143,8 @@ h3{ font-size: 14px; }
   /* phones: the picture on top, the dialog box right under it */
   .plazaStage{ aspect-ratio: auto; }
   .plazaScene{ aspect-ratio: 16 / 10; inset: auto; position: relative; }
-  .plazaSign{ font-size: 9px; letter-spacing: 1px; padding: 2px 4px; }
+  .plazaSign{ font-size: 9px; letter-spacing: 1px; max-width: 66px; padding: 2px 4px; }
+  .plazaDoor[data-place="drone"] .plazaSign{ max-width: 90px; }
   /* phones: the gap is too narrow for a sign above the figure, so it stands right under its feet */
   .plazaDoor[data-place="stats"] .plazaSign{ font-size: 8px; padding: 3px 1px; top: 104%; width: 40px; }
   .vnDialog{ position: relative; }
@@ -4377,7 +4378,7 @@ body select.selOpen.selOpenUp:not([multiple]):not([size]):not(.catSelect){ borde
 /* Character creator popup (module/characterCreator.php, js/characterCreator.js) */
 #charWin .charBox{ max-width: 392px; width: calc(100% - 24px); box-sizing: border-box; }
 #charWin .charStep{ max-height: calc(100vh - 110px); overflow-y: auto; overflow-x: hidden; }
-#charWin .urLabel{ font-size: 22px; letter-spacing: 2px; margin-bottom: 10px; white-space: nowrap; }
+#charWin .urLabel{ font-size: 22px; letter-spacing: 2px; margin-bottom: 10px; }
 .charScene{ position: relative; margin: 0 auto; max-width: 300px; aspect-ratio: 2 / 3; border: 1px solid #1f7f8c; border-radius: 10px; overflow: hidden; box-shadow: 0 0 12px rgba(61,245,255,.25), inset 0 0 18px rgba(61,245,255,.15); background: #050c18; }
 .charArt, .charArt svg, .charMini svg{ display: block; height: 100%; width: 100%; }
 .charArrows{ position: absolute; left: 0; right: 0; height: 0; pointer-events: none; }
@@ -4450,7 +4451,7 @@ body select.selOpen.selOpenUp:not([multiple]):not([size]):not(.catSelect){ borde
 /* UnderStation Floor 0 popup (module/underStoryPopup.php, js/underStory.js) */
 #underWin .underBox{ box-sizing: border-box; display: block; max-width: 392px; width: calc(100% - 24px); }
 #underWin .usBody{ max-height: calc(100vh - 110px); overflow-y: auto; overflow-x: hidden; padding: 4px 0; }
-#underWin .urLabel{ font-size: 18px; letter-spacing: 1px; margin-bottom: 12px; white-space: nowrap; }
+#underWin .urLabel{ font-size: 18px; letter-spacing: 1px; margin-bottom: 12px; }
 #underWin.busy .close-btn{ cursor: not-allowed; opacity: .3; }
 .usGrid{ display: grid; gap: 6px; grid-template-columns: repeat(3, 1fr); margin: 0 auto; max-width: 300px; }
 .usCell{ align-items: center; aspect-ratio: 1; background: rgba(61,245,255,.05); border: 1px solid rgba(61,245,255,.28); border-radius: 6px; box-sizing: border-box; color: #b6e3ee; cursor: default; display: flex; flex-direction: column; font: 11px "Share Tech Mono", monospace; gap: 4px; justify-content: center; letter-spacing: 1px; margin: 0; min-width: 0; padding: 4px; position: relative; text-transform: uppercase; }

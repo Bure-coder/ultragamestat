@@ -26,6 +26,11 @@ const widths = (widthsArg || '412,1100').split(',').map(Number);
         [...e.childNodes].filter(n => n.nodeType === 3 && n.textContent.trim()).forEach(n => { rg.selectNodeContents(n); const r = rg.getBoundingClientRect(); if (!r.width) return; u = u ? { left: Math.min(u.left, r.left), right: Math.max(u.right, r.right), top: Math.min(u.top, r.top), bottom: Math.max(u.bottom, r.bottom) } : { left: r.left, right: r.right, top: r.top, bottom: r.bottom }; });
         return u || e.getBoundingClientRect();
       };
+      /* text that is cut by an ancestor with overflow hidden / auto (ellipsis, scroll box) is not "sticking out": clip its rectangle to that ancestor */
+      const clipped = (e, r) => { let o = { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+        for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) { const s = getComputedStyle(p); if (s.overflowX !== 'visible' || s.overflowY !== 'visible') { const q = p.getBoundingClientRect(); o = { left: Math.max(o.left, q.left), right: Math.min(o.right, q.right), top: Math.max(o.top, q.top), bottom: Math.min(o.bottom, q.bottom) }; } }
+        if (e !== document.body) { const s = getComputedStyle(e); if (s.overflowX !== 'visible') { const q = e.getBoundingClientRect(); o = { left: Math.max(o.left, q.left), right: Math.min(o.right, q.right), top: o.top, bottom: o.bottom }; } }
+        return o; };
       const all = [...document.body.querySelectorAll('*')].filter(e => !/^(SCRIPT|STYLE|BR|PATH|DEFS)$/i.test(e.tagName) && vis(e) && !e.closest('#menuDrawer,#lootDrawer') && (r => r.right > 0 && r.left < innerWidth)(e.getBoundingClientRect()));
       const isContent = e => ownText(e) || /^(BUTTON|A|INPUT|SELECT|IMG)$/.test(e.tagName);
       const abs = all.filter(e => getComputedStyle(e).position === 'absolute' && isContent(e) && e.getBoundingClientRect().width < 700);
@@ -36,7 +41,7 @@ const widths = (widthsArg || '412,1100').split(',').map(Number);
           for (const c of content) {
             if (c === a || a.contains(c) || c.contains(a)) continue;
             if (box && !box.contains(c) && !c.contains(box)) continue;
-            const rc = rectOf(c), iw = Math.min(ra.right, rc.right) - Math.max(ra.left, rc.left), ih = Math.min(ra.bottom, rc.bottom) - Math.max(ra.top, rc.top);
+            const rc = clipped(c, rectOf(c)), iw = Math.min(ra.right, rc.right) - Math.max(ra.left, rc.left), ih = Math.min(ra.bottom, rc.bottom) - Math.max(ra.top, rc.top);
             if (iw > 3 && ih > 3) out.set(all.indexOf(a) + '|' + all.indexOf(c), [a, c]);
           } }
         return out;
@@ -47,7 +52,7 @@ const widths = (widthsArg || '412,1100').split(',').map(Number);
       content.filter(e => ownText(e) && rectOf(e).top < innerHeight + 400).slice(0, 120).forEach(t => {
         const nodes = [...t.childNodes].filter(n => n.nodeType === 3 && n.textContent.trim()), n = nodes[nodes.length - 1], old = n.textContent;
         n.textContent = old + STRESS;
-        const now = pairs(); const r = rectOf(t);
+        const now = pairs(); const r = clipped(t, rectOf(t));
         now.forEach(([a, c], k) => { if (!base.has(k) && (c === t || a === t)) { const m = 'FAIL  longer text of ' + name(t) + '  ->  overlaps  ' + name(a === t ? c : a); if (!seen.has(m)) { seen.add(m); found.push(m); } } });
         if (r.right > W + 1 || r.left < -1) { const m = 'FAIL  longer text of ' + name(t) + '  ->  leaves the screen'; if (!seen.has(m)) { seen.add(m); found.push(m); } }
         n.textContent = old;
