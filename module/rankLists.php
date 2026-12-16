@@ -168,6 +168,7 @@ function rankListHandle($connect) {
     }
     $out['list'] = rankListState($connect, rankListGet($connect, $listId));
     $out['credits'] = rankListCredits($connect, $managerId);
+    $out['cost'] = $cost;
     echo json_encode($out); exit;
   }
 
@@ -249,7 +250,11 @@ function rankListHandle($connect) {
     mysqli_query($connect, "UPDATE granklist SET DateSold = NOW(), soldFor = $price WHERE granklist_ID = $listId AND DateSold IS NULL AND reviewStatus = 2");
     if (mysqli_affected_rows($connect) < 1) { $fail('You already sold a copy of this list.'); }
     mysqli_query($connect, "UPDATE spiritmanager SET nbCredit = nbCredit + $price, DateUpdated = NOW() WHERE SpiritManager_ID = $managerId");
-    $out['price'] = $price; $out['credits'] = rankListCredits($connect, $managerId);
+    $creditsNow = rankListCredits($connect, $managerId);
+    $out['price'] = $price; $out['credits'] = $creditsNow;
+    $out['result'] = upgradeResultWindow('rlSellResult', 'List sold', 'Top '.(int)$list['size'], $list['surveyTitle'], '', 0, 0, 0, 'tier', '+'.number_format($price).' credits',
+                       [['Score', (int)$list['score'].' / 5'], ['Credits', number_format($creditsNow - $price).' <span class="urArrow sm">&rarr;</span> '.number_format($creditsNow)]],
+                       '<a href="javascript:;" class="button1 small" id="rlSellOk">Confirm</a>');
     echo json_encode($out); exit;
   }
 

@@ -43,6 +43,13 @@
       $msg.text(''); $form.stop(true, true).slideToggle(220);
     });
 
+    function toast(msg){
+      var $t = $('<div class="toast" role="status"></div>').text(msg).appendTo('body');
+      requestAnimationFrame(function(){ $t.addClass('show'); });
+      setTimeout(function(){ $t.removeClass('show'); setTimeout(function(){ $t.remove(); }, 400); }, 4000);
+      $t.on('click', function(){ $t.removeClass('show'); });
+    }
+
     $form.on('submit', function(e){
       e.preventDefault();
       if (busy) { return; }
@@ -51,6 +58,7 @@
         busy = false;
         if (!r.ok) { $msg.text(r.error); return; }
         setCredits(r.credits); state = r.list;
+        toast('-' + Number(r.cost).toLocaleString('en-US') + ' credits: list started');
         $form.slideUp(220, function(){ show(); });
       }).catch(function(){ busy = false; $msg.text('Something went wrong, try again.'); });
     });

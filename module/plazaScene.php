@@ -162,6 +162,10 @@ $chk = '<svg class="chk" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12
         if (!r.ok) { $b.prop("disabled", false); $b.closest(".brokerRow").after('<p class="vnAsk">' + r.error + '</p>'); return; }
         var hud = document.querySelector(".hudVal.credits"); if (hud) { hud.textContent = Number(r.credits).toLocaleString("en-US"); }
         $b.replaceWith('<span class="brokerSold">Sold +' + Number(r.price).toLocaleString("en-US") + ' cr</span>');
+        if (r.result) {
+          var $w = $(r.result).appendTo("body");
+          $w.on("click", "#rlSellOk, .close-btn", function(){ $w.remove(); });
+        }
       });
     });
   })();
