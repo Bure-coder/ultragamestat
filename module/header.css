@@ -3606,7 +3606,7 @@ html{ scroll-behavior: smooth; }
 .ctnSummonClaim{ border-radius: 0; z-index: 3; }
 .ctnCardDetail.boxAlert{ min-width: min(300px, calc(100% - 40px)); text-align: center; }
 .ctnCardDetail.boxAlert h3{ color: #ff9f2e; font-size: 17px; font-weight: bold; letter-spacing: 3px; line-height: 1.35; padding: 0 10px; text-shadow: 0 0 12px rgba(255,159,46,.5); text-transform: uppercase; }
-.ctnCardDetail.boxAlert h4{ color: #7fdcee; font-size: 13px; letter-spacing: 2px; margin: 8px 0 14px; text-transform: uppercase; }
+.ctnCardDetail.boxAlert h4{ color: #7fdcee; font-size: 16px; letter-spacing: 2px; margin: 8px 0 14px; text-transform: uppercase; }
 .ctnCardDetail.boxAlert h3.popupTitle{ font-size: 30px; }
 .ctnCardDetail.boxAlert .boxAlertList{ margin-top: 14px; }
 .ctnCardDetail.boxAlert .boxAlertList li{ border-top: 1px solid rgba(61,245,255,.2); color: #c0dcf8; font-size: 14px; padding: 9px 4px; }
@@ -4693,5 +4693,5 @@ body select.selOpen.selOpenUp:not([multiple]):not([size]):not(.catSelect){ borde
 /* Loot box result windows end with a Confirm button (no X) */
 .ctnCardDetail.boxAlert .btLootOk{ margin-top: 18px; }
 
-.betTitle{ color: #7fdcee; font-size: 12px; font-weight: bold; letter-spacing: 3px; margin-bottom: 6px; text-transform: uppercase; }
+.betTitle{ color: #7fdcee; font-family: "Space Mono", "Share Tech Mono", monospace; font-size: 12px; font-weight: 700; letter-spacing: 3px; margin-bottom: 6px; text-transform: uppercase; }
 @media (min-width: 561px){ .betTitle{ font-size: 14px; } }
