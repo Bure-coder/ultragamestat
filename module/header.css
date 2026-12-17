@@ -4663,3 +4663,5 @@ body select.selOpen.selOpenUp:not([multiple]):not([size]):not(.catSelect){ borde
 /* the tooltip points at its button */
 .rlShare .tipBubble::after{ background: #03080a; border: solid #1f6f7a; border-width: 0 2px 2px 0; bottom: -7px; content: ''; height: 10px; position: absolute; right: 36px; transform: rotate(45deg); width: 10px; }
 @media (max-width: 560px){ .rlShare .tipBubble::after{ border-width: 2px 0 0 2px; bottom: auto; right: 50%; top: -7px; } }
+/* the locked tab tooltip points at its tab */
+.menuTab a.locked .tipBubble::before{ background: #03080a; border: solid #1f6f7a; border-width: 2px 0 0 2px; content: ''; height: 10px; left: 24px; position: absolute; top: -7px; transform: rotate(45deg); width: 10px; }

@@ -536,7 +536,7 @@
 
       echo '</div></td></tr>';
       echo '</table></div>';
-      echo str_replace('class="consolePanel profilePanel rlPanel"', 'class="consolePanel profilePanel rlPanel rkLists"', rankListProfileHtml($connect, (int)$_SESSION["ManagerId"]));
+      if ($filterSurveyCat != 8) { echo str_replace('class="consolePanel profilePanel rlPanel"', 'class="consolePanel profilePanel rlPanel rkLists"', rankListProfileHtml($connect, (int)$_SESSION["ManagerId"])); }
       echo '<br><br>';
 
 
