@@ -579,7 +579,7 @@ function adminLoreStatsHtml($connect) {
                                         COALESCE(SUM(j.NbShard), 0) AS shards, COUNT(DISTINCT j.spiritmanager_ID) AS players
                                  FROM galaxylore l LEFT JOIN galaxylorecat cat ON cat.galaxylorecat_ID = l.galaxylorecat_ID
                                  LEFT JOIN glorejctmanager j ON j.galaxylore_ID = l.galaxylore_ID
-                                 WHERE l.Active = 1 GROUP BY l.galaxylore_ID ORDER BY l.galaxylorecat_ID, l.Tier, l.galaxylore_ID");
+                                 WHERE l.Active = 1 GROUP BY l.galaxylore_ID ORDER BY l.galaxylorecat_ID, shards DESC, researched DESC, l.Tier, l.galaxylore_ID");
   $cats = [];
   while ($res && ($row = mysqli_fetch_assoc($res))) { $cats[(int)$row['galaxylorecat_ID']]['title'] = $row['catTitle'] ?: 'No category'; $cats[(int)$row['galaxylorecat_ID']]['rows'][] = $row; }
   if (!$cats) { return $html.'<p class="taskDescr">No lore entries.</p></div>'; }
