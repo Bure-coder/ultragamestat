@@ -526,7 +526,7 @@ $q = statsRows($connect, "SELECT COUNT(*) FROM gplayerstat WHERE games > 0");
 if ($q) { $bibbagePlayed = (int)$q[0][0]; }
 $triviaPlayed = []; foreach (statsRows($connect, "SELECT galaxyactivitystep_ID, COUNT(DISTINCT spiritmanager_ID) FROM gtriviarun GROUP BY galaxyactivitystep_ID") as $r) { $triviaPlayed[(int)$r[0]] = (int)$r[1]; }
 echo '<div class="consolePanel adminPanel arenaStats" id="activityList"><h2>Activities</h2>
-      <p class="taskDescr">Opened: players that opened the step. Played: players with real play recorded. Completed: finished the step. A dash means the game saves nothing yet (Sketcher, UnderStation).</p>';
+      <p class="taskDescr">Opened: players that opened the step. Played: players with real play recorded. Done: finished the step. A dash means the game saves nothing yet (Sketcher, UnderStation).</p>';
 if (!$actSteps) { echo '<p class="taskDescr">No activity step.</p>'; }
 else {
   $list = [];
@@ -541,9 +541,9 @@ else {
     elseif ($actId == 17) { $played = $triviaPlayed[$stepId] ?? 0; }
     elseif ($actId == 12) { $played = $bibbagePlayed; }
     else { $played = null; }
-    $list[] = ['c' => [htmlspecialchars($actTitle), htmlspecialchars($stepTitle), (int)$opened, $played === null ? '-' : '<b>'.$played.'</b>', (int)$completed, htmlspecialchars((string)$lastEdit)]];
+    $list[] = ['c' => [htmlspecialchars($actTitle), htmlspecialchars($stepTitle), (int)$opened, $played === null ? '-' : '<b>'.$played.'</b>', (int)$completed, htmlspecialchars(substr((string)$lastEdit, 0, 16))]];
   }
-  echo statsList(['Activity', 'Step', 'Opened', 'Played', 'Completed', 'Last opened'], $list, 'minmax(110px, 1fr) minmax(150px, 1.4fr) repeat(2, minmax(64px, .6fr)) minmax(88px, .7fr) minmax(150px, 1fr)', 'actList');
+  echo statsList(['Activity', 'Step', 'Opened', 'Played', 'Done', 'Last opened'], $list, 'minmax(110px, 1fr) minmax(150px, 1.4fr) repeat(3, minmax(64px, .6fr)) minmax(130px, 1fr)', 'actList');
 }
 echo '</div><br><br>';
 
