@@ -220,7 +220,7 @@
     if (r && (st.phase === 'cleared' || st.phase === 'won' || st.phase === 'lost')) {
       html = '<div class="uRewards' + (st.phase === 'lost' ? ' uLost' : '') + '"><h3>' + (st.phase === 'won' ? 'Victory!' : (st.phase === 'lost' ? 'Defeated' : 'Rewards')) + '</h3>';
       r.heroes.forEach(function(h) {
-        html += '<div class="uRewardRow"><span class="uRName">' + (h.img ? '<img class="uRPic" src="DATA/CARD/' + h.img + '_mid.jpg" alt="" onerror="if(!this.dataset.f){this.dataset.f=1;this.src=this.src.replace(\'_mid\',\'_tn\');return;}this.style.visibility=\'hidden\'">' : '') + '<span>' + esc(h.name) + (st.phase === 'lost' ? ' <small class="uKo">KO</small>' : '')
+        html += '<div class="uRewardRow"><span class="uRName">' + (h.img ? '<div class="cardItem cardAvatar mini" style="background-image: url(DATA/CARD/' + h.img + '_tn.jpg);"></div>' : '<div class="cardItem cardAvatar mini cardAvatarDefault" style="background: #000;"></div>') + '<span>' + esc(h.name) + (st.phase === 'lost' ? ' <small class="uKo">KO</small>' : '')
               + (h.levelAfter > h.levelBefore ? ' <span class="heroLevelUp inline">Level up! ' + h.levelBefore + ' ' + ARROW_SVG + ' ' + h.levelAfter + '</span>' : '') + '</span></span><b>+' + h.xp + ' XP</b></div>';
       });
       html += '<div class="uRewardRow uRPlayer"><span>Player</span><b>+' + r.playerXp + ' XP</b></div>';

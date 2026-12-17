@@ -4626,5 +4626,5 @@ body select.selOpen.selOpenUp:not([multiple]):not([size]):not(.catSelect){ borde
 .gmapCtn .gmapView .gmap{ flex: none; margin: auto; }
 
 .uRewardRow .uRName{ align-items: center; display: flex; gap: 10px; min-width: 0; }
-.uRewardRow .uRPic{ background: #000; border-radius: 4px; flex: none; height: 44px; object-fit: cover; object-position: top; width: 33px; }
-.uRewardRow.uRPlayer > span{ padding-left: 43px; }   /* lines up with the names next to the pictures */
+.uRewardRow.uRPlayer > span{ padding-left: 44px; }
+.uRewardRow b{ flex: none; white-space: nowrap; }   /* lines up with the names next to the pictures */
