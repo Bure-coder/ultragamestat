@@ -4017,7 +4017,7 @@ img, svg, video, canvas{ max-width: 100%; }
 .rankingList tr > td:nth-child(1){ color: #6a9aa6; font-size: 13px; text-align: center; }
 .rankingList tr > td:nth-child(5){ justify-self: end; }
 .rankingList tr > td:nth-child(3), .rankingList tr > td:nth-child(4){ width: auto; }
-.rankingList .colStatBar .statBar{ align-items: center; border-radius: 5px; display: flex; font-size: 12px; height: 20px; line-height: 1; min-width: 26px; padding: 0 6px; }
+.rankingList .colStatBar .statBar{ align-items: center; border-radius: 5px; display: flex; font-size: 12px; height: 24px; line-height: 1; min-width: 26px; padding: 0 6px; }
 .rankingList .colStatBar .statBar:empty::after{ content: '0'; opacity: .6; }
 .rankingList .colStatBar .statBar:empty{ background: #1b2a2e; }
 /* pending choices keep the dark blue gradient */
