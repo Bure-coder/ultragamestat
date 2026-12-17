@@ -88,6 +88,7 @@ if ( isSuperAdmin() && isset($_POST["sentSetChoiceLore"]) ){
 if ( isSuperAdmin() && isset($_POST["sentSendShard"]) ){
   $choiceId = (int)$_POST["surveyChoice_ID"];
   $toId = (int)$_POST["spiritmanager_ID"];
+  $nbShard = max(1, min(100, (int)($_POST["nbShard"] ?? 1)));
 
   // the player must really support the choice; the choice gives lore shards, else NPC shards, else hero (card) shards
   $resultShard = mysqli_query($connect, "SELECT sc.galaxylore_ID, sc.npcImg_ID, sc.galaxycard_ID, sm.ManagerName
@@ -124,9 +125,9 @@ if ( isSuperAdmin() && isset($_POST["sentSendShard"]) ){
   if ( $kind != '' ){
     // with the notices table the player gets the shard when they open the notice in the bell menu, otherwise it is given now
     $pending = playerNoticeRewardsReady($connect);
-    if ( !$pending ){ grantShardReward($connect, $toId, $kind, $targetId, 1); }
-    shardLogAdd($connect, $toId, (int)$_SESSION["ManagerId"], $choiceId, $kind, $targetId, 1, $targetName, $pending);
-    $_SESSION["toast"] = "Sent 1 ".$targetName." shard to ".$rowShard['ManagerName'].($pending ? ". They get it when they open the notice." : ".");
+    if ( !$pending ){ grantShardReward($connect, $toId, $kind, $targetId, $nbShard); }
+    shardLogAdd($connect, $toId, (int)$_SESSION["ManagerId"], $choiceId, $kind, $targetId, $nbShard, $targetName, $pending);
+    $_SESSION["toast"] = "Sent ".$nbShard." ".$targetName." shard".($nbShard > 1 ? "s" : "")." to ".$rowShard['ManagerName'].($pending ? ". They get it when they open the notice." : ".");
   }else{
     $_SESSION["toast"] = "Link the choice to a lore entry, NPC or card first.";
   }
@@ -846,17 +847,25 @@ echo '</div></div><br><br>';
           var svShardForm = null;
           var svShardWin = document.createElement("div");
           svShardWin.className = "ctnFxdWindow";
-          svShardWin.innerHTML = `<div class="ctnCardDetail boxAlert"><h3 id="svShardText"></h3><div class="blockBt svShardBtns"><a href="javascript:;" class="button1 small btLootOk" id="svShardOk">Confirm</a><a href="javascript:;" class="button1 small btAlertNo" id="svShardNo">Cancel</a></div></div>`;
+          svShardWin.innerHTML = `<div class="ctnCardDetail boxAlert"><h3 id="svShardText"></h3><label class="svShardQty">Shards <input type="number" id="svShardNb" min="1" max="100" value="1"></label><div class="blockBt svShardBtns"><a href="javascript:;" class="button1 small btLootOk" id="svShardOk">Confirm</a><a href="javascript:;" class="button1 small btAlertNo" id="svShardNo">Cancel</a></div></div>`;
           document.body.appendChild(svShardWin);
           function svShardClose(){ svShardWin.classList.remove("alertX"); svShardForm = null; }
           document.getElementById("svShardNo").addEventListener("click", svShardClose);
-          document.getElementById("svShardOk").addEventListener("click", function(){ if (svShardForm) { svShardForm.submit(); } });
+          document.getElementById("svShardOk").addEventListener("click", function(){
+            if (!svShardForm) { return; }
+            var n = Math.max(1, Math.min(100, parseInt(document.getElementById("svShardNb").value, 10) || 1));
+            var h = svShardForm.querySelector("input[name=nbShard]");
+            if (!h) { h = document.createElement("input"); h.type = "hidden"; h.name = "nbShard"; svShardForm.appendChild(h); }
+            h.value = n;
+            svShardForm.submit();
+          });
           document.getElementById("surveyOverview").addEventListener("submit", function(e){
             var f = e.target.closest(".svShardForm");
             if (!f) { return; }
             e.preventDefault();
             svShardForm = f;
-            document.getElementById("svShardText").textContent = "Send 1 shard to " + f.dataset.name + "?";
+            document.getElementById("svShardText").textContent = "Send shards to " + f.dataset.name + "?";
+            document.getElementById("svShardNb").value = 1;
             svShardWin.classList.add("alertX");
           });
           // search box of the Link to select: rebuilds the options that match (the full list is kept on the select)

@@ -4708,3 +4708,11 @@ body select.selOpen.selOpenUp:not([multiple]):not([size]):not(.catSelect){ borde
 .svShardBtns{ justify-content: center; margin-top: 18px; }
 .ctnCardDetail.boxAlert .btAlertNo{ background: linear-gradient(180deg, #1d4f5f, #0e2f3b); color: #cfeaf2; }   /* secondary: same cut shape, dark teal */
 .ctnCardDetail.boxAlert .svShardBtns .button1{ box-sizing: border-box; height: 44px; margin: 0; min-width: 130px; padding: 0 18px; width: auto; }
+.svShardQty{ align-items: center; color: #c0dcf8; display: flex; font-size: 14px; gap: 10px; justify-content: center; margin: 14px 0 0; }
+.svShardQty input{ background: #04131a; border: 1px solid #1f6f7a; border-radius: 6px; box-sizing: border-box; color: #d4f4f7; font-size: 16px; height: 36px; text-align: center; width: 80px; }
+.svShardQty input:focus{ border-color: #3df5ff; box-shadow: 0 0 0 1px #3df5ff; outline: 0; }
+/* Survey overview: air around the Link / Remove link row and the supporter rows */
+.svSupporters{ padding-top: 12px; }
+.svLoreForm{ border-bottom: 1px solid rgba(61,245,255,.18); margin: 0 0 12px; padding-bottom: 14px; }
+.svSup{ padding: 6px 0; }
+.svLinked{ align-self: center; }
