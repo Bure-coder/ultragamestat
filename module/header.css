@@ -3493,6 +3493,13 @@ html{ scroll-behavior: smooth; }
 .mineTile.void{ border-color: transparent; }
 .mineTile.unknown{ background: #0d1626; border-style: dashed; color: #98e7e4; }
 .mineTile.base{ background: #999; }
+/* fog: the surface (material color) shows through a dark mist; a space in range 1 of a scan is lighter and shows its digs */
+.mineTile.fog, .mineTile.seen{ border-style: dashed; position: relative; }
+.mineTile.fog::after, .mineTile.seen::after{ background: rgba(8,16,28,.66); content: ''; inset: 0; pointer-events: none; position: absolute; }
+.mineTile.seen::after{ background: rgba(8,16,28,.28); }
+.mineTile.fog{ border-color: rgba(152,231,228,.3); color: rgba(255,255,255,.55); }
+.mineTile.seen{ border-color: rgba(152,231,228,.65); }
+.mineTile span{ position: relative; z-index: 1; }
 .mineTile.empty{ filter: grayscale(.8) brightness(.55); }
 .mineTile:not(.void):hover{ outline: 2px solid #98e7e4; }
 .mineTile.sel{ box-shadow: 0 0 10px 3px rgba(255,255,255,.8); outline: 2px solid #fff; position: relative; z-index: 1; }

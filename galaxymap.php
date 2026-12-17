@@ -161,7 +161,7 @@ if ( isset($_GET["cid3"]) ){
 		$hasSel = isset($_GET['x']) && isset($_GET['y']);
 		$selX = (int)($_GET['x'] ?? 0); $selY = (int)($_GET['y'] ?? 0);
 		echo '<div class="consolePanel mineCtn"><h2>Golra digging</h2>
-			<p class="taskDescr">MinePeon is looking for drone operators. Uncover the map around the base, dig dirt and rock, and look for iron ore in the stone. The map is shared with every player.</p>
+			<p class="taskDescr">Scan to clear the <b>fog</b>, dig <b>Dirt</b> and <b>Rock</b>, find <b>Iron Ore</b> in Stone. The map is shared by <b>all players</b>.</p>
 			<div class="mineLayout"><div class="mineMapWrap">'.miningMapHtml($connect, $managerId, $mapId, $selX, $selY, $hasSel).'</div>'.miningPanelHtml($connect, $managerId, $mapId, $selX, $selY, $hasSel).'</div>
 			<a href="story.php" class="button1 small">Back to the jobs</a></div>';
 	}

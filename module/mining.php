@@ -153,26 +153,47 @@ function miningHandle($connect) {
 
 /* --- Display -------------------------------------------------------------------------------------------------------- */
 
-// Map of the world: uncovered tiles in the color of their material, the tiles next to them that can be scanned as "?"; click one to act on it.
-// The rest of the fixed map stays hidden until it is next to an uncovered tile.
-function miningMapHtml($connect, $managerId, $worldId, $selX, $selY, $hasSel) {
-  $tiles = []; $minX = 0; $maxX = 0; $minY = 0; $maxY = 0;
-  $r = mysqli_query($connect, "SELECT gm.PosX, gm.PosY, gm.scanned, gm.galaxyStruct_ID, gm.blockMaterial_ID, gm.digsLeft, gs.structAbrv, bm.mapColor, bm.Title
+// Fog of the map (shared by all players). Per existing tile:
+//   clear  = scanned: everything is known
+//   seen   = not scanned, in range 1 of a space a PLAYER scanned: the fog is cleared, the digs left are shown
+//   fog    = not scanned, in range 2 of a scanned space: only the surface (the material) is shown
+//   hidden = further away
+function miningStates($tiles) {
+  $states = [];
+  foreach ($tiles as $key => $t) { if ((int)$t['scanned'] == 1) { $states[$key] = 'clear'; } }
+  $clearKeys = array_keys($states);
+  foreach ($clearKeys as $key) {
+    $t = $tiles[$key];
+    $byPlayer = ((int)$t['SpiritManager_ID'] > 0);
+    for ($dx = -2; $dx <= 2; $dx++) {
+      for ($dy = -2; $dy <= 2; $dy++) {
+        $nk = ((int)$t['PosX'] + $dx).','.((int)$t['PosY'] + $dy);
+        if (!isset($tiles[$nk]) || isset($states[$nk]) && $states[$nk] === 'clear') { continue; }
+        $near = (abs($dx) <= 1 && abs($dy) <= 1);
+        if ($near && $byPlayer) { $states[$nk] = 'seen'; }
+        elseif (!isset($states[$nk])) { $states[$nk] = 'fog'; }
+      }
+    }
+  }
+  return $states;
+}
+
+function miningLoadTiles($connect, $worldId) {
+  $tiles = [];
+  $r = mysqli_query($connect, "SELECT gm.PosX, gm.PosY, gm.scanned, gm.SpiritManager_ID, gm.galaxyStruct_ID, gm.blockMaterial_ID, gm.digsLeft, gs.structAbrv, bm.mapColor, bm.Title
                                FROM galaxymap gm LEFT JOIN galaxystruct gs ON gs.galaxyStruct_ID = gm.galaxyStruct_ID LEFT JOIN blockmaterial bm ON bm.blockMaterial_ID = gm.blockMaterial_ID
                                WHERE gm.galaxyworld_ID = ".(int)$worldId." AND gm.Active = 1");
   while ($r && ($t = mysqli_fetch_assoc($r))) { $tiles[$t['PosX'].','.$t['PosY']] = $t; }
-  // what is shown: uncovered tiles + their unscanned neighbours
-  $shown = [];
-  foreach ($tiles as $key => $t) {
-    if ((int)$t['scanned'] != 1) { continue; }
-    $shown[$key] = true;
-    foreach ([[1, 0], [-1, 0], [0, 1], [0, -1]] as $d) {
-      $nk = ((int)$t['PosX'] + $d[0]).','.((int)$t['PosY'] + $d[1]);
-      if (isset($tiles[$nk])) { $shown[$nk] = true; }
-    }
-  }
-  if (!$shown) { return '<p class="taskDescr">This map is empty.</p>'; }
-  foreach ($shown as $key => $v) {
+  return $tiles;
+}
+
+// Map of the world: scanned tiles in the color of their material, around them the fog (see miningStates); click one to act on it.
+function miningMapHtml($connect, $managerId, $worldId, $selX, $selY, $hasSel) {
+  $tiles = miningLoadTiles($connect, $worldId);
+  $states = miningStates($tiles);
+  if (!$states) { return '<p class="taskDescr">This map is empty.</p>'; }
+  $minX = 0; $maxX = 0; $minY = 0; $maxY = 0;
+  foreach ($states as $key => $v) {
     $minX = min($minX, (int)$tiles[$key]['PosX']); $maxX = max($maxX, (int)$tiles[$key]['PosX']);
     $minY = min($minY, (int)$tiles[$key]['PosY']); $maxY = max($maxY, (int)$tiles[$key]['PosY']);
   }
@@ -181,15 +202,18 @@ function miningMapHtml($connect, $managerId, $worldId, $selX, $selY, $hasSel) {
   for ($y = $maxY; $y >= $minY; $y--) {
     for ($x = $minX; $x <= $maxX; $x++) {
       $key = $x.','.$y;
-      if (empty($shown[$key])) { $html .= '<span class="mineTile void"></span>'; continue; }
+      if (empty($states[$key])) { $html .= '<span class="mineTile void"></span>'; continue; }
       $t = $tiles[$key];
+      $st = $states[$key];
       $sel = ($hasSel && $x == $selX && $y == $selY) ? ' sel' : '';
       $href = 'galaxymap.php?mapId='.(int)$worldId.'&x='.$x.'&y='.$y;
-      if ((int)$t['scanned'] != 1) { $html .= '<a class="mineTile unknown'.$sel.'" href="'.$href.'" title="Scan">?</a>'; continue; }
+      $color = 'background:#'.htmlspecialchars($t['mapColor'] ?? '444').'"';
+      $dig = in_array((int)$t['blockMaterial_ID'], [MINE_MAT_DIRT, MINE_MAT_STONE]);
+      if ($st === 'fog') { $html .= '<a class="mineTile fog'.$sel.'" href="'.$href.'" style="'.$color.' title="Fog"><span>?</span></a>'; continue; }
+      if ($st === 'seen') { $html .= '<a class="mineTile seen'.$sel.'" href="'.$href.'" style="'.$color.' title="'.htmlspecialchars($t['Title'] ?? '').'">'.($dig ? '<span>'.(int)$t['digsLeft'].'</span>' : '').'</a>'; continue; }
       if ((int)$t['galaxyStruct_ID'] > 0) { $html .= '<a class="mineTile base'.$sel.'" href="'.$href.'">'.htmlspecialchars($t['structAbrv'] ?? 'B').'</a>'; continue; }
       $left = (int)$t['digsLeft'];
-      $dig = in_array((int)$t['blockMaterial_ID'], [MINE_MAT_DIRT, MINE_MAT_STONE]);
-      $html .= '<a class="mineTile'.$sel.($dig && $left < 1 ? ' empty' : '').'" href="'.$href.'" style="background:#'.htmlspecialchars($t['mapColor'] ?? '444').'" title="'.htmlspecialchars($t['Title'] ?? '').'">'
+      $html .= '<a class="mineTile'.$sel.($dig && $left < 1 ? ' empty' : '').'" href="'.$href.'" style="'.$color.' title="'.htmlspecialchars($t['Title'] ?? '').'">'
              . ($dig ? '<span>'.$left.'</span>' : '').'</a>';
     }
   }
@@ -199,7 +223,7 @@ function miningMapHtml($connect, $managerId, $worldId, $selX, $selY, $hasSel) {
 // Action panel of the selected tile + the player's resources
 function miningPanelHtml($connect, $managerId, $worldId, $x, $y, $hasSel) {
   $energy = regenEnergy($connect, $managerId);
-  $html = '<div class="mineSide"><p class="taskDescr">Energy: <b>'.(int)$energy['energy'].' / '.(int)$energy['max'].'</b>. A scan costs '.MINE_ENERGY_SCAN.', a dig costs '.MINE_ENERGY_DIG.'.</p>';
+  $html = '<div class="mineSide"><p class="taskDescr">Energy <b>'.(int)$energy['energy'].' / '.(int)$energy['max'].'</b> &middot; scan <b>'.MINE_ENERGY_SCAN.'</b> &middot; dig <b>'.MINE_ENERGY_DIG.'</b></p>';
   if ($hasSel) {
     $t = miningTile($connect, $worldId, $x, $y);
     $form = function($action, $label) use ($x, $y) {
@@ -208,15 +232,20 @@ function miningPanelHtml($connect, $managerId, $worldId, $x, $y, $hasSel) {
     $html .= '<h3>Space '.$x.', '.$y.'</h3>';
     if ($t) {
       $mat = (int)$t['blockMaterial_ID'];
-      if ((int)$t['scanned'] != 1) { $html .= miningCanScan($connect, $worldId, $x, $y) ? '<p class="taskDescr">Unknown space.</p>'.$form('scan', 'Scan ('.MINE_ENERGY_SCAN.' energy)') : '<p class="taskDescr">Too far: scan the spaces next to uncovered ones first.</p>'; }
+      if ((int)$t['scanned'] != 1) {
+        $st = miningStates(miningLoadTiles($connect, $worldId))[$x.','.$y] ?? 'hidden';
+        if ($st === 'seen') { $html .= '<p class="taskDescr"><b>'.htmlspecialchars($t['materialName'] ?? 'Unknown').'</b> &middot; <b>'.(int)$t['digsLeft'].'</b> digs. Scan to dig.</p>'; }
+        else { $html .= '<p class="taskDescr"><b>Fog</b> &middot; <b>'.htmlspecialchars($t['materialName'] ?? 'Unknown').'</b> on the surface.</p>'; }
+        $html .= miningCanScan($connect, $worldId, $x, $y) ? $form('scan', 'Scan ('.MINE_ENERGY_SCAN.' energy)') : '<p class="taskDescr">Too far: scan next to a <b>clear</b> space.</p>';
+      }
       elseif ((int)$t['galaxyStruct_ID'] > 0) { $html .= '<p class="taskDescr">Base.</p>'; }
       elseif (in_array($mat, [MINE_MAT_DIRT, MINE_MAT_STONE])) {
-        $html .= '<p class="taskDescr">'.htmlspecialchars($t['materialName']).' &middot; '.(int)$t['digsLeft'].' digs left'.(isset(MINE_IRON_CHANCE[$mat]) ? ' &middot; iron ore chance '.MINE_IRON_CHANCE[$mat].'%' : '').'.</p>'
+        $html .= '<p class="taskDescr"><b>'.htmlspecialchars($t['materialName']).'</b> &middot; <b>'.(int)$t['digsLeft'].'</b> digs left'.(isset(MINE_IRON_CHANCE[$mat]) ? ' &middot; iron ore <b>'.MINE_IRON_CHANCE[$mat].'%</b>' : '').'</p>'
                . ((int)$t['digsLeft'] > 0 ? $form('dig', 'Dig ('.MINE_ENERGY_DIG.' energy)') : '<p class="taskDescr">Empty.</p>');
-      } else { $html .= '<p class="taskDescr">'.htmlspecialchars($t['materialName'] ?? 'Unknown').': nothing to dig here.</p>'; }
+      } else { $html .= '<p class="taskDescr"><b>'.htmlspecialchars($t['materialName'] ?? 'Unknown').'</b>: nothing to dig.</p>'; }
     } else { $html .= '<p class="taskDescr">Nothing here.</p>'; }
   } else {
-    $html .= '<p class="taskDescr">Pick a space: <b>?</b> can be scanned, brown (dirt) and grey (stone) spaces can be dug. The number is the digs left.</p>';
+    $html .= '<p class="taskDescr"><b>Scan</b> clears the fog in range <b>1</b>. <b>Dig</b> brown (Dirt) and grey (Stone). The number is the digs left.</p>';
   }
   $html .= '<h3>Resources</h3><div class="cList">';
   foreach (miningResources($connect, $managerId) as $id => $res) {
