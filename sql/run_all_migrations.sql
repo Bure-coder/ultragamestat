@@ -1,5 +1,5 @@
 -- PENDING database changes: everything not yet in sql/ultragamestat-17-12-2026.sql (the live database of Dec 17, 2026). Safe to run more than once.
--- Contents: lore_stats, rank_lists (only the table granklistseen is new; the rest is already in the dump).
+-- Contents: lore_stats, rank_lists, vids_category (only the table granklistseen is new; the rest is already in the dump).
 
 -- ============ lore_stats ============
 -- Codex lore stats (Admin > Lore): how many times each lore entry was researched (1 energy each). Counting starts when this is run.
@@ -72,3 +72,7 @@ CREATE TABLE IF NOT EXISTS `granklistseen` (
   `DateSeen` datetime NOT NULL DEFAULT current_timestamp(),
   PRIMARY KEY (`granklist_ID`, `spiritmanager_ID`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ============ vids_category ============
+-- The category 12 is called Vids (short for Vids: TV and Movies), like in the Rankings tabs and the plaza. Safe to run more than once.
+UPDATE `surveycat` SET `Title` = 'Vids' WHERE `surveyCat_ID` = 12;

@@ -1385,7 +1385,7 @@ function feudReward($connect, $managerId, $stepId) {
 }
 
 function feudCategories() {
-  return [4 => 'Gaming', 6 => 'Music', 12 => 'Movie / TV', 7 => 'Battle Spirits'];
+  return [4 => 'Gaming', 6 => 'Music', 12 => 'Vids', 7 => 'Battle Spirits'];
 }
 
 function feudState($connect, $managerId, $stepId) {

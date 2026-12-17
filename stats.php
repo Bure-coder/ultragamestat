@@ -635,15 +635,15 @@ echo '</div></div><br><br>';
         $svCats = [];
         $resultSvCats = mysqli_query($connect, "SELECT surveyCat_ID, Title FROM surveycat ORDER BY surveyCat_ID");
         while ($rowC = mysqli_fetch_assoc($resultSvCats)) { $svCats[(int)$rowC['surveyCat_ID']] = $rowC['Title']; }
-        // shown as "Vids" (like the Rankings page) and listed right after Game Ranking
+        // the category Vids is listed right after Game Ranking
         if (isset($svCats[12])) {
           $svCatsOrdered = [];
           foreach ($svCats as $cid => $ctitle) {
             if ($cid == 12) { continue; }
             $svCatsOrdered[$cid] = $ctitle;
-            if ($cid == 4) { $svCatsOrdered[12] = 'Vids'; }
+            if ($cid == 4) { $svCatsOrdered[12] = $svCats[12]; }
           }
-          if (!isset($svCatsOrdered[12])) { $svCatsOrdered[12] = 'Vids'; }
+          if (!isset($svCatsOrdered[12])) { $svCatsOrdered[12] = $svCats[12]; }
           $svCats = $svCatsOrdered;
         }
 
@@ -950,7 +950,7 @@ echo '</div></div><br><br>';
     <h3>New survey category</h3>
     <form action="" method="post" class="adminForm">
       <input type="hidden" name="sentAddSurveyCat" value="1">
-      <label class="afField afWide">Category name<input type="text" name="catTitle" placeholder="e.g. Movie / TV Ranking" required></label>
+      <label class="afField afWide">Category name<input type="text" name="catTitle" placeholder="e.g. Vids" required></label>
       <label class="afField">Tier level<input type="number" name="catTier" value="1" min="1" required></label>
       <button type="submit" class="button1 small">Add category</button>
     </form>
