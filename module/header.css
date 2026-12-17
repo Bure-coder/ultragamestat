@@ -2794,11 +2794,6 @@ body.lootDrawerOpen.subCompact #lootDrawerToggle{ top: 4px; }
 
 /* Probe Launcher */
 .probePanel .hidden{ display: none; }
-.probeDirs{ display: flex; gap: 10px; }
-.probeDir{ align-items: center; background: linear-gradient(180deg, rgba(61,245,255,.10), rgba(61,245,255,.02)), #0b1417; border: 2px solid #1f6f7a; border-radius: 10px; color: #7fdcee; cursor: pointer; display: flex; flex: 1 1 0; flex-direction: column; font-family: inherit; font-size: 11px; gap: 2px; letter-spacing: 2px; padding: 8px 6px; text-transform: uppercase; }
-.probeDir svg{ height: 28px; width: 28px; }
-.probeDir:hover{ border-color: #3df5ff; }
-.probeDir.picked{ background: rgba(45,255,77,.12); border-color: #2dff4d; box-shadow: 0 0 12px rgba(45,255,77,.4); color: #2dff4d; }
 .probeRow .cMain{ flex-wrap: wrap; }
 .probeState{ color: #8fb4bd; flex: none; font-size: 12px; text-align: right; }
 .probeState.ready{ color: #2dff4d; }
@@ -4720,3 +4715,11 @@ body select.selOpen.selOpenUp:not([multiple]):not([size]):not(.catSelect){ borde
 .svLinked{ align-self: center; }
 .svCatRow{ display: none; }   /* phones: category = drop down (like Rankings), the 3 Type pills stay */
 @media (max-width: 560px){ .svOverview .svTierTabs{ display: flex; } .svOverview .svTierTabs a{ font-size: 12px; padding: 8px 12px; } .statsMain .svOverview .svCatSelect:not([multiple]):not([size]){ flex: 1; font-size: 15px; height: auto; margin: 0; min-width: 0; width: auto; } .svCatRow{ align-items: center; display: flex; gap: 8px; margin-bottom: 4px; } .svCatRow .svTabLabel, .svTierTabs .svTabLabel{ flex: 0 0 92px; margin-right: 0; } }
+
+/* Probe Launcher: the direction is chosen in the popup, on the grid (arrow spaces left / up / right of the launcher) */
+.pCell.pDirBtn{ background: linear-gradient(180deg, rgba(61,245,255,.10), rgba(61,245,255,.02)), #0b1417; border: 2px solid #1f6f7a; cursor: pointer; padding: 0; transition: border-color .2s, box-shadow .2s; }
+.pCell.pDirBtn:hover{ border-color: #3df5ff; color: #fff; }
+.pCell.pDirBtn.picked{ background: rgba(45,255,77,.12); border-color: #2dff4d; box-shadow: 0 0 12px rgba(45,255,77,.4); color: #2dff4d; }
+.pCell.pPath{ background: rgba(61,245,255,.1); border: 1px dashed #3df5ff; }
+.probeActions:has(#probeLaunch:not(.hidden)){ align-items: center; display: flex; justify-content: space-between; }   /* Cancel left, Launch right */
+#probeCancel.button1{ border-color: #3a5560; color: #9fc2cc; }   /* secondary next to Launch */
