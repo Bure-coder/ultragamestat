@@ -2670,6 +2670,7 @@ body.lootDrawerOpen.subCompact #lootDrawerToggle{ top: 4px; }
 .uEnemy{ border-color: #7a2a2a; }
 .uEnemy.uBoss{ border-color: #ff5a5a; box-shadow: 0 0 14px rgba(255,90,90,.45); }
 .uPortrait{ background: #000 center / cover; height: 78px; }
+.uHero .uPortrait{ aspect-ratio: 3 / 4; height: auto; }   /* heroes: a portrait picture (desktop) */
 .uPortrait img{ display: block; height: 100%; object-fit: cover; object-position: top; width: 100%; }
 .uName{ font-size: 12px; font-weight: bold; overflow: hidden; padding: 3px 6px 0; text-overflow: ellipsis; white-space: nowrap; }
 .uBar{ background: #1a0f12; position: relative; height: 8px; margin: 3px 6px 0; overflow: hidden; border-radius: 4px; }
@@ -2722,6 +2723,7 @@ body.lootDrawerOpen.subCompact #lootDrawerToggle{ top: 4px; }
 @media (max-width: 480px){
   .uRow{ gap: 6px; min-height: 160px; }
   .uPortrait{ height: 62px; }
+  .uHero .uPortrait{ aspect-ratio: auto; height: 92px; }   /* phones: a little taller, to see the faces */
   .uName{ font-size: 11px; }
   .uStats{ font-size: 10px; }
   .uTop{ gap: 10px; }
