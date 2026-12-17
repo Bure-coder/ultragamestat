@@ -27,6 +27,8 @@ Before you show anything, finish this review and write the answers down. Do not 
 8. **Criticise your own result.** Look at the screenshot like a player who sees it for the first time and list what is wrong or unpolished. You must find something to
    improve in the first pass; if you really find nothing, look again. Fix, look again, and only then show the final result.
 
+9. **Every visible change gets a final screenshot, even a label rename or a text change.** A shorter or longer text changes how the menu, tabs, chips and rows wrap and line up. Look at it myself first (never send an image I have not looked at), then show it. Never skip it because the change "is only text".
+
 Say plainly what was not checked (for example a real phone). Never show broken or unfinished work. Never claim a check you did not do.
 
 ## Order of work for every UI change (the user's first rule)
