@@ -17,6 +17,7 @@
     if (!spendEnergy($connect, $managerId, RESEARCH_ENERGY)) { return ['error' => 'Not enough energy.']; }
 
     probeGrantShards($connect, $managerId, $loreId, 1);
+    try { mysqli_query($connect, "UPDATE galaxylore SET nbResearched = nbResearched + 1 WHERE galaxylore_ID = $loreId"); } catch (mysqli_sql_exception $e) { }   // sql/lore_stats.sql
     $energy = regenEnergy($connect, $managerId);
     stationGuideFinish($connect, $managerId, AREA_ARCHIVES);   // the page shows the closing step by itself
     return ['lore' => $lore['Title'], 'energy' => $energy['energy'], 'next' => $energy['next']];

@@ -4587,3 +4587,5 @@ body select.selOpen.selOpenUp:not([multiple]):not([size]):not(.catSelect){ borde
 .brokerSold{ color: #2dff4d; flex: none; font-size: 13px; white-space: nowrap; }
 @media (max-width: 560px){ .brokerRow{ flex-wrap: wrap; } .brokerName{ flex-basis: 100%; } .brokerRow .rlStars{ margin-right: auto; } }
 @media (min-width: 561px){ .vnDialog.broker .vnBody{ max-height: 250px; } .brokerList{ max-height: 130px; overflow-y: auto; } .brokerRow{ padding: 6px 0; } }
+
+.loreStats .statRow > span:first-child{ text-align: left; }

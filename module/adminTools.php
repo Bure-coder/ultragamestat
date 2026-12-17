@@ -21,7 +21,7 @@ function adminConfig() {
       'survey' => ['label' => 'Surveys / rankings', 'table' => 'survey', 'pk' => 'survey_ID', 'order' => 'survey_ID', 'search' => ['Title', 'Question'], 'tree' => 'surveyParent_ID',
         'list' => ['survey_ID', 'Title', 'surveyCat_ID', 'surveyType_ID', 'tierLevel', 'active'], 'filter' => 'surveyCat_ID',
         'fields' => ['Title' => admF('Title'), 'Question' => admF('Question'), 'surveyCat_ID' => admF('Category', 'select', $cat), 'surveyType_ID' => admF('Type', 'select', ['opts' => [1 => 'Survey', 2 => 'Ranking'], 'required' => true, 'default' => 1]),
-                     'surveyParent_ID' => admF('Parent survey', 'select', admLookup('survey', 'survey_ID', 'Title')), 'tierLevel' => admF('Tier', 'int', ['default' => 1]), 'featured' => admF('Featured ranking (double Ranking exp)', 'bool'), 'trueAnswer' => admF('True answer'), 'active' => admF('Active', 'bool', ['default' => 1])]],
+                     'surveyParent_ID' => admF('Parent survey', 'select', admLookup('survey', 'survey_ID', 'Title')), 'tierLevel' => admF('Tier', 'int', ['default' => 1]), 'featured' => admF('Featured (x2 XP)', 'bool'), 'trueAnswer' => admF('True answer'), 'active' => admF('Active', 'bool', ['default' => 1])]],
       'surveycat' => ['label' => 'Categories', 'table' => 'surveycat', 'pk' => 'surveyCat_ID', 'order' => 'tierLevel, surveyCat_ID', 'search' => ['Title'],
         'list' => ['surveyCat_ID', 'Title', 'tierLevel', 'active'],
         'fields' => ['Title' => admF('Title'), 'tierLevel' => admF('Tier', 'int', ['default' => 1]), 'active' => admF('Active', 'bool', ['default' => 1])]],
@@ -60,6 +60,7 @@ function adminConfig() {
                      'Parent_ID' => admF('Parent faction', 'select', admLookup('galaxyfaction', 'galaxyfaction_ID', 'Name') + ['where' => 'Parent_ID = 0']), 'Active' => admF('Active', 'bool', ['default' => 1])]],
     ]],
     'story' => ['title' => 'Story & jobs', 'items' => [
+      'lorestats' => ['label' => 'Lore stats', 'custom' => 'lorestats'],
       'galaxystorycat' => ['label' => 'Story chapters', 'table' => 'galaxystorycat', 'pk' => 'galaxystoryCat_ID', 'order' => 'galaxystoryCat_ID', 'search' => ['Title'],
         'list' => ['galaxystoryCat_ID', 'Title', 'Active'],
         'fields' => ['Title' => admF('Title'), 'Descr' => admF('Description', 'textarea'), 'Active' => admF('Active', 'bool', ['default' => 1])]],
@@ -566,7 +567,37 @@ function adminSendResourceHtml($connect) {
   return $html;
 }
 
+// Codex lore entries of each category: researched (counted since sql/lore_stats.sql), shards players got, players that have shards
+function adminLoreStatsHtml($connect) {
+  $h = function($s) { return htmlspecialchars((string)$s, ENT_QUOTES); };
+  $html = '<div class="consolePanel adminPanel"><h2>Lore stats</h2><p class="taskDescr">Researched counts the research done since the stats started (1 energy each). Shards found also includes shards from probes, the story and admin gifts.</p>';
+  $hasCol = false;
+  $c = mysqli_query($connect, "SHOW COLUMNS FROM galaxylore LIKE 'nbResearched'");
+  if ($c && mysqli_num_rows($c) > 0) { $hasCol = true; }
+  else { $html .= '<p class="taskDescr">Researched is not counted yet: run sql/lore_stats.sql.</p>'; }
+  $res = mysqli_query($connect, "SELECT l.galaxylore_ID, l.galaxylorecat_ID, l.parentLore_ID, l.Tier, l.Title, ".($hasCol ? "l.nbResearched" : "0")." AS researched, cat.Title AS catTitle,
+                                        COALESCE(SUM(j.NbShard), 0) AS shards, COUNT(DISTINCT j.spiritmanager_ID) AS players
+                                 FROM galaxylore l LEFT JOIN galaxylorecat cat ON cat.galaxylorecat_ID = l.galaxylorecat_ID
+                                 LEFT JOIN glorejctmanager j ON j.galaxylore_ID = l.galaxylore_ID
+                                 WHERE l.Active = 1 GROUP BY l.galaxylore_ID ORDER BY l.galaxylorecat_ID, l.Tier, l.galaxylore_ID");
+  $cats = [];
+  while ($res && ($row = mysqli_fetch_assoc($res))) { $cats[(int)$row['galaxylorecat_ID']]['title'] = $row['catTitle'] ?: 'No category'; $cats[(int)$row['galaxylorecat_ID']]['rows'][] = $row; }
+  if (!$cats) { return $html.'<p class="taskDescr">No lore entries.</p></div>'; }
+  foreach ($cats as $cat) {
+    $tot = ['r' => 0, 's' => 0];
+    $list = '<div class="statList loreStats" style="--cols: minmax(140px, 2fr) repeat(3, minmax(70px, 1fr))"><div class="statRow statHead"><span>Entry</span><span>Researched</span><span>Shards found</span><span>Players</span></div>';
+    foreach ($cat['rows'] as $row) {
+      $tot['r'] += (int)$row['researched']; $tot['s'] += (int)$row['shards'];
+      $list .= '<div class="statRow"><span class="lead" data-label="Entry">'.((int)$row['parentLore_ID'] > 0 ? '&ndash; ' : '').$h($row['Title']).((int)$row['Tier'] > 1 ? ' <small>T'.(int)$row['Tier'].'</small>' : '').'</span>'
+             . '<span data-label="Researched">'.number_format((int)$row['researched']).'</span><span data-label="Shards found">'.number_format((int)$row['shards']).'</span><span data-label="Players">'.number_format((int)$row['players']).'</span></div>';
+    }
+    $html .= '<h3>'.$h($cat['title']).' <small>'.number_format($tot['r']).' researched &middot; '.number_format($tot['s']).' shards found</small></h3>'.$list.'</div>';
+  }
+  return $html.'</div>';
+}
+
 function adminEditorHtml($connect, $key, $cfg) {
+  if (($cfg['custom'] ?? '') == 'lorestats') { return adminLoreStatsHtml($connect); }
   if (($cfg['custom'] ?? '') == 'sendres') { return adminTabsHtml($key).adminSendResourceHtml($connect); }
   if (($cfg['custom'] ?? '') == 'requests') { return adminTabsHtml($key).adminRequestsHtml($connect); }
   if (($cfg['custom'] ?? '') == 'feedback') { return adminTabsHtml($key).adminFeedbackHtml($connect); }

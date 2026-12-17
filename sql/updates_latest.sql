@@ -749,3 +749,8 @@ CREATE TABLE IF NOT EXISTS `gplayerquestion` (
   PRIMARY KEY (`gplayerquestion_ID`),
   UNIQUE KEY `uq_game_manager` (`gplayergame_ID`, `spiritmanager_ID`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ============ lore_stats ============
+-- Codex lore stats (Admin > Lore): how many times each lore entry was researched (1 energy each). Counting starts when this is run.
+-- Shards found and players are counted from glorejctmanager. Safe to run more than once.
+ALTER TABLE `galaxylore` ADD COLUMN IF NOT EXISTS `nbResearched` int(10) NOT NULL DEFAULT 0;
