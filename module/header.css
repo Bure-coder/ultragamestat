@@ -4641,7 +4641,7 @@ body select.selOpen.selOpenUp:not([multiple]):not([size]):not(.catSelect){ borde
 .rlAdmItem{ border-bottom: 1px solid rgba(127,220,238,.1); }
 .rlAdmItem:last-child{ border-bottom: 0; }
 .rlAdmItem .cRow{ border-bottom: 0; }
-.rlAdmState{ color: #9bb; flex: none; font-size: 12px; white-space: nowrap; }
+.rlAdmState{ width: auto; color: #9bb; flex: none; font-size: 12px; white-space: nowrap; }
 .rlAdmState.waiting{ color: #2dff4d; }
 .rlAdmToggle.slideOpen::before{ background: linear-gradient(currentColor, currentColor) center / 14px 2px no-repeat; }
 .rlAdmDetail{ padding: 4px 8px 12px 8px; }
