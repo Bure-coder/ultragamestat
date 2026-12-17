@@ -96,7 +96,6 @@
       $build.html('<div class="rlBuildHead"><span class="rlBuildTitle"><b>Top ' + s.size + '</b> <span>' + esc(s.survey) + '</span></span><span class="rlCount"><b>' + s.locked + '</b> / ' + s.size + ' locked</span></div>'
         + '<p class="rlHint">Drag to reorder. Lock choices in rank order.</p>'
         + '<ul class="rlRows" id="rlRows">' + rows + '</ul>' + add
-        + '<div class="rlMsg" id="rlBuildMsg" role="alert"></div>'
         + '<div class="rlActions"><button type="button" class="button1 small" id="rlBack">Back</button><button type="button" class="button1 small" id="rlDiscard">Discard</button>'
         + '<button type="button" class="button1 small' + (s.locked === s.size ? '' : ' disabled') + '" id="rlFinish"' + (s.locked === s.size ? '' : ' disabled') + '>Finish list</button></div>');
     }
@@ -106,10 +105,10 @@
       busy = true; data.list = state.id;
       post(data).then(function(r){
         busy = false;
-        if (!r.ok) { $('#rlBuildMsg').text(r.error); return; }
+        if (!r.ok) { toast(r.error); return; }
         if (r.list) { state = r.list; draw(); }
         if (done) { done(r); }
-      }).catch(function(){ busy = false; $('#rlBuildMsg').text('Something went wrong, try again.'); });
+      }).catch(function(){ busy = false; toast('Something went wrong, try again.'); });
     }
 
     $build.on('click', '.rlLock', function(){
@@ -191,7 +190,7 @@
       busy = true;
       fetch('', {method: 'POST', body: fd, credentials: 'same-origin'}).then(function(r){ return r.json(); }).then(function(r){
         busy = false;
-        if (r.ok) { state = r.list; } else { $('#rlBuildMsg').text(r.error); draw(); }
+        if (r.ok) { state = r.list; } else { toast(r.error); draw(); }
       }).catch(function(){ busy = false; });
     }
     /* keyboard: Arrow up / down on the handle moves the row */
