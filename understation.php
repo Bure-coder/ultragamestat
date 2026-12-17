@@ -209,7 +209,7 @@
       $('#uInfo').html('<b>Boss defeated!</b>');
     } else {
       ctr = '<a href="javascript:;" class="button1 btLeave">Leave the dungeon</a>';
-      $('#uInfo').html('<b>Your heroes were defeated.</b>');
+      $('#uInfo').html('<b>Your heroes were defeated.</b>' + (st.rewards ? '<br><small>The XP of the enemies you defeated in this fight is kept.</small>' : ''));
     }
     $('#uControls').html(ctr);
     renderRewards(st);
@@ -217,10 +217,10 @@
 
   function renderRewards(st) {
     var r = st.rewards, html = '';
-    if (r && (st.phase === 'cleared' || st.phase === 'won')) {
-      html = '<div class="uRewards"><h3>' + (st.phase === 'won' ? 'Victory!' : 'Rewards') + '</h3>';
+    if (r && (st.phase === 'cleared' || st.phase === 'won' || st.phase === 'lost')) {
+      html = '<div class="uRewards' + (st.phase === 'lost' ? ' uLost' : '') + '"><h3>' + (st.phase === 'won' ? 'Victory!' : (st.phase === 'lost' ? 'Defeated' : 'Rewards')) + '</h3>';
       r.heroes.forEach(function(h) {
-        html += '<div class="uRewardRow"><span>' + esc(h.name)
+        html += '<div class="uRewardRow"><span>' + esc(h.name) + (st.phase === 'lost' ? ' <small class="uKo">KO</small>' : '')
               + (h.levelAfter > h.levelBefore ? ' <span class="heroLevelUp inline">Level up! ' + h.levelBefore + ' ' + ARROW_SVG + ' ' + h.levelAfter + '</span>' : '') + '</span><b>+' + h.xp + ' XP</b></div>';
       });
       html += '<div class="uRewardRow"><span>Player</span><b>+' + r.playerXp + ' XP</b></div>';

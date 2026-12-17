@@ -214,6 +214,25 @@
     $st['rewards'] = $rewards;
   }
 
+  // The heroes were defeated: the XP of the enemies they defeated in this last fight is still earned (heroes and player). Runs once.
+  function underLossRewards($connect, $managerId, &$st) {
+    $managerId = (int)$managerId;
+    $expPoints = 0;
+    foreach ($st['enemies'] as $enemy) { if ($enemy['hp'] <= 0) { $expPoints += max(1, (int)$enemy['expGain']); } }
+
+    $heroXp = $expPoints * UNDER_HERO_XP_UNIT * $st['floor'];
+    $playerXp = (int)round($expPoints / 2);
+    $rewards = ['heroes' => [], 'playerXp' => $playerXp, 'shard' => null, 'unlocked' => null, 'lost' => true];
+
+    foreach ($st['heroes'] as $hero) {
+      $res = underGrantHeroXp($connect, $managerId, $hero['heroId'], $heroXp);
+      if ($res) { $rewards['heroes'][] = ['name' => $hero['name'], 'img' => $hero['img'], 'xp' => $heroXp] + $res; }
+    }
+    if ($playerXp > 0) { mysqli_query($connect, "UPDATE spiritmanager SET nbExp = nbExp + $playerXp, DateUpdated = NOW() WHERE SpiritManager_ID = $managerId"); }
+
+    $st['rewards'] = $rewards;
+  }
+
   function underLoadRun($connect, $managerId) {
     $result = mysqli_query($connect, "SELECT gunderrun_ID, version, state FROM gunderrun WHERE spiritmanager_ID = ".(int)$managerId." AND status = 1 ORDER BY gunderrun_ID DESC LIMIT 1");
     $row = $result ? mysqli_fetch_assoc($result) : null;
@@ -296,11 +315,17 @@
     }
 
     $cleared = ($st['phase'] == 'cleared');
+    $lost = ($st['phase'] == 'lost' && empty($st['rewards']));
     if ( !underSave($connect, $run['id'], $run['version'], $st) ){
       underReply(['ok' => false, 'error' => 'The run changed, reload the page.']);
     }
     if ( $cleared ){ // rewards only once: this request saved the cleared state
       underClearRewards($connect, $underManagerId, $st);
+      underSave($connect, $run['id'], $run['version'] + 1, $st);
+    }
+
+    if ( $lost ){ // the XP of the last fight, once: this request saved the lost state
+      underLossRewards($connect, $underManagerId, $st);
       underSave($connect, $run['id'], $run['version'] + 1, $st);
     }
 
