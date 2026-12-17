@@ -109,6 +109,7 @@ table.textBlockS2 td{
 
 .storyBlock{ display: none; position: relative; }
 .storyBlock:first-child{ display: block; }
+.storyBlock.storyEnd{ display: block; }
 
 /* story text boxes */
 .storyCtn .storyBlock{

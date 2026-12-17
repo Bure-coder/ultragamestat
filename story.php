@@ -108,10 +108,15 @@ if ( isset($_POST["sentSupportJob"]) ){
 
   // Is there a chapter to play at the player's current step? If not (the last chapter was just finished)
   // we stay on the last chapter, as a replay, instead of opening an empty one.
-  $resultLive = mysqli_query($connect, "SELECT MAX(galaxystoryCat_ID) AS catId FROM galaxystory WHERE Active = 1 AND Tier = $progress");
+  // (the quest chapters do not move storyProgress: they share its tier, so they never count as "the chapter of this step")
+  $questCatIds = array_map(function($c){ return (int)$c['cat']; }, questChapterList($connect));
+  $notQuest = $questCatIds ? " AND galaxystoryCat_ID NOT IN (".implode(',', $questCatIds).")" : "";
+  $resultLive = mysqli_query($connect, "SELECT MAX(galaxystoryCat_ID) AS catId FROM galaxystory WHERE Active = 1 AND Tier = $progress$notQuest");
   $rowLive = mysqli_fetch_array($resultLive);
-  $hasLive = !empty($rowLive['catId']);
-  $currentCat = $hasLive ? (int)$rowLive['catId'] : (count($cats) ? max(array_keys($cats)) : 0);
+  $hasMainLive = !empty($rowLive['catId']);
+  $hasLive = $hasMainLive || $qLive > 0;
+  // the quest chapter that is open and not finished is the current one; when all are finished, the last one
+  $currentCat = $hasMainLive ? (int)$rowLive['catId'] : ($qLive > 0 ? $qLive : (count($cats) ? max(array_keys($cats)) : 0));
 
   // chapter to show: the current one, or any other reached chapter (replay)
   $viewCat = $currentCat;
@@ -471,7 +476,7 @@ if ( isset($_POST["sentSupportJob"]) ){
   if ($totalBlocks == 0) {
     if (!$isReplay && count($main) > 0) {
       // every scene of the chapter was already answered: nothing left to read, just close the chapter
-      echo '<div class="textBlock storyBlock">You\'ve reached the end of this chapter.
+      echo '<div class="textBlock storyBlock storyEnd">You\'ve reached the end of this chapter.
               <div class="storyActions"><a href="javascript:;" class="button1 small btFinishStory">Continue</a></div>
               <form id="finishStoryForm" method="post" action="" class="formStyle">
                 <input type="hidden" name="sentStoryFinish" value="1">
