@@ -127,7 +127,7 @@ if ( isset($_POST["sentSupportJob"]) ){
 
   // Free Roam: after the last chapter, the Main Plaza can be visited again (a left menu entry, story.php?roam=1)
   $roamOpen = freeRoamOpen($connect, $uid);
-  $roam = ($roamOpen && isset($_GET["roam"]));
+  $roam = ($roamOpen && (isset($_GET["roam"]) || !isset($_GET["cat"])));   // once Act 1 is done, Free Roam is the default view
   if ($roam) { $viewCat = 0; $viewIsLive = false; }
   $plazaHome = $roam ? 'story.php?roam=1' : 'story.php';
 
@@ -314,7 +314,7 @@ if ( isset($_POST["sentSupportJob"]) ){
       $isCurrent = ($catId == $currentCat);
       $classes = 'storyMenuItem'.($catId == $viewCat ? ' active' : '').($isCurrent ? ' current' : ' played');
     ?>
-      <a href="story.php<?= $isCurrent ? '' : '?cat='.(int)$catId; ?>" class="<?= $classes; ?>">
+      <a href="story.php<?= ($isCurrent && !$roamOpen) ? '' : '?cat='.(int)$catId; ?>" class="<?= $classes; ?>">
         <?= htmlspecialchars($catTitle); ?>
         <?php if (($isCurrent && $hasLive) || $catId == $qLive){ ?><span class="storyDot" title="<?= $catId == $qLive ? 'New chapter' : 'In progress'; ?>"></span><?php } ?>
       </a>
