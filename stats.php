@@ -526,7 +526,7 @@ $q = statsRows($connect, "SELECT COUNT(*) FROM gplayerstat WHERE games > 0");
 if ($q) { $bibbagePlayed = (int)$q[0][0]; }
 $triviaPlayed = []; foreach (statsRows($connect, "SELECT galaxyactivitystep_ID, COUNT(DISTINCT spiritmanager_ID) FROM gtriviarun GROUP BY galaxyactivitystep_ID") as $r) { $triviaPlayed[(int)$r[0]] = (int)$r[1]; }
 echo '<div class="consolePanel adminPanel arenaStats" id="activityList"><h2>Activities</h2>
-      <p class="taskDescr">Opened: players that opened the step. Played: players with real play recorded. Completed: finished the step. A dash means the game saves nothing yet (Sketcher, UnderStation).</p>';
+      <p class="taskDescr">Opened: players that opened the step. Played: players with real play recorded. Done: finished the step. A dash means the game saves nothing yet (Sketcher, UnderStation).</p>';
 if (!$actSteps) { echo '<p class="taskDescr">No activity step.</p>'; }
 else {
   $list = [];
@@ -541,9 +541,9 @@ else {
     elseif ($actId == 17) { $played = $triviaPlayed[$stepId] ?? 0; }
     elseif ($actId == 12) { $played = $bibbagePlayed; }
     else { $played = null; }
-    $list[] = ['c' => [htmlspecialchars($actTitle), htmlspecialchars($stepTitle), (int)$opened, $played === null ? '-' : '<b>'.$played.'</b>', (int)$completed, htmlspecialchars((string)$lastEdit)]];
+    $list[] = ['c' => [htmlspecialchars($actTitle), htmlspecialchars($stepTitle), (int)$opened, $played === null ? '-' : '<b>'.$played.'</b>', (int)$completed, htmlspecialchars(substr((string)$lastEdit, 0, 16))]];
   }
-  echo statsList(['Activity', 'Step', 'Opened', 'Played', 'Completed', 'Last opened'], $list, 'minmax(110px, 1fr) minmax(150px, 1.4fr) repeat(3, minmax(64px, .6fr)) minmax(140px, 1fr)');
+  echo statsList(['Activity', 'Step', 'Opened', 'Played', 'Done', 'Last opened'], $list, 'minmax(110px, 1fr) minmax(150px, 1.4fr) repeat(3, minmax(64px, .6fr)) minmax(130px, 1fr)', 'actList');
 }
 echo '</div><br><br>';
 
@@ -717,6 +717,11 @@ echo '</div></div><br><br>';
         foreach ($svCats as $cid => $ctitle) {
           if (isset($svCatsUsed[$cid])) { echo '<a href="javascript:;" data-cat="'.$cid.'">'.$h($ctitle).'</a>'; }
         }
+        echo '</div><div class="menuTab svTierTabs" data-tabs="svtier"><a href="javascript:;" class="active" data-tier="0">All tiers</a>';
+        $svTiersUsed = [];
+        foreach ($svSurveys as $s) { $svTiersUsed[(int)$s['tierLevel']] = true; }
+        ksort($svTiersUsed);
+        foreach ($svTiersUsed as $tl => $_) { echo '<a href="javascript:;" data-tier="'.$tl.'">Tier '.$tl.'</a>'; }
         echo '</div><div class="svList">';
 
         $svRank = [];
@@ -729,7 +734,7 @@ echo '</div></div><br><br>';
           $catTitle = $svCats[$cat] ?? '';
           $top = $svChoices[$sid][0] ?? null;
 
-          echo '<div class="svItem'.($s['active'] ? '' : ' svOff').'" data-cat="'.$cat.'" data-sid="'.$sid.'">
+          echo '<div class="svItem'.($s['active'] ? '' : ' svOff').'" data-cat="'.$cat.'" data-tier="'.(int)$s['tierLevel'].'" data-sid="'.$sid.'">
                   <div class="svRow">
                     <span class="svTitle">'.$h($title).'</span>
                     <span class="svMeta">
@@ -788,7 +793,7 @@ echo '</div></div><br><br>';
               foreach ($svSupporters[$cid] ?? [] as $sup) {
                 echo '<div class="svSup"><span>'.$h($sup['ManagerName']).'</span><span><b>'.(int)$sup['supportNb'].'</b> support</span><span class="svChip">Tier '.(int)$sup['tierLevel'].'</span>
                         '.((($svLoreLink[$cid] ?? 0) > 0 || isset($svOtherLink[$cid]))
-                          ? '<form action="" method="post" onsubmit="return confirm(\'Send 1 shard to '.$h(addslashes($sup['ManagerName'])).'?\')"><input type="hidden" name="sentSendShard" value="1"><input type="hidden" name="surveyChoice_ID" value="'.$cid.'"><input type="hidden" name="spiritmanager_ID" value="'.(int)$sup['spiritmanager_ID'].'"><button type="submit" class="button1 small">Send shard</button></form>'
+                          ? '<form action="" method="post" class="svShardForm" data-name="'.$h($sup['ManagerName']).'"><input type="hidden" name="sentSendShard" value="1"><input type="hidden" name="surveyChoice_ID" value="'.$cid.'"><input type="hidden" name="spiritmanager_ID" value="'.(int)$sup['spiritmanager_ID'].'"><button type="submit" class="button1 small">Send shard</button></form>'
                           : '<button type="button" class="button1 small" disabled title="Link this choice to a lore entry, NPC or card first">Send shard</button>').'</div>';
               }
               echo '  <div class="svNew">
@@ -822,11 +827,37 @@ echo '</div></div><br><br>';
         echo '</div></div>';
 
         echo '<script>
-          document.querySelectorAll(".menuTab[data-tabs=svov] a").forEach(function(tab){
-            tab.addEventListener("click", function(){
-              document.querySelectorAll(".menuTab[data-tabs=svov] a").forEach(function(t){ t.classList.toggle("active", t === tab); });
-              document.querySelectorAll(".svItem").forEach(function(i){ i.hidden = (tab.dataset.cat !== "0" && i.dataset.cat !== tab.dataset.cat); });
+          // category tabs + tier tabs filter together
+          var svCat = "0", svTier = "0";
+          function svFilter(){
+            document.querySelectorAll(".svItem").forEach(function(i){
+              i.hidden = (svCat !== "0" && i.dataset.cat !== svCat) || (svTier !== "0" && i.dataset.tier !== svTier);
             });
+          }
+          document.querySelectorAll(".menuTab[data-tabs=svov] a, .menuTab[data-tabs=svtier] a").forEach(function(tab){
+            tab.addEventListener("click", function(){
+              var group = tab.parentNode;
+              group.querySelectorAll("a").forEach(function(t){ t.classList.toggle("active", t === tab); });
+              if (group.dataset.tabs === "svov") { svCat = tab.dataset.cat; } else { svTier = tab.dataset.tier; }
+              svFilter();
+            });
+          });
+          // Send shard: the alert popup of the game (Confirm / Cancel) instead of the browser confirm box
+          var svShardForm = null;
+          var svShardWin = document.createElement("div");
+          svShardWin.className = "ctnFxdWindow";
+          svShardWin.innerHTML = `<div class="ctnCardDetail boxAlert"><h3 id="svShardText"></h3><div class="blockBt svShardBtns"><a href="javascript:;" class="button1 small btLootOk" id="svShardOk">Confirm</a><a href="javascript:;" class="button1 small btAlertNo" id="svShardNo">Cancel</a></div></div>`;
+          document.body.appendChild(svShardWin);
+          function svShardClose(){ svShardWin.classList.remove("alertX"); svShardForm = null; }
+          document.getElementById("svShardNo").addEventListener("click", svShardClose);
+          document.getElementById("svShardOk").addEventListener("click", function(){ if (svShardForm) { svShardForm.submit(); } });
+          document.getElementById("surveyOverview").addEventListener("submit", function(e){
+            var f = e.target.closest(".svShardForm");
+            if (!f) { return; }
+            e.preventDefault();
+            svShardForm = f;
+            document.getElementById("svShardText").textContent = "Send 1 shard to " + f.dataset.name + "?";
+            svShardWin.classList.add("alertX");
           });
           // search box of the Link to select: rebuilds the options that match (the full list is kept on the select)
           document.getElementById("surveyOverview").addEventListener("input", function(e){
