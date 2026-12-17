@@ -152,7 +152,7 @@
       e.preventDefault();
       var row = $(this).closest('.rlRow')[0], r = row.getBoundingClientRect();
       drag = {row: row, handle: this, startY: e.clientY, shift: 0, id: e.pointerId, from: $(row).index(), top: r.top, scrollTimer: null, lastY: e.clientY};
-      this.setPointerCapture(e.pointerId);
+      try { this.setPointerCapture(e.pointerId); } catch (err) {}
       row.classList.add('dragging');
       drag.scrollTimer = setInterval(function(){
         var y = drag.lastY, h = window.innerHeight;
@@ -171,15 +171,19 @@
         ph = prev.getBoundingClientRect().height; row.parentNode.insertBefore(row, prev); drag.shift -= ph; row.style.transform = 'translateY(' + (y - drag.startY - drag.shift) + 'px)';
       }
     }
-    $build.on('pointermove', '.rlGrip', function(e){ if (drag && e.pointerId === drag.id) { move(e.clientY); } });
+    // the listeners are on the document: moving a row in the DOM (insertBefore) drops the pointer capture of its handle in
+    // some browsers, and the pointerup / pointermove were then never received (the row froze and did not release)
+    $(document).on('pointermove', function(e){ if (drag && e.originalEvent.pointerId === drag.id) { move(e.clientY); } });
     function drop(e){
-      if (!drag || e.pointerId !== drag.id) { return; }
+      if (!drag || (e && e.pointerId !== undefined && e.pointerId !== drag.id)) { return; }
       clearInterval(drag.scrollTimer);
       var row = drag.row, changed = $(row).index() !== drag.from; drag = null;
       row.classList.remove('dragging'); row.style.transform = '';
       if (changed) { saveOrder(); }
     }
-    $build.on('pointerup pointercancel', '.rlGrip', drop);
+    $(document).on('pointerup pointercancel', function(e){ drop(e.originalEvent); });
+    $(window).on('blur', function(){ drop(null); });                       // released outside the window
+    $(document).on('mouseup touchend', function(){ if (drag) { drop(null); } });   // safety net
     function currentOrder(){ return $build.find('.rlRow:not(.locked)').map(function(){ return $(this).data('id'); }).get(); }
     function saveOrder(){
       var order = currentOrder();
