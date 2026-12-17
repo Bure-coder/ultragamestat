@@ -27,13 +27,20 @@ function playerTreeHtml($connect, $managerId) {
                                     ORDER BY gss.tierLevel DESC, gss.supportNb DESC, sc.Title");
   while ($result && ($row = mysqli_fetch_assoc($result))) { $bySurvey[(int)$row['survey_ID']][] = $row; }
 
-  // choices of a branch (its survey and its ranking)
-  $own = function ($id) use ($nodes, $bySurvey) {
+  // choices of a branch: its survey and its ranking. A branch with no survey of its own stands for one choice of its parent's survey / ranking
+  // (e.g. "Tales of..." under "Series"): it matches the choice with the same title.
+  $direct = function ($id) use ($nodes, $bySurvey) {
     $list = [];
     foreach ([(int)$nodes[$id]['survey_ID'], (int)$nodes[$id]['surveyRank_ID']] as $sid) {
       if ($sid > 0 && isset($bySurvey[$sid])) { $list = array_merge($list, $bySurvey[$sid]); }
     }
     return $list;
+  };
+  $own = function ($id) use ($nodes, $direct) {
+    if ((int)$nodes[$id]['survey_ID'] > 0 || (int)$nodes[$id]['surveyRank_ID'] > 0) { return $direct($id); }
+    $parent = (int)$nodes[$id]['galaxytreeParent_ID'];
+    if ($parent <= 0 || !isset($nodes[$parent])) { return []; }
+    return array_values(array_filter($direct($parent), fn($c) => mb_strtolower(trim($c['Title'])) === mb_strtolower(trim($nodes[$id]['title']))));
   };
 
   // shown: supported itself or a branch below is
