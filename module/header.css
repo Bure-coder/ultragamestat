@@ -3738,7 +3738,7 @@ img, svg, video, canvas{ max-width: 100%; }
 #gZoomOut::after{ display: none; }
 
 /* Hero picker: level bottom-left, power bottom-right of the picture */
-.heroGrid .heroPickImg .heroLevel{ border-radius: 0 8px 0 0; left: 0; right: auto; }
+.heroGrid .heroPickImg .heroLevel, .rfHero .heroPickImg .heroLevel{ border-radius: 0 8px 0 0; left: 0; right: auto; }
 .heroPickImg .heroPow{ align-items: center; background: rgba(0,0,0,.75); border-radius: 8px 0 0 0; bottom: 0; color: #ffe45e; display: inline-flex; font-size: 11px; font-weight: bold; gap: 3px; padding: 1px 6px; position: absolute; right: 0; z-index: 1; }
 .heroPickImg .heroPow .statIcon{ height: 11px; width: 11px; }
 

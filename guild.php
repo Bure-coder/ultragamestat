@@ -304,7 +304,7 @@
       // Fight popup (pick 3 heroes, then the replay of the 3 turns; it has no close button)
       if (isset($raidHeroCards) && $raidTeamSize > 0) {
         require_once __DIR__.'/module/arenaHelpers.php';
-        echo '<div class="raidFight" id="raidFight" data-icon="'.htmlspecialchars(arenaIcon('dmg')).'" data-melee="'.htmlspecialchars(arenaIcon('melee')).'" data-ranged="'.htmlspecialchars(arenaIcon('ranged')).'"><div class="raidFightBox">
+        echo '<div class="raidFight" id="raidFight" data-icon="'.htmlspecialchars(arenaIcon('dmg')).'" data-melee="'.htmlspecialchars(arenaIcon('melee')).'" data-ranged="'.htmlspecialchars(arenaIcon('ranged')).'" data-power="'.htmlspecialchars(arenaIcon('power')).'"><div class="raidFightBox">
                 <div id="rfPick">
                   <div class="rfPickHead"><h2 id="rfTitle">Pick '.$raidTeamSize.' hero'.($raidTeamSize == 1 ? '' : 'es').'</h2><span class="rfTeamPow" title="Team power level">'.arenaIcon('power').' <b id="rfTeamPow">0</b></span></div>
                   <div class="rfTiles" id="rfGrid">';
@@ -651,7 +651,7 @@
       var $heroes = $("#rfHeroes").empty();
       d.heroes.forEach(function(h){
         hp[h.key] = h.hp; max[h.key] = h.maxHp;
-        $heroes.append('<div class="rfHero rfUnit" id="rf_'+h.key+'"><div class="heroPickImg" style="'+(h.img ? 'background-image:url(DATA/CARD/'+h.img+'_mid.jpg),url(DATA/CARD/'+h.img+'_tn.jpg)' : '')+'"><span class="heroLevel">Lv '+h.level+'</span></div><div class="heroPickName">'+esc(h.name)+'</div><div class="rfBar"><span style="width:100%"></span></div><div class="rfHp">'+h.hp+' / '+h.maxHp+'</div></div>');
+        $heroes.append('<div class="rfHero rfUnit" id="rf_'+h.key+'"><div class="heroPickImg" style="'+(h.img ? 'background-image:url(DATA/CARD/'+h.img+'_mid.jpg),url(DATA/CARD/'+h.img+'_tn.jpg)' : '')+'"><span class="heroLevel">Lv '+h.level+'</span><span class="heroPow" title="Power">'+$("#raidFight").data("power")+' '+h.power+'</span></div><div class="heroPickName">'+esc(h.name)+'</div><div class="rfBar"><span style="width:100%"></span></div><div class="rfHp">'+h.hp+' / '+h.maxHp+'</div></div>');
       });
       function heroBar(k){ var $h = $("#rf_"+k); $h.find(".rfBar span").css("width", Math.max(0, hp[k] / max[k] * 100)+"%"); $h.find(".rfHp").text(Math.max(0, hp[k])+" / "+max[k]); $h.toggleClass("ko", hp[k] <= 0); }
       function log(t, cls){ var $l = $("#rfLog"); $l.append('<div class="'+(cls||"")+'">'+t+'</div>'); $l.scrollTop($l[0].scrollHeight); }
