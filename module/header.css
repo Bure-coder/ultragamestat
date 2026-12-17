@@ -4636,3 +4636,15 @@ body select.selOpen.selOpenUp:not([multiple]):not([size]):not(.catSelect){ borde
 
 /* Rankings: year filter of Best of the Year, inside the survey panel (same look as the category tabs: .menuTab) */
 .menuTab.yearFilter{ margin: 12px 0 2px; }
+
+/* Admin Ranking lists: compact rows, the "+" opens the choices and the score */
+.rlAdmItem{ border-bottom: 1px solid rgba(127,220,238,.1); }
+.rlAdmItem:last-child{ border-bottom: 0; }
+.rlAdmItem .cRow{ border-bottom: 0; }
+.rlAdmState{ color: #9bb; flex: none; font-size: 12px; white-space: nowrap; }
+.rlAdmState.waiting{ color: #2dff4d; }
+.rlAdmToggle.slideOpen::before{ background: linear-gradient(currentColor, currentColor) center / 14px 2px no-repeat; }
+.rlAdmDetail{ padding: 4px 8px 12px 8px; }
+.rlAdmDetail .rlScoreForm{ align-items: flex-end; display: flex; gap: 10px; margin-top: 10px; }
+.rlAdmMeta{ align-items: center; display: flex; flex: none; gap: 10px; }
+@media (max-width: 560px){ .rlAdmRow{ display: grid; gap: 4px 10px; grid-template-columns: 1fr auto; } .rlAdmRow .cSub{ white-space: normal; } .rlAdmRow .cAct{ grid-column: 2; grid-row: 1; } .rlAdmMeta{ grid-column: 1 / -1; grid-row: 2; } .rlAdmMeta:empty{ display: none; } }

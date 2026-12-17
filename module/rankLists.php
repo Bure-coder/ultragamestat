@@ -433,29 +433,30 @@ function rankListAdminHtml($connect) {
   $res = mysqli_query($connect, "SELECT l.*, s.Title AS surveyTitle, sm.ManagerName FROM granklist l LEFT JOIN survey s ON s.survey_ID = l.survey_ID
                                  LEFT JOIN spiritmanager sm ON sm.SpiritManager_ID = l.spiritmanager_ID WHERE ".implode(' AND ', $where)."
                                  ORDER BY (l.reviewStatus = 1) DESC, l.DateSubmitted DESC, l.granklist_ID DESC LIMIT 100");
-  $n = 0; $html .= '<div class="taskList adminList">';
+  $n = 0; $html .= '<div class="cList rlAdmList">';
   while ($res && ($l = mysqli_fetch_assoc($res))) {
     $n++; $id = (int)$l['granklist_ID'];
     $items = array_map(function($it) { return $it['title']; }, rankListItems($connect, $id));
     $state = (int)$l['reviewStatus'] === 1 ? 'Waiting for review' : ((int)$l['reviewStatus'] === 2 ? 'Reviewed' : 'Not sent');
-    $html .= '<div class="taskRow adminRow rlAdminRow"><div class="taskInfo"><span class="taskTitle">Top '.(int)$l['size'].' &middot; '.$h($l['surveyTitle']).'</span>'
-           . '<span class="taskDescr">'.$h($l['ManagerName']).' &middot; '.$h($state).((int)$l['featured'] === 1 ? ' &middot; Featured' : '').($l['DateShared'] !== null ? ' &middot; Shared' : '').'</span>'
-           . '<ol class="rlItems rlAdminItems">';
+    $html .= '<div class="rlAdmItem"><div class="cRow rlAdmRow"><span class="cMain"><b>Top '.(int)$l['size'].'</b><span class="cSub">'.$h($l['surveyTitle']).' &middot; '.$h($l['ManagerName']).'</span></span>'
+           . '<span class="rlAdmMeta">'.((int)$l['featured'] === 1 ? '<span class="rlTag">Featured</span>' : '')
+           . '<span class="cDate rlAdmState'.((int)$l['reviewStatus'] === 1 ? ' waiting' : '').'">'.$h($state).((int)$l['reviewStatus'] === 2 ? ' '.rankListStars($l['score']) : '').($l['DateShared'] !== null ? ' &middot; Shared' : '').'</span></span>'
+           . '<span class="cAct"><a href="javascript:;" class="button1 small btIcon rlAdmToggle" aria-expanded="false" aria-label="Show the list">+</a></span></div>'
+           . '<div class="rlAdmDetail" style="display: none;"><ol class="rlItems rlAdminItems">';
     foreach ($items as $t) { $html .= '<li><span class="rlItemName">'.$h($t).'</span></li>'; }
-    $html .= '</ol></div>';
-    if ((int)$l['reviewStatus'] >= 1) {
-      if (isSuperAdmin()) {
-        $html .= '<form method="post" action="" class="taskActions rlScoreForm"><input type="hidden" name="adminAction" value="ranklistScore"><input type="hidden" name="csrf" value="'.adminCsrf().'">'
-               . '<input type="hidden" name="e" value="ranklists"><input type="hidden" name="st" value="'.$h($st).'"><input type="hidden" name="listId" value="'.$id.'">'
-               . '<label class="admField"><span>Score</span><select name="score">';
-        for ($i = 1; $i <= 5; $i++) { $html .= '<option value="'.$i.'"'.((int)$l['score'] === $i ? ' selected' : '').'>'.$i.'</option>'; }
-        $html .= '</select></label><button type="submit" class="button1 small">Save</button></form>';
-      } else { $html .= '<div class="taskActions">'.((int)$l['reviewStatus'] === 2 ? rankListStars($l['score']) : '').'</div>'; }
+    $html .= '</ol>';
+    if ((int)$l['reviewStatus'] >= 1 && isSuperAdmin()) {
+      $html .= '<form method="post" action="" class="rlScoreForm"><input type="hidden" name="adminAction" value="ranklistScore"><input type="hidden" name="csrf" value="'.adminCsrf().'">'
+             . '<input type="hidden" name="e" value="ranklists"><input type="hidden" name="st" value="'.$h($st).'"><input type="hidden" name="listId" value="'.$id.'">'
+             . '<label class="admField"><span>Score</span><select name="score">';
+      for ($i = 1; $i <= 5; $i++) { $html .= '<option value="'.$i.'"'.((int)$l['score'] === $i ? ' selected' : '').'>'.$i.'</option>'; }
+      $html .= '</select></label><button type="submit" class="button1 small">Save</button></form>';
     }
-    $html .= '</div>';
+    $html .= '</div></div>';
   }
   $html .= '</div>';
   if (!$n) { $html .= '<p class="taskDescr">No list here yet.</p>'; }
+  $html .= '<script>$(function(){ $(".rlAdmToggle").on("click", function(){ var $b = $(this), open = !$b.hasClass("slideOpen"); $b.toggleClass("slideOpen", open).attr("aria-expanded", open).closest(".rlAdmItem").find(".rlAdmDetail").stop(true, true).slideToggle(180); }); });</script>';
   return $html.'</div>';
 }
 
