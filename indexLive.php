@@ -86,6 +86,12 @@
               <p class="taskDescr">The Probe Launcher is not set up yet: run sql/probe_launcher.sql on the database.</p></div>';
     } else {
       $probe = probeStatus($connect, $managerId);
+      $pAll = $probe['bonus']['all'];
+      $pBasicRange = min(PROBE_MAX_TOTAL, 1 + $pAll);
+      $pRecharge = [1 => ($probe['period']['basic'] < 86400 ? 'midnight or <b>'.probeTimeText($probe['period']['basic']).'</b>' : '<b>midnight</b>'),
+                    2 => '<b>'.probeTimeText($probe['period']['sponsor']).'</b>',
+                    3 => '<b>'.probeTimeText(probeRechargeSeconds(PROBE_LUCKY_HOURS, $probe['levels'])).'</b> or less'];
+      $pUp = probeUpgradesReady($connect) ? probeUpgradeRows($connect, $managerId) : null;
 ?>
 <div class="consolePanel compactPanel probePanel" id="probeLauncher">
   <h2>Probe Launcher</h2>
@@ -94,9 +100,9 @@
   <h3>Probe</h3>
   <div class="cList probeList">
     <div class="cRow probeRow">
-      <span class="cMain"><b>Basic probe</b><span class="cSub">Free once a day &middot; scans 1 space</span></span>
-      <span class="probeState <?= $probe['basic']['ready'] ? 'ready' : '' ?>"><?= $probe['basic']['ready'] ? 'Ready' : 'Recharges at midnight &middot; '.probeTimeText($probe['basic']['next']) ?></span>
-      <button type="button" class="button1 small probeGo" data-type="1" data-range="1" data-ready="<?= $probe['basic']['ready'] ? 1 : 0 ?>">Launch</button>
+      <span class="cMain"><b>Basic probe</b><span class="cSub">Free once a day &middot; scans <?= $pBasicRange ?> space<?= $pBasicRange > 1 ? 's' : '' ?></span></span>
+      <span class="probeState <?= $probe['basic']['ready'] ? 'ready' : '' ?>"><?= $probe['basic']['ready'] ? 'Ready' : ($probe['basic']['midnight'] ? 'Recharges at midnight' : 'Recharging').' &middot; '.probeTimeText($probe['basic']['next']) ?></span>
+      <button type="button" class="button1 small probeGo" data-type="1" data-range="<?= $pBasicRange ?>" data-recharge="<?= htmlspecialchars($pRecharge[1]) ?>" data-ready="<?= $probe['basic']['ready'] ? 1 : 0 ?>">Launch</button>
     </div>
 
     <div class="cRow probeRow">
@@ -104,20 +110,47 @@
         <select id="probeSponsorSel" class="probeSel" <?= count($probe['sponsors']) == 0 ? 'disabled' : '' ?>>
           <option value="0" data-ready="0" data-state="<?= count($probe['sponsors']) == 0 ? 'Needs a Tier 2 choice' : 'Choose a sponsor' ?>"><?= count($probe['sponsors']) == 0 ? 'No Tier 2 choice yet' : 'Choose a sponsor&hellip;' ?></option>
           <?php foreach ($probe['sponsors'] as $sp) { ?>
-            <option value="<?= $sp['id'] ?>" data-range="<?= (int)$sp['range'] ?>" data-ready="<?= $sp['ready'] ? 1 : 0 ?>" data-state="<?= $sp['ready'] ? 'Ready' : 'Recharging &middot; '.probeTimeText($sp['next']) ?>"><?= htmlspecialchars($sp['name']) ?> (Tier <?= $sp['tier'] ?>) &middot; scans <?= $sp['range'] ?> spaces</option>
+            <option value="<?= $sp['id'] ?>" data-range="<?= (int)$sp['range'] ?>" data-recharge="<?= htmlspecialchars($pRecharge[2]) ?>" data-ready="<?= $sp['ready'] ? 1 : 0 ?>" data-state="<?= $sp['ready'] ? 'Ready' : 'Recharging &middot; '.probeTimeText($sp['next']) ?>"><?= htmlspecialchars($sp['name']) ?> (Tier <?= $sp['tier'] ?>) &middot; scans <?= $sp['range'] ?> spaces</option>
           <?php } ?>
         </select>
       </span>
       <span class="probeState" id="probeSponsorState"><?= count($probe['sponsors']) == 0 ? 'Needs a Tier 2 choice' : 'Choose a sponsor' ?></span>
-      <button type="button" class="button1 small probeGo" data-type="2" data-range="0" data-sponsor="0" data-ready="0">Launch</button>
+      <button type="button" class="button1 small probeGo" data-type="2" data-range="0" data-recharge="" data-sponsor="0" data-ready="0">Launch</button>
     </div>
 
     <div class="cRow probeRow">
-      <span class="cMain"><b>Lucky probe</b><span class="cSub">Scans 1 space &middot; roll the dice for a boost</span></span>
+      <span class="cMain"><b>Lucky probe</b><span class="cSub">Scans <?= $pBasicRange ?> space<?= $pBasicRange > 1 ? 's' : '' ?> &middot; roll the dice for a boost</span></span>
       <span class="probeState <?= $probe['lucky']['ready'] ? 'ready' : '' ?>"><?= $probe['lucky']['ready'] ? 'Ready' : 'Recharging &middot; '.probeTimeText($probe['lucky']['next']) ?></span>
-      <button type="button" class="button1 small probeGo" data-type="3" data-range="1" data-ready="<?= $probe['lucky']['ready'] ? 1 : 0 ?>">Launch</button>
+      <button type="button" class="button1 small probeGo" data-type="3" data-range="<?= $pBasicRange ?>" data-recharge="<?= htmlspecialchars($pRecharge[3]) ?>" data-ready="<?= $probe['lucky']['ready'] ? 1 : 0 ?>">Launch</button>
     </div>
   </div>
+
+  <?php if ($pUp) {
+    $sk = $pUp['skill']; $rows = $pUp['rows'];
+    $pct = $sk['need'] > 0 ? round(100 * $sk['exp'] / $sk['need']) : 0;
+    $groups = [['All probes', ['recharge', 'range']], ['Direction masters', ['master1', 'master2', 'master3', 'master4', 'master5']]];
+  ?>
+  <h3>Upgrades</h3>
+  <div class="probeSkill">
+    <span class="probeLvl">Probe level <b><?= $sk['level'] ?></b></span>
+    <span class="probeXp"><span class="probeXpBar"><i style="width:<?= $pct ?>%"></i></span><span class="probeXpText"><b><?= $sk['exp'] ?></b> / <?= $sk['need'] ?> XP</span></span>
+    <span class="probePts <?= $sk['points'] > 0 ? 'has' : '' ?>"><b><?= $sk['points'] ?></b> point<?= $sk['points'] == 1 ? '' : 's' ?></span>
+  </div>
+  <p class="taskDescr">Every scanned space gives <b>1</b> XP. Each level from level <b>2</b> gives <b>1</b> upgrade point. Probe range is capped at <b><?= PROBE_MAX_TOTAL ?></b> spaces.</p>
+  <?php foreach ($groups as $g) { ?>
+  <h4 class="probeGroup"><?= $g[0] ?></h4>
+  <div class="cList probeUpList">
+    <?php foreach ($g[1] as $key) { $u = $rows[$key]; $maxed = $u['level'] >= $u['max']; ?>
+    <div class="cRow probeUpRow<?= $u['locked'] !== '' ? ' locked' : '' ?>">
+      <span class="cMain"><b><?= $u['name'] ?></b><span class="cSub"><?= $u['descr'] ?><?php if ($u['locked'] !== '') { ?><span class="probeNeed"><?= $u['locked'] ?></span><?php } elseif (!$maxed && isset($u['dir'])) { ?><span class="probeNeed ok">Scanned <b><?= $u['scans'] ?></b> / <?= $u['need'] ?></span><?php } ?></span></span>
+      <span class="probeState">Level <b><?= $u['level'] ?></b> / <?= $u['max'] ?></span>
+      <?php if ($maxed) { ?><span class="probeMax">Max</span>
+      <?php } else { ?><button type="button" class="button1 small probeBuy" data-up="<?= $key ?>" <?= $u['canBuy'] ? '' : 'disabled' ?>>Upgrade &middot; <?= $u['cost'] ?> pt<?= $u['cost'] > 1 ? 's' : '' ?></button><?php } ?>
+    </div>
+    <?php } ?>
+  </div>
+  <?php } ?>
+  <?php } ?>
 
 </div>
 
@@ -136,7 +169,8 @@
 <script>
 (function() {
   var dir = 0, busy = false, pending = null;
-  var ARROWS = {1: 'M20 12H5M11 6l-6 6 6 6', 2: 'M12 20V5M6 11l6-6 6 6', 3: 'M4 12h15M13 6l6 6-6 6'};
+  var ARROWS = {1: 'M20 12H5M11 6l-6 6 6 6', 2: 'M12 20V5M6 11l6-6 6 6', 3: 'M4 12h15M13 6l6 6-6 6', 4: 'M18 18L6 6M6 14V6h8', 5: 'M6 18L18 6M10 6h8v8'};
+  var PB = <?= json_encode($pUp ? ['all' => $probe['bonus']['all'], 'dir' => $probe['bonus']['dir'], 'cap' => PROBE_MAX_TOTAL, 'open' => array_values(array_filter(array_keys(PROBE_DIRS), function($d) use ($probe) { return probeDirUnlocked($probe['levels'], $d); }))] : ['all' => 0, 'dir' => [], 'cap' => PROBE_MAX_TOTAL, 'open' => [1, 2, 3]]) ?>;
   var ROCK = '<svg viewBox="0 0 24 24"><path d="M4 16l2-7 5-4 6 2 3 6-3 5-8 1z" fill="#c9a36a" stroke="#6a4a1f" stroke-width="1.4" stroke-linejoin="round"/><path d="M9 9l3 3 5-2M12 12l-1 6" fill="none" stroke="#6a4a1f" stroke-width="1.2"/></svg>';
 
   var ANOMALY = '<svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5M12 11a1 1 0 1 0 1 1" fill="none" stroke="#c792ff" stroke-width="1.8" stroke-linecap="round"/></svg>';
@@ -151,7 +185,7 @@
 
   $('#probeSponsorSel').on('change', function() {
     var o = this.options[this.selectedIndex], b = $(this).closest('.probeRow').find('.probeGo')[0];
-    b.dataset.sponsor = this.value; b.dataset.ready = o.dataset.ready; b.dataset.range = o.dataset.range || 0;
+    b.dataset.sponsor = this.value; b.dataset.recharge = o.dataset.recharge || ''; b.dataset.ready = o.dataset.ready; b.dataset.range = o.dataset.range || 0;
     $('#probeSponsorState').html(o.dataset.state).toggleClass('ready', o.dataset.ready === '1');
     refresh();
   });
@@ -169,16 +203,23 @@
     $('#probeGrid').css('grid-template-columns', 'repeat(' + n + ', 1fr)').html(html);
   }
 
-  var DIR_VEC = {1: [-1, 0], 2: [0, -1], 3: [1, 0]}, DIR_NAME = {1: 'left', 2: 'up', 3: 'right'};
+  var DIR_VEC = {1: [-1, 0], 2: [0, -1], 3: [1, 0], 4: [-1, -1], 5: [1, -1]}, DIR_NAME = {1: 'left', 2: 'up', 3: 'right', 4: 'up-left', 5: 'up-right'};
+  function sp(n) { return '<b class="probeNum">' + n + '</b> space' + (n > 1 ? 's' : ''); }
+  function fmtTime(sec) { var h = Math.floor(sec / 3600), m = Math.ceil((sec % 3600) / 60); if (m === 60) { h++; m = 0; } return (h > 0 ? h + 'h ' : '') + (h > 0 && m < 10 ? '0' : '') + m + 'm'; }
+  // spaces a probe scans in a direction: its own range (tier and Range upgrade included) plus the direction master, capped
+  function reach(g, d) { return Math.min(PB.cap, g.range + (PB.dir[d] || 0)); }
+  function probeName(g) { return g.type == 3 ? 'Lucky probe' : g.type == 2 ? 'Sponsored probe' : 'Basic probe'; }
 
-  // Step 1 of a launch: the popup shows the grid and the player picks the direction on it (left / up / right of the launcher)
+  // Step 1 of a launch: the popup shows the grid and the player picks the direction on it (left / up / right of the launcher, and the unlocked diagonals)
   function chooseDirection(g) {
     dir = 0; pending = g;
-    var n = 2 * Math.max(2, g.range) + 1, mid = Math.floor(n / 2), html = '';
+    var maxR = 1;
+    PB.open.forEach(function(d) { maxR = Math.max(maxR, reach(g, d)); });
+    var n = 2 * Math.max(2, maxR) + 1, mid = Math.floor(n / 2), html = '';
     for (var y = 0; y < n; y++) {
       for (var x = 0; x < n; x++) {
         var d = 0;
-        for (var k in DIR_VEC) { if (x === mid + DIR_VEC[k][0] && y === mid + DIR_VEC[k][1]) { d = k; } }
+        PB.open.forEach(function(k) { if (x === mid + DIR_VEC[k][0] && y === mid + DIR_VEC[k][1]) { d = k; } });
         if (d) {
           html += '<button type="button" class="pCell pDirBtn" data-dir="' + d + '" data-x="' + x + '" data-y="' + y + '" title="' + DIR_NAME[d] + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + ARROWS[d] + '" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>';
         } else {
@@ -189,8 +230,8 @@
     $('#probeRewards').empty();
     $('#probeConfirm').addClass('hidden');
     $('#probeGrid').css('grid-template-columns', 'repeat(' + n + ', 1fr)').html(html).data('mid', mid);
-    $('#probeSub').text(g.type == 3 ? 'Lucky probe' : g.type == 2 ? 'Sponsored probe · ' + g.range + ' spaces' : 'Basic probe · 1 space');
-    $('#probeLine').text('Choose the direction of the scan.');
+    $('#probeSub').html('<b>' + probeName(g) + '</b>' + (g.recharge ? '<span class="probeRech">Recharge ' + g.recharge + '</span>' : ''));
+    $('#probeLine').html('Choose the direction of the scan.');
     $('#probeCancel, #probeLaunch').removeClass('hidden');
     $('#probeLaunch').prop('disabled', true);
     $('#probeWin').addClass('open');
@@ -199,12 +240,16 @@
   $('#probeGrid').on('click', '.pDirBtn', function() {
     if (busy && !pending) { return; }
     dir = Number(this.dataset.dir);
-    var mid = $('#probeGrid').data('mid'), v = DIR_VEC[dir], len = pending.type == 2 ? pending.range : 1;
+    var mid = $('#probeGrid').data('mid'), v = DIR_VEC[dir], len = reach(pending, dir), m = PB.dir[dir] || 0;
     $('.pDirBtn').removeClass('picked');
     $(this).addClass('picked');
     $('.pCell').removeClass('pPath');
     for (var i = 1; i <= len; i++) { $('.pCell[data-x="' + (mid + v[0] * i) + '"][data-y="' + (mid + v[1] * i) + '"]').addClass('pPath'); }
-    $('#probeLine').text(pending.type == 3 ? 'Scanning ' + DIR_NAME[dir] + '. The dice may add spaces.' : 'Scanning ' + len + ' space' + (len > 1 ? 's' : '') + ' ' + DIR_NAME[dir] + '.');
+    var base = pending.range - PB.all, parts = [];
+    if (pending.type == 2) { parts.push('Sponsor ' + base); } else { parts.push('Probe ' + base); }
+    if (PB.all > 0) { parts.push('Range +' + PB.all); }
+    if (m > 0) { parts.push(DIR_NAME[dir].charAt(0).toUpperCase() + DIR_NAME[dir].slice(1) + ' master +' + m); }
+    $('#probeLine').html('Scanning ' + sp(len) + ' <b>' + DIR_NAME[dir] + '</b>' + (pending.type == 3 ? '<br><span class="probeBreak">The dice may add spaces</span>' : '') + (parts.length > 1 ? '<br><span class="probeBreak">' + parts.join(' · ') + '</span>' : ''));
     $('#probeLaunch').prop('disabled', false);
   });
   $('#probeCancel').click(function() { if (busy) { return; } $('#probeWin').removeClass('open'); pending = null; });
@@ -214,7 +259,7 @@
     $('#probeRewards').empty();
     $('#probeConfirm').addClass('hidden');
     $('#probeGrid').empty();
-    $('#probeSub').text(r.type == 3 ? 'Lucky probe' : r.sponsor ? 'Sponsored by ' + r.sponsor + ' · ' + r.range + ' spaces' : 'Basic probe · 1 space');
+    $('#probeSub').html('<b>' + (r.type == 3 ? 'Lucky probe' : r.sponsor ? 'Sponsored by ' + r.sponsor : 'Basic probe') + '</b>' + (r.type == 3 ? '' : '<span class="probeRech">Scans ' + sp(r.range) + '</span>'));
     $('#probeWin').addClass('open');
 
     if (r.type == 3) {
@@ -231,14 +276,14 @@
       $('#probeLine').html('Rolled <b class="probeGold">' + r.dice + '</b>' + badge + '<br>' + boost);
       await sleep(2000);
       $('#probeDiceBox').addClass('hidden');
-      $('#probeSub').text('Lucky probe · ' + r.range + ' space' + (r.range > 1 ? 's' : ''));
+      $('#probeSub').html('<b>Lucky probe</b><span class="probeRech">Scans ' + sp(r.range) + '</span>');
     }
 
     buildGrid(r);
     await sleep(500);
     for (var i = 0; i < r.spaces.length; i++) {
       var s = r.spaces[i], cell = document.querySelector('.pCell[data-x="' + s.x + '"][data-y="' + s.y + '"]');
-      $('#probeLine').text('Scanning space ' + (i + 1) + ' of ' + r.spaces.length + '…');
+      $('#probeLine').html('Scanning space <b class="probeNum">' + (i + 1) + '</b> of <b class="probeNum">' + r.spaces.length + '</b>…');
       cell.classList.add('pScan');
       await sleep(3000);
       cell.classList.remove('pScan');
@@ -252,7 +297,7 @@
         $('#probeLine').html(found.join('<br>'));
       } else {
         cell.classList.add('pEmpty');
-        cell.innerHTML = '<span>empty</span>';
+        cell.innerHTML = r.size > 7 ? '' : '<span>empty</span>';
         $('#probeLine').text('Nothing here but empty space.');
       }
       await sleep(900);
@@ -261,15 +306,17 @@
     $('#probeLine').text('Scan complete');
     $('#probeRewards').html('<h3>Rewards</h3>'
       + '<div class="probeRewardRow"><span>Credits</span><b class="probeGold">+' + r.credits + '</b></div>'
-      + (r.type == 3 ? '<div class="probeRewardRow"><span>Next lucky probe</span><b>in ' + r.rechargeHours + 'h</b></div>' : '')
+      + '<div class="probeRewardRow"><span>' + (r.type == 3 ? 'Next lucky probe' : r.type == 2 ? 'Sponsor recharges' : 'Next basic probe') + '</span><b>' + (r.midnight ? (r.rechargeSeconds >= 86400 ? 'midnight' : fmtTime(r.rechargeSeconds) + ' or midnight') : 'in ' + fmtTime(r.rechargeSeconds)) + '</b></div>'
       + '<div class="probeRewardRow"><span>Deep Space Intel</span><b class="probeIntel">+' + r.intel + ' shard' + (r.intel > 1 ? 's' : '') + '</b></div>'
+      + (r.xp ? '<div class="probeRewardRow"><span>Probe XP</span><b class="probeXpGain">+' + r.xp + '</b></div>' : '')
+      + (r.levelUp ? '<div class="probeRewardRow"><span>Probe level <b class="probeNum">' + r.skillLevel + '</b></span><b class="probeLvlUp">Upgrade point!</b></div>' : '')
       + (r.anomalies > 0 ? '<div class="probeRewardRow"><span>Spatial Anomaly</span><b class="probeIntel">+' + r.anomalies + ' shard' + (r.anomalies > 1 ? 's' : '') + '</b></div>' : ''));
     $('#probeConfirm').removeClass('hidden');
   }
 
   $('.probeGo').click(function() {
     if (busy || this.dataset.ready !== '1') { return; }
-    chooseDirection({type: Number(this.dataset.type), range: Number(this.dataset.range) || 1, sponsor: this.dataset.sponsor || 0});
+    chooseDirection({type: Number(this.dataset.type), range: Number(this.dataset.range) || 1, sponsor: this.dataset.sponsor || 0, recharge: this.dataset.recharge || ''});
   });
 
   $('#probeLaunch').click(async function() {
@@ -285,6 +332,17 @@
       if (!res.ok) { alert(res.error || 'The launch failed.'); busy = false; return; }
       await play(res.result);
     } catch (e) { alert('Connection problem, reload the page.'); busy = false; }
+  });
+
+  $('.probeBuy').click(async function() {
+    if (this.disabled) { return; }
+    var fd = new FormData(); fd.append('probeAction', 'buy'); fd.append('upgrade', this.dataset.up);
+    this.disabled = true;
+    try {
+      var res = await (await fetch('', {method: 'POST', body: fd, credentials: 'same-origin'})).json();
+      if (!res.ok) { alert(res.error || 'The upgrade failed.'); this.disabled = false; return; }
+      location.href = location.pathname + location.search + '#probeLauncher'; location.reload();
+    } catch (e) { alert('Connection problem, reload the page.'); this.disabled = false; }
   });
 
   // the rewards are already saved: confirming closes the window and refreshes the recharge times and credits

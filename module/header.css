@@ -4766,9 +4766,11 @@ body select.selOpen.selOpenUp:not([multiple]):not([size]):not(.catSelect){ borde
 .probeNeed{ color: #8fb4bd; display: block; font-size: 12px; margin-top: 2px; }
 .probeNeed.ok{ color: #7fd6a0; }
 .probeUpRow.locked .cMain > b{ color: #7f9aa2; }
-.probeMax{ color: #2dff4d; flex: none; font-size: 12px; font-weight: bold; letter-spacing: 1px; min-width: 66px; text-align: center; }
+.probeMax{ color: #2dff4d; flex: none; font-size: 12px; font-weight: bold; letter-spacing: 1px; width: 170px; text-align: center; }
 .probeBuy b{ color: inherit; }
-.probeBuy:disabled{ cursor: default; }
+.probeBuy{ flex: none; padding-left: 6px; padding-right: 6px; white-space: nowrap; width: 170px; }
+.probeBuy:disabled{ cursor: default; opacity: .4; }
+.probeUpRow .probeState{ flex: none; min-width: 84px; }
 
 /* Golra Digging: energy, scan and dig costs readable at a glance */
 .mineStats{ display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
