@@ -282,12 +282,21 @@
                       ,(SELECT SUM(gss.supportNb) FROM galaxysurveysupport gss WHERE gss.surveychoice_ID = sc.surveychoice_ID AND gss.spiritmanager_ID = '$managerId' ) as MySupportCount
                       ,(SELECT gss.tierLevel FROM galaxysurveysupport gss WHERE gss.surveychoice_ID = sc.surveychoice_ID AND gss.spiritmanager_ID = '$managerId' ) as MyTierLevel
                       ,".($filterSurveyCat == 7 ? "(SELECT SUM(b.amount) FROM gsurveybet b WHERE b.surveychoice_ID = sc.surveychoice_ID AND b.spiritmanager_ID = '$managerId' AND b.status = 0)" : "0")." as MyBet
+                      ,".($filterSurveyCat == 7 ? "(SELECT COALESCE(SUM(b.amount), 0) FROM gsurveybet b WHERE b.surveychoice_ID = sc.surveychoice_ID AND b.status = 0)" : "0")." as BetTotal
+                      ,".($filterSurveyCat == 7 ? "(SELECT COUNT(*) FROM gsurveybet b WHERE b.surveychoice_ID = sc.surveychoice_ID AND b.status = 0)" : "0")." as BetCount
 
               FROM surveychoice sc
               LEFT JOIN galaxynpc gn ON gn.galaxynpc_ID = sc.npcImg_ID
               WHERE sc.survey_ID = '$surveyId'
               ORDER BY SupportCount DESC, sc.nbPoint DESC, sc.surveychoice_ID
         ";
+        // Battle Spirits: credits bet on the whole survey (open bets), to tell how much of it is on each fighter
+        $betPool = 0;
+        if ($filterSurveyCat == 7) {
+          $resultPool = mysqli_query($connect, "SELECT COALESCE(SUM(b.amount), 0) AS t FROM gsurveybet b INNER JOIN surveychoice sc ON sc.surveyChoice_ID = b.surveychoice_ID WHERE sc.survey_ID = ".(int)$surveyId." AND b.status = 0");
+          $rowPool = $resultPool ? mysqli_fetch_assoc($resultPool) : null;
+          $betPool = $rowPool ? (int)$rowPool['t'] : 0;
+        }
         $resultQAnswer = mysqli_query($connect, $getQAnswer);
 
         
@@ -443,6 +452,17 @@
                                   <span class="expBarTxt">'.$nbMySupport.' / '.$heroLvlNextExp.'</span>
                                 </span>
                               </div>';
+
+                      if ($filterSurveyCat == 7) {
+                        $betShare = $betPool > 0 ? round((int)$rowA['BetTotal'] / $betPool * 100) : 0;
+                        $betLabel = (int)$rowA['BetCount'] === 0 ? 'No bets yet' : ($betShare >= 50 ? 'Crowd favorite' : ($betShare >= 30 ? 'Popular pick' : 'Outsider'));
+                        echo '<div class="betInfo">
+                                <div class="betRow"><span>Your bet</span><b>'.((int)$rowA['MyBet'] > 0 ? (int)$rowA['MyBet'].' cr' : 'None').'</b></div>
+                                <div class="betRow"><span>Bets on this fighter</span><b>'.(int)$rowA['BetCount'].' &middot; '.number_format((int)$rowA['BetTotal']).' cr</b></div>
+                                <div class="betBar" title="Share of the credits bet in this survey"><span style="width:'.$betShare.'%"></span></div>
+                                <div class="betNote"><b>'.$betLabel.'</b>'.($betPool > 0 ? ' &middot; '.$betShare.'% of the credits bet in this survey' : '').'</div>
+                              </div>';
+                      }
 
                       if ($filterSurveyCat == 8 && !empty($rowA['className'])) {
                         echo '<div class="cardStats">

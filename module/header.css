@@ -4667,3 +4667,13 @@ body select.selOpen.selOpenUp:not([multiple]):not([size]):not(.catSelect){ borde
 .menuTab a.locked .tipBubble::before{ background: #03080a; border: solid #1f6f7a; border-width: 2px 0 0 2px; content: ''; height: 10px; left: 24px; position: absolute; top: -7px; transform: rotate(45deg); width: 10px; }
 /* "+" icon buttons inside panels: the panel's generic .button1 padding / font-size (6px 16px, 12px) pushed the icon off centre and showed the "+" glyph next to it */
 .consolePanel .button1.small.btIcon:not(.tutBack):not(.tutNext){ font-size: 0; min-height: 32px; min-width: 32px; padding: 0; width: 32px; }
+
+/* Battle Spirits detail window: my bet and how much of the survey's bets are on this fighter */
+.betInfo{ margin: 14px 0 12px; }
+.betRow{ align-items: baseline; display: flex; font-size: 13px; gap: 12px; justify-content: space-between; padding: 3px 0; }
+.betRow span{ color: #9bb; }
+.betRow b{ color: #ffd060; }
+.betBar{ background: #1b2a2e; border-radius: 4px; height: 8px; margin: 6px 0 4px; overflow: hidden; }
+.betBar span{ background: #ffb347; display: block; height: 100%; }
+.betNote{ color: #9bb; font-size: 12px; }
+.betNote b{ color: #ffb347; }
