@@ -296,3 +296,11 @@ UPDATE `galaxynews` SET `Descr` = @news_descr WHERE `Title` = 'Update Ver. Alpha
 -- Codex lore stats (Admin > Lore): how many times each lore entry was researched (1 energy each). Counting starts when this is run.
 -- Shards found and players are counted from glorejctmanager. Safe to run more than once.
 ALTER TABLE `galaxylore` ADD COLUMN IF NOT EXISTS `nbResearched` int(10) NOT NULL DEFAULT 0;
+
+-- Which shared lists a member has looked at (the guild menu button and the list get a green dot until then)
+CREATE TABLE IF NOT EXISTS `granklistseen` (
+  `granklist_ID` int(11) NOT NULL,
+  `spiritmanager_ID` int(11) NOT NULL,
+  `DateSeen` datetime NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`granklist_ID`, `spiritmanager_ID`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

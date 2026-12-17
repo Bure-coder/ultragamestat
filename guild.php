@@ -87,6 +87,9 @@
         </div><br>';
 
 
+    // Ranking lists the members shared (Agree / Disagree votes)
+    echo rankListGuildHtml($connect, $guildId, (int)$_SESSION["ManagerId"]);
+
     // Guild acts list: Bibbage games of the guild (module/bibbage.php) ------------- -->
     echo '<div class="consolePanel compactPanel">
           <h2>Guild Activities</h2>
@@ -354,8 +357,6 @@
 
     echo '</div>';
 
-    // Ranking lists the members shared (Agree / Disagree votes)
-    echo rankListGuildHtml($connect, $guildId, (int)$_SESSION["ManagerId"]);
 
     /* Survey Stats */
     echo '<br><h2>Guild Stats</h2>';

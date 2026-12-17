@@ -55,3 +55,11 @@ SELECT gs.galaxystory_ID, 1, 'Data Broker', 'A quiet trader who buys what the sc
 FROM galaxystory gs INNER JOIN galaxystorycat gc ON gc.galaxystoryCat_ID = gs.galaxystoryCat_ID
 WHERE gc.Title = 'Main Plaza' AND NOT EXISTS (SELECT 1 FROM galaxystorychoice c WHERE c.galaxystory_ID = gs.galaxystory_ID AND c.stationArea = 7)
 ORDER BY gs.galaxystory_ID LIMIT 1;
+
+-- Which shared lists a member has looked at (the guild menu button and the list get a green dot until then)
+CREATE TABLE IF NOT EXISTS `granklistseen` (
+  `granklist_ID` int(11) NOT NULL,
+  `spiritmanager_ID` int(11) NOT NULL,
+  `DateSeen` datetime NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`granklist_ID`, `spiritmanager_ID`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

@@ -57,6 +57,22 @@ function rankListPool($connect, $surveyId) {
   return $out;
 }
 
+// Lists shared with the guild that this member did not look at yet (own lists never count). 0 when the seen table is missing.
+function rankListSeenReady($connect) {
+  static $ready = null;
+  if ($ready === null) { $r = mysqli_query($connect, "SHOW TABLES LIKE 'granklistseen'"); $ready = ($r && mysqli_num_rows($r) > 0); }
+  return $ready;
+}
+function rankListUnseenCount($connect, $managerId) {
+  if (!rankListReady($connect) || !rankListSeenReady($connect)) { return 0; }
+  $managerId = (int)$managerId;
+  $r = mysqli_query($connect, "SELECT COUNT(*) AS n FROM granklist l INNER JOIN guildjctmanager gjm ON gjm.guild_ID = l.guild_ID AND gjm.spiritmanager_ID = $managerId
+                               WHERE l.DateShared IS NOT NULL AND l.spiritmanager_ID <> $managerId
+                               AND NOT EXISTS (SELECT 1 FROM granklistseen x WHERE x.granklist_ID = l.granklist_ID AND x.spiritmanager_ID = $managerId)");
+  $row = $r ? mysqli_fetch_assoc($r) : null;
+  return $row ? (int)$row['n'] : 0;
+}
+
 function rankListGet($connect, $listId, $managerId = 0) {
   $r = mysqli_query($connect, "SELECT l.*, s.Title AS surveyTitle FROM granklist l LEFT JOIN survey s ON s.survey_ID = l.survey_ID
                                WHERE l.granklist_ID = ".(int)$listId.($managerId > 0 ? " AND l.spiritmanager_ID = ".(int)$managerId : ''));
@@ -399,13 +415,20 @@ function rankListGuildHtml($connect, $guildId, $managerId) {
                                FROM granklist l LEFT JOIN survey s ON s.survey_ID = l.survey_ID LEFT JOIN spiritmanager sm ON sm.SpiritManager_ID = l.spiritmanager_ID
                                WHERE l.guild_ID = $guildId AND l.DateShared IS NOT NULL ORDER BY l.DateShared DESC LIMIT 10");
   $html = '<div class="consolePanel compactPanel rlGuildPanel"><h2>Shared ranking lists</h2><div class="cList">';
-  $n = 0;
+  $n = 0; $seenIds = [];
+  $seenOk = rankListSeenReady($connect);
   while ($r && ($l = mysqli_fetch_assoc($r))) {
     $n++; $id = (int)$l['granklist_ID']; $own = (int)$l['spiritmanager_ID'] === $managerId;
+    $isNew = false;
+    if ($seenOk && !$own) {
+      $rs = mysqli_query($connect, "SELECT 1 FROM granklistseen WHERE granklist_ID = $id AND spiritmanager_ID = $managerId");
+      $isNew = !($rs && mysqli_num_rows($rs) > 0);
+      if ($isNew) { $seenIds[] = $id; }
+    }
     $v = rankListVotes($connect, $id, $managerId);
     $html .= '<div class="rlShareRow" data-list="'.$id.'"><div class="cRow cLog cLogAct">'
            . ((int)$l['galaxycard_ID'] > 0 ? '<div class="cardItem cardAvatar mini" style="background-image: url(DATA/CARD/'.(int)$l['galaxycard_ID'].'_tn.jpg);"></div>' : '<div class="cardItem cardAvatar mini cardAvatarDefault" style="background:#000;"></div>')
-           . '<span class="cMain rlShareMain" role="button" tabindex="0" aria-expanded="false"><b>'.$h($l['ManagerName']).'</b><span class="cSub">shared a Top '.(int)$l['size'].': '.$h($l['surveyTitle']).'</span></span>'
+           . '<span class="cMain rlShareMain" role="button" tabindex="0" aria-expanded="false"><b>'.$h($l['ManagerName']).'</b>'.($isNew ? '<span class="rlNewDot" title="New list"></span>' : '').'<span class="cSub">shared a Top '.(int)$l['size'].': '.$h($l['surveyTitle']).'</span></span>'
            . '<span class="rlVotes">'
            . '<button type="button" class="rlVote rlUp'.($v['mine'] === 1 ? ' mine' : '').'" data-vote="1"'.($own || $v['mine'] !== 0 ? ' disabled' : '').' title="Agree" aria-label="Agree">'.RANKLIST_THUMB_UP.'<b>'.$v['up'].'</b></button>'
            . '<button type="button" class="rlVote rlDown'.($v['mine'] === -1 ? ' mine' : '').'" data-vote="-1"'.($own || $v['mine'] !== 0 ? ' disabled' : '').' title="Disagree" aria-label="Disagree">'.RANKLIST_THUMB_DOWN.'<b>'.$v['down'].'</b></button></span>'
@@ -415,6 +438,7 @@ function rankListGuildHtml($connect, $guildId, $managerId) {
     $html .= '</ol></div>';
   }
   if (!$n) { $html .= '<div class="cRow"><span class="cMain"><span class="cSub">No list shared yet. Share one of yours from your profile.</span></span></div>'; }
+  foreach ($seenIds as $sid) { mysqli_query($connect, "INSERT IGNORE INTO granklistseen (granklist_ID, spiritmanager_ID) VALUES ($sid, $managerId)"); }
   return $html.'</div></div>';
 }
 

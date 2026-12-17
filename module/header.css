@@ -4648,3 +4648,7 @@ body select.selOpen.selOpenUp:not([multiple]):not([size]):not(.catSelect){ borde
 .rlAdmDetail .rlScoreForm{ align-items: flex-end; display: flex; gap: 10px; margin-top: 10px; }
 .rlAdmMeta{ align-items: center; display: flex; flex: none; gap: 10px; }
 @media (max-width: 560px){ .rlAdmRow{ display: grid; gap: 4px 10px; grid-template-columns: 1fr auto; } .rlAdmRow .cSub{ white-space: normal; } .rlAdmRow .cAct{ grid-column: 2; grid-row: 1; } .rlAdmMeta{ grid-column: 1 / -1; grid-row: 2; } .rlAdmMeta:empty{ display: none; } }
+
+/* Shared ranking lists: green dot on the portrait of a list the member has not seen yet */
+.rlShareRow .cRow{ position: relative; }
+.rlNewDot{ background: #2dff4d; border: 2px solid #04120f; border-radius: 50%; box-shadow: 0 0 8px #2dff4d; height: 10px; left: 0; position: absolute; top: 2px; width: 10px; z-index: 1; }

@@ -1638,7 +1638,7 @@ document.addEventListener('DOMContentLoaded', function() {
   if (($managerId ?? 0) > 0 && pageLocked($currentPage == 'galaxymap' ? 'map' : $currentPage, $menuLinks) && !headers_sent()) {
     header('Location: '.(($liveSetting == 0) ? 'indexLive.php' : 'index.php')); exit;
   }
-  $menuExtra = ['story' => ($storyProgress == 0) ? 'notif' : '', 'rankings' => ($nbToken > 0) ? 'notif' : ' ttt'];
+  $menuExtra = ['story' => ($storyProgress == 0) ? 'notif' : '', 'rankings' => ($nbToken > 0) ? 'notif' : ' ttt', 'guild' => (($managerId ?? 0) > 0 && rankListUnseenCount($connect, $managerId) > 0) ? 'notif' : ''];
 ?>
 <!-- Menu ------------- -->
 <div class="mainMenu">
