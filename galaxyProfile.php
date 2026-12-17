@@ -58,6 +58,7 @@ if ( isset($_POST["sentMainCard"]) ){
       <div><span>Energy</span><b><?= (int)$rowPlayerInfo["nbEnergy"]; ?> / <?= (int)($energyInfo["max"] ?? ENERGY_MAX); ?></b></div>
       <div><span>Tokens</span><b><?= (int)$rowPlayerInfo["nbToken"]; ?></b></div>
       <div><span>Total XP</span><b><?= number_format((int)$rowPlayerInfo["nbExp"]); ?> XP</b></div>
+      <div><span>First Day</span><b><?= starDateFormat(STAR_START)['date']; ?></b><em><?= starElapsedText(STAR_START, starDate($connect, (int)$_SESSION["ManagerId"])); ?></em></div>
       <div><span>Star Date</span><b><?= $clock['date']; ?></b></div>
     </div>
   </div>

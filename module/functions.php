@@ -953,6 +953,17 @@ function starDateFormat($minutes) {
           'date' => $d['millennium'].'-'.$d['year'].'-'.sprintf('%02d', $d['month']).'-'.sprintf('%02d', $d['day'])];
 }
 
+// Star time between two star dates in words ("1 year 2 months 5 days"), "Today" when less than one day passed.
+function starElapsedText($fromMinutes, $toMinutes) {
+  $days = intdiv(max(0, (int)$toMinutes - (int)$fromMinutes), STAR_DAY_MINUTES);
+  $months = intdiv($days, 30); $years = intdiv($months, 12);
+  $parts = [];
+  if ($years > 0) { $parts[] = $years.' year'.($years == 1 ? '' : 's'); }
+  if ($months % 12 > 0) { $parts[] = ($months % 12).' month'.($months % 12 == 1 ? '' : 's'); }
+  if ($days % 30 > 0 || !$parts) { $parts[] = ($days % 30).' day'.($days % 30 == 1 ? '' : 's'); }
+  return $days == 0 ? 'Today' : implode(' ', $parts).' ago';
+}
+
 function starDate($connect, $managerId) {
   if ((int)$managerId <= 0) { return STAR_START; }
   try {

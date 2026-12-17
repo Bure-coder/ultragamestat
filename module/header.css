@@ -4677,3 +4677,5 @@ body select.selOpen.selOpenUp:not([multiple]):not([size]):not(.catSelect){ borde
 .betBar span{ background: #ffb347; display: block; height: 100%; }
 .betNote{ color: #9bb; font-size: 12px; }
 .betNote b{ color: #ffb347; }
+
+.profileStats em{ color: #9bb; font-size: 12px; font-style: normal; margin-top: 2px; }
