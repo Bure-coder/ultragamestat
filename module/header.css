@@ -4811,3 +4811,7 @@ body select.selOpen.selOpenUp:not([multiple]):not([size]):not(.catSelect){ borde
 .probeUpCard .rlCardHead .rlName b{ color: #3df5ff; }
 .probeUpCard .probeGroup:first-child, .probeUpCard .taskDescr + .probeGroup{ margin-top: 10px; }
 .probeSkill{ margin: 6px 0 14px; }
+.probePanel{ padding-bottom: 20px; }   /* the Upgrades card no longer touches the bottom edge */
+@media (max-width: 560px){
+  .probeRow{ gap: 8px 8px; padding: 8px 4px; }   /* air between the name line and the state / Launch line */
+}
