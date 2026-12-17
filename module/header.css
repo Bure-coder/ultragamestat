@@ -4610,6 +4610,7 @@ body select.selOpen.selOpenUp:not([multiple]):not([size]):not(.catSelect){ borde
 .gGalaxy .gDot:hover{ fill: #fff; r: 1.8; stroke: #ff9f2e; stroke-width: .5; }
 @media (min-width: 561px){ .gmapCtn .gmapView{ max-height: none; } }   /* desktop: the height is set to fill the page (galaxymap.php) */
 @media (max-width: 560px){
-  .gmapCtn .gGalaxy{ border-left: 0; border-right: 0; margin: 0 -22px; max-width: none; width: calc(100% + 44px); }   /* like the other map views */
   .gGalaxy .gLbl{ font-size: 3.6px; } .gGalaxy .gSm{ font-size: 3px; }
 }
+.gmapCtn .gGalaxy{ align-items: center; box-sizing: border-box; border-left: 0; border-right: 0; justify-content: center; margin: 0 -22px; max-width: none; width: calc(100% + 44px); }   /* same box as the map window */
+.gmapCtn .gGalaxy svg{ flex: none; }

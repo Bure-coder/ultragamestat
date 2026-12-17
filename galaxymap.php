@@ -186,15 +186,20 @@ if ( isset($_GET["cid3"]) ){
 	// always opens on the closest view (the planetary view); the player zooms out from there
 	// desktop: the panel fills the empty space of the page (down to the bottom of the screen), whatever the zoom level
 	function fillHeight() {
+		var panel = view.closest('.gmapCtn');
 		if (window.innerWidth <= 560) { view.style.height = ''; return; }
-		var panel = view.closest('.gmapCtn'), below = panel.getBoundingClientRect().bottom - view.getBoundingClientRect().bottom;
+		var below = panel.getBoundingClientRect().bottom - view.getBoundingClientRect().bottom;
 		view.style.height = Math.max(400, window.innerHeight - (view.getBoundingClientRect().top + window.scrollY) - below - 24) + 'px';
 	}
+	var viewH = 0;
 	function apply() {
 		var l = levels[zoom], sys = (l[0] === 'sys');
 		var gal = (l[0] === 'gal'), galEl = document.getElementById('gGalaxy');
-		if (galEl) { galEl.style.display = gal ? 'block' : 'none'; }
 		view.style.display = gal ? 'none' : '';
+		// the galaxy picture sits in a box of the same size as the map window (the panel keeps its size at every zoom level)
+		if (galEl) {
+			if (gal) { galEl.style.height = viewH + 'px'; galEl.style.display = 'flex'; galEl.querySelector('svg').style.width = Math.min(viewH, galEl.clientWidth) + 'px'; } else { galEl.style.display = 'none'; }
+		}
 		map.dataset.layer = l[0];
 		// planetary view: a window of l[2] spaces around the drone. The star system and sub-sector views are fixed maps (WORLD_R spaces around
 		// the centre): zooming out shrinks the spaces, the grid never grows past the edge of the map
@@ -207,6 +212,7 @@ if ( isset($_GET["cid3"]) ){
 		document.getElementById('gZoomIn').disabled = (zoom <= 0);
 		document.getElementById('gZoomOut').disabled = (zoom >= levels.length - 1);
 		if (gal) { return; }
+		viewH = Math.max(viewH, view.offsetHeight);
 		// keep our position in view (centred when the map is big enough, otherwise as close as the edge of the map allows)
 		var h = sys ? null : homes[l[0]], hx = h ? h[0] : 0, hy = h ? h[1] : 0;
 		view.scrollLeft = (hx + R + .5) * px - view.clientWidth / 2;
