@@ -4669,7 +4669,7 @@ body select.selOpen.selOpenUp:not([multiple]):not([size]):not(.catSelect){ borde
 .consolePanel .button1.small.btIcon:not(.tutBack):not(.tutNext){ font-size: 0; min-height: 32px; min-width: 32px; padding: 0; width: 32px; }
 
 /* Battle Spirits detail window: my bet and how much of the survey's bets are on this fighter */
-.betInfo{ margin: 22px 0 20px; }
+.betInfo{ background: rgba(61,245,255,.04); border: 1px solid rgba(61,245,255,.3); box-sizing: border-box; margin: 22px 0 20px; padding: 14px 18px; }
 .betRow{ align-items: baseline; display: flex; font-size: 13px; gap: 12px; justify-content: space-between; padding: 6px 0; }
 .betRow span{ color: #9bb; }
 .betRow b{ color: #ffd060; }
