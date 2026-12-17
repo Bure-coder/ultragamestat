@@ -3501,6 +3501,7 @@ html{ scroll-behavior: smooth; }
 .mineTile.empty{ filter: grayscale(.8) brightness(.55); }
 .mineTile:not(.void):hover{ outline: 2px solid #98e7e4; }
 .mineTile.sel{ box-shadow: 0 0 10px 3px rgba(255,255,255,.8); outline: 2px solid #fff; position: relative; z-index: 1; }
+.mineMapWrap{ display: flex; flex: 1 1 340px; justify-content: center; min-width: 0; }   /* the map sits in the middle of its half of the panel */
 .mineSide{ flex: 1 1 240px; min-width: 0; }
 @media (max-width: 560px){ .mineMap{ grid-template-columns: repeat(var(--cols), 38px); } .mineTile{ height: 38px; width: 38px; } }
 
