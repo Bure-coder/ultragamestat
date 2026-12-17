@@ -4657,6 +4657,9 @@ body select.selOpen.selOpenUp:not([multiple]):not([size]):not(.catSelect){ borde
 /* Blocked "Share with guild": hover / tap shows why in a tooltip inside the button */
 .rlShare{ position: relative; }
 .rlShare.disabled{ cursor: default; }
-.rlShare .tipBubble{ background: #03080a; border: 2px solid #1f6f7a; border-radius: 8px; bottom: calc(100% + 8px); box-shadow: 0 8px 20px rgba(0,0,0,.7); box-sizing: border-box; color: #cfe; cursor: default; display: none; font-size: 13px; font-weight: normal; letter-spacing: 0; line-height: 1.35; padding: 8px 12px; position: absolute; right: 0; text-align: left; text-transform: none; white-space: normal; width: 230px; z-index: 30; }
+.rlShare .tipBubble{ background: #03080a; border: 2px solid #1f6f7a; border-radius: 8px; bottom: calc(100% + 8px); box-shadow: 0 8px 20px rgba(0,0,0,.7); box-sizing: border-box; color: #cfe; cursor: default; display: none; font: normal 13px Arial, sans-serif; letter-spacing: 0; line-height: 1.35; padding: 8px 12px; position: absolute; right: 0; text-align: left; text-transform: none; white-space: normal; width: 230px; z-index: 30; }
 .rlShare.disabled:hover .tipBubble, .rlShare.disabled:focus .tipBubble, .rlShare.disabled.open .tipBubble{ display: block; }
 @media (max-width: 560px){ .rlShare .tipBubble{ bottom: auto; top: calc(100% + 8px); } }   /* phone: the buttons are stacked, below does not cover the one above */
+/* the tooltip points at its button */
+.rlShare .tipBubble::after{ background: #03080a; border: solid #1f6f7a; border-width: 0 2px 2px 0; bottom: -7px; content: ''; height: 10px; position: absolute; right: 36px; transform: rotate(45deg); width: 10px; }
+@media (max-width: 560px){ .rlShare .tipBubble::after{ border-width: 2px 0 0 2px; bottom: auto; right: 50%; top: -7px; } }
