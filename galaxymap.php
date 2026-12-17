@@ -223,7 +223,15 @@ if ( isset($_GET["cid3"]) ){
 	})();
 	/* drone popup */
 	var me = document.getElementById('gMe'), pop = document.getElementById('ctnDrone');
-	if (me && pop) { me.onclick = function(){ pop.style.display = 'block'; }; }
+	if (me && pop) { me.onclick = function(){
+		// the popup opens centred on the visible part of the map
+		pop.style.display = 'block';
+		var card = pop.querySelector('.ctnCardDetail'), vr = view.getBoundingClientRect();
+		var top = Math.max(vr.top, 0), bottom = Math.min(vr.bottom, window.innerHeight);
+		var cx = vr.left + vr.width / 2, cy = (top + bottom) / 2, hw = card.offsetWidth / 2 + 24, hh = card.offsetHeight / 2 + 24;
+		card.style.left = Math.max(hw, Math.min(window.innerWidth - hw, cx)) + 'px';
+		card.style.top = Math.max(hh, Math.min(window.innerHeight - hh, cy)) + 'px';
+	}; }
 	Array.prototype.forEach.call(document.querySelectorAll('.droneClose'), function(b){
 		b.onclick = function(){ var w = b.closest('.ctnFxdWindow'); w.classList.remove('alert', 'alertX'); w.style.display = 'none'; };
 	});
