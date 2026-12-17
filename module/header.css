@@ -4587,7 +4587,8 @@ body select.selOpen.selOpenUp:not([multiple]):not([size]):not(.catSelect){ borde
 /* finished lists: accordion, same chevron as the ranking surveys of Rankings */
 .rlCardHead{ align-items: center; background: none; border: 0; color: inherit; cursor: pointer; display: flex; font: inherit; gap: 10px; padding: 10px 12px; text-align: left; width: 100%; }
 .rlHeadText{ display: flex; flex: 1 1 0; flex-direction: column; gap: 2px; min-width: 0; }
-.rlCardHead .rlStatus{ font-size: 12px; }
+.rlCardHead .rlStatus{ font-size: 14px; margin-top: 4px; }
+.rlCardHead .rlStars{ font-size: 17px; letter-spacing: 3px; margin-left: 6px; vertical-align: -1px; }
 .rlChevron{ border: solid #3ff; border-width: 0 3px 3px 0; flex: none; height: 8px; margin: 0 4px 4px 0; transform: rotate(45deg); transition: transform .2s; width: 8px; }
 .rlCard.open .rlChevron{ margin-bottom: 0; margin-top: 4px; transform: rotate(-135deg); }
 .rlCardBody{ padding: 0 12px 10px; }
