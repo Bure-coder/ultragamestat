@@ -4653,3 +4653,10 @@ body select.selOpen.selOpenUp:not([multiple]):not([size]):not(.catSelect){ borde
 /* Shared ranking lists: green dot on the portrait of a list the member has not seen yet */
 .rlShareRow .cRow{ position: relative; }
 .rlNewDot{ background: #2dff4d; border: 2px solid #04120f; border-radius: 50%; box-shadow: 0 0 8px #2dff4d; height: 10px; left: 0; position: absolute; top: 2px; width: 10px; z-index: 1; }
+
+/* Blocked "Share with guild": hover / tap shows why in a tooltip inside the button */
+.rlShare{ position: relative; }
+.rlShare.disabled{ cursor: default; }
+.rlShare .tipBubble{ background: #03080a; border: 2px solid #1f6f7a; border-radius: 8px; bottom: calc(100% + 8px); box-shadow: 0 8px 20px rgba(0,0,0,.7); box-sizing: border-box; color: #cfe; cursor: default; display: none; font-size: 13px; font-weight: normal; letter-spacing: 0; line-height: 1.35; padding: 8px 12px; position: absolute; right: 0; text-align: left; text-transform: none; white-space: normal; width: 230px; z-index: 30; }
+.rlShare.disabled:hover .tipBubble, .rlShare.disabled:focus .tipBubble, .rlShare.disabled.open .tipBubble{ display: block; }
+@media (max-width: 560px){ .rlShare .tipBubble{ bottom: auto; top: calc(100% + 8px); } }   /* phone: the buttons are stacked, below does not cover the one above */

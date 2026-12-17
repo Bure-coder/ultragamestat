@@ -240,9 +240,11 @@
       post({rankListAction: 'review', list: $b.data('list')}).then(function(r){ if (r.ok) { reloadHere(); } else { alert(r.error); } });
     });
     $(panel).on('click', '.rlShare', function(){
-      var $b = $(this); if ($b.prop('disabled')) { return; }
+      var $b = $(this);
+      if ($b.hasClass('disabled')) { $b.toggleClass('open'); return; }   // blocked: the tooltip says why
       post({rankListAction: 'share', list: $b.data('list')}).then(function(r){ if (r.ok) { reloadHere(); } else { alert(r.error); } });
     });
+    $(document).on('click', function(e){ if (!$(e.target).closest('.rlShare').length) { $('.rlShare.open').removeClass('open'); } });
     $(panel).on('click keydown', '.rlItemName', function(e){
       if (e.type === 'keydown' && e.key !== 'Enter') { return; }
       $(this).toggleClass('open');

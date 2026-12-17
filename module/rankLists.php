@@ -395,9 +395,11 @@ function rankListProfileHtml($connect, $managerId) {
       if ($l['DateShared'] !== null) { $html .= '<span class="rlShared">Shared with your guild</span>'; }
       else {
         $why = !$inGuild ? 'Join a guild to share a list' : ($wait > 0 ? 'You can share another list in '.rankListWaitText($wait) : '');
-        $html .= '<button type="button" class="button1 small rlShare'.($why !== '' ? ' disabled' : '').'" data-list="'.$id.'"'.($why !== '' ? ' disabled title="'.$h($why).'"' : '').'>Share with guild</button>';
+        // a blocked button stays clickable (aria-disabled) so that hover / tap can show why, in a tooltip inside the button
+        $html .= '<button type="button" class="button1 small rlShare'.($why !== '' ? ' disabled' : '').'" data-list="'.$id.'"'.($why !== '' ? ' aria-disabled="true"' : '').'>Share with guild'
+               . ($why !== '' ? '<span class="tipBubble" role="tooltip">'.$h($why).'</span>' : '').'</button>';
       }
-      $html .= '</span></div>'.(($wait > 0 && $inGuild && $l['DateShared'] === null) ? '<div class="rlNote">Next share in '.rankListWaitText($wait).'</div>' : '').'</div></div>';
+      $html .= '</span></div>'.('').'</div></div>';
     }
     $html .= '</div>';
   }
