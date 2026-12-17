@@ -4535,7 +4535,7 @@ body select.selOpen.selOpenUp:not([multiple]):not([size]):not(.catSelect){ borde
 .rlName{ color: #e0f0ff; cursor: pointer; flex: 1 1 0; font: 14px 'Share Tech Mono', 'Space Mono', monospace; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rlRow.open .rlName{ overflow: visible; overflow-wrap: anywhere; padding: 4px 0; white-space: normal; }
 .consolePanel .rlRow .button1.btSquare.rlLock{ align-items: center; display: flex; height: 40px; justify-content: center; padding: 0; width: 40px; }
-.rlRow .button1.btSquare svg{ fill: none; height: 26px; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2.2; width: 22px; }
+.rlRow .button1.btSquare svg{ fill: none; height: 22px; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2.2; width: 18px; }
 .rlRow .button1.btSquare.on{ background: #2dff4d; border-color: #2dff4d; box-shadow: 0 0 10px rgba(45,255,77,.45); color: #04210a; }
 .rlAdd{ display: block; margin-top: 12px; }
 .rlAddNote{ color: #9bb; font-size: 13px; margin: 0 0 8px; }
