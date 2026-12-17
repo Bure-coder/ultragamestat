@@ -3,7 +3,7 @@
    1. the form: a survey the player upgraded to Tier 2 (the featured survey is always offered and preselected), the size of the list; it costs credits,
    2. the list of the survey choices, most popular first: drag a row with its burger handle, lock the choices in order (a top 5 needs 5 locked choices),
    3. the result screen: Ranking skill experience (+1 per choice, x2 on the featured survey, +10% for a top 10).
-   A survey with fewer choices than the list needs lets the player add a choice for one Survey token.
+   The player can always add a choice of their own for one Survey token (up to RANKLIST_MAX_ITEMS in the list).
    A complete list can be sent to the science archives for review (the super admin gives it 1 to 5, module/adminTools.php) and shared with the guild
    (one list per 24 hours; the guild members vote Agree / Disagree once, panel on guild.php). The page is drawn here, the actions are AJAX (js/rankLists.js). */
 const RANKLIST_COSTS = [3 => 100, 5 => 200, 10 => 300];    // credits to start a list of that size
@@ -11,6 +11,7 @@ const RANKLIST_MAX = 5;                                    // lists a player can
 const RANKLIST_SKILL_ID = 14;                              // galaxyskill 'Ranking'
 const RANKLIST_SHARE_HOURS = 24;                           // one list shared per player per 24 hours
 const RANKLIST_TITLE_MAX = 60;
+const RANKLIST_MAX_ITEMS = 40;                             // choices a list can hold (the survey ones plus the ones added for a Survey token)
 const RANKLIST_SELL_PER_POINT = 10;                        // credits per choice and per point of score when a reviewed list is sold to the Data Broker
 
 function rankListReady($connect) {
@@ -74,7 +75,7 @@ function rankListState($connect, $list) {
   $items = rankListItems($connect, $list['granklist_ID']);
   $locked = 0; foreach ($items as $it) { if ($it['locked']) { $locked++; } }
   return ['id' => (int)$list['granklist_ID'], 'size' => (int)$list['size'], 'survey' => $list['surveyTitle'], 'featured' => (int)$list['featured'] === 1,
-          'items' => $items, 'locked' => $locked, 'canAdd' => count($items) < (int)$list['size'], 'tokens' => getTokenQty($connect, (int)$list['spiritmanager_ID'], TOKEN_SURVEY)];
+          'items' => $items, 'locked' => $locked, 'canAdd' => count($items) < RANKLIST_MAX_ITEMS, 'tokens' => getTokenQty($connect, (int)$list['spiritmanager_ID'], TOKEN_SURVEY)];
 }
 
 // Writes the order: the locked items first (in the order given), then the others
@@ -201,7 +202,7 @@ function rankListHandle($connect) {
       $title = trim(preg_replace('/[\x00-\x1F\x7F\s]+/u', ' ', (string)($_POST['title'] ?? '')));
       if ($title === '') { $fail('Type the name of the choice.'); }
       if (mb_strlen($title) > RANKLIST_TITLE_MAX) { $fail('Keep the name under '.RANKLIST_TITLE_MAX.' characters.'); }
-      if (count($items) >= (int)$list['size']) { $fail('Your list has enough choices.'); }
+      if (count($items) >= RANKLIST_MAX_ITEMS) { $fail('This list has enough choices.'); }
       foreach ($items as $it) { if (mb_strtolower($it['title']) === mb_strtolower($title)) { $fail('This choice is already in the list.'); } }
       if (!spendToken($connect, $managerId, TOKEN_SURVEY)) { $fail('You need a Survey token.'); }
       mysqli_query($connect, "INSERT INTO granklistitem (granklist_ID, surveychoice_ID, title, pos) VALUES ($listId, 0, '".mysqli_real_escape_string($connect, $title)."', ".(count($items) + 1).")");

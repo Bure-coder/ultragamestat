@@ -89,7 +89,7 @@
       justLocked = 0;
       var add = '';
       if (s.canAdd) {
-        add = '<form class="formStyle rlAdd" id="rlAdd"><p class="rlAddNote">Not enough choices for a top ' + s.size + '? Add one for <b>1 Survey token</b>.</p><div class="rlTokens"><span class="tokenCtn tRank"><b>Survey tokens:&nbsp;</b> ' + s.tokens + '<span></span></span></div>'
+        add = '<form class="formStyle rlAdd" id="rlAdd"><p class="rlAddNote">Missing a choice? Add your own for <b>1 Survey token</b>.</p><div class="rlTokens"><span class="tokenCtn tRank"><b>Survey tokens:&nbsp;</b> ' + s.tokens + '<span></span></span></div>'
             + '<div class="rlAddRow"><input type="text" maxlength="60" placeholder="Name of the choice" aria-label="Name of the choice" required' + (s.tokens < 1 ? ' disabled' : '') + '>'
             + '<button type="submit" class="button1 small' + (s.tokens < 1 ? ' disabled' : '') + '"' + (s.tokens < 1 ? ' disabled' : '') + '>Add</button></div></form>';
       }
