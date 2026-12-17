@@ -724,7 +724,12 @@ echo '</div></div><br><br>';
 
         echo '<br><br><div class="consolePanel adminPanel svOverview" id="surveyOverview">
                 <h2>Survey overview</h2>
-                <p class="taskDescr">Most popular first. Tap + for the choices, supporters and tiers. Type: Survey = tier 1, Ranking = tier 2.</p>
+                <p class="taskDescr">Most popular first. Tap + for the choices, supporters and tiers.</p>
+                <select class="catSelect svCatSelect" aria-label="Category"><option value="0">All</option>';
+        foreach ($svCats as $cid => $ctitle) {
+          if (isset($svCatsUsed[$cid])) { echo '<option value="'.$cid.'">'.$h($ctitle).'</option>'; }
+        }
+        echo '</select>
                 <div class="menuTab" data-tabs="svov"><a href="javascript:;" class="active" data-cat="0">All</a>';
         foreach ($svCats as $cid => $ctitle) {
           if (isset($svCatsUsed[$cid])) { echo '<a href="javascript:;" data-cat="'.$cid.'">'.$h($ctitle).'</a>'; }
@@ -747,8 +752,7 @@ echo '</div></div><br><br>';
                     <span class="svTitle">'.$h($title).'</span>
                     <span class="svMeta">
                       <span class="svChip">'.$h($catTitle).'</span>
-                      <span class="svChip">'.($isRank ? 'Ranking' : 'Open').'</span>
-                      <span class="svChip">Tier '.(int)$s['tierLevel'].'</span>'
+                      <span class="svChip">'.($isRank ? 'Ranking' : 'Open').'</span>'
                       .($s['active'] ? '' : '<span class="svChip svChipOff">Inactive</span>').'
                     </span>
                     <span class="svNums">
@@ -850,6 +854,8 @@ echo '</div></div><br><br>';
               svFilter();
             });
           });
+          // phones: the category is a drop down instead of the pills
+          document.querySelector(".svCatSelect").addEventListener("change", function(){ svCat = this.value; svFilter(); });
           // Send shard: the alert popup of the game (Confirm / Cancel) instead of the browser confirm box
           var svShardForm = null;
           var svShardWin = document.createElement("div");
