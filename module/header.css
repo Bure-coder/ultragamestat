@@ -4057,7 +4057,7 @@ img, svg, video, canvas{ max-width: 100%; }
 .rankingList .btIconCtn .btSubmenu{ background: #03080a; border: 2px solid #1f6f7a; border-radius: 10px 0 10px 10px; box-shadow: 0 8px 20px rgba(0,0,0,.7); box-sizing: border-box; margin-top: -2px; padding: 4px; top: 100%; }
 .rankingList .btIconCtn.open > .btIcon{ border-bottom-left-radius: 0; border-bottom-right-radius: 0; position: relative; z-index: 21; }
 .rankingList .btIconCtn .btSubmenu .button1{ background: none; border: 0; border-radius: 6px; box-shadow: none; color: #3ff; font-size: 12px; height: 26px; letter-spacing: .5px; padding: 0 10px; text-align: right; }
-.rankingList .btIconCtn .btSubmenu .button1:hover{ background: rgba(61,245,255,.16); }
+.rankingList .btIconCtn .btSubmenu .button1:hover{ background: rgba(61,245,255,.38); color: #fff; }
 .rankingList .btIconCtn .btSubmenu .button1.disabled{ color: #5b8a90; }
 
 /* Guild Popular Choices "+": same fixed square as in Rankings (32px, 28px under 400px wide), never stretched, and its supporters list is a black box attached under it */
@@ -4665,3 +4665,5 @@ body select.selOpen.selOpenUp:not([multiple]):not([size]):not(.catSelect){ borde
 @media (max-width: 560px){ .rlShare .tipBubble::after{ border-width: 2px 0 0 2px; bottom: auto; right: 50%; top: -7px; } }
 /* the locked tab tooltip points at its tab */
 .menuTab a.locked .tipBubble::before{ background: #03080a; border: solid #1f6f7a; border-width: 2px 0 0 2px; content: ''; height: 10px; left: 24px; position: absolute; top: -7px; transform: rotate(45deg); width: 10px; }
+/* "+" icon buttons inside panels: the panel's generic .button1 padding / font-size (6px 16px, 12px) pushed the icon off centre and showed the "+" glyph next to it */
+.consolePanel .button1.small.btIcon:not(.tutBack):not(.tutNext){ font-size: 0; min-height: 32px; min-width: 32px; padding: 0; width: 32px; }
