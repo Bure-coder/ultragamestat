@@ -9,6 +9,7 @@ $hasStats = false; foreach ($plazaPlaces as $pl) { if ($pl['key'] == 'stats') { 
 $roam = $roam ?? false; $plazaHome = $plazaHome ?? 'story.php';
 $statsTalk = $statsTalk ?? false; $statsSpec = $statsSpec ?? 0; $statsDone = $statsDone ?? false; $questOpen = $questOpen ?? false; $statsMask = $statsMask ?? 0;
 $chk = '<svg class="chk" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12.5l5 5L19.5 6.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+if ($roam) { $chk = ''; }   // Free Roam: no checkmarks on the places
 ?>
 <div class="plazaStage" id="plazaStage">
   <div class="plazaScene">
