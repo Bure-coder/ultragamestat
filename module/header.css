@@ -4534,15 +4534,18 @@ body select.selOpen.selOpenUp:not([multiple]):not([size]):not(.catSelect){ borde
 .rlRank{ color: #2dff4d; flex: none; font: bold 15px 'Share Tech Mono', monospace; text-align: center; width: 22px; }
 .rlName{ color: #e0f0ff; cursor: pointer; flex: 1 1 0; font: 14px 'Share Tech Mono', 'Space Mono', monospace; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rlRow.open .rlName{ overflow: visible; overflow-wrap: anywhere; padding: 4px 0; white-space: normal; }
-.rlRow .button1.btSquare{ height: 40px; width: 40px; }
-.rlRow .button1.btSquare svg{ fill: none; height: 22px; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2.4; width: 22px; }
+.consolePanel .rlRow .button1.btSquare.rlLock{ align-items: center; display: flex; height: 40px; justify-content: center; padding: 0; width: 40px; }
+.rlRow .button1.btSquare svg{ fill: none; height: 26px; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2.2; width: 22px; }
 .rlRow .button1.btSquare.on{ background: #2dff4d; border-color: #2dff4d; box-shadow: 0 0 10px rgba(45,255,77,.45); color: #04210a; }
 .rlAdd{ display: block; margin-top: 12px; }
 .rlAddNote{ color: #9bb; font-size: 13px; margin: 0 0 8px; }
 .rlAddRow{ align-items: center; display: flex; gap: 8px; }
 .rlAddRow input{ box-sizing: border-box; flex: 1 1 0; font-size: 14px; height: 36px; min-width: 0; }
 .rlActions{ display: flex; justify-content: flex-end; margin-top: 14px; }
-.rlActions .button1:first-child{ margin-right: auto; }
+.rlActions .button1:first-child{ margin-right: 0; }
+.rlActions .button1:nth-child(2){ margin-right: auto; margin-left: 8px; }
+.rlTokens{ margin: 0 0 10px; }
+.rlTokens .tokenCtn{ margin: 0; }
 .rlDraft{ align-items: center; background: rgba(61,245,255,.04); display: flex; flex-wrap: wrap; gap: 6px 10px; margin-top: 12px; padding: 8px 10px; }
 .rlDraft .rlName, .rlCardHead .rlName{ color: #9bb; cursor: default; flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rlDraft .rlName b, .rlCardHead .rlName b{ color: #fff; }

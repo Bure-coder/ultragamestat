@@ -518,7 +518,9 @@
       }
 
       echo '</div></td></tr>';
-      echo '</table></div><br><br>';
+      echo '</table></div>';
+      echo rankListProfileHtml($connect, (int)$_SESSION["ManagerId"]);
+      echo '<br><br>';
 
 
       echo '<form id="surveyBetForm" method="post" action="" class="formStyle">
@@ -1066,6 +1068,7 @@ if ($filterSurveyCat == 8) {
 
   
   
+<script src="js/rankLists.js?v=1"></script>
 <script type="text/javascript">
 
   // Phone cards: the whole survey title row opens / closes the list

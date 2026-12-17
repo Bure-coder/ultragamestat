@@ -9,8 +9,8 @@
   function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); }
   function setCredits(n){ var hud = document.querySelector('.hudVal.credits'); if (hud && n != null) { hud.textContent = Number(n).toLocaleString('en-US'); } }
 
-  var ICON_LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="11" width="12" height="9" rx="1.5"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg>';
-  var ICON_OPEN = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="11" width="12" height="9" rx="1.5"/><path d="M8.5 11V8a3.5 3.5 0 0 1 6.6-1.6"/></svg>';
+  var ICON_LOCK = '<svg class="rlLockIcon" viewBox="5 3 14 18" aria-hidden="true"><rect x="6" y="11" width="12" height="9" rx="1.5"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg>';
+  var ICON_OPEN = '<svg class="rlLockIcon" viewBox="5 3 14 18" aria-hidden="true"><rect x="6" y="11" width="12" height="9" rx="1.5"/><path d="M8.5 11V8a3.5 3.5 0 0 1 6.6-1.6"/></svg>';
   var ICON_GRIP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg>';
 
   /* ---------- profile page ---------- */
@@ -59,7 +59,7 @@
         if (!r.ok) { $msg.text(r.error); return; }
         setCredits(r.credits); state = r.list;
         toast('-' + Number(r.cost).toLocaleString('en-US') + ' credits: list started');
-        $form.slideUp(220, function(){ show(); });
+        $form.hide(); show(true);
       }).catch(function(){ busy = false; $msg.text('Something went wrong, try again.'); });
     });
 
@@ -68,10 +68,12 @@
       post({rankListAction: 'open', list: id}).then(function(r){ if (r.ok) { state = r.list; $form.hide(); show(); } else { alert(r.error); } });
     });
 
-    function show(){
+    function show(instant){
       draw();
       $('.rlDraft').show().filter('[data-list="' + state.id + '"]').hide();   // the list being built is not offered again
-      $build.stop(true, true).slideDown(220, function(){ $build[0].scrollIntoView({behavior: 'smooth', block: 'start'}); });
+      $build.stop(true, true);
+      if (instant) { $build.show(); $build[0].scrollIntoView({behavior: 'smooth', block: 'start'}); return; }   // right after the form: no close-then-open
+      $build.slideDown(220, function(){ $build[0].scrollIntoView({behavior: 'smooth', block: 'start'}); });
     }
 
     function draw(){
@@ -87,7 +89,7 @@
       justLocked = 0;
       var add = '';
       if (s.canAdd) {
-        add = '<form class="formStyle rlAdd" id="rlAdd"><p class="rlAddNote">Not enough choices for a top ' + s.size + '? Add one for <b>1 Survey token</b> (you have ' + s.tokens + ').</p>'
+        add = '<form class="formStyle rlAdd" id="rlAdd"><p class="rlAddNote">Not enough choices for a top ' + s.size + '? Add one for <b>1 Survey token</b>.</p><div class="rlTokens"><span class="tokenCtn tRank"><b>Survey tokens:&nbsp;</b> ' + s.tokens + '<span></span></span></div>'
             + '<div class="rlAddRow"><input type="text" maxlength="60" placeholder="Name of the choice" aria-label="Name of the choice" required' + (s.tokens < 1 ? ' disabled' : '') + '>'
             + '<button type="submit" class="button1 small' + (s.tokens < 1 ? ' disabled' : '') + '"' + (s.tokens < 1 ? ' disabled' : '') + '>Add</button></div></form>';
       }
@@ -95,7 +97,7 @@
         + '<p class="rlHint">Drag to reorder. Lock choices in rank order.</p>'
         + '<ul class="rlRows" id="rlRows">' + rows + '</ul>' + add
         + '<div class="rlMsg" id="rlBuildMsg" role="alert"></div>'
-        + '<div class="rlActions"><button type="button" class="button1 small" id="rlDiscard">Discard</button>'
+        + '<div class="rlActions"><button type="button" class="button1 small" id="rlBack">Back</button><button type="button" class="button1 small" id="rlDiscard">Discard</button>'
         + '<button type="button" class="button1 small' + (s.locked === s.size ? '' : ' disabled') + '" id="rlFinish"' + (s.locked === s.size ? '' : ' disabled') + '>Finish list</button></div>');
     }
 
@@ -131,6 +133,9 @@
         var $w = $(r.result).appendTo('body');
         $w.on('click', '#rlResultOk, .close-btn', function(){ location.reload(); });
       });
+    });
+    $build.on('click', '#rlBack', function(){   // leave the list as a draft (it stays under Continue)
+      location.reload();   // the page draws the draft with its Continue button
     });
     var discardTimer = null;
     $build.on('click', '#rlDiscard', function(){
