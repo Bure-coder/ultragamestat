@@ -4589,3 +4589,13 @@ body select.selOpen.selOpenUp:not([multiple]):not([size]):not(.catSelect){ borde
 @media (min-width: 561px){ .vnDialog.broker .vnBody{ max-height: 250px; } .brokerList{ max-height: 130px; overflow-y: auto; } .brokerRow{ padding: 6px 0; } }
 
 .loreStats .statRow > span:first-child{ text-align: left; }
+
+/* Stats list with ruled columns (Players): a thin line between the columns, the text column (Origin) on the left and allowed to wrap */
+@media (min-width: 561px){
+.statList.ruled:not(.compact) .statRow{ gap: 0; padding: 6px 0; }
+.statList.ruled:not(.compact) .statRow > span{ box-sizing: border-box; overflow: visible; padding: 0 8px; white-space: nowrap; }
+.statList.ruled:not(.compact) .statRow > span + span{ border-left: 1px solid rgba(152,231,228,.22); }
+.statList.ruled:not(.compact) .statRow > span:nth-child(8){ line-height: 1.25; text-align: left; white-space: normal; }
+.statList.ruled:not(.compact) .statRow > span:nth-child(10){ text-align: center; }
+}
+.svPlus.open::after{ display: none; }

@@ -445,13 +445,13 @@ echo '</div><br><br>';
 
 // A list in the old table look (teal gradient) built with divs, so it can reflow on small screens.
 // $head: column titles ('' for the rank column), $rows: [['c' => [cell html...], 'cls' => 'extra classes'], ...]
-function statsList($head, $rows, $tpl = '') {
+function statsList($head, $rows, $tpl = '', $class = '') {
   $lead = ($head && $head[0] === '') ? 2 : 1;   // cells that stay on the first line of a row on a phone
   if ($tpl === '') {
     $rest = max(0, count($head) - $lead);
     $tpl = ($lead == 2 ? '38px minmax(110px, 1.6fr)' : 'minmax(110px, 1.6fr)').($rest ? ' repeat('.$rest.', minmax(54px, 1fr))' : '');
   }
-  $html = '<div class="statList" style="--cols: '.$tpl.'"><div class="statRow statHead">';
+  $html = '<div class="statList'.($class !== '' ? ' '.$class : '').'" style="--cols: '.$tpl.'"><div class="statRow statHead">';
   foreach ($head as $h) { $html .= '<span>'.$h.'</span>'; }
   $html .= '</div>';
   foreach ($rows as $r) {
@@ -617,7 +617,7 @@ echo '</div></div><br><br>';
                              htmlspecialchars($row['originNameParent'].' - '.$row['originName']), (int)$row['storyProgress'], '<a href="'.htmlspecialchars($link).'">Link</a>']];
         }
         echo statsList(['', 'Player', 'Lv', 'XP', 'Power', 'Tokens', 'Credits', 'Origin', 'Story', ''], $list,
-                       '38px minmax(110px, 1.4fr) 44px repeat(4, minmax(60px, .8fr)) minmax(130px, 1.3fr) 56px 56px');
+                       '34px minmax(80px, 1.4fr) 40px 54px 64px 68px 76px minmax(110px, 1.6fr) 62px 50px', 'ruled');
         echo '</div>';
 
 
