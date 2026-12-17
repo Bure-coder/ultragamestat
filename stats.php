@@ -635,6 +635,17 @@ echo '</div></div><br><br>';
         $svCats = [];
         $resultSvCats = mysqli_query($connect, "SELECT surveyCat_ID, Title FROM surveycat ORDER BY surveyCat_ID");
         while ($rowC = mysqli_fetch_assoc($resultSvCats)) { $svCats[(int)$rowC['surveyCat_ID']] = $rowC['Title']; }
+        // shown as "Vids" (like the Rankings page) and listed right after Game Ranking
+        if (isset($svCats[12])) {
+          $svCatsOrdered = [];
+          foreach ($svCats as $cid => $ctitle) {
+            if ($cid == 12) { continue; }
+            $svCatsOrdered[$cid] = $ctitle;
+            if ($cid == 4) { $svCatsOrdered[12] = 'Vids'; }
+          }
+          if (!isset($svCatsOrdered[12])) { $svCatsOrdered[12] = 'Vids'; }
+          $svCats = $svCatsOrdered;
+        }
 
         // choices with their support and how many supporters are at each tier
         $svChoices = [];
