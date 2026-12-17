@@ -4602,6 +4602,6 @@ body select.selOpen.selOpenUp:not([multiple]):not([size]):not(.catSelect){ borde
 
 /* Galaxy Map: the map takes the full width of its panel (the panel has 22px of padding) */
 .gmapCtn .gmapView{ border-left: 0; border-right: 0; margin: 0 -22px; max-width: none; width: calc(100% + 44px); }
-@media (min-width: 561px){ .gmapView{ height: 72vh; } }   /* the window keeps its height at every zoom level */
 .gGalaxy .gDot{ cursor: pointer; transition: fill .15s, r .15s, stroke-width .15s; }
 .gGalaxy .gDot:hover{ fill: #fff; r: 1.8; stroke: #ff9f2e; stroke-width: .5; }
+@media (min-width: 561px){ .gmapCtn .gmapView{ max-height: none; } }   /* desktop: the height is set to fill the page (galaxymap.php) */

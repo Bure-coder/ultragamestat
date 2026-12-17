@@ -184,6 +184,12 @@ if ( isset($_GET["cid3"]) ){
 	if (!view || !map) { return; }
 	var WORLD_R = 20, levels = JSON.parse(map.dataset.levels), homes = JSON.parse(map.dataset.homes), zoom = 0;
 	// always opens on the closest view (the planetary view); the player zooms out from there
+	// desktop: the panel fills the empty space of the page (down to the bottom of the screen), whatever the zoom level
+	function fillHeight() {
+		if (window.innerWidth <= 560) { view.style.height = ''; return; }
+		var panel = view.closest('.gmapCtn'), below = panel.getBoundingClientRect().bottom - view.getBoundingClientRect().bottom;
+		view.style.height = Math.max(400, window.innerHeight - (view.getBoundingClientRect().top + window.scrollY) - below - 24) + 'px';
+	}
 	function apply() {
 		var l = levels[zoom], sys = (l[0] === 'sys');
 		var gal = (l[0] === 'gal'), galEl = document.getElementById('gGalaxy');
@@ -193,8 +199,6 @@ if ( isset($_GET["cid3"]) ){
 		// planetary view: a window of l[2] spaces around the drone. The star system and sub-sector views are fixed maps (WORLD_R spaces around
 		// the centre): zooming out shrinks the spaces, the grid never grows past the edge of the map
 		var px = l[1], R = sys ? l[2] : WORLD_R;
-		// a map smaller than the window (desktop, most zoomed out): the spaces grow so the map fills the height of the window
-		if (!gal && !sys) { var fit = Math.floor(Math.min(view.clientHeight, view.clientWidth) / (2 * R + 1)); if (fit > px && (2 * R + 1) * px < view.clientHeight) { px = fit; } }
 		map.style.setProperty('--s', px + 'px');
 		map.style.setProperty('--R', R);
 		map.style.setProperty('--cx', sys ? map.dataset.dx : 0);
@@ -210,6 +214,7 @@ if ( isset($_GET["cid3"]) ){
 	}
 	document.getElementById('gZoomIn').onclick = function(){ if (zoom > 0) { zoom--; apply(); } };
 	document.getElementById('gZoomOut').onclick = function(){ if (zoom < levels.length - 1) { zoom++; apply(); } };
+	fillHeight(); window.addEventListener('resize', function(){ fillHeight(); apply(); });
 	apply();
 
 	/* travel countdown of the drone popup */
