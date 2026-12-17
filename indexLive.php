@@ -88,7 +88,7 @@
       $probe = probeStatus($connect, $managerId);
       $pAll = $probe['bonus']['all'];
       $pBasicRange = min(PROBE_MAX_TOTAL, 1 + $pAll);
-      $pRecharge = [1 => ($probe['period']['basic'] < 86400 ? 'midnight or <b>'.probeTimeText($probe['period']['basic']).'</b>' : '<b>midnight</b>'),
+      $pRecharge = [1 => '<b>'.probeTimeText($probe['period']['basic']).'</b>',
                     2 => '<b>'.probeTimeText($probe['period']['sponsor']).'</b>',
                     3 => '<b>'.probeTimeText(probeRechargeSeconds(PROBE_LUCKY_HOURS, $probe['levels'])).'</b> or less'];
       $pUp = probeUpgradesReady($connect) ? probeUpgradeRows($connect, $managerId) : null;
@@ -100,8 +100,8 @@
   <h3>Probe</h3>
   <div class="cList probeList">
     <div class="cRow probeRow">
-      <span class="cMain"><b>Basic probe</b><span class="cSub">Free once a day &middot; scans <?= $pBasicRange ?> space<?= $pBasicRange > 1 ? 's' : '' ?></span></span>
-      <span class="probeState <?= $probe['basic']['ready'] ? 'ready' : '' ?>"><?= $probe['basic']['ready'] ? 'Ready' : ($probe['basic']['midnight'] ? 'Recharges at midnight' : 'Recharging').' &middot; '.probeTimeText($probe['basic']['next']) ?></span>
+      <span class="cMain"><b>Basic probe</b><span class="cSub">Free &middot; scans <?= $pBasicRange ?> space<?= $pBasicRange > 1 ? 's' : '' ?></span></span>
+      <span class="probeState <?= $probe['basic']['ready'] ? 'ready' : '' ?>"><?= $probe['basic']['ready'] ? 'Ready' : 'Recharging &middot; '.probeTimeText($probe['basic']['next']) ?></span>
       <button type="button" class="button1 small probeGo" data-type="1" data-range="<?= $pBasicRange ?>" data-recharge="<?= htmlspecialchars($pRecharge[1]) ?>" data-ready="<?= $probe['basic']['ready'] ? 1 : 0 ?>">Launch</button>
     </div>
 
@@ -137,19 +137,39 @@
     <span class="probePts <?= $sk['points'] > 0 ? 'has' : '' ?>"><b><?= $sk['points'] ?></b> point<?= $sk['points'] == 1 ? '' : 's' ?></span>
   </div>
   <p class="taskDescr">Every scanned space gives <b>1</b> XP. Each level from level <b>2</b> gives <b>1</b> upgrade point. Probe range is capped at <b><?= PROBE_MAX_TOTAL ?></b> spaces.</p>
+  <?php
+    $ico = [
+      'recharge' => '<path d="M12 4a8 8 0 1 0 8 8M12 8v4l3 2M17 3v4h4" />',
+      'range' => '<path d="M4 12h16M4 12l3-3M4 12l3 3M20 12l-3-3M20 12l-3 3M12 4v16" />',
+      'master' => '<path d="M12 3l2.4 5 5.6.8-4 3.9 1 5.5-5-2.7-5 2.7 1-5.5-4-3.9 5.6-.8z" />',
+    ];
+    $arrow = [1 => 'M20 12H5M11 6l-6 6 6 6', 2 => 'M12 20V5M6 11l6-6 6 6', 3 => 'M4 12h15M13 6l6 6-6 6', 4 => 'M18 18L6 6M6 14V6h8', 5 => 'M6 18L18 6M10 6h8v8'];
+    $lock = '<path d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z" />';
+  ?>
   <?php foreach ($groups as $g) { ?>
   <h4 class="probeGroup"><?= $g[0] ?></h4>
-  <div class="cList probeUpList">
-    <?php foreach ($g[1] as $key) { $u = $rows[$key]; $maxed = $u['level'] >= $u['max']; ?>
-    <div class="cRow probeUpRow<?= $u['locked'] !== '' ? ' locked' : '' ?>">
-      <span class="cMain"><b><?= $u['name'] ?></b><span class="cSub"><?= $u['descr'] ?><?php if ($u['locked'] !== '') { ?><span class="probeNeed"><?= $u['locked'] ?></span><?php } elseif (!$maxed && isset($u['dir'])) { ?><span class="probeNeed ok">Scanned <b><?= $u['scans'] ?></b> / <?= $u['need'] ?></span><?php } ?></span></span>
-      <span class="probeState">Level <b><?= $u['level'] ?></b> / <?= $u['max'] ?></span>
-      <?php if ($maxed) { ?><span class="probeMax">Max</span>
-      <?php } else { ?><button type="button" class="button1 small probeBuy" data-up="<?= $key ?>" <?= $u['canBuy'] ? '' : 'disabled' ?>>Upgrade &middot; <?= $u['cost'] ?> pt<?= $u['cost'] > 1 ? 's' : '' ?></button><?php } ?>
-    </div>
+  <div class="upGrid">
+    <?php foreach ($g[1] as $key) {
+      $u = $rows[$key]; $maxed = $u['level'] >= $u['max'];
+      $isMaster = isset($u['dir']);
+      $unit = ($key == 'recharge') ? '%' : '';
+      $step = ($key == 'recharge') ? PROBE_RECHARGE_STEP : 1;
+      $shown = $maxed ? $u['level'] * $step : ($u['level'] + 1) * $step;
+      $big = ($key == 'recharge' ? '&minus;' : '+').$shown.$unit;
+      $svg = $u['locked'] !== '' && !isset($u['need']) ? $lock : ($isMaster ? '<path d="'.$arrow[$u['dir']].'" />' : $ico[$key]);
+    ?>
+    <button type="button" class="upTile<?= $u['locked'] !== '' ? ' locked' : '' ?><?= $u['canBuy'] ? ' can' : '' ?><?= $maxed ? ' maxed' : '' ?>" data-up="<?= $key ?>"
+            data-name="<?= htmlspecialchars($u['name']) ?>" data-descr="<?= htmlspecialchars($u['descr']) ?>" data-level="<?= $u['level'] ?>" data-max="<?= $u['max'] ?>" data-cost="<?= $u['cost'] ?>"
+            data-can="<?= $u['canBuy'] ? 1 : 0 ?>" data-note="<?= htmlspecialchars($u['locked'] !== '' ? $u['locked'] : ($isMaster && !$maxed ? 'Scanned <b>'.$u['scans'].'</b> / '.$u['need'] : '')) ?>" data-next="<?= htmlspecialchars($big) ?>">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><?= $svg ?></svg>
+      <span class="upBig"><?= $big ?></span>
+      <span class="upName"><?= str_replace(' master', '', $u['name']) ?></span>
+      <span class="upLvl"><?= $maxed ? 'MAX' : 'Lv '.$u['level'].'/'.$u['max'] ?></span>
+    </button>
     <?php } ?>
   </div>
   <?php } ?>
+  <div class="upDetail" id="probeUpDetail"><span class="upHint">Tap an upgrade to see what it does.</span></div>
   <?php } ?>
 
 </div>
@@ -306,7 +326,7 @@
     $('#probeLine').text('Scan complete');
     $('#probeRewards').html('<h3>Rewards</h3>'
       + '<div class="probeRewardRow"><span>Credits</span><b class="probeGold">+' + r.credits + '</b></div>'
-      + '<div class="probeRewardRow"><span>' + (r.type == 3 ? 'Next lucky probe' : r.type == 2 ? 'Sponsor recharges' : 'Next basic probe') + '</span><b>' + (r.midnight ? (r.rechargeSeconds >= 86400 ? 'midnight' : fmtTime(r.rechargeSeconds) + ' or midnight') : 'in ' + fmtTime(r.rechargeSeconds)) + '</b></div>'
+      + '<div class="probeRewardRow"><span>' + (r.type == 3 ? 'Next lucky probe' : r.type == 2 ? 'Sponsor recharges' : 'Next basic probe') + '</span><b>' + 'in ' + fmtTime(r.rechargeSeconds) + '</b></div>'
       + '<div class="probeRewardRow"><span>Deep Space Intel</span><b class="probeIntel">+' + r.intel + ' shard' + (r.intel > 1 ? 's' : '') + '</b></div>'
       + (r.xp ? '<div class="probeRewardRow"><span>Probe XP</span><b class="probeXpGain">+' + r.xp + '</b></div>' : '')
       + (r.levelUp ? '<div class="probeRewardRow"><span>Probe level <b class="probeNum">' + r.skillLevel + '</b></span><b class="probeLvlUp">Upgrade point!</b></div>' : '')
@@ -334,16 +354,27 @@
     } catch (e) { alert('Connection problem, reload the page.'); busy = false; }
   });
 
-  $('.probeBuy').click(async function() {
-    if (this.disabled) { return; }
-    var fd = new FormData(); fd.append('probeAction', 'buy'); fd.append('upgrade', this.dataset.up);
+  var upSel = null;
+  $('.upTile').click(function() {
+    var d = this.dataset, maxed = Number(d.level) >= Number(d.max);
+    upSel = d.up;
+    $('.upTile').removeClass('sel'); $(this).addClass('sel');
+    $('#probeUpDetail').html('<div class="upHead"><b>' + d.name + '</b><span>Level <b>' + d.level + '</b> / ' + d.max + '</span></div>'
+      + '<p>' + d.descr + (maxed ? '' : ' &middot; next level <b>' + d.next + '</b>') + '</p>' + (d.note ? '<p class="upNote">' + d.note + '</p>' : '')
+      + (maxed ? '<span class="probeMax">Max level</span>' : '<button type="button" class="button1 small probeBuy" ' + (d.can === '1' ? '' : 'disabled') + '>Upgrade &middot; ' + d.cost + ' pt' + (d.cost > 1 ? 's' : '') + '</button>'));
+  });
+  $('#probeUpDetail').on('click', '.probeBuy', async function() {
+    if (this.disabled || !upSel) { return; }
+    var fd = new FormData(); fd.append('probeAction', 'buy'); fd.append('upgrade', upSel);
     this.disabled = true;
     try {
       var res = await (await fetch('', {method: 'POST', body: fd, credentials: 'same-origin'})).json();
       if (!res.ok) { alert(res.error || 'The upgrade failed.'); this.disabled = false; return; }
+      sessionStorage.setItem('probeUp', upSel);
       location.href = location.pathname + location.search + '#probeLauncher'; location.reload();
     } catch (e) { alert('Connection problem, reload the page.'); this.disabled = false; }
   });
+  (function() { var k = sessionStorage.getItem('probeUp'); sessionStorage.removeItem('probeUp'); if (k) { $('.upTile[data-up="' + k + '"]').click(); } })();
 
   // the rewards are already saved: confirming closes the window and refreshes the recharge times and credits
   $('#probeConfirm').click(function() { location.href = location.pathname + location.search + '#probeLauncher'; location.reload(); });

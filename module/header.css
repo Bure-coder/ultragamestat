@@ -4780,3 +4780,29 @@ body select.selOpen.selOpenUp:not([multiple]):not([size]):not(.catSelect){ borde
 .mineStats span:first-child{ flex: 1.6 1 0; }
 .mineStats span:first-child b{ color: #3df5ff; }
 .mineSell{ margin-top: 14px; }   /* air between the last resource row and Sell everything */
+
+/* Probe upgrades as a grid of square buttons: icon, the number it upgrades to, name, level */
+.upGrid{ display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); margin: 6px 0 4px; }
+.upTile{ align-items: center; aspect-ratio: 1; background: linear-gradient(180deg, rgba(61,245,255,.10), rgba(61,245,255,.02)), #0b1417; border: 2px solid #1f6f7a; border-radius: 6px; color: #bfe7ee; cursor: pointer; display: flex; flex-direction: column; font: inherit; gap: 2px; justify-content: center; padding: 6px 4px; position: relative; text-align: center; transition: border-color .2s, box-shadow .2s; }
+.upTile:hover{ border-color: #3df5ff; }
+.upTile svg{ fill: none; height: 26px; stroke: #3df5ff; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2; width: 26px; }
+.upBig{ color: #fff; font-size: 22px; font-weight: bold; line-height: 1.1; }
+.upName{ color: #bfe7ee; font-size: 12px; line-height: 1.2; }
+.upLvl{ color: #8fb4bd; font-size: 11px; letter-spacing: 1px; }
+.upTile.can{ border-color: #2dff4d; box-shadow: 0 0 8px rgba(45,255,77,.3); }
+.upTile.can .upLvl{ color: #2dff4d; }
+.upTile.maxed .upLvl{ color: #2dff4d; font-weight: bold; }
+.upTile.locked{ border-color: #2a4047; }
+.upTile.locked svg{ stroke: #5d7a83; }
+.upTile.locked .upBig, .upTile.locked .upName{ color: #6d8790; }
+.upTile.sel{ background: rgba(61,245,255,.16); border-color: #3df5ff; box-shadow: 0 0 12px rgba(61,245,255,.5); }
+.upDetail{ background: rgba(61,245,255,.05); border: 1px solid #1f6f7a; border-radius: 6px; margin-top: 12px; padding: 12px 14px; }
+.upDetail p{ color: #bfe7ee; font-size: 14px; margin: 6px 0 0; }
+.upDetail b{ color: #fff; }
+.upHead{ align-items: baseline; display: flex; gap: 12px; justify-content: space-between; }
+.upHead > b{ color: #3df5ff; font-size: 16px; }
+.upHead span{ color: #9fc2cc; font-size: 13px; }
+.upNote{ color: #ffd060; font-size: 13px; }
+.upHint{ color: #8fb4bd; font-size: 14px; }
+.upDetail .probeBuy{ margin-top: 10px; width: auto; }
+.upDetail .probeMax{ display: block; margin-top: 10px; text-align: left; width: auto; }

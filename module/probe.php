@@ -5,7 +5,7 @@
      middle of a grid and scans the spaces on its way: every scanned space has a 25% chance to hold a space rock (5-25
      credits) and always gives 1 intel shard. The 3rd space is richer: 50% rock, 25% to hold a spatial anomaly (1 shard
      of the Codex entry "Spatial Anomaly") and 2 Deep Space Intel shards (the generic lore entry "Deep Space Intel" of the Codex).
-       Basic probe:     free, once a day (recharges at midnight, server time), scans 1 space.
+       Basic probe:     free, recharges 24 hours after the launch, scans 1 space.
        Sponsored probe: spends nothing but needs one of the player's Tier 2+ survey choices as sponsor (chosen by the
                         player). A Tier 2 sponsor lets it scan 2 spaces, Tier 3 scans 3. Each sponsor can launch one probe
                         every 12 hours.
@@ -302,15 +302,12 @@
     $levels = probeProgress($connect, $managerId)['levels'];
     $bonus = probeRangeBonus($levels);
 
-    // Basic probe: back at midnight, or earlier after the Recharge upgrade (24h minus the reduction after the last launch)
+    // Basic probe: free, back 24 hours after the last launch (shorter with the Recharge upgrade)
     $basicPeriod = probeRechargeSeconds(24, $levels);
-    $result = mysqli_query($connect, "SELECT (SELECT COUNT(*) FROM gprobelaunch WHERE spiritmanager_ID = $managerId AND probeType = 1 AND DATE(DateCreated) = CURDATE() AND DateCreated > DATE_SUB(NOW(), INTERVAL $basicPeriod SECOND)) AS used,
-                                             (SELECT TIMESTAMPDIFF(SECOND, MAX(DateCreated), NOW()) FROM gprobelaunch WHERE spiritmanager_ID = $managerId AND probeType = 1) AS elapsed,
-                                             TIMESTAMPDIFF(SECOND, NOW(), DATE_ADD(CURDATE(), INTERVAL 1 DAY)) AS toMidnight");
-    $row = $result ? mysqli_fetch_assoc($result) : ['used' => 0, 'toMidnight' => 0, 'elapsed' => null];
+    $result = mysqli_query($connect, "SELECT TIMESTAMPDIFF(SECOND, MAX(DateCreated), NOW()) AS elapsed FROM gprobelaunch WHERE spiritmanager_ID = $managerId AND probeType = 1");
+    $row = $result ? mysqli_fetch_assoc($result) : ['elapsed' => null];
     $basicLeft = ($row['elapsed'] === null) ? 0 : max(0, $basicPeriod - (int)$row['elapsed']);
-    $basicNext = min((int)$row['toMidnight'], $basicLeft);
-    $basic = ['ready' => ((int)$row['used'] == 0), 'next' => ((int)$row['used'] > 0) ? $basicNext : 0, 'midnight' => ((int)$row['toMidnight'] <= $basicLeft)];
+    $basic = ['ready' => ($basicLeft == 0), 'next' => $basicLeft, 'midnight' => false];
 
     $period = probeRechargeSeconds(PROBE_SPONSOR_HOURS, $levels);
     $result = mysqli_query($connect, "SELECT gss.surveychoice_ID, gss.tierLevel, gss.supportNb, sc.Title AS choiceTitle, s.Title AS surveyTitle,
@@ -401,9 +398,9 @@
 
     // Saved only if the recharge allows it right now (one query: a double click or a second tab cannot launch twice)
     $result['rechargeSeconds'] = ($type == 1) ? $period['basic'] : (($type == 3) ? $rechargeHours * 3600 : $period['sponsor']);
-    $result['midnight'] = ($type == 1);
+    $result['midnight'] = false;
     $json = mysqli_real_escape_string($connect, json_encode($result));
-    if ($type == 1) { $limit = "gp2.probeType = 1 AND DATE(gp2.DateCreated) = CURDATE() AND gp2.DateCreated > DATE_SUB(NOW(), INTERVAL {$period['basic']} SECOND)"; }
+    if ($type == 1) { $limit = "gp2.probeType = 1 AND gp2.DateCreated > DATE_SUB(NOW(), INTERVAL {$period['basic']} SECOND)"; }
     else if ($type == 3) { $limit = "gp2.probeType = 3 AND gp2.DateCreated + INTERVAL gp2.rechargeHours HOUR > NOW()"; }
     else { $limit = "gp2.sponsor_ID = $sponsorId AND gp2.DateCreated > DATE_SUB(NOW(), INTERVAL {$period['sponsor']} SECOND)"; }
     mysqli_query($connect, "INSERT INTO gprobelaunch (spiritmanager_ID, probeType, sponsor_ID, direction, `range`, credits, intel, rechargeHours, result)
