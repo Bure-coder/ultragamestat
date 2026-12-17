@@ -1080,7 +1080,8 @@ function stationTutorial($connect, $managerId, $areaBit, $title, $steps) {
      . '<script>(function(){var w=document.getElementById("tutorialWin"),s=w.querySelectorAll(".tutStep"),d=w.querySelectorAll(".tutDots i"),n=s.length,i=0;'
      . 'function show(){for(var k=0;k<n;k++){s[k].style.display=k==i?"":"none";d[k].className=k==i?"on":"";}'
      . 'w.querySelector(".tutBack").style.visibility=i?"visible":"hidden";w.querySelector(".tutNext").textContent=(i==n-1)?"Got it":"Next";}'
-     . 'function close(){w.style.display="none";}show();'
+     . 'function close(){w.style.display="none";}'
+     . 'var mh=0;for(var k=0;k<n;k++){s[k].style.display="";mh=Math.max(mh,s[k].offsetHeight);}for(k=0;k<n;k++){s[k].style.minHeight=mh+"px";}show();'
      . 'w.addEventListener("click",function(e){if(e.target===w||e.target.closest(".close-btn")){close();}'
      . 'else if(e.target.closest(".tutNext")){if(i<n-1){i++;show();}else{close();}}else if(e.target.closest(".tutBack")&&i>0){i--;show();}});'
      . 'document.addEventListener("keydown",function(e){if(e.key==="Escape")close();});})();</script>';
