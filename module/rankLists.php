@@ -379,10 +379,9 @@ function rankListProfileHtml($connect, $managerId) {
     foreach ($done as $l) {
       $id = (int)$l['granklist_ID']; $items = rankListItems($connect, $id);
       if ((int)$l['reviewStatus'] === 2) { $status = 'Reviewed '.rankListStars($l['score']); }
-      else if ((int)$l['reviewStatus'] === 1) { $status = '+'.(int)$l['expGained'].' Ranking Exp'; }
-      else { $status = '+'.(int)$l['expGained'].' Ranking Exp'; }
+      else { $status = ''; }
       $html .= '<div class="rlCard" data-list="'.$id.'"><button type="button" class="rlCardHead" aria-expanded="false" aria-controls="rlBody'.$id.'">'
-             . '<span class="rlHeadText"><span class="rlName"><b>Top '.(int)$l['size'].'</b> <span>'.$h($l['surveyTitle']).'</span></span><span class="rlStatus">'.$status.'</span></span>'
+             . '<span class="rlHeadText"><span class="rlName"><b>Top '.(int)$l['size'].'</b> <span>'.$h($l['surveyTitle']).'</span></span>'.($status !== '' ? '<span class="rlStatus">'.$status.'</span>' : '').'</span>'
              . ((int)$l['featured'] === 1 ? '<span class="rlTag">Featured</span>' : '').'<span class="rlChevron" aria-hidden="true"></span></button>'
              . '<div class="rlCardBody" id="rlBody'.$id.'" style="display: none;"><ol class="rlItems">';
       foreach ($items as $it) { $html .= '<li><span class="rlItemName">'.$h($it['title']).'</span></li>'; }
