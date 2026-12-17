@@ -289,7 +289,7 @@
     }
 
     document.addEventListener("click", function(e){
-      var t = e.target.closest ? e.target.closest(".btAddBox, .btClaimAll, .btOpenBox, .btSummon, .btSummonClaim, #lootPopups .close-btn") : null;
+      var t = e.target.closest ? e.target.closest(".btAddBox, .btClaimAll, .btOpenBox, .btSummon, .btSummonClaim, #lootPopups .btLootOk") : null;
       if (!t) return;
 
       var rel = t.getAttribute("rel");

@@ -697,8 +697,8 @@
 
       $lootPopup .= '<div class="ctnFxdWindow alertX" id="ctnFxd">
               <div class="ctnCardDetail boxAlert">
-                <button class="close-btn">&times;</button>
                 <h3>'.$resultAddText.'</h3>
+                <a href="javascript:;" class="button1 small btLootOk">Confirm</a>
               </div>
             </div>';
 
@@ -717,9 +717,10 @@
       }
       $lootPopup .= '<div class="ctnFxdWindow alertX" id="ctnFxd">
               <div class="ctnCardDetail boxAlert">
-                <button class="close-btn">&times;</button>'
+                '
                 .( $lines ? '<h3>You claimed '.count($lines).' box'.(count($lines) > 1 ? 'es' : '').'</h3><ul class="boxAlertList"><li>'.implode('</li><li>', array_map('htmlspecialchars', $lines)).'</li></ul>'
                           : '<h3>Nothing to claim right now.</h3>' ).'
+                <a href="javascript:;" class="button1 small btLootOk">Confirm</a>
               </div>
             </div>';
     }
@@ -813,8 +814,6 @@
 
         $lootPopup .= '<div class="ctnFxdWindow alertX" id="ctnFxd">
                 <div class="ctnCardDetail boxAlert">
-                  <button class="close-btn">&times;</button>
-
                   <h3>'.$resultOpenLootBoxTxt.'</h3>
                   <h4>'.$resultCardTxt.'</h4>
                   
@@ -822,6 +821,7 @@
                     <div class="cardName">'.$itemCardName.'</div>
                     <div class="cardPerk shardQty">'.$NbShardPrev.' '.arrowSvg().' '.$NbShard.'</div>
                   </div>
+                  <a href="javascript:;" class="button1 small btLootOk">Confirm</a>
                 </div>
               </div>';
     
@@ -830,8 +830,8 @@
 
         $lootPopup .= '<div class="ctnFxdWindow alertX" id="ctnFxd">
                 <div class="ctnCardDetail boxAlert">
-                  <button class="close-btn">&times;</button>
                   <h3>'.$resultOpenLootBoxTxt.'</h3>
+                  <a href="javascript:;" class="button1 small btLootOk">Confirm</a>
                 </div>
               </div>';
       }
