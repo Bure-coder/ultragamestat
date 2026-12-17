@@ -2557,6 +2557,7 @@ body.lootDrawerOpen.subCompact #lootDrawerToggle{ top: 4px; }
 
 /* indexLive: character profile, special tokens, skills (Codex-style panels) */
 .profilePanel{ margin-top: 18px; max-width: 680px; }
+.rlPanel.rkLists{ max-width: 760px; }
 .profilePanel h2{ color: #3df5ff; font-size: 14px; letter-spacing: 4px; margin: 0 0 14px; text-transform: uppercase; }
 .profileHead{ align-items: center; display: flex; gap: 16px; }
 .profileHead .cardAvatar{ flex: none; height: 84px; width: 84px; }

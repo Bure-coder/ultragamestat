@@ -519,7 +519,7 @@
 
       echo '</div></td></tr>';
       echo '</table></div>';
-      echo rankListProfileHtml($connect, (int)$_SESSION["ManagerId"]);
+      echo str_replace('class="consolePanel profilePanel rlPanel"', 'class="consolePanel profilePanel rlPanel rkLists"', rankListProfileHtml($connect, (int)$_SESSION["ManagerId"]));
       echo '<br><br>';
 
 
