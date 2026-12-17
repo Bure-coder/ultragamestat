@@ -725,11 +725,11 @@ echo '</div></div><br><br>';
         echo '<br><br><div class="consolePanel adminPanel svOverview" id="surveyOverview">
                 <h2>Survey overview</h2>
                 <p class="taskDescr">Most popular first. Tap + for the choices, supporters and tiers.</p>
-                <select class="catSelect svCatSelect" aria-label="Category"><option value="0">All</option>';
+                <div class="svCatRow"><span class="svTabLabel">Category</span><select class="catSelect svCatSelect" aria-label="Category"><option value="0">All</option>';
         foreach ($svCats as $cid => $ctitle) {
           if (isset($svCatsUsed[$cid])) { echo '<option value="'.$cid.'">'.$h($ctitle).'</option>'; }
         }
-        echo '</select>
+        echo '</select></div>
                 <div class="menuTab" data-tabs="svov"><a href="javascript:;" class="active" data-cat="0">All</a>';
         foreach ($svCats as $cid => $ctitle) {
           if (isset($svCatsUsed[$cid])) { echo '<a href="javascript:;" data-cat="'.$cid.'">'.$h($ctitle).'</a>'; }
