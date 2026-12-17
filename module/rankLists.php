@@ -363,7 +363,7 @@ function rankListProfileHtml($connect, $managerId) {
     foreach ($done as $l) {
       $id = (int)$l['granklist_ID']; $items = rankListItems($connect, $id);
       if ((int)$l['reviewStatus'] === 2) { $status = 'Reviewed '.rankListStars($l['score']); }
-      else if ((int)$l['reviewStatus'] === 1) { $status = 'Waiting for science review'; }
+      else if ((int)$l['reviewStatus'] === 1) { $status = '+'.(int)$l['expGained'].' Ranking Exp'; }
       else { $status = '+'.(int)$l['expGained'].' Ranking Exp'; }
       $html .= '<div class="rlCard" data-list="'.$id.'"><button type="button" class="rlCardHead" aria-expanded="false" aria-controls="rlBody'.$id.'">'
              . '<span class="rlHeadText"><span class="rlName"><b>Top '.(int)$l['size'].'</b> <span>'.$h($l['surveyTitle']).'</span></span><span class="rlStatus">'.$status.'</span></span>'
@@ -375,6 +375,7 @@ function rankListProfileHtml($connect, $managerId) {
       else if ((int)$l['reviewStatus'] === 2) { $html .= 'Worth '.number_format(rankListPrice($l)).' credits to the Data Broker'; }
       $html .= '</span><span class="rlBtns">';
       if ((int)$l['reviewStatus'] === 0) { $html .= '<button type="button" class="button1 small rlReview" data-list="'.$id.'">Submit for review</button>'; }
+      else if ((int)$l['reviewStatus'] === 1) { $html .= '<span class="rlShared">Waiting for science review</span>'; }
       if ($l['DateShared'] !== null) { $html .= '<span class="rlShared">Shared with your guild</span>'; }
       else {
         $why = !$inGuild ? 'Join a guild to share a list' : ($wait > 0 ? 'You can share another list in '.rankListWaitText($wait) : '');
