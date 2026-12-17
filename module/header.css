@@ -4692,3 +4692,6 @@ body select.selOpen.selOpenUp:not([multiple]):not([size]):not(.catSelect){ borde
 @media (max-width: 480px){ .skillXp{ font-size: 13px; } .skillGroup{ font-size: 13px; letter-spacing: 2px; } }
 /* Loot box result windows end with a Confirm button (no X) */
 .ctnCardDetail.boxAlert .btLootOk{ margin-top: 18px; }
+
+.betTitle{ color: #7fdcee; font-size: 12px; font-weight: bold; letter-spacing: 3px; margin-bottom: 6px; text-transform: uppercase; }
+@media (min-width: 561px){ .betTitle{ font-size: 14px; } }

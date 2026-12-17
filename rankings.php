@@ -457,6 +457,7 @@
                         $betShare = $betPool > 0 ? round((int)$rowA['BetTotal'] / $betPool * 100) : 0;
                         $betLabel = (int)$rowA['BetCount'] === 0 ? 'No bets yet' : ($betShare >= 50 ? 'Crowd favorite' : ($betShare >= 30 ? 'Popular pick' : 'Outsider'));
                         echo '<div class="betInfo">
+                                <div class="betTitle">Bet</div>
                                 <div class="betRow"><span>Your bet</span><b>'.((int)$rowA['MyBet'] > 0 ? (int)$rowA['MyBet'].' cr' : 'None').'</b></div>
                                 <div class="betRow"><span>Total bets</span><b>'.(int)$rowA['BetCount'].' &middot; '.number_format((int)$rowA['BetTotal']).' cr</b></div>
                                 <div class="betBar" title="Share of the credits bet in this survey"><span style="width:'.$betShare.'%"></span></div>
