@@ -3452,6 +3452,10 @@ html{ scroll-behavior: smooth; }
 .bibForm input[type=text]{ flex: 1 1 200px; min-width: 0; }
 .bibActions{ align-items: center; display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0; }
 .bibActions form{ margin: 0; }
+.bibQSection{ border-top: 1px solid rgba(127,220,238,.25); margin: 28px 0 24px; padding-top: 20px; }
+.bibQSection h3{ margin-top: 0; }
+.bibQSection .bibForm{ margin-top: 14px; }
+.bibQSection .bibForm + .bibForm{ margin-top: 10px; }
 .bibSettings{ background: rgba(43,237,230,.08); border: 1px solid rgba(152,231,228,.35); margin-bottom: 10px; padding: 10px; }
 .bibSettings label{ align-items: center; color: #9fd8e6; display: flex; font-size: 13px; gap: 6px; }
 .bibQuestion{ background: linear-gradient(to bottom, rgba(43,237,230,.1), rgba(43,237,230,.2)); border: 1px solid #98e7e4; color: #fff; font-size: 17px; margin: 8px 0; padding: 12px 14px; }
@@ -4605,3 +4609,7 @@ body select.selOpen.selOpenUp:not([multiple]):not([size]):not(.catSelect){ borde
 .gGalaxy .gDot{ cursor: pointer; transition: fill .15s, r .15s, stroke-width .15s; }
 .gGalaxy .gDot:hover{ fill: #fff; r: 1.8; stroke: #ff9f2e; stroke-width: .5; }
 @media (min-width: 561px){ .gmapCtn .gmapView{ max-height: none; } }   /* desktop: the height is set to fill the page (galaxymap.php) */
+@media (max-width: 560px){
+  .gmapCtn .gGalaxy{ border-left: 0; border-right: 0; margin: 0 -22px; max-width: none; width: calc(100% + 44px); }   /* like the other map views */
+  .gGalaxy .gLbl{ font-size: 3.6px; } .gGalaxy .gSm{ font-size: 3px; }
+}
