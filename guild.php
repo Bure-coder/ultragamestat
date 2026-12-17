@@ -197,6 +197,7 @@
               <span class="glvBar"><span style="width:'.$glPct.'%"></span></span>
               <span class="glvXp">'.(int)$rowGl['guildExp'].' / '.$glNeed.' XP</span>
               <span class="glvBomb" title="Bomb damage grows with the guild level. Defeating bosses gives guild XP.">Bomb <b>'.$bombRange[0].'-'.$bombRange[1].'</b></span></div>';
+      $raidWaiting = raidSpawnNext($connect, $guildId);
       $raidToken = raidTokenInfo($connect, $managerId);
       $fightHtml = '';
 
@@ -246,6 +247,9 @@
 
           if ($defeated) {
             echo '<div class="raidDone">The guild defeated this boss. The rewards were shared between everyone who damaged it.</div>';
+            if (isset($raidWaiting[$raidId])) {
+              echo '<div class="raidNext">Next boss in <b class="raidNextTimer" data-remain="'.(int)$raidWaiting[$raidId].'"></b></div>';
+            }
           } else {
             $fightDisabled = ($raidTeamSize == 0 || $raidToken['qty'] < 1);
             $fightTitle = $raidTeamSize == 0 ? 'You need a hero to fight' : ($raidToken['qty'] < 1 ? 'No Raid tokens left' : 'Send 3 heroes into a 3 turn battle (1 Raid token)');
@@ -554,6 +558,16 @@
         else { $b.removeClass("cooling").find(".raidBtnTxt").text(label); }
       });
     }
+    function nextRender(){
+      $(".raidNextTimer").each(function(){
+        var l = parseInt($(this).data("remain"), 10) || 0;
+        if (l <= 0) { location.reload(); return; }
+        $(this).text(l >= 3600 ? Math.floor(l/3600)+'h '+('0'+Math.floor(l%3600/60)).slice(-2)+'m' : fmt(l));
+        $(this).data("remain", l - 1);
+      });
+    }
+    nextRender();
+    setInterval(nextRender, 1000);
     render();
     setInterval(function(){ $btns.each(function(){ var l = parseInt($(this).data("remain"), 10) || 0; if (l > 0) { $(this).data("remain", l - 1); } }); render(); }, 1000);
 

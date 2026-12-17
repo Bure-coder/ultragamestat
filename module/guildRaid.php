@@ -12,7 +12,7 @@
          gets a base reward too. Each reward is logged in guildraidreward (shown once as a toast).
      Guild XP: a defeated boss gives the guild RAID_GUILD_XP x tier XP. Level N needs 100 x N XP. Each guild level makes the
      bomb stronger (raidBombRange) and every member gets an alert on the guild page (table guildnotice).
-     Tables: sql/guild_raid.sql. A new boss every Monday midnight is not done yet. */
+     Tables: sql/guild_raid.sql. Next boss: RAID_NEXT_BOSS_HOURS after a boss is defeated, the guild gets the next (stronger) boss of RAID_NEXT_BOSS (raidSpawnNext). */
 
   const RAID_BOMB_BASE = [5, 8];       // bomb damage range of a level 1 guild...
   const RAID_BOMB_PER_LEVEL = [2, 3];  // ...plus this per guild level above 1 (level 2: 7-11, level 3: 9-14...)
@@ -21,6 +21,8 @@
   const RAID_TOKEN_HOURS = 10;         // 1 Raid token every 10 hours...
   const RAID_TOKEN_MAX = 3;            // ...up to 3; a fight costs 1
   const RAID_FIRST_BOSS = 1;           // galaxyraid_ID of the boss a guild raid starts with (Rogue Crusher)
+  const RAID_NEXT_BOSS = [1 => 101];   // defeated boss => the Tier 2 version that follows it (galaxyraid ids, see sql/guild_raid.sql)
+  const RAID_NEXT_BOSS_HOURS = 48;     // the next boss arrives this many hours after the defeat
   const RAID_FIGHT_TURNS = 3;
   const RAID_FIGHT_CREDITS = [30, 15]; // credits = 30 + 15 x player level
   const RAID_FIGHT_XP = [5, 2];        // player XP = 5 + 2 x player level
@@ -69,6 +71,28 @@
       $ready = ($a && mysqli_num_rows($a) > 0 && $b && mysqli_num_rows($b) > 0 && $c && mysqli_num_rows($c) > 0);
     }
     return $ready;
+  }
+
+  // Gives the guild the next boss once RAID_NEXT_BOSS_HOURS have passed since the defeat. One conditional INSERT per boss: safe
+  // against parallel requests. Returns [defeated boss id => seconds left] for the bosses that are still waiting.
+  function raidSpawnNext($connect, $guildId) {
+    $guildId = (int)$guildId;
+    $waiting = [];
+    foreach (RAID_NEXT_BOSS as $from => $to) {
+      $from = (int)$from; $to = (int)$to;
+      mysqli_query($connect, "INSERT INTO guildjctraid (guild_ID, galaxyraid_ID, currentHP)
+                              SELECT $guildId, gr.galaxyraid_ID, gr.maxHP FROM galaxyraid gr
+                              INNER JOIN guildjctraid d ON d.guild_ID = $guildId AND d.galaxyraid_ID = $from AND d.currentHP <= 0
+                                    AND d.DateDefeated IS NOT NULL AND d.DateDefeated <= DATE_SUB(NOW(), INTERVAL ".RAID_NEXT_BOSS_HOURS." HOUR)
+                              WHERE gr.galaxyraid_ID = $to AND gr.Active = 1
+                              AND NOT EXISTS (SELECT 1 FROM guildjctraid x WHERE x.guild_ID = $guildId AND x.galaxyraid_ID = $to)");
+      $result = mysqli_query($connect, "SELECT TIMESTAMPDIFF(SECOND, NOW(), DATE_ADD(d.DateDefeated, INTERVAL ".RAID_NEXT_BOSS_HOURS." HOUR)) AS remain
+                                        FROM guildjctraid d WHERE d.guild_ID = $guildId AND d.galaxyraid_ID = $from AND d.currentHP <= 0 AND d.DateDefeated IS NOT NULL
+                                        AND NOT EXISTS (SELECT 1 FROM guildjctraid x WHERE x.guild_ID = $guildId AND x.galaxyraid_ID = $to)");
+      $row = $result ? mysqli_fetch_assoc($result) : null;
+      if ($row) { $waiting[$from] = max(0, (int)$row['remain']); }
+    }
+    return $waiting;
   }
 
   // The guild boss of a member (null when the player is not in that guild or the boss is not assigned)

@@ -241,6 +241,10 @@ CREATE TABLE IF NOT EXISTS `guildnotice` (
   KEY `idx_manager_seen` (`spiritmanager_ID`, `seen`)
 ) ENGINE=InnoDB DEFAULT CHARSET=latin1;
 
+-- Next boss: 48 hours after a boss is defeated the guild gets its Tier 2 version (RAID_NEXT_BOSS in module/guildRaid.php).
+INSERT INTO `galaxyraid` (`galaxyraid_ID`, `galaxyraidCat_ID`, `Active`, `Name`, `Abrv`, `tierLevel`, `maxHP`, `damage`, `movement`, `expGain`, `armor`, `m_hits`, `m_damagetype_ID`, `r_hits`, `r_damagetype_ID`, `spread`)
+SELECT 101, 0, b'1', 'Rogue Crusher', '', 2, 1500, 0, 0, 0, 0, 1, 3, 0, 3, 0 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `galaxyraid` WHERE `galaxyraid_ID` = 101);
+
 -- ============ raid_log_kind ============
 -- The raid log (guildactivity) is the guild's own log, not a story activity: rows get a kind (1 bomb, 2 fight)
 -- and no longer use galaxyactivity ids (16 and 17 clashed with Guild Raid / Trivia Master in galaxyactivity).

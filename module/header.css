@@ -2957,6 +2957,8 @@ body.lootDrawerOpen.subCompact #lootDrawerToggle{ top: 4px; }
 .raidBtn.cooling, .raidBtn.disabled{ cursor: default; filter: grayscale(.7); opacity: .6; pointer-events: auto; }
 .raidTimer{ font-family: 'Share Tech Mono', 'Space Mono', monospace; margin-left: 4px; }
 .raidDone{ color: #9bb; font-size: 13px; }
+.raidNext{ color: #9bb; font-size: 13px; margin-top: 6px; }
+.raidNext b{ color: #ffb347; }
 .cStatus.defeated{ background: rgba(255,80,80,.08); border-color: #a02a2a; color: #ff6b6b; }
 .raidBoss.defeated .raidPic{ filter: grayscale(1) brightness(.6); }
 .raidTabs{ border-bottom: 1px solid rgba(127,220,238,.25); display: flex; gap: 4px; margin-top: 4px; }
