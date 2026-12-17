@@ -3536,8 +3536,11 @@ html{ scroll-behavior: smooth; }
 /* the 4 spaces around the drone: dashed outline + tooltip (same look as the help tooltips) */
 .gAdj{ border: 1px dashed rgba(127,220,238,.85); cursor: help; z-index: 2; }
 .gAdj:hover{ background: rgba(127,220,238,.16); z-index: 6; }
-.gAdj::after{ background: #061418; border: 1px solid #3df5ff; border-radius: 8px; bottom: calc(100% + 6px); box-shadow: 0 0 14px rgba(0,0,0,.7); color: #c9ecf5; content: attr(data-tip); display: none; font-size: 13px; left: 50%; line-height: 1.4; padding: 8px 12px; pointer-events: none; position: absolute; transform: translateX(-50%); white-space: nowrap; }
-.gAdj:hover::after{ display: block; }
+.gTile[data-tip], .gAdj{ cursor: help; }
+.gTile[data-tip]:hover{ z-index: 6; }
+.gTile[data-tip]::after, .gAdj::after{ background: #03080a; border: 2px solid #1f6f7a; border-radius: 8px; bottom: calc(100% + 10px); box-shadow: 0 8px 20px rgba(0,0,0,.7); box-sizing: border-box; color: #cfe; content: attr(data-tip); display: none; font: normal 13px Arial, sans-serif; left: 50%; letter-spacing: 0; line-height: 1.35; padding: 8px 12px; pointer-events: none; position: absolute; text-align: left; transform: translateX(-50%); white-space: nowrap; }
+.gTile[data-tip]::before, .gAdj::before{ background: #03080a; border: solid #1f6f7a; border-width: 0 2px 2px 0; bottom: calc(100% + 5px); content: ''; display: none; height: 10px; left: calc(50% - 5px); pointer-events: none; position: absolute; transform: rotate(45deg); width: 10px; z-index: 1; }
+.gTile[data-tip]:hover::after, .gTile[data-tip]:hover::before, .gAdj:hover::after, .gAdj:hover::before{ display: block; }
 /* Drone popup: window of the upgrade results (orange top line, uppercase label, orange cut buttons) */
 .droneWin .urSub{ margin-bottom: 12px; }
 .droneWin .urName{ font-size: 17px; margin-bottom: 4px; }
@@ -4693,5 +4696,5 @@ body select.selOpen.selOpenUp:not([multiple]):not([size]):not(.catSelect){ borde
 /* Loot box result windows end with a Confirm button (no X) */
 .ctnCardDetail.boxAlert .btLootOk{ margin-top: 18px; }
 
-.betTitle{ color: #7fdcee; font-family: "Space Mono", "Share Tech Mono", monospace; font-size: 12px; font-weight: 700; letter-spacing: 3px; margin-bottom: 6px; text-transform: uppercase; }
-@media (min-width: 561px){ .betTitle{ font-size: 14px; } }
+.betTitle{ color: #3df5ff; font: bold 17px Arial, sans-serif; letter-spacing: 3px; margin-bottom: 8px; text-transform: uppercase; }
+@media (min-width: 561px){ .betTitle{ font-size: 22px; } }
