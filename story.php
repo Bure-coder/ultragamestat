@@ -227,8 +227,8 @@ if ( isset($_POST["sentSupportJob"]) ){
                                                 WHERE Active = 1 AND stationArea > 0 AND galaxystory_ID = ".(int)$block['galaxystory_ID']." ORDER BY galaxystorychoice_ID");
         while ($resultPlaces && ($rowPlace = mysqli_fetch_assoc($resultPlaces))) {
           if (!isset($areaKeys[(int)$rowPlace['stationArea']])) { continue; }
-          if ((int)$rowPlace['stationArea'] == 4 && !($stationAreas & (AREA_ARENA | AREA_ARCHIVES | AREA_DRONE))) { continue; }   // the Stats Master shows up once a place was visited
-          if ((int)$rowPlace['stationArea'] == 7 && !($stationAreas & AREA_RANKINGS)) { continue; }   // the Data Broker shows up once the player met the Stats Master (picked a specialty)
+          if (!$roam && (int)$rowPlace['stationArea'] == 4 && !($stationAreas & (AREA_ARENA | AREA_ARCHIVES | AREA_DRONE))) { continue; }   // the Stats Master shows up once a place was visited
+          if (!$roam && (int)$rowPlace['stationArea'] == 7 && !($stationAreas & AREA_RANKINGS)) { continue; }   // the Data Broker shows up once the player met the Stats Master (picked a specialty)
           $places[] = ['id' => (int)$rowPlace['galaxystorychoice_ID'], 'key' => $areaKeys[(int)$rowPlace['stationArea']][0], 'bit' => $areaKeys[(int)$rowPlace['stationArea']][1],
                        'name' => $rowPlace['btText'], 'text' => $rowPlace['fcnText'], 'go' => ((int)$rowPlace['stationArea'] == 4 ? 'Talk to the ' : 'Go to the ').$rowPlace['btText']];
         }

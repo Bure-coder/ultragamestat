@@ -1020,7 +1020,7 @@
       if ($rowPlaza && isset($pages[(int)$rowPlaza['stationArea']])) {
         $placeArea = (int)$rowPlaza['stationArea'];
         // the Stats Master only talks to a player that has been to a place of the station
-        if ($placeArea != 4 || (stationAreas($connect, $managerId) & (AREA_ARENA | AREA_ARCHIVES | AREA_DRONE))) {
+        if ($placeArea != 4 || (stationAreas($connect, $managerId) & (AREA_ARENA | AREA_ARCHIVES | AREA_DRONE)) || freeRoamOpen($connect, $managerId)) {
           if ($pages[$placeArea][1] > 0) { stationAreaAdd($connect, $managerId, $pages[$placeArea][1]); }
           $target = $pages[$placeArea][0];
         }
