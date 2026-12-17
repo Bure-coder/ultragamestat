@@ -4615,3 +4615,6 @@ body select.selOpen.selOpenUp:not([multiple]):not([size]):not(.catSelect){ borde
 }
 .gmapCtn .gGalaxy{ align-items: center; box-sizing: border-box; justify-content: center; max-width: none; width: 100%; }   /* same box as the map window */
 .gmapCtn .gGalaxy svg{ flex: none; }
+/* Galaxy Map: the window behind the map is the same grid, so the map looks endless when it is smaller than the window (zoomed out) */
+.gmapCtn .gmapView{ background-attachment: local; background-image: linear-gradient(rgba(255,255,255,.14) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.14) 1px, transparent 1px); background-position: 50% 50%; background-size: var(--s, 50px) var(--s, 50px); display: flex; }
+.gmapCtn .gmapView .gmap{ flex: none; margin: auto; }

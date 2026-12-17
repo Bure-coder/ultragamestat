@@ -205,6 +205,7 @@ if ( isset($_GET["cid3"]) ){
 		// the centre): zooming out shrinks the spaces, the grid never grows past the edge of the map
 		var px = l[1], R = sys ? l[2] : WORLD_R;
 		map.style.setProperty('--s', px + 'px');
+		view.style.setProperty('--s', px + 'px');   // the grid behind the map
 		map.style.setProperty('--R', R);
 		map.style.setProperty('--cx', sys ? map.dataset.dx : 0);
 		map.style.setProperty('--cy', sys ? map.dataset.dy : 0);
