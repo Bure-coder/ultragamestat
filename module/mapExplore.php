@@ -47,6 +47,8 @@ function mapLevels($connect) {
   while ($r && ($t = mysqli_fetch_assoc($r))) { $has[$t['layer']] = true; }
   return array_values(array_filter(MAP_LEVELS, function($l) use ($has) { return $l[0] == 'sys' || isset($has[$l[0]]); }));
 }
+function mapTipHtml($x, $y, $text) { return '<span class="gTip" role="tooltip"><b>'.(int)$x.', '.(int)$y.'</b> · '.htmlspecialchars($text).'</span>'; }
+
 function mapIsAnomaly($x, $y) { return ((int)$x == MAP_ANOMALY[0] && (int)$y == MAP_ANOMALY[1]); }
 
 function mapDrone($connect, $managerId) {
@@ -213,11 +215,11 @@ function mapHtml($connect, $managerId) {
     $bg = ((int)$t['SpiritManager_ID'] > 0 && $t['mapColor']) ? 'background:#'.htmlspecialchars($t['mapColor']).';' : '';
     $name = $isStruct ? $t['structName'] : ('Tier '.(int)$t['tierLevel'].' '.($t['lootName'] ?: 'empty space'));
     if ($isAnomaly) { $label = '?'; $name = 'Spatial anomaly'; }
-    $html .= '<div class="gObj gSys gTile'.($isStruct ? ' gStruct' : '').($isAnomaly ? ' gAnomaly' : '').((int)$t['cooling'] ? ' gCool' : '').'" style="'.$pos($t['PosX'], $t['PosY']).$bg.'" data-tip="'.htmlspecialchars($t['PosX'].', '.$t['PosY'].' · '.$name, ENT_QUOTES).'">'.htmlspecialchars($label ?? '').'</div>';
+    $html .= '<div class="gObj gSys gTile'.($isStruct ? ' gStruct' : '').($isAnomaly ? ' gAnomaly' : '').((int)$t['cooling'] ? ' gCool' : '').'" style="'.$pos($t['PosX'], $t['PosY']).$bg.'" ">'.htmlspecialchars($label ?? '').mapTipHtml($t['PosX'], $t['PosY'], $name).'</div>';
     if ($isAnomaly) { $anomalyShown = true; }
   }
   if (!$anomalyShown) {   // the anomaly is always on the map, even before anyone explored its space
-    $html .= '<div class="gObj gSys gTile gAnomaly" style="'.$pos(MAP_ANOMALY[0], MAP_ANOMALY[1]).'" data-tip="'.htmlspecialchars(MAP_ANOMALY[0].', '.MAP_ANOMALY[1].' · Spatial anomaly', ENT_QUOTES).'">?</div>';
+    $html .= '<div class="gObj gSys gTile gAnomaly" style="'.$pos(MAP_ANOMALY[0], MAP_ANOMALY[1]).'" ">?'.mapTipHtml(MAP_ANOMALY[0], MAP_ANOMALY[1], 'Spatial anomaly').'</div>';
   }
   // the 4 spaces around the drone: tooltip with what is known about them (the drone popup only has the directions)
   $me = null;
@@ -233,7 +235,7 @@ function mapHtml($connect, $managerId) {
       } else {
         $tip = 'Unexplored: '.mapRockChance($tx, $ty).'% rock, '.mapScaled(MAP_INTEL_CHANCE, $tx, $ty).'% intel';
       }
-      $html .= '<div class="gObj gSys gAdj" style="'.$pos($tx, $ty).'" data-tip="'.htmlspecialchars($tx.', '.$ty.' · '.$tip, ENT_QUOTES).'"></div>';
+      $html .= '<div class="gObj gSys gAdj" style="'.$pos($tx, $ty).'" ">'.mapTipHtml($tx, $ty, $tip).'</div>';
     }
   }
   $scanned = mapScannedIds($connect, $managerId);

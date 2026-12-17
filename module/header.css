@@ -3536,11 +3536,12 @@ html{ scroll-behavior: smooth; }
 /* the 4 spaces around the drone: dashed outline + tooltip (same look as the help tooltips) */
 .gAdj{ border: 1px dashed rgba(127,220,238,.85); cursor: help; z-index: 2; }
 .gAdj:hover{ background: rgba(127,220,238,.16); z-index: 6; }
-.gTile[data-tip], .gAdj{ cursor: help; }
-.gTile[data-tip]:hover{ z-index: 6; }
-.gTile[data-tip]::after, .gAdj::after{ background: #03080a; border: 2px solid #1f6f7a; border-radius: 8px; bottom: calc(100% + 10px); box-shadow: 0 8px 20px rgba(0,0,0,.7); box-sizing: border-box; color: #cfe; content: attr(data-tip); display: none; font: normal 13px Arial, sans-serif; left: 50%; letter-spacing: 0; line-height: 1.35; padding: 8px 12px; pointer-events: none; position: absolute; text-align: left; transform: translateX(-50%); white-space: nowrap; }
-.gTile[data-tip]::before, .gAdj::before{ background: #03080a; border: solid #1f6f7a; border-width: 0 2px 2px 0; bottom: calc(100% + 5px); content: ''; display: none; height: 10px; left: calc(50% - 5px); pointer-events: none; position: absolute; transform: rotate(45deg); width: 10px; z-index: 1; }
-.gTile[data-tip]:hover::after, .gTile[data-tip]:hover::before, .gAdj:hover::after, .gAdj:hover::before{ display: block; }
+.gTile, .gAdj{ cursor: help; }
+.gTile:hover{ z-index: 6; }
+.gTip{ background: #03080a; border: 2px solid #1f6f7a; border-radius: 8px; bottom: calc(100% + 10px); box-shadow: 0 8px 20px rgba(0,0,0,.7); box-sizing: border-box; color: #cfe; display: none; font: normal 13px Arial, sans-serif; font-weight: normal; left: 50%; letter-spacing: 0; line-height: 1.35; padding: 8px 12px; pointer-events: none; position: absolute; text-align: left; text-transform: none; transform: translateX(-50%); white-space: nowrap; }
+.gTip b{ color: #fff; font-size: 16px; }
+.gTip::after{ background: #03080a; border: solid #1f6f7a; border-width: 0 2px 2px 0; bottom: -7px; content: ''; height: 10px; left: calc(50% - 5px); position: absolute; transform: rotate(45deg); width: 10px; }
+.gTile:hover .gTip, .gAdj:hover .gTip{ display: block; }
 /* Drone popup: window of the upgrade results (orange top line, uppercase label, orange cut buttons) */
 .droneWin .urSub{ margin-bottom: 12px; }
 .droneWin .urName{ font-size: 17px; margin-bottom: 4px; }
