@@ -3215,7 +3215,7 @@ a.button1.rfCancel:hover{ background: #7a2222 !important; border-color: #d04040 
 .svMeta{ display: flex; flex-wrap: wrap; gap: 6px; grid-column: 1; }
 .svChip{ background: rgba(61,245,255,.08); border-radius: 6px; box-shadow: inset 0 0 0 1px rgba(61,245,255,.3); color: #7fdcee; font-size: 10px; letter-spacing: 1px; padding: 2px 6px; text-transform: uppercase; white-space: nowrap; }
 .svChipOff{ color: #ff8f8f; box-shadow: inset 0 0 0 1px rgba(255,143,143,.4); }
-.svNums{ color: #ffd060; display: flex; flex-direction: column; font-weight: bold; gap: 1px; grid-column: 2; grid-row: 1 / span 2; text-align: right; }
+.svNums{ color: #ffd060; display: flex; flex-direction: column; font-weight: bold; gap: 1px; grid-column: 2; grid-row: 1 / span 2; text-align: left; }
 .svNums small{ color: #6a9aa6; font-size: 10px; font-weight: normal; letter-spacing: 1px; text-transform: uppercase; }
 .svPlus{ align-items: center; background: #0b1417; border-radius: 8px; box-shadow: inset 0 0 0 2px rgba(61,245,255,.45); color: #3df5ff; display: flex; flex: none; font-weight: bold; grid-column: 3; grid-row: 1 / span 2; height: 32px; justify-content: center; text-decoration: none; width: 32px; }
 .svPlus:hover, .svPlus.open{ background: #3df5ff; color: #041418; }
