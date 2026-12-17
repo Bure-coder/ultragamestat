@@ -6,6 +6,7 @@
 $plazaArt = file_exists(__DIR__.'/../img/story/plaza.jpg');
 $doors = ['arena' => ['x' => 19, 'label' => 'Arena', 'color' => '#ff5a4d'], 'drone' => ['x' => 50, 'label' => 'Drone Center', 'color' => '#3df5ff'], 'archives' => ['x' => 81, 'label' => 'Archives', 'color' => '#ffb02e'], 'stats' => ['x' => 34, 'label' => 'Stats Master', 'color' => '#b38cff']];
 $hasStats = false; foreach ($plazaPlaces as $pl) { if ($pl['key'] == 'stats') { $hasStats = true; } }
+$roam = $roam ?? false; $plazaHome = $plazaHome ?? 'story.php';
 $statsTalk = $statsTalk ?? false; $statsSpec = $statsSpec ?? 0; $statsDone = $statsDone ?? false; $questOpen = $questOpen ?? false; $statsMask = $statsMask ?? 0;
 $chk = '<svg class="chk" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12.5l5 5L19.5 6.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 ?>
@@ -86,10 +87,10 @@ $chk = '<svg class="chk" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12
       <?php } else { $statsCat = (int)(STATS_SPECIALTIES[$statsSpec][1] ?? 4); ?>
         <?php if (!$statsDone){ ?>
           <p>Back already? Good. Your <?= htmlspecialchars(STATS_SPECIALTIES[$statsSpec][0] ?? ''); ?> data is only worth something once you back it with a vote. Support your favorite in the starter survey, then come see me.</p>
-          <div class="vnActions"><a href="rankings.php?surveyCat=<?= $statsCat; ?>" class="button1 small">Go to Rankings</a><a href="story.php" class="button1 small">Back to the plaza</a></div>
+          <div class="vnActions"><a href="rankings.php?surveyCat=<?= $statsCat; ?>" class="button1 small">Go to Rankings</a><a href="<?= $plazaHome; ?>" class="button1 small">Back to the plaza</a></div>
         <?php } else if (!$questOpen){ ?>
           <p>Nice, that is real data. Now a bigger job: the <b>Survey Quest</b>. It is a chain of survey questions, and every answer you give leads to the next one. Five questions for the first tier. Finish it and I pay you for the data.</p>
-          <form method="post" action="" class="vnActions formStyle"><button type="submit" name="sentStatsQuest" value="1" class="button1 small">Take the Survey Quest</button><a href="story.php" class="button1 small">Not now</a></form>
+          <form method="post" action="" class="vnActions formStyle"><?php if ($roam){ ?><input type="hidden" name="roam" value="1"><?php } ?><button type="submit" name="sentStatsQuest" value="1" class="button1 small">Take the Survey Quest</button><a href="<?= $plazaHome; ?>" class="button1 small">Not now</a></form>
         <?php } else { ?>
           <?php $topicsLeft = []; foreach (STATS_TOPICS as $bit => $t) { if ($bit != $statsSpec && !($statsMask & (1 << ($bit - 1)))) { $topicsLeft[$bit] = $t[0]; } } ?>
           <?php if (count($topicsLeft)){ ?>
@@ -100,7 +101,7 @@ $chk = '<svg class="chk" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12
           <?php } else { ?>
             <p>Your Survey Quest waits in the Activities list of your Story page. You know every topic I teach: go gather data.</p>
           <?php } ?>
-          <div class="vnActions"><a href="story.php#activities" class="button1 small">Go to Activities</a><a href="story.php" class="button1 small">Back to the plaza</a></div>
+          <div class="vnActions"><a href="story.php#activities" class="button1 small">Go to Activities</a><a href="<?= $plazaHome; ?>" class="button1 small">Back to the plaza</a></div>
         <?php } ?>
       <?php } ?>
     <?php } else { ?>
@@ -132,7 +133,7 @@ $chk = '<svg class="chk" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12
       <div class="vnStep" data-step="<?= $pl['key']; ?>" style="display:none;">
         <p><?= htmlspecialchars($pl['text']); ?></p>
         <form method="post" action="" class="formStyle vnActions">
-          <input type="hidden" name="sentPlazaGo" value="<?= (int)$pl['id']; ?>">
+          <input type="hidden" name="sentPlazaGo" value="<?= (int)$pl['id']; ?>"><?php if ($roam){ ?><input type="hidden" name="roam" value="1"><?php } ?>
           <button type="submit" class="button1 small"><?= $pl['go']; ?></button>
           <a href="javascript:;" class="button1 small vnBack">Not now</a>
         </form>

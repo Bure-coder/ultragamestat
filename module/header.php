@@ -1010,12 +1010,12 @@
   // choice with a stationArea (sql/story_plaza.sql); the scene must be the one the player is on.
   if ( isset($_POST["sentPlazaGo"]) ){
     $managerId = (int)$_SESSION["ManagerId"];
-    $pages = [1 => ['battle.php', AREA_ARENA], 2 => ['codex.php', AREA_ARCHIVES], 3 => ['galaxymap.php', AREA_DRONE], 4 => ['story.php?talk=stats', 0]];   // stationArea value => [page, area bit]
+    $pages = [1 => ['battle.php', AREA_ARENA], 2 => ['codex.php', AREA_ARCHIVES], 3 => ['galaxymap.php', AREA_DRONE], 4 => ['story.php?talk=stats'.(!empty($_POST['roam']) ? '&roam=1' : ''), 0]];   // stationArea value => [page, area bit]
     $target = 'story.php';
     try {
       $resultPlaza = mysqli_query($connect, "SELECT gsc.stationArea FROM galaxystorychoice gsc INNER JOIN galaxystory gs ON gs.galaxystory_ID = gsc.galaxystory_ID
                                              WHERE gsc.Active = 1 AND gs.Active = 1 AND gsc.stationArea > 0 AND gsc.galaxystorychoice_ID = ".(int)$_POST["sentPlazaGo"]."
-                                               AND gs.Tier = ".currentStoryProgress($connect, $managerId));
+                                               AND (gs.Tier = ".currentStoryProgress($connect, $managerId)." OR ".(freeRoamOpen($connect, $managerId) ? '1' : '0')."=1)");
       $rowPlaza = $resultPlaza ? mysqli_fetch_assoc($resultPlaza) : null;
       if ($rowPlaza && isset($pages[(int)$rowPlaza['stationArea']])) {
         $placeArea = (int)$rowPlaza['stationArea'];
@@ -1035,7 +1035,7 @@
     $managerId = (int)$_SESSION["ManagerId"];
     $spec = statsSpecialty($connect, $managerId);
     if ($spec > 0 && statsStarterDone($connect, $managerId, $spec)) { stationAreaAdd($connect, $managerId, AREA_SURVEYQUEST); }
-    header("Location: story.php");
+    header("Location: story.php".(!empty($_POST['roam']) ? '?roam=1' : ''));
     exit;
   }
 

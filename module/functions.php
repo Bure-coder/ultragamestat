@@ -905,6 +905,12 @@ function questChapterFinish($connect, $managerId, $catId) {
   }
 }
 
+// Free Roam (story.php?roam=1): once the last chapter (STORY_END_TITLE) is finished, the player can walk the Main Plaza again.
+function freeRoamOpen($connect, $managerId) {
+  foreach (questChapters($connect, $managerId) as $c) { if ($c['title'] === STORY_END_TITLE && $c['done']) { return true; } }
+  return false;
+}
+
 // For this player: the chapters above that are open, [cat => ['title' =>, 'order' =>, 'done' => bool]], in order.
 function questChapters($connect, $managerId) {
   $out = [];

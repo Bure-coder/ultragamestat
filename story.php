@@ -125,6 +125,12 @@ if ( isset($_POST["sentSupportJob"]) ){
   }
   $viewIsLive = ($hasLive && $viewCat == $currentCat) || ($qLive > 0 && $viewCat == $qLive);
 
+  // Free Roam: after the last chapter, the Main Plaza can be visited again (a left menu entry, story.php?roam=1)
+  $roamOpen = freeRoamOpen($connect, $uid);
+  $roam = ($roamOpen && isset($_GET["roam"]));
+  if ($roam) { $viewCat = 0; $viewIsLive = false; }
+  $plazaHome = $roam ? 'story.php?roam=1' : 'story.php';
+
 
   // what the player picked in each scene (galaxystory_ID => galaxystorychoice_ID)
   $myChoices = [];
@@ -205,8 +211,16 @@ if ( isset($_POST["sentSupportJob"]) ){
   $plazaBlock = null; $plazaPlaces = [];
   $stationAreas = stationAreas($connect, $uid);
   $areaKeys = [1 => ['arena', AREA_ARENA], 2 => ['archives', AREA_ARCHIVES], 3 => ['drone', AREA_DRONE], 4 => ['stats', 0], 7 => ['broker', 0]];   // stationArea value => [door, area bit]
-  if ($viewIsLive && !$isReplay) {
-    foreach ($main as $block) {
+  $plazaScenes = $main;
+  if ($roam) {   // every scene of the story that has a place of the station, the first one is the Main Plaza
+    $plazaScenes = [];
+    $resultRoam = mysqli_query($connect, "SELECT gs.galaxystory_ID, gs.speakerName, gs.Descr FROM galaxystory gs WHERE gs.Active = 1
+                                          AND EXISTS (SELECT 1 FROM galaxystorychoice gsc WHERE gsc.galaxystory_ID = gs.galaxystory_ID AND gsc.Active = 1 AND gsc.stationArea > 0)
+                                          ORDER BY gs.Tier, gs.galaxystory_ID");
+    while ($resultRoam && ($rowRoam = mysqli_fetch_assoc($resultRoam))) { $plazaScenes[] = $rowRoam; }
+  }
+  if (($viewIsLive && !$isReplay) || $roam) {
+    foreach ($plazaScenes as $block) {
       $places = [];
       try {
         $resultPlaces = mysqli_query($connect, "SELECT galaxystorychoice_ID, btText, fcnText, stationArea FROM galaxystorychoice
@@ -304,6 +318,9 @@ if ( isset($_POST["sentSupportJob"]) ){
         <?= htmlspecialchars($catTitle); ?>
         <?php if (($isCurrent && $hasLive) || $catId == $qLive){ ?><span class="storyDot" title="<?= $catId == $qLive ? 'New chapter' : 'In progress'; ?>"></span><?php } ?>
       </a>
+    <?php } ?>
+    <?php if ($roamOpen){ ?>
+      <a href="story.php?roam=1" class="storyMenuItem played<?= $roam ? ' active' : ''; ?>">Free Roam</a>
     <?php } ?>
   </nav>
 <?php } ?>
