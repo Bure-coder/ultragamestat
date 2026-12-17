@@ -713,16 +713,12 @@ echo '</div></div><br><br>';
 
         echo '<br><br><div class="consolePanel adminPanel svOverview" id="surveyOverview">
                 <h2>Survey overview</h2>
-                <p class="taskDescr">Most popular first. Tap + for the choices, supporters and tiers.</p>
+                <p class="taskDescr">Most popular first. Tap + for the choices, supporters and tiers. Type: Survey = tier 1, Ranking = tier 2.</p>
                 <div class="menuTab" data-tabs="svov"><a href="javascript:;" class="active" data-cat="0">All</a>';
         foreach ($svCats as $cid => $ctitle) {
           if (isset($svCatsUsed[$cid])) { echo '<a href="javascript:;" data-cat="'.$cid.'">'.$h($ctitle).'</a>'; }
         }
-        echo '</div><div class="menuTab svTierTabs" data-tabs="svtier"><a href="javascript:;" class="active" data-tier="0">All tiers</a>';
-        $svTiersUsed = [];
-        foreach ($svSurveys as $s) { $svTiersUsed[(int)$s['tierLevel']] = true; }
-        ksort($svTiersUsed);
-        foreach ($svTiersUsed as $tl => $_) { echo '<a href="javascript:;" data-tier="'.$tl.'">Tier '.$tl.'</a>'; }
+        echo '</div><div class="menuTab svTierTabs" data-tabs="svtier"><span class="svTabLabel">Type</span><a href="javascript:;" class="active" data-tier="0">All</a><a href="javascript:;" data-tier="1">Survey</a><a href="javascript:;" data-tier="2">Ranking</a>';
         echo '</div><div class="svList">';
 
         $svRank = [];
@@ -847,7 +843,7 @@ echo '</div></div><br><br>';
           var svShardForm = null;
           var svShardWin = document.createElement("div");
           svShardWin.className = "ctnFxdWindow";
-          svShardWin.innerHTML = `<div class="ctnCardDetail boxAlert"><h3 id="svShardText"></h3><label class="svShardQty">Shards <input type="number" id="svShardNb" min="1" max="100" value="1"></label><div class="blockBt svShardBtns"><a href="javascript:;" class="button1 small btLootOk" id="svShardOk">Confirm</a><a href="javascript:;" class="button1 small btAlertNo" id="svShardNo">Cancel</a></div></div>`;
+          svShardWin.innerHTML = `<div class="ctnCardDetail boxAlert"><h3 id="svShardText"></h3><label class="svShardQty"><span>Shards</span><input type="number" id="svShardNb" min="1" max="100" value="1"></label><div class="blockBt svShardBtns"><a href="javascript:;" class="button1 small btLootOk" id="svShardOk">Confirm</a><a href="javascript:;" class="button1 small btAlertNo" id="svShardNo">Cancel</a></div></div>`;
           document.body.appendChild(svShardWin);
           function svShardClose(){ svShardWin.classList.remove("alertX"); svShardForm = null; }
           document.getElementById("svShardNo").addEventListener("click", svShardClose);
