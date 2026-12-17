@@ -165,8 +165,8 @@ function miningStates($tiles) {
   foreach ($clearKeys as $key) {
     $t = $tiles[$key];
     $byPlayer = ((int)$t['SpiritManager_ID'] > 0);
-    for ($dx = -2; $dx <= 2; $dx++) {
-      for ($dy = -2; $dy <= 2; $dy++) {
+    for ($dx = -1; $dx <= 1; $dx++) {
+      for ($dy = -1; $dy <= 1; $dy++) {
         $nk = ((int)$t['PosX'] + $dx).','.((int)$t['PosY'] + $dy);
         if (!isset($tiles[$nk]) || isset($states[$nk]) && $states[$nk] === 'clear') { continue; }
         $near = (abs($dx) <= 1 && abs($dy) <= 1);
@@ -193,16 +193,17 @@ function miningMapHtml($connect, $managerId, $worldId, $selX, $selY, $hasSel) {
   $states = miningStates($tiles);
   if (!$states) { return '<p class="taskDescr">This map is empty.</p>'; }
   $minX = 0; $maxX = 0; $minY = 0; $maxY = 0;
-  foreach ($states as $key => $v) {
-    $minX = min($minX, (int)$tiles[$key]['PosX']); $maxX = max($maxX, (int)$tiles[$key]['PosX']);
-    $minY = min($minY, (int)$tiles[$key]['PosY']); $maxY = max($maxY, (int)$tiles[$key]['PosY']);
+  foreach ($tiles as $t) {   // the whole map: what is out of sight is shown as dark unknown spaces
+    $minX = min($minX, (int)$t['PosX']); $maxX = max($maxX, (int)$t['PosX']);
+    $minY = min($minY, (int)$t['PosY']); $maxY = max($maxY, (int)$t['PosY']);
   }
   $cols = $maxX - $minX + 1;
   $html = '<div class="mineMap" style="--cols:'.$cols.'">';
   for ($y = $maxY; $y >= $minY; $y--) {
     for ($x = $minX; $x <= $maxX; $x++) {
       $key = $x.','.$y;
-      if (empty($states[$key])) { $html .= '<span class="mineTile void"></span>'; continue; }
+      if (!isset($tiles[$key])) { $html .= '<span class="mineTile void"></span>'; continue; }
+      if (empty($states[$key])) { $html .= '<span class="mineTile unknown"><span>?</span></span>'; continue; }
       $t = $tiles[$key];
       $st = $states[$key];
       $sel = ($hasSel && $x == $selX && $y == $selY) ? ' sel' : '';
@@ -223,7 +224,7 @@ function miningMapHtml($connect, $managerId, $worldId, $selX, $selY, $hasSel) {
 // Action panel of the selected tile + the player's resources
 function miningPanelHtml($connect, $managerId, $worldId, $x, $y, $hasSel) {
   $energy = regenEnergy($connect, $managerId);
-  $html = '<div class="mineSide"><p class="taskDescr">Energy <b>'.(int)$energy['energy'].' / '.(int)$energy['max'].'</b> &middot; scan <b>'.MINE_ENERGY_SCAN.'</b> &middot; dig <b>'.MINE_ENERGY_DIG.'</b></p>';
+  $html = '<div class="mineSide"><div class="mineStats"><span><i>Energy</i><b>'.(int)$energy['energy'].' / '.(int)$energy['max'].'</b></span><span><i>Scan</i><b>'.MINE_ENERGY_SCAN.'</b></span><span><i>Dig</i><b>'.MINE_ENERGY_DIG.'</b></span></div>';
   if ($hasSel) {
     $t = miningTile($connect, $worldId, $x, $y);
     $form = function($action, $label) use ($x, $y) {
@@ -251,7 +252,7 @@ function miningPanelHtml($connect, $managerId, $worldId, $x, $y, $hasSel) {
   foreach (miningResources($connect, $managerId) as $id => $res) {
     $html .= '<div class="cRow"><span class="cMain"><b>'.htmlspecialchars($res['Name']).'</b><span class="cSub">'.(int)$res['sellPrice'].' cr each</span></span><span class="cPts"><b>'.(int)$res['qty'].'</b></span></div>';
   }
-  $html .= '</div><form method="post" action="" class="formStyle"><input type="hidden" name="miningAction" value="sell"><input type="hidden" name="resId" value="0">
+  $html .= '</div><form method="post" action="" class="formStyle mineSell"><input type="hidden" name="miningAction" value="sell"><input type="hidden" name="resId" value="0">
             <input type="hidden" name="x" value="'.(int)$x.'"><input type="hidden" name="y" value="'.(int)$y.'"><button type="submit" class="button1 small">Sell everything</button></form></div>';
   return $html;
 }

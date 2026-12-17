@@ -3491,7 +3491,8 @@ html{ scroll-behavior: smooth; }
 .mineMap{ display: grid; gap: 2px; grid-template-columns: repeat(var(--cols), 44px); max-width: 100%; overflow: auto; padding: 4px; }
 .mineTile{ align-items: center; background: #05080f; border: 1px solid rgba(255,255,255,.18); box-sizing: border-box; color: #fff; display: flex; font-size: 13px; font-weight: bold; height: 44px; justify-content: center; text-decoration: none; text-shadow: 0 0 3px #000; width: 44px; }
 .mineTile.void{ border-color: transparent; }
-.mineTile.unknown{ background: #0d1626; border-style: dashed; color: #98e7e4; }
+.mineTile.unknown{ background: #070b12; border-color: rgba(255,255,255,.1); border-style: dashed; color: rgba(255,255,255,.28); cursor: default; }
+.mineTile.unknown:hover{ outline: 0; }
 .mineTile.base{ background: #999; }
 /* fog: the surface (material color) shows through a dark mist; a space in range 1 of a scan is lighter and shows its digs */
 .mineTile.fog, .mineTile.seen{ border-style: dashed; position: relative; }
@@ -4730,3 +4731,50 @@ body select.selOpen.selOpenUp:not([multiple]):not([size]):not(.catSelect){ borde
 .pCell.pPath{ background: rgba(61,245,255,.1); border: 1px dashed #3df5ff; }
 .probeActions:has(#probeLaunch:not(.hidden)){ align-items: center; display: flex; justify-content: space-between; }   /* Cancel left, Launch right */
 #probeCancel.button1{ border-color: #3a5560; color: #9fc2cc; }   /* secondary next to Launch */
+
+/* Probe popup: bigger texts for the probe, its recharge time and the scan; numbers bold */
+.probeSub{ align-items: baseline; color: #9fc2cc; display: flex; flex-wrap: wrap; font-size: 15px; gap: 2px 12px; justify-content: space-between; margin-bottom: 12px; }
+.probeSub > b{ color: #fff; font-size: 16px; }
+.probeSub .probeRech{ color: #9fc2cc; }
+.probeSub .probeRech b{ color: #3df5ff; font-size: 17px; }
+.probeLine{ font-size: 16px; line-height: 1.45; }
+.probeNum, .probeLine b{ color: #fff; font-size: 19px; font-weight: bold; }
+.probeLine .probeGold{ color: #ffd060; }
+.probeBreak{ color: #8fb4bd; font-size: 13px; }
+.probeRewardRow{ font-size: 15px; }
+.probeRewardRow b{ font-size: 17px; }
+.probeXpGain{ color: #3df5ff; }
+.probeLvlUp{ color: #2dff4d; }
+
+/* Probe upgrades */
+.probeSkill{ align-items: center; display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 4px 0 6px; }
+.probeLvl{ color: #9fc2cc; font-size: 14px; }
+.probeLvl b{ color: #fff; font-size: 18px; }
+.probeXp{ align-items: center; display: flex; flex: 1 1 160px; gap: 10px; min-width: 0; }
+.probeXpBar{ background: #0b1b1f; border: 1px solid #1f6f7a; border-radius: 3px; flex: 1 1 auto; height: 10px; overflow: hidden; }
+.probeXpBar i{ background: linear-gradient(90deg, #1f9fb0, #3df5ff); display: block; height: 100%; }
+.probeXpText{ color: #9fc2cc; flex: none; font-size: 13px; }
+.probeXpText b, .probePts b{ color: #fff; font-size: 15px; }
+.probePts{ color: #9fc2cc; flex: none; font-size: 13px; }
+.probePts.has, .probePts.has b{ color: #ffd060; }
+.probeGroup{ color: #8fb4bd; font-size: 12px; letter-spacing: 1px; margin: 14px 0 2px; }
+.probeUpRow .cMain{ flex-wrap: wrap; }
+.probeUpRow .cSub{ overflow: visible; white-space: normal; }
+.probeUpRow .cSub b{ color: #fff; }
+.probeUpRow .probeState{ color: #9fc2cc; font-size: 13px; }
+.probeUpRow .probeState b{ color: #fff; font-size: 15px; }
+.probeNeed{ color: #8fb4bd; display: block; font-size: 12px; margin-top: 2px; }
+.probeNeed.ok{ color: #7fd6a0; }
+.probeUpRow.locked .cMain > b{ color: #7f9aa2; }
+.probeMax{ color: #2dff4d; flex: none; font-size: 12px; font-weight: bold; letter-spacing: 1px; min-width: 66px; text-align: center; }
+.probeBuy b{ color: inherit; }
+.probeBuy:disabled{ cursor: default; }
+
+/* Golra Digging: energy, scan and dig costs readable at a glance */
+.mineStats{ display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+.mineStats span{ background: rgba(61,245,255,.07); border: 1px solid #1f6f7a; border-radius: 4px; display: flex; flex: 1 1 0; flex-direction: column; gap: 2px; min-width: 70px; padding: 6px 10px; }
+.mineStats i{ color: #9fc2cc; font-size: 12px; font-style: normal; }
+.mineStats b{ color: #fff; font-size: 19px; }
+.mineStats span:first-child{ flex: 1.6 1 0; }
+.mineStats span:first-child b{ color: #3df5ff; }
+.mineSell{ margin-top: 14px; }   /* air between the last resource row and Sell everything */
