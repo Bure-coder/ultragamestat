@@ -57,6 +57,7 @@ Before answering, look at the final screenshot for anything overlapping or oddly
 
 - Do only what is asked. Read requests literally; if a phrase is ambiguous, pick the plain meaning and say what you assumed, or ask one short question.
 - Never make the user repeat a rule. Rules given once are rules for everything after (they are collected here).
+- When the user asks to "show" a list ("show the list", "show the list to confirm", "show me X"), print the full list in the reply, every item, in order, in its final form (changes applied). Never answer "unchanged" or "as before". Only when the user did NOT ask to see it may the reply just say what was done.
 - Be honest: if something cannot be done or was not done, say so. Never agree to a rule you will not follow.
 - Replies are short: state the result, then what was not checked. No excuses.
 - Text of SQL-inserted story content can be edited in place in the `sql/` files (the live site has not run `sql/updates_latest.sql` yet unless told otherwise).
