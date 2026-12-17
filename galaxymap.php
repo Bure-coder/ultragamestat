@@ -190,10 +190,12 @@ if ( isset($_GET["cid3"]) ){
 		if (galEl) { galEl.style.display = gal ? 'block' : 'none'; }
 		view.style.display = gal ? 'none' : '';
 		map.dataset.layer = l[0];
-		map.style.setProperty('--s', l[1] + 'px');
 		// planetary view: a window of l[2] spaces around the drone. The star system and sub-sector views are fixed maps (WORLD_R spaces around
 		// the centre): zooming out shrinks the spaces, the grid never grows past the edge of the map
 		var px = l[1], R = sys ? l[2] : WORLD_R;
+		// a map smaller than the window (desktop, most zoomed out): the spaces grow so the map fills the height of the window
+		if (!gal && !sys) { var fit = Math.floor(Math.min(view.clientHeight, view.clientWidth) / (2 * R + 1)); if (fit > px && (2 * R + 1) * px < view.clientHeight) { px = fit; } }
+		map.style.setProperty('--s', px + 'px');
 		map.style.setProperty('--R', R);
 		map.style.setProperty('--cx', sys ? map.dataset.dx : 0);
 		map.style.setProperty('--cy', sys ? map.dataset.dy : 0);
