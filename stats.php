@@ -543,7 +543,7 @@ else {
     else { $played = null; }
     $list[] = ['c' => [htmlspecialchars($actTitle), htmlspecialchars($stepTitle), (int)$opened, $played === null ? '-' : '<b>'.$played.'</b>', (int)$completed, htmlspecialchars((string)$lastEdit)]];
   }
-  echo statsList(['Activity', 'Step', 'Opened', 'Played', 'Completed', 'Last opened'], $list, 'minmax(110px, 1fr) minmax(150px, 1.4fr) repeat(3, minmax(64px, .6fr)) minmax(140px, 1fr)');
+  echo statsList(['Activity', 'Step', 'Opened', 'Played', 'Completed', 'Last opened'], $list, 'minmax(110px, 1fr) minmax(150px, 1.4fr) repeat(2, minmax(64px, .6fr)) minmax(88px, .7fr) minmax(150px, 1fr)', 'actList');
 }
 echo '</div><br><br>';
 

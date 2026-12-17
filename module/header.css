@@ -4699,3 +4699,6 @@ body select.selOpen.selOpenUp:not([multiple]):not([size]):not(.catSelect){ borde
 
 .betTitle{ color: #3df5ff; font: bold 17px Arial, sans-serif; letter-spacing: 3px; margin-bottom: 8px; text-transform: uppercase; }
 @media (min-width: 561px){ .betTitle{ font-size: 22px; } }
+
+/* Stats > Activities: every column (and its heading) aligned left */
+.statList.actList .statRow > span, .statList.actList .statRow > span.lead:first-child{ text-align: left; }
