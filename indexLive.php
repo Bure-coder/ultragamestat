@@ -97,6 +97,16 @@
   <h2>Probe Launcher</h2>
   <p class="taskDescr">Launch a probe into space to scan for resources and gather intel. Scanned spaces can hold space rocks worth credits, and every scan gives intel shards.</p>
 
+  <?php if ($pUp) {
+    $sk = $pUp['skill']; $rows = $pUp['rows'];
+    $pct = $sk['need'] > 0 ? round(100 * $sk['exp'] / $sk['need']) : 0;
+    $groups = [['All probes', ['recharge', 'range']], ['Direction masters', ['master1', 'master2', 'master3', 'master4', 'master5']]];
+  ?>
+  <div class="probeSkill">
+    <span class="probeLvl">Probe level <b><?= $sk['level'] ?></b></span>
+    <span class="probeXp"><span class="probeXpBar"><i style="width:<?= $pct ?>%"></i></span><span class="probeXpText"><b><?= $sk['exp'] ?></b> / <?= $sk['need'] ?> XP</span></span>
+  </div>
+  <?php } ?>
   <h3>Probe</h3>
   <div class="cList probeList">
     <div class="cRow probeRow">
@@ -125,17 +135,14 @@
     </div>
   </div>
 
-  <?php if ($pUp) {
-    $sk = $pUp['skill']; $rows = $pUp['rows'];
-    $pct = $sk['need'] > 0 ? round(100 * $sk['exp'] / $sk['need']) : 0;
-    $groups = [['All probes', ['recharge', 'range']], ['Direction masters', ['master1', 'master2', 'master3', 'master4', 'master5']]];
-  ?>
-  <h3>Upgrades</h3>
-  <div class="probeSkill">
-    <span class="probeLvl">Probe level <b><?= $sk['level'] ?></b></span>
-    <span class="probeXp"><span class="probeXpBar"><i style="width:<?= $pct ?>%"></i></span><span class="probeXpText"><b><?= $sk['exp'] ?></b> / <?= $sk['need'] ?> XP</span></span>
-    <span class="probePts <?= $sk['points'] > 0 ? 'has' : '' ?>"><b><?= $sk['points'] ?></b> point<?= $sk['points'] == 1 ? '' : 's' ?></span>
-  </div>
+  <?php if ($pUp) { ?>
+  <div class="probeUpCard rlCard" id="probeUpCard">
+    <button type="button" class="rlCardHead" aria-expanded="false" aria-controls="probeUpBody">
+      <span class="rlHeadText"><span class="rlName"><b>Upgrades</b></span></span>
+      <span class="probePts <?= $sk['points'] > 0 ? 'has' : '' ?>"><b><?= $sk['points'] ?></b> point<?= $sk['points'] == 1 ? '' : 's' ?></span>
+      <span class="rlChevron" aria-hidden="true"></span>
+    </button>
+    <div class="rlCardBody" id="probeUpBody" style="display: none;">
   <p class="taskDescr">Every scanned space gives <b>1</b> XP. Each level from level <b>2</b> gives <b>1</b> upgrade point. Probe range is capped at <b><?= PROBE_MAX_TOTAL ?></b> spaces.</p>
   <?php
     $ico = [
@@ -170,6 +177,8 @@
   </div>
   <?php } ?>
   <div class="upDetail" id="probeUpDetail"><span class="upHint">Tap an upgrade to see what it does.</span></div>
+    </div>
+  </div>
   <?php } ?>
 
 </div>
@@ -354,6 +363,13 @@
     } catch (e) { alert('Connection problem, reload the page.'); busy = false; }
   });
 
+  function upCard(open, instant) {
+    var $c = $('#probeUpCard'), $b = $('#probeUpBody');
+    $c.toggleClass('open', open).children('.rlCardHead').attr('aria-expanded', open);
+    if (instant) { $b.toggle(open); } else { $b.stop(true, true)[open ? 'slideDown' : 'slideUp'](220); }
+  }
+  $('#probeUpCard > .rlCardHead').click(function() { var o = !$('#probeUpCard').hasClass('open'); sessionStorage.setItem('probeUpOpen', o ? '1' : '0'); upCard(o); });
+  if (sessionStorage.getItem('probeUpOpen') === '1') { upCard(true, true); }
   var upSel = null;
   $('.upTile').click(function() {
     var d = this.dataset, maxed = Number(d.level) >= Number(d.max);
@@ -370,7 +386,7 @@
     try {
       var res = await (await fetch('', {method: 'POST', body: fd, credentials: 'same-origin'})).json();
       if (!res.ok) { alert(res.error || 'The upgrade failed.'); this.disabled = false; return; }
-      sessionStorage.setItem('probeUp', upSel);
+      sessionStorage.setItem('probeUp', upSel); sessionStorage.setItem('probeUpOpen', '1');
       location.href = location.pathname + location.search + '#probeLauncher'; location.reload();
     } catch (e) { alert('Connection problem, reload the page.'); this.disabled = false; }
   });

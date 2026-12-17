@@ -4806,3 +4806,8 @@ body select.selOpen.selOpenUp:not([multiple]):not([size]):not(.catSelect){ borde
 .upHint{ color: #8fb4bd; font-size: 14px; }
 .upDetail .probeBuy{ margin-top: 10px; width: auto; }
 .upDetail .probeMax{ display: block; margin-top: 10px; text-align: left; width: auto; }
+.probeUpCard{ border: 1px solid #1f6f7a; border-radius: 6px; margin-top: 16px; }
+.probeUpCard .rlCardHead .rlName{ color: #3df5ff; font-size: 14px; letter-spacing: 2px; text-transform: uppercase; }
+.probeUpCard .rlCardHead .rlName b{ color: #3df5ff; }
+.probeUpCard .probeGroup:first-child, .probeUpCard .taskDescr + .probeGroup{ margin-top: 10px; }
+.probeSkill{ margin: 6px 0 14px; }
