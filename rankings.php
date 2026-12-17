@@ -234,12 +234,29 @@
                   ".($statsStarterOnly ? 'AND s.survey_ID = '.(int)$statsView['survey'] : '')."
             ORDER BY s.survey_ID DESC
             ";
+      // Best of the Year: year filter built from the years found in the survey titles
+      $yearList = []; $filterYear = 0;
+      if ($filterSurveyCat == 5) {
+        $resYears = mysqli_query($connect, "SELECT Title FROM survey WHERE active = 1 AND surveyType_ID = 2 AND surveyCat_ID = 5");
+        while ($resYears && ($ry = mysqli_fetch_assoc($resYears))) {
+          if (preg_match_all('/\b(19|20)\d{2}\b/', $ry['Title'], $mY)) { foreach ($mY[0] as $y) { $yearList[(int)$y] = (int)$y; } }
+        }
+        rsort($yearList);
+        $filterYear = (int)($_GET['year'] ?? 0);
+        if (!in_array($filterYear, $yearList, true)) { $filterYear = 0; }
+        if ($filterYear) { $getSurvey = str_replace('ORDER BY s.survey_ID DESC', "AND s.Title LIKE '%".$filterYear."%' ORDER BY s.survey_ID DESC", $getSurvey); }
+      }
       $resultSurvey = mysqli_query($connect, $getSurvey);
 
 
       echo '<div class="consolePanel rkPanel"><table class="rkTable">
-      <tr><td><b>Ranking Surveys</b><br>Spend tokens to support your favorite choices and gain influence.
-      </td></tr>';
+      <tr><td><b>Ranking Surveys</b><br>Spend tokens to support your favorite choices and gain influence.';
+      if (count($yearList) > 1) {
+        echo '<div class="menuTab yearFilter" role="group" aria-label="Year"><a href="rankings.php?surveyCat=5" class="'.($filterYear ? '' : 'active').'">All</a>';
+        foreach ($yearList as $y) { echo '<a href="rankings.php?surveyCat=5&amp;year='.$y.'" class="'.($filterYear == $y ? 'active' : '').'">'.$y.'</a>'; }
+        echo '</div>';
+      }
+      echo '</td></tr>';
 
       while($row = mysqli_fetch_array($resultSurvey)){
 

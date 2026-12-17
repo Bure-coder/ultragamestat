@@ -4633,3 +4633,6 @@ body select.selOpen.selOpenUp:not([multiple]):not([size]):not(.catSelect){ borde
 .uRewardRow .uRName{ align-items: center; display: flex; gap: 10px; min-width: 0; }
 .uRewardRow.uRPlayer > span{ padding-left: 44px; }
 .uRewardRow b{ flex: none; white-space: nowrap; }   /* lines up with the names next to the pictures */
+
+/* Rankings: year filter of Best of the Year, inside the survey panel (same look as the category tabs: .menuTab) */
+.menuTab.yearFilter{ margin: 12px 0 2px; }
