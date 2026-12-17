@@ -6,6 +6,23 @@
     for (var k in data) { fd.append(k, data[k]); }
     return fetch('', {method: 'POST', body: fd, credentials: 'same-origin'}).then(function(r){ return r.json(); });
   }
+
+  /* Reload the page but keep the panel where it was on the screen (the builder closes, so the browser's own scroll restore jumped) */
+  function reloadHere(){
+    var el = document.getElementById('rlPanel');
+    try { if (el) { sessionStorage.setItem('rlAnchor', String(Math.round(el.getBoundingClientRect().top))); } } catch (e) {}
+    location.reload();
+  }
+  (function restoreAnchor(){
+    var v = null;
+    try { v = sessionStorage.getItem('rlAnchor'); sessionStorage.removeItem('rlAnchor'); } catch (e) {}
+    if (v === null) { return; }
+    if ('scrollRestoration' in history) { history.scrollRestoration = 'manual'; }
+    $(function(){
+      var el = document.getElementById('rlPanel');
+      if (el) { window.scrollTo(0, el.getBoundingClientRect().top + window.pageYOffset - parseInt(v, 10)); }
+    });
+  })();
   function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); }
   function setCredits(n){ var hud = document.querySelector('.hudVal.credits'); if (hud && n != null) { hud.textContent = Number(n).toLocaleString('en-US'); } }
 
@@ -130,18 +147,18 @@
       act({rankListAction: 'finish'}, function(r){
         if (!r.result) { return; }
         var $w = $(r.result).appendTo('body');
-        $w.on('click', '#rlResultOk, .close-btn', function(){ location.reload(); });
+        $w.on('click', '#rlResultOk, .close-btn', function(){ reloadHere(); });
       });
     });
     $build.on('click', '#rlBack', function(){   // leave the list as a draft (it stays under Continue)
-      location.reload();   // the page draws the draft with its Continue button
+      reloadHere();   // the page draws the draft with its Continue button
     });
     var discardTimer = null;
     $build.on('click', '#rlDiscard', function(){
       var $b = $(this);
       if (!$b.hasClass('armed')) { $b.addClass('armed').text('Tap again: no refund'); discardTimer = setTimeout(function(){ $b.removeClass('armed').text('Discard'); }, 3500); return; }
       clearTimeout(discardTimer);
-      act({rankListAction: 'discard'}, function(){ location.reload(); });
+      act({rankListAction: 'discard'}, function(){ reloadHere(); });
     });
 
     /* drag a row by its burger handle (pointer events: mouse, pen and touch); the locked rows stay on top */
@@ -220,11 +237,11 @@
     });
     $(panel).on('click', '.rlReview', function(){
       var $b = $(this); if ($b.prop('disabled')) { return; }
-      post({rankListAction: 'review', list: $b.data('list')}).then(function(r){ if (r.ok) { location.reload(); } else { alert(r.error); } });
+      post({rankListAction: 'review', list: $b.data('list')}).then(function(r){ if (r.ok) { reloadHere(); } else { alert(r.error); } });
     });
     $(panel).on('click', '.rlShare', function(){
       var $b = $(this); if ($b.prop('disabled')) { return; }
-      post({rankListAction: 'share', list: $b.data('list')}).then(function(r){ if (r.ok) { location.reload(); } else { alert(r.error); } });
+      post({rankListAction: 'share', list: $b.data('list')}).then(function(r){ if (r.ok) { reloadHere(); } else { alert(r.error); } });
     });
     $(panel).on('click keydown', '.rlItemName', function(e){
       if (e.type === 'keydown' && e.key !== 'Enter') { return; }
