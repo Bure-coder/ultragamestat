@@ -410,6 +410,7 @@
                   echo '<div class="ctnFxdWindow" id="ctnFxd'.$rowA['surveychoice_ID'].'">
                           <div class="ctnCardDetail choiceDetail">
                             <button class="close-btn">&times;</button>
+                            <div class="choiceBody">
 
                             <div class="cardImg '.$imageClass.'" style="background-image: url('.$imagePath.');"></div>
                             
@@ -447,6 +448,8 @@
 
 
                   echo '</div>
+                          </div>
+                        </div>
                       </div>';
                 }
 
