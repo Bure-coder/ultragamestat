@@ -266,7 +266,8 @@
         $activeClass = "";
         $activeTable = "";
 
-        if ($surveyId == $mostRecentSurveyId || $statsStarterOnly) {   // the starter survey of a new player starts opened
+        $openSurveyId = (int)($_GET['open'] ?? 0);
+        if ($openSurveyId > 0 ? $surveyId == $openSurveyId : ($surveyId == $mostRecentSurveyId || $statsStarterOnly)) {   // the starter survey of a new player starts opened
           $activeClass = "slideOpen";
           $activeTable = 'style="display: table;"';
         }

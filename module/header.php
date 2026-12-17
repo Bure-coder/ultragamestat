@@ -1045,14 +1045,16 @@
     $betChoiceId = (int)$_POST["sentSurveyBet"];
     $betAmount = (int)($_POST["betAmount"] ?? 0);
     $betMsg = "Could not place the bet.";
+    $betSurveyId = 0;
 
     if (in_array($betAmount, [25, 50, 100], true)) {
       try {
-        $resultBetChoice = mysqli_query($connect, "SELECT sc.Title, (SELECT gss.tierLevel FROM galaxysurveysupport gss WHERE gss.surveychoice_ID = sc.surveyChoice_ID AND gss.spiritmanager_ID = $managerId LIMIT 1) AS myTier
+        $resultBetChoice = mysqli_query($connect, "SELECT sc.Title, sc.survey_ID, (SELECT gss.tierLevel FROM galaxysurveysupport gss WHERE gss.surveychoice_ID = sc.surveyChoice_ID AND gss.spiritmanager_ID = $managerId LIMIT 1) AS myTier
                                                    FROM surveychoice sc INNER JOIN survey s ON s.survey_ID = sc.survey_ID
                                                    WHERE sc.surveyChoice_ID = $betChoiceId AND s.surveyCat_ID = 7 AND s.active = 1");
         $rowBetChoice = $resultBetChoice ? mysqli_fetch_assoc($resultBetChoice) : null;
 
+        if ($rowBetChoice) { $betSurveyId = (int)$rowBetChoice['survey_ID']; }
         if ($rowBetChoice && (int)$rowBetChoice['myTier'] >= 2) {
           $resultBetOpen = mysqli_query($connect, "SELECT 1 FROM gsurveybet WHERE spiritmanager_ID = $managerId AND surveychoice_ID = $betChoiceId AND status = 0");
           if ($resultBetOpen && mysqli_num_rows($resultBetOpen) > 0) {
@@ -1078,7 +1080,7 @@
     }
 
     $_SESSION["toast"] = $betMsg;
-    header("Location: rankings.php?surveyCat=7");
+    header("Location: rankings.php?surveyCat=7".($betSurveyId > 0 ? "&open=".$betSurveyId : ""));   // the survey of the bet stays open, like after a support
     exit;
   }
 
