@@ -4680,3 +4680,13 @@ body select.selOpen.selOpenUp:not([multiple]):not([size]):not(.catSelect){ borde
 @media (min-width: 561px){ .betRow{ font-size: 16px; } .betRow b{ font-size: 17px; } .betNote{ font-size: 15px; } .betBar{ height: 12px; } }
 
 .profileStats em{ color: #9bb; font-size: 12px; font-style: normal; margin-top: 2px; }
+/* Profile page: the small labels were 9-12px, a step bigger */
+.profileStats span, .profileCharStats span{ font-size: 12px; }
+.profileOrigin{ font-size: 14px; }
+.profileXpTxt{ font-size: 13px; }
+.profileStats em{ font-size: 13px; }
+.tokenTileName{ font-size: 11px; letter-spacing: .3px; }
+.skillGroup{ font-size: 14px; }
+.skillGroup b{ font-size: 14px; }
+.skillXp{ font-size: 14px; }
+@media (max-width: 480px){ .skillXp{ font-size: 13px; } .skillGroup{ font-size: 13px; letter-spacing: 2px; } }
