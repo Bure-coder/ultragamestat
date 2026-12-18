@@ -400,6 +400,7 @@
 
     /* Survey Stats */
     echo '<br><h2>Guild Stats</h2>';
+    if ($guildMemberLst === '') { $guildMemberLst = '0'; } // empty guild: keep "IN (...)" valid
 
     $getSurveyStatCat = "SELECT sc.surveyCat_ID, sc.Title
 
