@@ -91,7 +91,7 @@
                                 <form id="upradeConfirmForm" method="post" action="">
                                   <input type="hidden" name="sentUpradeConfirm" value="1">
                                   <input type="hidden" name="upradeConfirmId" id="upradeConfirmId" value="'.$itemId.'">
-                                </form>');
+                                </form>', false);
     }
   }
 

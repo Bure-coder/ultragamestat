@@ -1385,7 +1385,7 @@ function playerTotalPower($connect, $managerId) {
 
 /* Upgrade result window (rank upgrade and NPC star upgrade): portrait, name, pips with the new one lighting up, stats.
    $confirmHtml is the button (a form submit for the rank alert, a plain close for the star window). */
-function upgradeResultWindow($id, $label, $name, $sub, $imgUrl, $pipMax, $before, $after, $pipClass, $changeText, $stats, $confirmHtml) {
+function upgradeResultWindow($id, $label, $name, $sub, $imgUrl, $pipMax, $before, $after, $pipClass, $changeText, $stats, $confirmHtml, $showClose = true) {   // $showClose false: an alert that must be confirmed has no X
   $pips = '';
   for ($i = 1; $i <= $pipMax; $i++) {
     $pips .= '<span class="urPip '.($i <= $before ? 'on' : ($i <= $after ? 'on new' : '')).'"></span>';
@@ -1398,7 +1398,7 @@ function upgradeResultWindow($id, $label, $name, $sub, $imgUrl, $pipMax, $before
 
   return '<div class="ctnFxdWindow alertX" id="'.$id.'">
             <div class="ctnCardDetail upgradeResult">
-              <button class="close-btn">&times;</button>
+              '.($showClose ? '<button class="close-btn">&times;</button>' : '').'
               <div class="urLabel">'.$label.'</div>
               '.$portrait.'
               <div class="urName">'.htmlspecialchars($name).'</div>
