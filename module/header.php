@@ -1573,8 +1573,8 @@ document.addEventListener('DOMContentLoaded', function() {
       })();
     </script>
   <?php }else{ ?>
-    <a href="javascript:;" id="btLogin">Log in</a>
-    <a href="javascript:;">Sign up</a>
+    <a href="javascript:;" id="btLogin" class="guestLink">Log in</a>
+    <span class="footSoon guestLink" title="Coming soon" aria-disabled="true">Sign up</span>
   <?php } ?>
 </div>
 <?php

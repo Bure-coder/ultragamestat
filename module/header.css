@@ -2435,7 +2435,7 @@ a.heroHistoryRow{ color: inherit; text-decoration: none; }
 .subMenu.compact .playerName{ font-size: 12px; }
 body.subCompact #lootDrawerToggle{ top: 2px; height: 28px; }
 #lootDrawerToggle{ top: 5px; }
-.subMenu > a{ align-self: center; }
+.subMenu > a, .subMenu > .footSoon{ align-self: center; }
 #lootDrawerToggle{ transition: left .3s ease, background .2s, top .25s, height .25s; }
 .subMenu.compact .hudPlayerInfo{ align-items: center; flex-direction: row; gap: 10px; }
 
@@ -2538,6 +2538,7 @@ body.lootDrawerOpen.subCompact #lootDrawerToggle{ top: 4px; }
 /* compact header on phones */
 @media (max-width: 480px){
   .subMenu{ gap: 0; height: 40px; margin-bottom: 14px; padding-right: 0; }
+  .subMenu > .guestLink{ padding: 0 10px; }   /* guest bar: Log in / Sign up keep the HUD's zero gap, so they carry their own space */
   .subMenu.compact{ height: 30px; }
   .subMenu #lootDrawerToggle{ height: 28px; margin-right: auto; width: 36px; }
   body.subCompact .subMenu #lootDrawerToggle{ height: 22px; }
