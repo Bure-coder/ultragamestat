@@ -100,11 +100,12 @@
   <?php if ($pUp) {
     $sk = $pUp['skill']; $rows = $pUp['rows'];
     $pct = $sk['need'] > 0 ? round(100 * $sk['exp'] / $sk['need']) : 0;
-    $groups = [['All probes', ['recharge', 'range']], ['Direction masters', ['master1', 'master2', 'master3', 'master4', 'master5']]];
+    $groups = [['All probes', ['recharge', 'range']], ['Direction masters', ['master4', 'master2', 'master5', 'master1', 'center', 'master3']]];
   ?>
   <div class="probeSkill">
     <span class="probeLvl">Probe level <b><?= $sk['level'] ?></b></span>
     <span class="probeXp"><span class="probeXpBar"><i style="width:<?= $pct ?>%"></i></span><span class="probeXpText"><b><?= $sk['exp'] ?></b> / <?= $sk['need'] ?> XP</span></span>
+    <span class="probeNextLv"><b><?= $sk['need'] - $sk['exp'] ?></b> XP to level <b><?= $sk['level'] + 1 ?></b> &middot; <b>+1</b> point</span>
   </div>
   <?php } ?>
   <h3>Probe</h3>
@@ -143,7 +144,6 @@
       <span class="rlChevron" aria-hidden="true"></span>
     </button>
     <div class="rlCardBody" id="probeUpBody" style="display: none;">
-  <p class="taskDescr">Every scanned space gives <b>1</b> XP. Each level from level <b>2</b> gives <b>1</b> upgrade point. Probe range is capped at <b><?= PROBE_MAX_TOTAL ?></b> spaces.</p>
   <?php
     $ico = [
       'recharge' => '<path d="M12 4a8 8 0 1 0 8 8M12 8v4l3 2M17 3v4h4" />',
@@ -157,18 +157,24 @@
   <h4 class="probeGroup"><?= $g[0] ?></h4>
   <div class="upGrid">
     <?php foreach ($g[1] as $key) {
+      if ($key == 'center') { echo '<span class="upCenter" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" /><circle cx="12" cy="12" r="8" /></svg><i>Launcher</i></span>'; continue; }
       $u = $rows[$key]; $maxed = $u['level'] >= $u['max'];
       $isMaster = isset($u['dir']);
       $unit = ($key == 'recharge') ? '%' : '';
       $step = ($key == 'recharge') ? PROBE_RECHARGE_STEP : 1;
       $shown = $maxed ? $u['level'] * $step : ($u['level'] + 1) * $step;
       $big = ($key == 'recharge' ? '&minus;' : '+').$shown.$unit;
+      $now = $u['level'] > 0 ? ($key == 'recharge' ? '&minus;' : '+').($u['level'] * $step).$unit : 'none yet';
+      $note = $u['locked'];
+      if ($note === '' && !$maxed && !$u['canBuy']) { $note = 'Needs <b>'.$u['cost'].'</b> point'.($u['cost'] > 1 ? 's' : '').', you have <b>'.$sk['points'].'</b>'; }
+      else if ($note === '' && $isMaster && !$maxed) { $note = 'Scanned <b>'.$u['scans'].'</b> / '.$u['need']; }
       $svg = $u['locked'] !== '' && !isset($u['need']) ? $lock : ($isMaster ? '<path d="'.$arrow[$u['dir']].'" />' : $ico[$key]);
     ?>
     <button type="button" class="upTile<?= $u['locked'] !== '' ? ' locked' : '' ?><?= $u['canBuy'] ? ' can' : '' ?><?= $maxed ? ' maxed' : '' ?>" data-up="<?= $key ?>"
             data-name="<?= htmlspecialchars($u['name']) ?>" data-descr="<?= htmlspecialchars($u['descr']) ?>" data-level="<?= $u['level'] ?>" data-max="<?= $u['max'] ?>" data-cost="<?= $u['cost'] ?>"
-            data-can="<?= $u['canBuy'] ? 1 : 0 ?>" data-note="<?= htmlspecialchars($u['locked'] !== '' ? $u['locked'] : ($isMaster && !$maxed ? 'Scanned <b>'.$u['scans'].'</b> / '.$u['need'] : '')) ?>" data-next="<?= htmlspecialchars($big) ?>">
+            data-can="<?= $u['canBuy'] ? 1 : 0 ?>" data-note="<?= htmlspecialchars($note) ?>" data-next="<?= htmlspecialchars($big) ?>" data-now="<?= htmlspecialchars($now) ?>">
       <svg viewBox="0 0 24 24" aria-hidden="true"><?= $svg ?></svg>
+      <span class="upTag"><?= $maxed ? 'now' : 'next' ?></span>
       <span class="upBig"><?= $big ?></span>
       <span class="upName"><?= str_replace(' master', '', $u['name']) ?></span>
       <span class="upLvl"><?= $maxed ? 'MAX' : 'Lv '.$u['level'].'/'.$u['max'] ?></span>
@@ -176,7 +182,7 @@
     <?php } ?>
   </div>
   <?php } ?>
-  <div class="upDetail" id="probeUpDetail"><span class="upHint">Tap an upgrade to see what it does.</span></div>
+  <div class="upDetail" id="probeUpDetail"><span class="upHint">Tap an upgrade to see what it does.<br>Every scanned space gives <b>1</b> XP. Each level from level <b>2</b> gives <b>1</b> upgrade point. Probe range is capped at <b><?= PROBE_MAX_TOTAL ?></b> spaces.</span></div>
     </div>
   </div>
   <?php } ?>
@@ -375,8 +381,9 @@
     var d = this.dataset, maxed = Number(d.level) >= Number(d.max);
     upSel = d.up;
     $('.upTile').removeClass('sel'); $(this).addClass('sel');
+    $(this).closest('.upGrid').after($('#probeUpDetail'));
     $('#probeUpDetail').html('<div class="upHead"><b>' + d.name + '</b><span>Level <b>' + d.level + '</b> / ' + d.max + '</span></div>'
-      + '<p>' + d.descr + (maxed ? '' : ' &middot; next level <b>' + d.next + '</b>') + '</p>' + (d.note ? '<p class="upNote">' + d.note + '</p>' : '')
+      + '<p>' + d.descr + '</p><p class="upNow">Now <b>' + d.now + '</b>' + (maxed ? '' : ' &rarr; next <b>' + d.next + '</b>') + '</p>' + (d.note ? '<p class="upNote">' + d.note + '</p>' : '')
       + (maxed ? '<span class="probeMax">Max level</span>' : '<button type="button" class="button1 small probeBuy" ' + (d.can === '1' ? '' : 'disabled') + '>Upgrade &middot; ' + d.cost + ' pt' + (d.cost > 1 ? 's' : '') + '</button>'));
   });
   $('#probeUpDetail').on('click', '.probeBuy', async function() {
@@ -389,6 +396,10 @@
       sessionStorage.setItem('probeUp', upSel); sessionStorage.setItem('probeUpOpen', '1');
       location.href = location.pathname + location.search + '#probeLauncher'; location.reload();
     } catch (e) { alert('Connection problem, reload the page.'); this.disabled = false; }
+  });
+  $('.upTile').on('click', function() {   // the detail opens under the tapped group: keep it in view
+    var el = document.getElementById('probeUpDetail'), r = el.getBoundingClientRect();
+    if (r.bottom > window.innerHeight - 10) { window.scrollBy({top: r.bottom - window.innerHeight + 20, behavior: 'smooth'}); }
   });
   (function() { var k = sessionStorage.getItem('probeUp'); sessionStorage.removeItem('probeUp'); if (k) { $('.upTile[data-up="' + k + '"]').click(); } })();
 

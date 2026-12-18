@@ -4815,3 +4815,17 @@ body select.selOpen.selOpenUp:not([multiple]):not([size]):not(.catSelect){ borde
 @media (max-width: 560px){
   .probeRow{ gap: 8px 8px; padding: 8px 4px; }   /* air between the name line and the state / Launch line */
 }
+
+/* Probe upgrades v2: compact tiles, compass layout for the directions, next level label, XP hint */
+.upGrid{ grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 340px; }
+.upTile{ gap: 1px; }
+.upTile svg{ height: 22px; width: 22px; }
+.upBig{ font-size: 20px; }
+.upTag{ color: #8fb4bd; font-size: 9px; letter-spacing: 1px; text-transform: uppercase; }
+.upCenter{ align-items: center; aspect-ratio: 1; color: #4d7078; display: flex; flex-direction: column; font-size: 11px; gap: 4px; justify-content: center; }
+.upCenter svg{ fill: none; height: 34px; stroke: #2a4047; stroke-width: 1.6; width: 34px; }
+.upCenter i{ font-style: normal; letter-spacing: 1px; text-transform: uppercase; }
+.upNow{ color: #9fc2cc; }
+.probeNextLv{ color: #8fb4bd; flex: 1 1 100%; font-size: 12px; margin-top: -2px; }
+.probeNextLv b{ color: #fff; }
+.upDetail{ margin-bottom: 4px; }

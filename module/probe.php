@@ -138,7 +138,7 @@
           $row['locked'] = 'Needs '.PROBE_DIRS[PROBE_DIAGONALS[$d][0]].' and '.PROBE_DIRS[PROBE_DIAGONALS[$d][1]].' master <b>2</b>';
         } else if ($lvl < $def[1]) {
           $row['need'] = PROBE_MASTER_SCANS[$lvl];
-          if ($scans < $row['need']) { $row['locked'] = 'Scan <b>'.$row['need'].'</b> spaces '.strtolower(PROBE_DIRS[$d]).' ('.$scans.' so far)'; }
+          if ($scans < $row['need']) { $row['locked'] = 'Scan <b>'.($row['need'] - $scans).'</b> more spaces '.strtolower(PROBE_DIRS[$d]).' (<b>'.$scans.'</b> / '.$row['need'].')'; }
         }
       }
       $row['canBuy'] = ($lvl < $def[1] && $row['locked'] === '' && $skill['points'] >= $row['cost']);
