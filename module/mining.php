@@ -278,6 +278,7 @@ function miningPanelHtml($connect, $managerId, $worldId, $x, $y, $hasSel) {
       ? '<p class="taskDescr"><b>Scan</b> a <b>?</b> next to the map to find out what is there. Scouting is for exploring: nothing can be dug here.</p>'
       : '<p class="taskDescr"><b>Scan</b> clears the fog in range <b>1</b>. <b>Dig</b> green (Grass), brown (Dirt) and grey (Stone). The number is the digs left.</p>';
   }
+  if (miningIsGenerated($worldId)) { return $html.'</div>'; }   // Golra Scouting does not dig: no resources to show or sell
   $html .= '<h3>Resources</h3><div class="cList">';
   foreach (miningResources($connect, $managerId) as $id => $res) {
     $html .= '<div class="cRow"><span class="cMain"><b>'.htmlspecialchars($res['Name']).'</b><span class="cSub">'.(int)$res['sellPrice'].' cr each</span></span><span class="cPts"><b>'.(int)$res['qty'].'</b></span></div>';
