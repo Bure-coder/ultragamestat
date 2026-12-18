@@ -40,7 +40,7 @@
             <form method="post" action="guild.php" class="guildAdminRow guildSearch">
               <input type="hidden" name="guildAdmin" value="create"><input type="hidden" name="csrf" value="'.$csrf.'">
               <label for="guildNewName">New guild</label>
-              <input type="text" name="guildName" id="guildNewName" placeholder="Guild name" maxlength="60" autocomplete="off">
+              <input type="text" name="guildName" id="guildNewName" placeholder="Guild name" maxlength="60" autocomplete="off" required>
               <button type="submit" class="button1 small">Create</button>
             </form>';
     if ($shownId > 0) {

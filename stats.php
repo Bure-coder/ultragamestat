@@ -982,7 +982,7 @@ echo '</div></div><br><br>';
         </select>
       </label>
       <label class="afField">Tier level<input type="number" name="tierLevel" value="1" min="1" required></label>
-      <label class="afField afWide">Title<input type="text" name="addTitle" placeholder="Short name shown in lists"></label>
+      <label class="afField afWide">Title<input type="text" name="addTitle" placeholder="Short name shown in lists" required></label>
       <label class="afField afWide">Question<input type="text" name="addQuestion" placeholder="What players are asked" required></label>
       <button type="submit" class="button1 small">Add question</button>
     </form>
