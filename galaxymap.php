@@ -163,8 +163,8 @@ if ( isset($_GET["cid3"]) ){
 		$mineGen = miningIsGenerated($mapId);
 		echo '<div class="consolePanel mineCtn"><h2>'.($mineGen ? 'Golra Scouting' : 'Golra Digging').'</h2>
 			<p class="taskDescr">'.($mineGen
-				? 'Scan the <b>unknown</b>: every space next to the map is <b>random</b>. Dig <b>Dirt</b> and <b>Rock</b>, find <b>Iron Ore</b> in Stone. The map is shared by <b>all players</b>.'
-				: 'Scan to clear the <b>fog</b>, dig <b>Dirt</b> and <b>Rock</b>, find <b>Iron Ore</b> in Stone. The map is shared by <b>all players</b>.').'</p>
+				? 'Scan the <b>unknown</b>: every space next to the map is <b>random</b>. Scouting is for <b>exploring</b>, nothing is dug here. The map is shared by <b>all players</b>.'
+				: 'Scan to clear the <b>fog</b>, dig <b>Grass</b>, <b>Dirt</b> and <b>Stone</b> for Dirt and Rock, find <b>Iron Ore</b> in Stone. The map is shared by <b>all players</b>.').'</p>
 			<div class="mineLayout"><div class="mineMapWrap">'.miningMapHtml($connect, $managerId, $mapId, $selX, $selY, $hasSel).'</div>'.miningPanelHtml($connect, $managerId, $mapId, $selX, $selY, $hasSel).'</div>
 			<a href="story.php" class="button1 small">Back to the jobs</a></div>';
 	}

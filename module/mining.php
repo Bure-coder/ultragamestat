@@ -3,14 +3,14 @@
    - Scan: uncovers a tile of the map next to an uncovered one (galaxymap.scanned = 1). Costs MINE_ENERGY_SCAN energy.
      Golra Digging has a fixed map written in the database. A job that explores unknown space (Golra Scouting) calls the scan with
      $generate = true: the tile does not exist yet, it is created with a material that looks like its neighbours.
-   - Dig: a Dirt or Stone tile gives 1 Dirt or 1 Rock (Stone can also give Iron Ore). Costs MINE_ENERGY_DIG energy. A tile can be dug
+   - Dig (Golra Digging only): a Grass, Dirt or Stone tile gives 1 Dirt or 1 Rock (Stone can also give Iron Ore). Costs MINE_ENERGY_DIG energy. A tile can be dug
      digsLeft times (set in the map) by everybody.
    - Resources are kept per player and sold for credits. Digging also gives Mining skill exp (galaxyskill 12). */
 
 const MINE_ENERGY_SCAN = 5;     // energy per scan
 const MINE_ENERGY_DIG = 10;     // energy per dig
-const MINE_DIGS = 5;            // digs of a diggable tile created by a scan (generated maps)
-const MINE_GENERATED_WORLDS = [2];   // Golra Scouting: the map is created by the scans, not written in advance (sql/golra_scouting.sql)
+const MINE_GENERATED_WORLDS = [2];   // Golra Scouting: the map is created by the scans, not written in advance. Scouting only scans: nothing can be dug there
+const MINE_MAT_GRASS = 1;
 const MINE_MAT_DIRT = 2;
 const MINE_MAT_STONE = 3;
 const MINE_RES_DIRT = 1;
@@ -39,6 +39,9 @@ function miningWorldValid($connect, $worldId) {
 
 // Generated map (Golra Scouting) or fixed map (Golra Digging)
 function miningIsGenerated($worldId) { return in_array((int)$worldId, MINE_GENERATED_WORLDS, true); }
+
+// Digging happens only in Golra Digging (fixed map): Grass and Dirt give Dirt, Stone gives Rock. Golra Scouting only scans.
+function miningDiggable($worldId, $mat) { return !miningIsGenerated($worldId) && in_array((int)$mat, [MINE_MAT_GRASS, MINE_MAT_DIRT, MINE_MAT_STONE], true); }
 
 function miningTile($connect, $worldId, $x, $y) {
   $r = mysqli_query($connect, "SELECT gm.*, bm.Title AS materialName FROM galaxymap gm LEFT JOIN blockmaterial bm ON bm.blockMaterial_ID = gm.blockMaterial_ID
@@ -89,7 +92,7 @@ function miningScan($connect, $managerId, $worldId, $x, $y, $generate = false) {
   $names = [0 => 'Void', 1 => 'Grass', 2 => 'Dirt', 3 => 'Stone', 4 => 'Water', 5 => 'Sand', 6 => 'Forest'];
   if ($generate) {
     $mat = miningPickMaterial($connect, $worldId, $x, $y);
-    $digs = in_array($mat, [MINE_MAT_DIRT, MINE_MAT_STONE]) ? MINE_DIGS : 0;
+    $digs = 0;   // a scouted space is never dug
     mysqli_query($connect, "INSERT INTO galaxymap (galaxyworld_ID, PosX, PosY, tierLevel, galaxyStruct_ID, galaxyLoot_ID, SpiritManager_ID, blockMaterial_ID, digsLeft, scanned)
                             SELECT ".(int)$worldId.", $x, $y, 1, 0, 0, ".(int)$managerId.", $mat, $digs, 1 FROM DUAL
                             WHERE NOT EXISTS (SELECT 1 FROM galaxymap WHERE galaxyworld_ID = ".(int)$worldId." AND PosX = $x AND PosY = $y)");
@@ -108,7 +111,7 @@ function miningScan($connect, $managerId, $worldId, $x, $y, $generate = false) {
 
 function miningDig($connect, $managerId, $worldId, $x, $y) {
   $tile = miningTile($connect, $worldId, $x, $y);
-  if (!$tile || (int)$tile['scanned'] != 1 || (int)$tile['galaxyStruct_ID'] > 0 || !in_array((int)$tile['blockMaterial_ID'], [MINE_MAT_DIRT, MINE_MAT_STONE])) { return ['There is nothing to dig here.', false]; }
+  if (!$tile || (int)$tile['scanned'] != 1 || (int)$tile['galaxyStruct_ID'] > 0 || !miningDiggable($worldId, $tile['blockMaterial_ID'])) { return ['There is nothing to dig here.', false]; }
   if ((int)$tile['digsLeft'] < 1) { return ['This space is empty.', false]; }
   if (!spendEnergy($connect, $managerId, MINE_ENERGY_DIG)) { return ['Not enough energy: a dig costs '.MINE_ENERGY_DIG.'.', false]; }
   mysqli_query($connect, "UPDATE galaxymap SET digsLeft = digsLeft - 1 WHERE galaxymap_ID = ".(int)$tile['galaxymap_ID']." AND digsLeft > 0");
@@ -232,7 +235,7 @@ function miningMapHtml($connect, $managerId, $worldId, $selX, $selY, $hasSel) {
       $sel = ($hasSel && $x == $selX && $y == $selY) ? ' sel' : '';
       $href = 'galaxymap.php?mapId='.(int)$worldId.'&x='.$x.'&y='.$y;
       $color = 'background:#'.htmlspecialchars($t['mapColor'] ?? '444').'"';
-      $dig = in_array((int)$t['blockMaterial_ID'], [MINE_MAT_DIRT, MINE_MAT_STONE]);
+      $dig = miningDiggable($worldId, $t['blockMaterial_ID']);
       if ($st === 'fog') { $html .= '<a class="mineTile fog'.$sel.'" href="'.$href.'" style="'.$color.' title="Fog"><span>?</span></a>'; continue; }
       if ($st === 'seen') { $html .= '<a class="mineTile seen'.$sel.'" href="'.$href.'" style="'.$color.' title="'.htmlspecialchars($t['Title'] ?? '').'">'.($dig ? '<span>'.(int)$t['digsLeft'].'</span>' : '').'</a>'; continue; }
       if ((int)$t['galaxyStruct_ID'] > 0) { $html .= '<a class="mineTile base'.$sel.'" href="'.$href.'">'.htmlspecialchars($t['structAbrv'] ?? 'B').'</a>'; continue; }
@@ -247,7 +250,7 @@ function miningMapHtml($connect, $managerId, $worldId, $selX, $selY, $hasSel) {
 // Action panel of the selected tile + the player's resources
 function miningPanelHtml($connect, $managerId, $worldId, $x, $y, $hasSel) {
   $energy = regenEnergy($connect, $managerId);
-  $html = '<div class="mineSide"><div class="mineStats"><span><i>Energy</i><b>'.(int)$energy['energy'].' / '.(int)$energy['max'].'</b></span><span><i>Scan</i><b>'.MINE_ENERGY_SCAN.'</b></span><span><i>Dig</i><b>'.MINE_ENERGY_DIG.'</b></span></div>';
+  $html = '<div class="mineSide"><div class="mineStats"><span><i>Energy</i><b>'.(int)$energy['energy'].' / '.(int)$energy['max'].'</b></span><span><i>Scan</i><b>'.MINE_ENERGY_SCAN.'</b></span>'.(miningIsGenerated($worldId) ? '' : '<span><i>Dig</i><b>'.MINE_ENERGY_DIG.'</b></span>').'</div>';
   if ($hasSel) {
     $t = miningTile($connect, $worldId, $x, $y);
     $gen = miningIsGenerated($worldId);
@@ -264,16 +267,16 @@ function miningPanelHtml($connect, $managerId, $worldId, $x, $y, $hasSel) {
         $html .= miningCanScan($connect, $worldId, $x, $y) ? $form('scan', 'Scan ('.MINE_ENERGY_SCAN.' energy)') : '<p class="taskDescr">Too far: scan next to a <b>clear</b> space.</p>';
       }
       elseif ((int)$t['galaxyStruct_ID'] > 0) { $html .= '<p class="taskDescr">Base.</p>'; }
-      elseif (in_array($mat, [MINE_MAT_DIRT, MINE_MAT_STONE])) {
+      elseif (miningDiggable($worldId, $mat)) {
         $html .= '<p class="taskDescr"><b>'.htmlspecialchars($t['materialName']).'</b> &middot; <b>'.(int)$t['digsLeft'].'</b> digs left'.(isset(MINE_IRON_CHANCE[$mat]) ? ' &middot; iron ore <b>'.MINE_IRON_CHANCE[$mat].'%</b>' : '').'</p>'
                . ((int)$t['digsLeft'] > 0 ? $form('dig', 'Dig ('.MINE_ENERGY_DIG.' energy)') : '<p class="taskDescr">Empty.</p>');
-      } else { $html .= '<p class="taskDescr"><b>'.htmlspecialchars($t['materialName'] ?? 'Unknown').'</b>: nothing to dig.</p>'; }
+      } else { $html .= '<p class="taskDescr"><b>'.htmlspecialchars($t['materialName'] ?? 'Unknown').'</b>'.($gen ? '' : ': nothing to dig').'.</p>'; }
     } elseif ($gen && miningCanScan($connect, $worldId, $x, $y, true)) { $html .= '<p class="taskDescr"><b>Unknown space</b>. Scan it to find out what is here.</p>'.$form('scan', 'Scan ('.MINE_ENERGY_SCAN.' energy)'); }
     else { $html .= '<p class="taskDescr">Nothing here.</p>'; }
   } else {
     $html .= miningIsGenerated($worldId)
-      ? '<p class="taskDescr"><b>Scan</b> a <b>?</b> next to the map to find out what is there. <b>Dig</b> brown (Dirt) and grey (Stone). The number is the digs left.</p>'
-      : '<p class="taskDescr"><b>Scan</b> clears the fog in range <b>1</b>. <b>Dig</b> brown (Dirt) and grey (Stone). The number is the digs left.</p>';
+      ? '<p class="taskDescr"><b>Scan</b> a <b>?</b> next to the map to find out what is there. Scouting is for exploring: nothing can be dug here.</p>'
+      : '<p class="taskDescr"><b>Scan</b> clears the fog in range <b>1</b>. <b>Dig</b> green (Grass), brown (Dirt) and grey (Stone). The number is the digs left.</p>';
   }
   $html .= '<h3>Resources</h3><div class="cList">';
   foreach (miningResources($connect, $managerId) as $id => $res) {
