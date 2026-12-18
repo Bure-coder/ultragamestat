@@ -21,6 +21,46 @@
 
 <?php 
 
+  /* Super admin: choose the guild shown below, create a guild, invite a new player into the shown guild */
+  $guildViewing = isSuperAdmin() ? guildAdminView($connect) : 0;
+  if (isSuperAdmin()) {
+    $csrf = guildAdminCsrf();
+    $shownId = 0;
+    if (isset($resultGuildCheck) && $resultGuildCheck->num_rows > 0) { $firstRow = mysqli_fetch_array($resultGuildCheck); $shownId = (int)$firstRow['guild_ID']; mysqli_data_seek($resultGuildCheck, 0); }
+    echo '<div class="consolePanel compactPanel guildAdmin"><h2>Guild admin'.adminTag().'</h2>
+            <form method="post" action="guild.php" class="guildAdminRow">
+              <input type="hidden" name="guildAdmin" value="view"><input type="hidden" name="csrf" value="'.$csrf.'">
+              <label for="guildPick">Guild</label>
+              <select name="guildId" id="guildPick" class="guildPick" onchange="this.form.submit()">';
+    foreach (guildAdminList($connect) as $g) {
+      echo '<option value="'.(int)$g['guild_ID'].'"'.((int)$g['guild_ID'] === $shownId ? ' selected' : '').'>'.htmlspecialchars($g['Name']).' (#'.(int)$g['guild_ID'].')</option>';
+    }
+    echo '</select><noscript><button type="submit" class="button1 small">View</button></noscript>
+            </form>
+            <form method="post" action="guild.php" class="guildAdminRow guildSearch">
+              <input type="hidden" name="guildAdmin" value="create"><input type="hidden" name="csrf" value="'.$csrf.'">
+              <label for="guildNewName">New guild</label>
+              <input type="text" name="guildName" id="guildNewName" placeholder="Guild name" maxlength="60" autocomplete="off">
+              <button type="submit" class="button1 small">Create</button>
+            </form>';
+    if ($shownId > 0) {
+      echo '<form method="post" action="guild.php" class="guildAdminRow guildSearch">
+              <input type="hidden" name="guildAdmin" value="invite"><input type="hidden" name="csrf" value="'.$csrf.'">
+              <label for="guildInviteName">Invite</label>
+              <input type="text" name="inviteName" id="guildInviteName" placeholder="Player name" maxlength="60" autocomplete="off">
+              <button type="submit" class="button1 small">Get link</button>
+            </form>';
+    }
+    if (!empty($_SESSION['guildInvite'])) {
+      $inv = $_SESSION['guildInvite']; unset($_SESSION['guildInvite']);
+      echo '<div class="guildInvite"><p class="taskDescr"><b>'.htmlspecialchars($inv['name']).'</b> joined the guild. Send this link, it logs them in:</p>
+              <div class="guildSearch"><input type="text" id="guildInviteLink" value="'.htmlspecialchars(guildInviteLink($inv['uuid'])).'" readonly onclick="this.select()">
+              <button type="button" class="button1 small" id="guildInviteCopy">Copy</button></div></div>
+            <script>$("#guildInviteCopy").click(function(){ var i = document.getElementById("guildInviteLink"); i.select(); (navigator.clipboard ? navigator.clipboard.writeText(i.value) : Promise.resolve(document.execCommand("copy"))).then(function(){ $("#guildInviteCopy").text("Copied"); }); });</script>';
+    }
+    echo '</div>';
+  }
+
   if (isset($resultGuildCheck) && $resultGuildCheck->num_rows > 0){
     $rowGuildCheck = mysqli_fetch_array($resultGuildCheck);
 
@@ -79,11 +119,11 @@
       echo '</div>';
     }
 
-    echo '</div>
+    echo '</div>'.($guildViewing > 0 ? '<p class="taskDescr guildViewNote">Viewing this guild as the super admin.</p>' : '
           <form method="post" action="" class="guildLeave" onsubmit="return confirm(\'Leave '.htmlspecialchars(addslashes($guildName), ENT_QUOTES).'?\');">
             <input type="hidden" name="sentLeaveGuild" value="1">
             <button type="submit" class="button1 small btDanger">Leave guild</button>
-          </form>
+          </form>').'
         </div><br>';
 
 

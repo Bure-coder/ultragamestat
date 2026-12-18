@@ -4833,3 +4833,20 @@ body select.selOpen.selOpenUp:not([multiple]):not([size]):not(.catSelect){ borde
 /* Golra Scouting: a space next to the map that nobody scanned yet */
 .mineTile.frontier{ background: #0d1626; border-color: rgba(152,231,228,.55); border-style: dashed; color: #98e7e4; }
 .mineTile.frontier span{ font-size: 15px; }
+
+/* Guild page: super admin tools */
+.guildAdmin .guildAdminRow{ align-items: center; display: flex; gap: 8px; margin: 8px 0; max-width: 560px; }
+.guildAdmin .guildAdminRow label{ color: #9fc2cc; flex: none; font-size: 14px; width: 78px; }
+.guildPick{ background: #0b1417; border: 1px solid #1f6f7a; border-radius: 8px; box-sizing: border-box; color: #fff; flex: 1; font-size: 14px; min-width: 0; padding: 7px 10px; }
+.guildPick:focus{ border-color: #3df5ff; outline: 0; }
+.guildAdmin .guildSearch{ max-width: 560px; }
+.guildInvite{ margin-top: 12px; }
+.guildInvite .guildSearch input{ font-size: 13px; }
+.guildViewNote{ margin: 10px 4px 0; }
+.guildAdmin .guildSearch .button1{ flex: none; min-width: 96px; white-space: nowrap; }
+.guildAdmin .guildSearch input{ min-width: 0; }
+@media (max-width: 560px){
+  .guildAdmin .guildAdminRow{ gap: 6px; }
+  .guildAdmin .guildAdminRow label{ width: 62px; }
+  .guildAdmin .guildSearch .button1{ min-width: 0; padding-left: 8px; padding-right: 8px; width: 96px; }
+}

@@ -1164,6 +1164,68 @@ function guildJoin($connect, $managerId, $guildId) {
   return $guild['Name'];
 }
 
+/* Super admin tools of the guild page: choose the guild you look at, create a guild, invite a new player into it with a login link. */
+function guildAdminCsrf() {
+  if (empty($_SESSION['guildCsrf'])) { $_SESSION['guildCsrf'] = bin2hex(random_bytes(16)); }
+  return $_SESSION['guildCsrf'];
+}
+
+// All active guilds: id, name, members
+function guildAdminList($connect) {
+  $list = [];
+  $r = mysqli_query($connect, "SELECT g.guild_ID, g.Name, (SELECT COUNT(*) FROM guildjctmanager gj WHERE gj.guild_ID = g.guild_ID) AS members
+                               FROM guild g WHERE g.active = 1 ORDER BY g.Name");
+  while ($r && ($row = mysqli_fetch_assoc($r))) { $list[] = $row; }
+  return $list;
+}
+
+// The guild id the super admin looks at (0 = their own guild)
+function guildAdminView($connect) {
+  if (!isSuperAdmin() || empty($_SESSION['guildView'])) { return 0; }
+  $id = (int)$_SESSION['guildView'];
+  $r = mysqli_query($connect, "SELECT 1 FROM guild WHERE guild_ID = $id AND active = 1");
+  return ($r && mysqli_num_rows($r) > 0) ? $id : 0;
+}
+
+// Creates a guild. Returns the id, or ['error' => text]
+function guildAdminCreate($connect, $name, $descr) {
+  $name = trim(mb_substr(trim((string)$name), 0, 60)); $descr = trim(mb_substr((string)$descr, 0, 255));
+  if ($name === '') { return ['error' => 'Give the guild a name.']; }
+  $n = mysqli_real_escape_string($connect, $name); $d = mysqli_real_escape_string($connect, $descr);
+  $r = mysqli_query($connect, "SELECT 1 FROM guild WHERE Name = '$n' AND active = 1");
+  if ($r && mysqli_num_rows($r) > 0) { return ['error' => 'A guild with this name already exists.']; }
+  mysqli_query($connect, "INSERT INTO guild (active, Name, Descr, guildLvl, guildExp, guildLeader_ID) VALUES (1, '$n', '$d', 1, 0, 0)");
+  return mysqli_affected_rows($connect) > 0 ? (int)mysqli_insert_id($connect) : ['error' => 'Could not create the guild.'];
+}
+
+// A new player who is already in the guild. Returns ['id', 'uuid'] or ['error' => text]; the uuid is the login link
+function guildAdminInvite($connect, $guildId, $playerName) {
+  $guildId = (int)$guildId;
+  $r = mysqli_query($connect, "SELECT 1 FROM guild WHERE guild_ID = $guildId AND active = 1");
+  if (!$r || mysqli_num_rows($r) < 1) { return ['error' => 'This guild does not exist.']; }
+  $name = mysqli_real_escape_string($connect, mb_substr(trim((string)$playerName), 0, 60) ?: 'New player');
+  $uuid = bin2hex(random_bytes(8));
+  $cols = [];
+  $r = mysqli_query($connect, "SHOW COLUMNS FROM spiritmanager");
+  while ($r && ($c = mysqli_fetch_assoc($r))) { $cols[strtolower($c['Field'])] = true; }
+  $ins = ['ManagerName' => "'$name'", 'uuid' => "'$uuid'", 'mapColor' => "'".substr(bin2hex(random_bytes(3)), 0, 6)."'"];
+  foreach (['PosX', 'PosY', 'DposX', 'DposY', 'droneDir'] as $c) { $ins[$c] = '0'; }
+  foreach (array_keys($ins) as $c) { if (!isset($cols[strtolower($c)])) { unset($ins[$c]); } }
+  mysqli_query($connect, "INSERT INTO spiritmanager (`".implode('`, `', array_keys($ins))."`) VALUES (".implode(', ', $ins).")");
+  if (mysqli_affected_rows($connect) < 1) { return ['error' => 'Could not create the player.']; }
+  $id = (int)mysqli_insert_id($connect);
+  mysqli_query($connect, "INSERT INTO guildjctmanager (guild_ID, spiritmanager_ID, guildrole) VALUES ($guildId, $id, 3)");
+  return ['id' => $id, 'uuid' => $uuid];
+}
+
+function guildInviteLink($uuid) {
+  global $indexPage;
+  $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
+  $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
+  $dir = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/')), '/');
+  return ($https ? 'https' : 'http').'://'.$host.$dir.'/'.($indexPage ?? 'index.php').'?uuid='.urlencode($uuid);
+}
+
 // Leaves the guild. A leader who leaves hands the guild to the member who joined first.
 function guildLeave($connect, $managerId) {
   $managerId = (int)$managerId;

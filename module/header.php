@@ -1306,6 +1306,25 @@
     exit;
   }
 
+  /* Super admin on guild.php: view a guild, create a guild, invite a new player into the viewed guild */
+  if ( isset($_POST["guildAdmin"]) && isSuperAdmin() ){
+    if ( !hash_equals(guildAdminCsrf(), (string)($_POST["csrf"] ?? "")) ) { $_SESSION["toast"] = "Session expired, try again."; header("Location: guild.php"); exit; }
+    $act = $_POST["guildAdmin"];
+    if ( $act == "view" ){
+      $_SESSION["guildView"] = (int)($_POST["guildId"] ?? 0);
+    } else if ( $act == "create" ){
+      $made = guildAdminCreate($connect, $_POST["guildName"] ?? "", $_POST["guildDescr"] ?? "");
+      if ( is_array($made) ){ $_SESSION["toast"] = $made["error"]; }
+      else { $_SESSION["guildView"] = $made; $_SESSION["toast"] = "Guild created."; }
+    } else if ( $act == "invite" ){
+      $vid = guildAdminView($connect);
+      $inv = guildAdminInvite($connect, $vid, $_POST["inviteName"] ?? "");
+      if ( is_array($inv) && isset($inv["error"]) ){ $_SESSION["toast"] = $inv["error"]; }
+      else { $_SESSION["guildInvite"] = ["id" => $inv["id"], "uuid" => $inv["uuid"], "name" => trim((string)($_POST["inviteName"] ?? "")) ?: "New player"]; $_SESSION["toast"] = "Invite created."; }
+    }
+    header("Location: guild.php"); exit;
+  }
+
   /* Leave the guild (button of guild.php) ------------------------------ */
   if ( isset($_POST["sentLeaveGuild"]) && isset($_SESSION["ManagerId"]) ){
     $left = guildLeave($connect, (int)$_SESSION["ManagerId"]);
@@ -1446,6 +1465,9 @@ $getGuildCheck = "SELECT g.guild_ID, g.Name, g.Descr, g.guildLvl, g.guildExp, g.
           LEFT JOIN guildjctmanager gjm ON gjm.guild_ID = g.guild_ID
           WHERE g.active = 1 AND gjm.spiritmanager_ID = '$managerId' 
           ";
+if ( isSuperAdmin() && ($guildViewId = guildAdminView($connect)) > 0 ){   // the super admin looks at the guild they chose
+  $getGuildCheck = "SELECT g.guild_ID, g.Name, g.Descr, g.guildLvl, g.guildExp, g.guildLeader_ID FROM guild g WHERE g.active = 1 AND g.guild_ID = $guildViewId";
+}
 $resultGuildCheck = mysqli_query($connect, $getGuildCheck);
 
 ?>
