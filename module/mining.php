@@ -10,6 +10,7 @@
 const MINE_ENERGY_SCAN = 5;     // energy per scan
 const MINE_ENERGY_DIG = 10;     // energy per dig
 const MINE_DIGS = 5;            // digs of a diggable tile created by a scan (generated maps)
+const MINE_GENERATED_WORLDS = [2];   // Golra Scouting: the map is created by the scans, not written in advance (sql/golra_scouting.sql)
 const MINE_MAT_DIRT = 2;
 const MINE_MAT_STONE = 3;
 const MINE_RES_DIRT = 1;
@@ -30,12 +31,14 @@ function miningReady($connect) {
   return $ready;
 }
 
-// The world of the active digging job (the job that has a galaxy map), or 0
-function miningWorldId($connect) {
-  $r = mysqli_query($connect, "SELECT galaxyworld_ID FROM galaxyjob WHERE Active = 1 AND galaxyworld_ID > 0 ORDER BY galaxyJob_ID LIMIT 1");
-  $row = $r ? mysqli_fetch_row($r) : null;
-  return $row ? (int)$row[0] : 0;
+// Is the world the map of an active job?
+function miningWorldValid($connect, $worldId) {
+  $r = mysqli_query($connect, "SELECT 1 FROM galaxyjob WHERE Active = 1 AND galaxyworld_ID = ".(int)$worldId." AND galaxyworld_ID > 0 LIMIT 1");
+  return $r && mysqli_num_rows($r) > 0;
 }
+
+// Generated map (Golra Scouting) or fixed map (Golra Digging)
+function miningIsGenerated($worldId) { return in_array((int)$worldId, MINE_GENERATED_WORLDS, true); }
 
 function miningTile($connect, $worldId, $x, $y) {
   $r = mysqli_query($connect, "SELECT gm.*, bm.Title AS materialName FROM galaxymap gm LEFT JOIN blockmaterial bm ON bm.blockMaterial_ID = gm.blockMaterial_ID
@@ -139,11 +142,12 @@ function miningSell($connect, $managerId, $resId) {
 function miningHandle($connect) {
   if (!isset($_POST['miningAction']) || !isset($_SESSION['ManagerId'])) { return; }
   $managerId = (int)$_SESSION['ManagerId'];
-  $worldId = miningWorldId($connect);
+  $worldId = (int)($_POST['mapId'] ?? 0);
+  if (!miningWorldValid($connect, $worldId)) { $worldId = 0; }
   $x = (int)($_POST['x'] ?? 0); $y = (int)($_POST['y'] ?? 0);
   $back = 'galaxymap.php?mapId='.$worldId.'&x='.$x.'&y='.$y;
-  if (!miningReady($connect) || !$worldId) { $_SESSION['toast'] = 'The digging job is not set up yet: run sql/golra_dig.sql on the database.'; header('Location: story.php'); exit; }
-  if ($_POST['miningAction'] == 'scan') { list($msg) = miningScan($connect, $managerId, $worldId, $x, $y); }
+  if (!miningReady($connect) || !$worldId) { $_SESSION['toast'] = 'This map is not set up yet: run sql/run_all_migrations.sql on the database.'; header('Location: story.php'); exit; }
+  if ($_POST['miningAction'] == 'scan') { list($msg) = miningScan($connect, $managerId, $worldId, $x, $y, miningIsGenerated($worldId)); }
   elseif ($_POST['miningAction'] == 'dig') { list($msg) = miningDig($connect, $managerId, $worldId, $x, $y); }
   elseif ($_POST['miningAction'] == 'sell') { list($msg) = miningSell($connect, $managerId, (int)($_POST['resId'] ?? 0)); }
   else { return; }
@@ -158,9 +162,10 @@ function miningHandle($connect) {
 //   seen   = not scanned, in range 1 of a space a PLAYER scanned: the fog is cleared, the digs left are shown
 //   fog    = not scanned, in range 2 of a scanned space: only the surface (the material) is shown
 //   hidden = further away
-function miningStates($tiles) {
+function miningStates($tiles, $generated = false) {
   $states = [];
   foreach ($tiles as $key => $t) { if ((int)$t['scanned'] == 1) { $states[$key] = 'clear'; } }
+  if ($generated) { return $states; }   // no fog: the unknown spaces do not exist yet
   $clearKeys = array_keys($states);
   foreach ($clearKeys as $key) {
     $t = $tiles[$key];
@@ -190,9 +195,23 @@ function miningLoadTiles($connect, $worldId) {
 // Map of the world: scanned tiles in the color of their material, around them the fog (see miningStates); click one to act on it.
 function miningMapHtml($connect, $managerId, $worldId, $selX, $selY, $hasSel) {
   $tiles = miningLoadTiles($connect, $worldId);
-  $states = miningStates($tiles);
+  $gen = miningIsGenerated($worldId);
+  $states = miningStates($tiles, $gen);
   if (!$states) { return '<p class="taskDescr">This map is empty.</p>'; }
+  // generated map: the spaces next to a scanned one can be scanned, they are shown as unknown spaces
+  $frontier = [];
+  if ($gen) {
+    foreach ($tiles as $t) {
+      foreach ([[1, 0], [-1, 0], [0, 1], [0, -1]] as $d) {
+        $nk = ((int)$t['PosX'] + $d[0]).','.((int)$t['PosY'] + $d[1]);
+        if (!isset($tiles[$nk])) { $frontier[$nk] = [(int)$t['PosX'] + $d[0], (int)$t['PosY'] + $d[1]]; }
+      }
+    }
+  }
   $minX = 0; $maxX = 0; $minY = 0; $maxY = 0;
+  foreach ($frontier as $f) {
+    $minX = min($minX, $f[0]); $maxX = max($maxX, $f[0]); $minY = min($minY, $f[1]); $maxY = max($maxY, $f[1]);
+  }
   foreach ($tiles as $t) {   // the whole map: what is out of sight is shown as dark unknown spaces
     $minX = min($minX, (int)$t['PosX']); $maxX = max($maxX, (int)$t['PosX']);
     $minY = min($minY, (int)$t['PosY']); $maxY = max($maxY, (int)$t['PosY']);
@@ -202,6 +221,10 @@ function miningMapHtml($connect, $managerId, $worldId, $selX, $selY, $hasSel) {
   for ($y = $maxY; $y >= $minY; $y--) {
     for ($x = $minX; $x <= $maxX; $x++) {
       $key = $x.','.$y;
+      if (isset($frontier[$key])) {
+        $sel = ($hasSel && $x == $selX && $y == $selY) ? ' sel' : '';
+        $html .= '<a class="mineTile frontier'.$sel.'" href="galaxymap.php?mapId='.(int)$worldId.'&x='.$x.'&y='.$y.'" title="Unknown space"><span>?</span></a>'; continue;
+      }
       if (!isset($tiles[$key])) { $html .= '<span class="mineTile void"></span>'; continue; }
       if (empty($states[$key])) { $html .= '<span class="mineTile unknown"><span>?</span></span>'; continue; }
       $t = $tiles[$key];
@@ -227,14 +250,15 @@ function miningPanelHtml($connect, $managerId, $worldId, $x, $y, $hasSel) {
   $html = '<div class="mineSide"><div class="mineStats"><span><i>Energy</i><b>'.(int)$energy['energy'].' / '.(int)$energy['max'].'</b></span><span><i>Scan</i><b>'.MINE_ENERGY_SCAN.'</b></span><span><i>Dig</i><b>'.MINE_ENERGY_DIG.'</b></span></div>';
   if ($hasSel) {
     $t = miningTile($connect, $worldId, $x, $y);
-    $form = function($action, $label) use ($x, $y) {
-      return '<form method="post" action="" class="formStyle"><input type="hidden" name="miningAction" value="'.$action.'"><input type="hidden" name="x" value="'.$x.'"><input type="hidden" name="y" value="'.$y.'"><button type="submit" class="button1 small">'.$label.'</button></form>';
+    $gen = miningIsGenerated($worldId);
+    $form = function($action, $label) use ($x, $y, $worldId) {
+      return '<form method="post" action="" class="formStyle"><input type="hidden" name="mapId" value="'.(int)$worldId.'"><input type="hidden" name="miningAction" value="'.$action.'"><input type="hidden" name="x" value="'.$x.'"><input type="hidden" name="y" value="'.$y.'"><button type="submit" class="button1 small">'.$label.'</button></form>';
     };
     $html .= '<h3>Space '.$x.', '.$y.'</h3>';
     if ($t) {
       $mat = (int)$t['blockMaterial_ID'];
       if ((int)$t['scanned'] != 1) {
-        $st = miningStates(miningLoadTiles($connect, $worldId))[$x.','.$y] ?? 'hidden';
+        $st = miningStates(miningLoadTiles($connect, $worldId), $gen)[$x.','.$y] ?? 'hidden';
         if ($st === 'seen') { $html .= '<p class="taskDescr"><b>'.htmlspecialchars($t['materialName'] ?? 'Unknown').'</b> &middot; <b>'.(int)$t['digsLeft'].'</b> digs. Scan to dig.</p>'; }
         else { $html .= '<p class="taskDescr"><b>Fog</b> &middot; <b>'.htmlspecialchars($t['materialName'] ?? 'Unknown').'</b> on the surface.</p>'; }
         $html .= miningCanScan($connect, $worldId, $x, $y) ? $form('scan', 'Scan ('.MINE_ENERGY_SCAN.' energy)') : '<p class="taskDescr">Too far: scan next to a <b>clear</b> space.</p>';
@@ -244,15 +268,18 @@ function miningPanelHtml($connect, $managerId, $worldId, $x, $y, $hasSel) {
         $html .= '<p class="taskDescr"><b>'.htmlspecialchars($t['materialName']).'</b> &middot; <b>'.(int)$t['digsLeft'].'</b> digs left'.(isset(MINE_IRON_CHANCE[$mat]) ? ' &middot; iron ore <b>'.MINE_IRON_CHANCE[$mat].'%</b>' : '').'</p>'
                . ((int)$t['digsLeft'] > 0 ? $form('dig', 'Dig ('.MINE_ENERGY_DIG.' energy)') : '<p class="taskDescr">Empty.</p>');
       } else { $html .= '<p class="taskDescr"><b>'.htmlspecialchars($t['materialName'] ?? 'Unknown').'</b>: nothing to dig.</p>'; }
-    } else { $html .= '<p class="taskDescr">Nothing here.</p>'; }
+    } elseif ($gen && miningCanScan($connect, $worldId, $x, $y, true)) { $html .= '<p class="taskDescr"><b>Unknown space</b>. Scan it to find out what is here.</p>'.$form('scan', 'Scan ('.MINE_ENERGY_SCAN.' energy)'); }
+    else { $html .= '<p class="taskDescr">Nothing here.</p>'; }
   } else {
-    $html .= '<p class="taskDescr"><b>Scan</b> clears the fog in range <b>1</b>. <b>Dig</b> brown (Dirt) and grey (Stone). The number is the digs left.</p>';
+    $html .= miningIsGenerated($worldId)
+      ? '<p class="taskDescr"><b>Scan</b> a <b>?</b> next to the map to find out what is there. <b>Dig</b> brown (Dirt) and grey (Stone). The number is the digs left.</p>'
+      : '<p class="taskDescr"><b>Scan</b> clears the fog in range <b>1</b>. <b>Dig</b> brown (Dirt) and grey (Stone). The number is the digs left.</p>';
   }
   $html .= '<h3>Resources</h3><div class="cList">';
   foreach (miningResources($connect, $managerId) as $id => $res) {
     $html .= '<div class="cRow"><span class="cMain"><b>'.htmlspecialchars($res['Name']).'</b><span class="cSub">'.(int)$res['sellPrice'].' cr each</span></span><span class="cPts"><b>'.(int)$res['qty'].'</b></span></div>';
   }
-  $html .= '</div><form method="post" action="" class="formStyle mineSell"><input type="hidden" name="miningAction" value="sell"><input type="hidden" name="resId" value="0">
+  $html .= '</div><form method="post" action="" class="formStyle mineSell"><input type="hidden" name="mapId" value="'.(int)$worldId.'"><input type="hidden" name="miningAction" value="sell"><input type="hidden" name="resId" value="0">
             <input type="hidden" name="x" value="'.(int)$x.'"><input type="hidden" name="y" value="'.(int)$y.'"><button type="submit" class="button1 small">Sell everything</button></form></div>';
   return $html;
 }

@@ -3490,7 +3490,7 @@ html{ scroll-behavior: smooth; }
 .mineLayout{ align-items: flex-start; display: flex; flex-wrap: wrap; gap: 18px; margin: 10px 0; }
 .mineMap{ display: grid; gap: 2px; grid-template-columns: repeat(var(--cols), 44px); max-width: 100%; overflow: auto; padding: 4px; }
 .mineTile{ align-items: center; background: #05080f; border: 1px solid rgba(255,255,255,.18); box-sizing: border-box; color: #fff; display: flex; font-size: 13px; font-weight: bold; height: 44px; justify-content: center; text-decoration: none; text-shadow: 0 0 3px #000; width: 44px; }
-.mineTile.void{ border-color: transparent; }
+.mineTile.void{ background: transparent; border-color: transparent; }
 .mineTile.unknown{ background: #070b12; border-color: rgba(255,255,255,.1); border-style: dashed; color: rgba(255,255,255,.28); cursor: default; }
 .mineTile.unknown:hover{ outline: 0; }
 .mineTile.base{ background: #999; }
@@ -4829,3 +4829,7 @@ body select.selOpen.selOpenUp:not([multiple]):not([size]):not(.catSelect){ borde
 .probeNextLv{ color: #8fb4bd; flex: 1 1 100%; font-size: 12px; margin-top: -2px; }
 .probeNextLv b{ color: #fff; }
 .upDetail{ margin-bottom: 4px; }
+
+/* Golra Scouting: a space next to the map that nobody scanned yet */
+.mineTile.frontier{ background: #0d1626; border-color: rgba(152,231,228,.55); border-style: dashed; color: #98e7e4; }
+.mineTile.frontier span{ font-size: 15px; }

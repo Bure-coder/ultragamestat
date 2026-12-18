@@ -62,7 +62,7 @@ Before answering, look at the final screenshot for anything overlapping or oddly
 - When the user asks to "show" a list ("show the list", "show the list to confirm", "show me X"), print the full list in the reply, every item, in order, in its final form (changes applied). Never answer "unchanged" or "as before". Only when the user did NOT ask to see it may the reply just say what was done.
 - Be honest: if something cannot be done or was not done, say so. Never agree to a rule you will not follow.
 - Replies are short: state the result, then what was not checked. No excuses.
-- SQL: `sql/ultragamestat-17-12-2026.sql` is the dump of the live database; the old per-feature migration files were removed because the dump already contains them. New SQL goes into its own `sql/<feature>.sql` (idempotent) AND is appended to `sql/run_all_migrations.sql`, `sql/updates_latest.sql` and `sql/recap_latest.sql`, which hold only what is NOT in the dump yet (now: `lore_stats`, table `granklistseen`, `vids_category`, `golra_start_area`). When the user adds a newer dump, trim those files again. Give the user ONE file name to run.
+- SQL: `sql/ultragamestat-17-12-2026.sql` is the dump of the live database; the old per-feature migration files were removed because the dump already contains them. New SQL goes into its own `sql/<feature>.sql` (idempotent) AND is appended to `sql/run_all_migrations.sql`, `sql/updates_latest.sql` and `sql/recap_latest.sql`, which hold only what is NOT in the dump yet (now: `lore_stats`, table `granklistseen`, `vids_category`, `golra_start_area`, `probe_upgrades`, `golra_scouting`). When the user adds a newer dump, trim those files again. Give the user ONE file name to run.
 
 ## Design rules the user has given
 

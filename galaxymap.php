@@ -155,13 +155,16 @@ if ( isset($_GET["cid3"]) ){
 
 <?php if ($mapId > 0) {
 	/* Map of a job world: scan and dig (module/mining.php) */
-	if (!miningReady($connect) || $mapId != miningWorldId($connect)) {
+	if (!miningReady($connect) || !miningWorldValid($connect, $mapId)) {
 		echo '<div class="consolePanel"><h2>Galaxy Map</h2><p class="taskDescr">This map is not available.</p><a href="galaxymap.php" class="button1 small">Galaxy Map</a> <a href="story.php" class="button1 small">Back to the jobs</a></div>';
 	} else {
 		$hasSel = isset($_GET['x']) && isset($_GET['y']);
 		$selX = (int)($_GET['x'] ?? 0); $selY = (int)($_GET['y'] ?? 0);
-		echo '<div class="consolePanel mineCtn"><h2>Golra digging</h2>
-			<p class="taskDescr">Scan to clear the <b>fog</b>, dig <b>Dirt</b> and <b>Rock</b>, find <b>Iron Ore</b> in Stone. The map is shared by <b>all players</b>.</p>
+		$mineGen = miningIsGenerated($mapId);
+		echo '<div class="consolePanel mineCtn"><h2>'.($mineGen ? 'Golra scouting' : 'Golra digging').'</h2>
+			<p class="taskDescr">'.($mineGen
+				? 'Scan the <b>unknown</b>: every space next to the map is <b>random</b>. Dig <b>Dirt</b> and <b>Rock</b>, find <b>Iron Ore</b> in Stone. The map is shared by <b>all players</b>.'
+				: 'Scan to clear the <b>fog</b>, dig <b>Dirt</b> and <b>Rock</b>, find <b>Iron Ore</b> in Stone. The map is shared by <b>all players</b>.').'</p>
 			<div class="mineLayout"><div class="mineMapWrap">'.miningMapHtml($connect, $managerId, $mapId, $selX, $selY, $hasSel).'</div>'.miningPanelHtml($connect, $managerId, $mapId, $selX, $selY, $hasSel).'</div>
 			<a href="story.php" class="button1 small">Back to the jobs</a></div>';
 	}
