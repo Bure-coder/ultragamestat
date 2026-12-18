@@ -1373,7 +1373,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Space+Mono:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="module/header.css">
+  <link rel="stylesheet" href="module/header.css?v=<?= (int)@filemtime(__DIR__."/header.css"); ?>">
 
   <link rel="icon" href="img/favicon.png" type="image/png">
 
