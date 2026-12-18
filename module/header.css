@@ -2771,7 +2771,7 @@ body.lootDrawerOpen.subCompact #lootDrawerToggle{ top: 4px; }
   .cBar{ flex: 1 1 100px; width: auto; }
   .cRecent .cMain{ flex-basis: 100%; }
 }
-.compactPanel{ padding-bottom: 10px; }
+.compactPanel{ padding-bottom: 6px; }
 .compactPanel h2{ margin-bottom: 4px; }
 .cBar .statBar{ border-radius: 4px; height: 18px; padding: 1px 6px; }
 .cBar .statBar.tier2, .cBar .statBar.tier3, .cBar .statBar.tier4{ border-width: 1px; }
