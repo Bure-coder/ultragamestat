@@ -35,8 +35,8 @@ if ( isSuperAdmin() && isset($_POST["sentAddQuestion"]) ){
   $tierLevel = max(1, (int)$_POST["tierLevel"]);
 
   if ( $questionCat > 0 && $addQuestion !== '' && $addTitle !== '' ){
-    mysqli_query($connect, "INSERT INTO survey (`surveyCat_ID`, `surveyType_ID`, `tierLevel`, `Title`, `Question`)
-            VALUES ('$questionCat', '$surveyType', '$tierLevel', '$addTitle', '$addQuestion')");
+    mysqli_query($connect, "INSERT INTO survey (`surveyCat_ID`, `surveyType_ID`, `tierLevel`, `Title`, `Question`, `trueAnswer`)
+            VALUES ('$questionCat', '$surveyType', '$tierLevel', '$addTitle', '$addQuestion', '')");
     $_SESSION["toast"] = "Question added.";
   }else{
     $_SESSION["toast"] = "Give the question a title and a question.";
