@@ -4778,7 +4778,8 @@ body select.selOpen.selOpenUp:not([multiple]):not([size]):not(.catSelect){ borde
 .mineStats{ display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
 .mineStats span{ background: rgba(61,245,255,.07); border: 1px solid #1f6f7a; border-radius: 4px; display: flex; flex: 1 1 0; flex-direction: column; gap: 2px; min-width: 70px; padding: 6px 10px; }
 .mineStats i{ color: #9fc2cc; font-size: 12px; font-style: normal; }
-.mineStats b{ color: #fff; font-size: 19px; }
+.mineStats b{ align-items: center; color: #fff; display: flex; font-size: 19px; gap: 6px; }
+.mineStats b .hudIcon{ height: 17px; width: 17px; }
 .mineStats span:first-child{ flex: 1.6 1 0; }
 .mineStats span:first-child b{ color: #3df5ff; }
 .mineSell{ margin-top: 14px; }   /* air between the last resource row and Sell everything */

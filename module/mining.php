@@ -250,7 +250,8 @@ function miningMapHtml($connect, $managerId, $worldId, $selX, $selY, $hasSel) {
 // Action panel of the selected tile + the player's resources
 function miningPanelHtml($connect, $managerId, $worldId, $x, $y, $hasSel) {
   $energy = regenEnergy($connect, $managerId);
-  $html = '<div class="mineSide"><div class="mineStats"><span><i>Energy</i><b>'.(int)$energy['energy'].' / '.(int)$energy['max'].'</b></span><span><i>Scan</i><b>'.MINE_ENERGY_SCAN.'</b></span>'.(miningIsGenerated($worldId) ? '' : '<span><i>Dig</i><b>'.MINE_ENERGY_DIG.'</b></span>').'</div>';
+  $bolt = '<svg class="hudIcon energyIcon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13 2 4 14h7l-2 8 11-13h-7z"/></svg>';   // same icon as the energy in the top bar
+  $html = '<div class="mineSide"><div class="mineStats"><span><i>Energy</i><b>'.$bolt.(int)$energy['energy'].' / '.(int)$energy['max'].'</b></span><span><i>Scan</i><b>'.$bolt.MINE_ENERGY_SCAN.'</b></span>'.(miningIsGenerated($worldId) ? '' : '<span><i>Dig</i><b>'.$bolt.MINE_ENERGY_DIG.'</b></span>').'</div>';
   if ($hasSel) {
     $t = miningTile($connect, $worldId, $x, $y);
     $gen = miningIsGenerated($worldId);
