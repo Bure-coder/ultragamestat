@@ -158,7 +158,7 @@
         else if ($battle['winningManager_ID'] == $managerId) { $resultText = 'Won'; $resultClass = 'won'; }
         else { $resultText = 'Lost'; $resultClass = 'lost'; }
       ?>
-        <div class="taskRow">
+        <div class="taskRow arenaHist">
           <?= arenaAvatar($battle['galaxycard_ID']) ?>
           <div class="taskInfo"><span class="taskTitle"><?= htmlspecialchars($battle['ManagerName']) ?></span>
             <span class="taskDescr"><?= date("Y-m-d - H:i", strtotime($battle['DateEdit'])) ?></span></div>
