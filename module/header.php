@@ -1375,7 +1375,7 @@
 
   <link rel="stylesheet" href="module/header.css?v=<?= (int)@filemtime(__DIR__."/header.css"); ?>">
 
-  <link rel="icon" href="img/favicon.png" type="image/png">
+  <link rel="icon" href="img/favicon.png?v=<?= (int)@filemtime(__DIR__."/../img/favicon.png"); ?>" type="image/png">
 
 </head>
 <?php
