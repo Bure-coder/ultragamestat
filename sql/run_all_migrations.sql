@@ -180,3 +180,7 @@ UNION ALL SELECT 0, -1, 1, 0, 0
 UNION ALL SELECT 1, -1, 3, 5, 0
 ) t
 WHERE NOT EXISTS (SELECT 1 FROM `galaxymap` g WHERE g.`galaxyworld_ID` = 2 AND g.`PosX` = t.x AND g.`PosY` = t.y);
+
+-- ===== golra_digging_name.sql =====
+-- The digging job is called Golra Digging (it was Golra BureCraft). Safe to run more than once.
+UPDATE `galaxyjob` SET `Name` = 'Golra Digging', `Abrv` = 'GD' WHERE `Name` = 'Golra BureCraft';

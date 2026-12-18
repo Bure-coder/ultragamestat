@@ -161,7 +161,7 @@ if ( isset($_GET["cid3"]) ){
 		$hasSel = isset($_GET['x']) && isset($_GET['y']);
 		$selX = (int)($_GET['x'] ?? 0); $selY = (int)($_GET['y'] ?? 0);
 		$mineGen = miningIsGenerated($mapId);
-		echo '<div class="consolePanel mineCtn"><h2>'.($mineGen ? 'Golra scouting' : 'Golra digging').'</h2>
+		echo '<div class="consolePanel mineCtn"><h2>'.($mineGen ? 'Golra Scouting' : 'Golra Digging').'</h2>
 			<p class="taskDescr">'.($mineGen
 				? 'Scan the <b>unknown</b>: every space next to the map is <b>random</b>. Dig <b>Dirt</b> and <b>Rock</b>, find <b>Iron Ore</b> in Stone. The map is shared by <b>all players</b>.'
 				: 'Scan to clear the <b>fog</b>, dig <b>Dirt</b> and <b>Rock</b>, find <b>Iron Ore</b> in Stone. The map is shared by <b>all players</b>.').'</p>

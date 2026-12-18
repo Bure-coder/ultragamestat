@@ -553,7 +553,6 @@ if ( isset($_POST["sentSupportJob"]) ){
         $rowJobSupport = mysqli_fetch_array($resultJobSupportList);
 
         echo '<div class="taskRow">
-            <span class="taskRank">'.$rowCount.'</span>
             <div class="taskInfo">
               <span class="taskTitle">'.htmlspecialchars($row['Name']).'</span>
               <span class="taskDescr">'.$row['descr'].'</span>
