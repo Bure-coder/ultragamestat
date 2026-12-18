@@ -520,18 +520,21 @@
 
           if (isset($resultQAnswerP) && $resultQAnswerP->num_rows > 0){
             echo '<h3>Pending Choices</h3>';
-            echo '<table class="textBlockS2"><tr><td></td><td>Name</td><td>Total</td><td>My Support</td></tr>';
+            echo '<table class="textBlockS2"><tr><td></td><td>Name</td><td>Total</td><td>Yours</td></tr>';
 
             $rowCount = 0;
+            $maxPending = 1;
 
             while($rowP = mysqli_fetch_array($resultQAnswerP)){
               $rowCount++;
+              if ($rowCount == 1) { $maxPending = max(1, (int)$rowP['OpenVoteCount']); }   // the first row has the most votes: its bar is full
+              $pendWidth = (int)$rowP['OpenVoteCount'] / $maxPending * 100;
 
               echo '<tr>';
               echo '<td>'.$rowCount.'</td>';
               echo '<td>'.$rowP['choiceTitle'].'</td>';
-              echo '<td>'.$rowP['OpenVoteCount'].'</td>';
-              echo '<td>'.$rowP['MyOpenVoteCount'].'</td>';
+              echo '<td class="colStatBar"><span class="statBar" style="width:'.$pendWidth.'%">'.(int)$rowP['OpenVoteCount'].'</span></td>';
+              echo '<td class="pendMine">'.(int)$rowP['MyOpenVoteCount'].'</td>';
               echo '</tr>';
             }
 

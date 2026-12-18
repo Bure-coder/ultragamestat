@@ -4031,9 +4031,10 @@ img, svg, video, canvas{ max-width: 100%; }
 .rankingList .colStatBar .statBar:empty{ background: #1b2a2e; }
 /* pending choices keep the dark blue gradient */
 .rankingList table.textBlockS2{ background: linear-gradient(to bottom, rgb(13 11 24) 0%, rgb(20 33 94) 100%); border: 1px solid #0420a9; border-radius: 10px; margin-top: 4px; overflow: hidden; }
-.rankingList table.textBlockS2 tr{ border-top: 1px solid #0420a9; grid-template-columns: 26px 1fr 70px 120px; }
+.rankingList table.textBlockS2 tr{ border-top: 1px solid #0420a9; grid-template-columns: 26px 1fr 200px 70px; }
 .rankingList table.textBlockS2 tr:first-child{ border-top: 0; color: #8aa0ff; display: grid; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; }
 .rankingList table.textBlockS2 tr > td{ font-size: 14px; justify-self: auto; }
+.rankingList table.textBlockS2 tr > td:nth-child(4){ text-align: center; }   /* Yours: header and number share the column */
 .rankingList h3{ margin-left: 6px; }
 
 @media (max-width: 560px){
@@ -4042,7 +4043,7 @@ img, svg, video, canvas{ max-width: 100%; }
   .rankingList tr > td:nth-child(5){ grid-column: 3; grid-row: 1; }
   .rankingList tr > td:nth-child(3){ grid-column: 2; grid-row: 2; }
   .rankingList tr > td:nth-child(4){ grid-column: 3; grid-row: 2; justify-self: end; width: 56px; }
-  .rankingList table.textBlockS2 tr{ grid-template-columns: 22px 1fr auto auto; }
+  .rankingList table.textBlockS2 tr{ grid-template-columns: 22px 1fr 76px 58px; }
   .rankingList table.textBlockS2 tr > td{ grid-column: auto; grid-row: auto; width: auto; }
 }
 
