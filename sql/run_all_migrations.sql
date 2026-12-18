@@ -1,5 +1,5 @@
 -- PENDING database changes: everything not yet in sql/ultragamestat-17-12-2026.sql (the live database of Dec 17, 2026). Safe to run more than once.
--- Contents: lore_stats, rank_lists, vids_category (only the table granklistseen is new; the rest is already in the dump).
+-- Contents: lore_stats, rank_lists, vids_category, golra_start_area (only the table granklistseen is new; the rest is already in the dump).
 
 -- ============ lore_stats ============
 -- Codex lore stats (Admin > Lore): how many times each lore entry was researched (1 energy each). Counting starts when this is run.
@@ -76,3 +76,111 @@ CREATE TABLE IF NOT EXISTS `granklistseen` (
 -- ============ vids_category ============
 -- The category 12 is called Vids (short for Vids: TV and Movies), like in the Rankings tabs and the plaza. Safe to run more than once.
 UPDATE `surveycat` SET `Title` = 'Vids' WHERE `surveyCat_ID` = 12;
+
+-- ============ golra_start_area ============
+-- Golra digging: a real starting area. The map of world 1 is a 7x7 grid with the base in the middle: the 3x3 around the base is clear from the
+-- start, the rest is fog (surface only) until players scan next to it. Spaces that already exist are kept. Safe to run more than once.
+INSERT INTO `galaxymap` (`galaxyworld_ID`, `Active`, `PosX`, `PosY`, `tierLevel`, `galaxyStruct_ID`, `galaxyLoot_ID`, `SpiritManager_ID`, `blockMaterial_ID`, `digsLeft`, `scanned`)
+SELECT 1, b'1', t.x, t.y, 1, 0, 0, 0, t.m, t.d, 0 FROM (
+SELECT -3 AS x, 3 AS y, 6 AS m, 0 AS d
+UNION ALL SELECT -2, 3, 6, 0
+UNION ALL SELECT -1, 3, 1, 0
+UNION ALL SELECT 0, 3, 1, 0
+UNION ALL SELECT 1, 3, 1, 0
+UNION ALL SELECT 2, 3, 5, 0
+UNION ALL SELECT 3, 3, 5, 0
+UNION ALL SELECT -3, 2, 6, 0
+UNION ALL SELECT -2, 2, 1, 0
+UNION ALL SELECT -1, 2, 2, 5
+UNION ALL SELECT 0, 2, 2, 5
+UNION ALL SELECT 1, 2, 3, 5
+UNION ALL SELECT 2, 2, 1, 0
+UNION ALL SELECT 3, 2, 5, 0
+UNION ALL SELECT -3, 1, 1, 0
+UNION ALL SELECT -2, 1, 2, 5
+UNION ALL SELECT -1, 1, 2, 5
+UNION ALL SELECT 0, 1, 3, 5
+UNION ALL SELECT 1, 1, 3, 5
+UNION ALL SELECT 2, 1, 2, 5
+UNION ALL SELECT 3, 1, 1, 0
+UNION ALL SELECT -3, 0, 1, 0
+UNION ALL SELECT -2, 0, 2, 5
+UNION ALL SELECT -1, 0, 3, 5
+UNION ALL SELECT 2, 0, 2, 5
+UNION ALL SELECT 3, 0, 3, 5
+UNION ALL SELECT -3, -1, 1, 0
+UNION ALL SELECT -2, -1, 2, 5
+UNION ALL SELECT -1, -1, 2, 5
+UNION ALL SELECT 1, -1, 3, 5
+UNION ALL SELECT 2, -1, 3, 5
+UNION ALL SELECT 3, -1, 1, 0
+UNION ALL SELECT -3, -2, 6, 0
+UNION ALL SELECT -2, -2, 2, 5
+UNION ALL SELECT -1, -2, 3, 5
+UNION ALL SELECT 0, -2, 3, 5
+UNION ALL SELECT 1, -2, 2, 5
+UNION ALL SELECT 2, -2, 2, 5
+UNION ALL SELECT 3, -2, 4, 0
+UNION ALL SELECT -3, -3, 6, 0
+UNION ALL SELECT -2, -3, 6, 0
+UNION ALL SELECT -1, -3, 1, 0
+UNION ALL SELECT 0, -3, 4, 0
+UNION ALL SELECT 1, -3, 4, 0
+UNION ALL SELECT 2, -3, 1, 0
+UNION ALL SELECT 3, -3, 1, 0
+) t
+WHERE EXISTS (SELECT 1 FROM `galaxymap` b WHERE b.`galaxyworld_ID` = 1 AND b.`PosX` = 0 AND b.`PosY` = 0 AND b.`galaxyStruct_ID` > 0)
+  AND NOT EXISTS (SELECT 1 FROM `galaxymap` g WHERE g.`galaxyworld_ID` = 1 AND g.`PosX` = t.x AND g.`PosY` = t.y);
+UPDATE `galaxymap` SET `scanned` = 1 WHERE `galaxyworld_ID` = 1 AND `PosX` BETWEEN -1 AND 1 AND `PosY` BETWEEN -1 AND 1 AND `scanned` = 0;
+-- spaces outside the 3x3 that were uncovered by the start area of an earlier version (nobody scanned them) go back under the fog
+UPDATE `galaxymap` SET `scanned` = 0 WHERE `galaxyworld_ID` = 1 AND `SpiritManager_ID` = 0 AND `galaxyStruct_ID` = 0 AND (`PosX` NOT BETWEEN -1 AND 1 OR `PosY` NOT BETWEEN -1 AND 1);
+
+-- ===== probe_upgrades.sql =====
+-- Probe upgrades: a Probe skill (XP = scanned spaces, levels like the player level, 1 upgrade point per level from level 2),
+-- the progress of every direction and the bought upgrades. Safe to run more than once.
+INSERT INTO `galaxyskill` (`galaxyskillParent_ID`, `Active`, `Name`, `Abrv`, `tierLevel`)
+SELECT 1, b'1', 'Probe', '', 1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `galaxyskill` WHERE `Name` = 'Probe');
+
+-- spaces scanned and launches per direction (1 left, 2 up, 3 right, 4 up-left, 5 up-right)
+CREATE TABLE IF NOT EXISTS `gprobeprogress` (
+  `spiritmanager_ID` int(11) NOT NULL,
+  `direction` tinyint(4) NOT NULL,
+  `launches` int(11) NOT NULL DEFAULT 0,
+  `scanned` int(11) NOT NULL DEFAULT 0,
+  PRIMARY KEY (`spiritmanager_ID`, `direction`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- bought upgrades: recharge, range, master1 .. master5 (one master per direction)
+CREATE TABLE IF NOT EXISTS `gprobeupgrade` (
+  `spiritmanager_ID` int(11) NOT NULL,
+  `upgrade` varchar(16) NOT NULL,
+  `level` tinyint(4) NOT NULL DEFAULT 0,
+  PRIMARY KEY (`spiritmanager_ID`, `upgrade`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- ===== golra_scouting.sql =====
+-- Golra Scouting: a second map job. World 2 is NOT written in advance: only the 3x3 start around the base exists, every scan next to an
+-- uncovered space creates a new random space (material like its neighbours or a weighted random one, see module/mining.php). The map is
+-- shared by all players. Safe to run more than once.
+INSERT INTO `galaxyjob` (`galaxyworld_ID`, `Parent_ID`, `Active`, `Name`, `Abrv`, `tierLevel`, `descr`, `bonus`)
+SELECT 2, 1, b'1', 'Golra Scouting', 'GS', 1, 'MinePeon needs scouts in the unmapped part of Golra: every space you scan is new ground, and nobody knows what is under it.', ''
+FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM `galaxyjob` WHERE `Name` = 'Golra Scouting');
+
+-- the base (same Battle Station as the digging map) and the 3x3 around it, all scanned
+INSERT INTO `galaxymap` (`galaxyworld_ID`, `Active`, `PosX`, `PosY`, `tierLevel`, `galaxyStruct_ID`, `galaxyLoot_ID`, `SpiritManager_ID`, `blockMaterial_ID`, `digsLeft`, `scanned`)
+SELECT 2, b'1', t.x, t.y, 1, t.s, 0, 0, t.m, t.d, 1 FROM (
+SELECT -1 AS x, 1 AS y, 1 AS m, 0 AS d, 0 AS s
+UNION ALL SELECT 0, 1, 2, 5, 0
+UNION ALL SELECT 1, 1, 3, 5, 0
+UNION ALL SELECT -1, 0, 3, 5, 0
+UNION ALL SELECT 0, 0, 0, 0, 1
+UNION ALL SELECT 1, 0, 2, 5, 0
+UNION ALL SELECT -1, -1, 2, 5, 0
+UNION ALL SELECT 0, -1, 1, 0, 0
+UNION ALL SELECT 1, -1, 3, 5, 0
+) t
+WHERE NOT EXISTS (SELECT 1 FROM `galaxymap` g WHERE g.`galaxyworld_ID` = 2 AND g.`PosX` = t.x AND g.`PosY` = t.y);
+
+-- ===== golra_digging_name.sql =====
+-- The digging job is called Golra Digging (it was Golra BureCraft). Safe to run more than once.
+UPDATE `galaxyjob` SET `Name` = 'Golra Digging', `Abrv` = 'GD' WHERE `Name` = 'Golra BureCraft';
