@@ -1,4 +1,4 @@
-﻿<?php 
+<?php 
   $httpHost = $_SERVER['HTTP_HOST'] ?? $_SERVER['SERVER_NAME'];
 
   if ($httpHost == "localhost"){

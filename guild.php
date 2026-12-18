@@ -1,4 +1,4 @@
-﻿<?php
+<?php
   function guildAvatar($cardId){
     $id = (int)$cardId;
     return $id > 0
