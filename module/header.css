@@ -2756,6 +2756,7 @@ body.lootDrawerOpen.subCompact #lootDrawerToggle{ top: 4px; }
 .cMain{ align-items: baseline; display: flex; flex: 1 1 0; gap: 8px; min-width: 0; }
 .cMain b{ color: #fff; flex: none; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cSub{ color: #9bb; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cMain > .cSub:only-child{ overflow: visible; text-overflow: clip; white-space: normal; } /* empty-state messages wrap instead of being cut */
 .cBar{ flex: none; width: 130px; }
 .cBar .statBar{ box-sizing: border-box; font-size: 12px; line-height: 1.4; min-width: 26px; }
 .cAct{ flex: none; margin: 0; min-width: 30px; text-align: right; }

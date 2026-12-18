@@ -443,6 +443,7 @@
               </div>';
         }
       }
+      if ($rowCount == 0) { echo '<div class="cRow"><span class="cMain"><span class="cSub">No support yet. Guild members have not backed any survey category.</span></span></div>'; }
 
     echo '</div></div><br>';
 
@@ -520,6 +521,7 @@
               </div>';
         }
       }
+      if ($rowCount == 0) { echo '<div class="cRow"><span class="cMain"><span class="cSub">No support yet. Guild members have not backed any choice.</span></span></div>'; }
 
     echo '</div></div>';
 
