@@ -173,7 +173,7 @@ function triviaResultWindow() {
   $sub = $res['won'] ? 'You answered every step!' : ($res['lastCorrect'] ? 'No more questions' : 'The answer was '.$res['lastTrue']);
   return upgradeResultWindow('ctnTriviaResult', $res['won'] ? 'Top of the ladder!' : 'Run over', 'Trivia Master', $sub, '',
                              TRIVIA_STEPS, 0, (int)$res['score'], 'tier', 'Step '.min((int)$res['score'] + ($res['won'] ? 0 : 1), TRIVIA_STEPS).' of '.TRIVIA_STEPS, $stats,
-                             '<a href="javascript:;" class="button1 small btCloseResult">Continue</a>');
+                             '<a href="javascript:;" class="button1 small btCloseResult">Continue</a>', false);
 }
 
 // The play area on the activity page (module of rankings.php?surveyAct=...)

@@ -245,7 +245,7 @@ function rankListHandle($connect) {
       if ($featured) { $stats[] = ['Featured survey', '&times;2']; }
       if ($size >= 10) { $stats[] = ['Top 10 bonus', '+10%']; }
       $out['result'] = upgradeResultWindow('rlResult', 'List complete', 'Top '.$size, $list['surveyTitle'], '', 0, 0, 0, 'tier', '+'.$exp.' Ranking Exp', $stats,
-                                           '<a href="javascript:;" class="button1 small" id="rlResultOk">Confirm</a>');
+                                           '<a href="javascript:;" class="button1 small" id="rlResultOk">Confirm</a>', false);
       echo json_encode($out); exit;
     }
     $out['list'] = rankListState($connect, rankListGet($connect, $listId));
@@ -271,7 +271,7 @@ function rankListHandle($connect) {
     $out['price'] = $price; $out['credits'] = $creditsNow;
     $out['result'] = upgradeResultWindow('rlSellResult', 'List sold', 'Top '.(int)$list['size'], $list['surveyTitle'], '', 0, 0, 0, 'tier', '+'.number_format($price).' credits',
                        [['Score', (int)$list['score'].' / 5'], ['Credits', number_format($creditsNow - $price).' <span class="urArrow sm">&rarr;</span> '.number_format($creditsNow)]],
-                       '<a href="javascript:;" class="button1 small" id="rlSellOk">Confirm</a>');
+                       '<a href="javascript:;" class="button1 small" id="rlSellOk">Confirm</a>', false);
     echo json_encode($out); exit;
   }
 

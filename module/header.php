@@ -1588,7 +1588,7 @@ document.addEventListener('DOMContentLoaded', function() {
                                $mainCard > 0 ? 'DATA/CARD/'.$mainCard.'_tn.jpg' : '', 0, 0, 0, 'tier',
                                'LV '.(int)$levelSeen.' <span class="urArrow">&rarr;</span> LV '.(int)$playerLv['level'],
                                [['Total XP', number_format((int)$nbExp)], ['Next level', (int)$playerLv['need'].' XP']],
-                               '<a href="javascript:;" class="button1 small btCloseLevelUp">Continue</a>');
+                               '<a href="javascript:;" class="button1 small btCloseLevelUp">Continue</a>', false);
       echo '<script>
               (function(){
                 var win = document.getElementById("ctnLevelUp");

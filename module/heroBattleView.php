@@ -96,7 +96,7 @@
         echo upgradeResultWindow('ctnBattleXp', $resultInfo[0], $_SESSION["PlayerName"] ?? '', 'Battle rewards',
                                  $mainCard > 0 ? 'DATA/CARD/'.$mainCard.'_tn.jpg' : '', 0, 0, 0, 'tier', $xpHtml,
                                  [['Total XP', number_format($battleXp['before'] + $battleXp['gain'])]],
-                                 '<a href="javascript:;" class="button1 small btCloseBattleXp">Continue</a>');
+                                 '<a href="javascript:;" class="button1 small btCloseBattleXp">Continue</a>', false);
 ?>
   <script>
     (function(){

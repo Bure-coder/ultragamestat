@@ -89,7 +89,7 @@ function playerNoticeHandle($connect) {
         // result window: the shard count before and after
         $popup = upgradeResultWindow('ctnShardClaim', 'Shard claimed', $got['name'], $got['sub'], $got['img'], 0, 0, 0, 'tier',
                                      (int)$got['before'].' <span class="urArrow">&rarr;</span> '.(int)$got['after'].' shard'.((int)$got['after'] > 1 ? 's' : ''),
-                                     [], '<a href="javascript:;" class="button1 small btCloseShard">Continue</a>');
+                                     [], '<a href="javascript:;" class="button1 small btCloseShard">Continue</a>', false);
       }
     }
   }elseif ( $_POST["noticeAction"] === 'readAll' ){

@@ -103,7 +103,7 @@
     $questReward = $_SESSION["questReward"];
     unset($_SESSION["questReward"]);
     echo upgradeResultWindow('ctnFxdQuest', 'Survey Quest complete', $questReward['title'], 'Data handed in. Your reward:', '', 0, 0, 0, 'tier', 'Reward', $questReward['lines'],
-                             '<a href="javascript:;" class="button1 small btCloseResult">Continue</a>');
+                             '<a href="javascript:;" class="button1 small btCloseResult">Continue</a>', false);
   }
 
   // NPC star upgrade result (set by the upgrade handler, shown once)
@@ -114,7 +114,7 @@
     echo upgradeResultWindow('ctnFxdStar', 'Star rank upgraded', $starResult['name'], 'Stats are unchanged for now', 'DATA/NPC/'.(int)$starResult['npcId'].'_mid.png',
                              NPC_STAR_MAX, $starResult['before'], $starResult['after'], 'star', $StarLvlArray[$starResult['before']] != '' ? $StarLvlArray[$starResult['before']].' <span class="urArrow">&rarr;</span> '.$StarLvlArray[$starResult['after']] : 'New '.$StarLvlArray[$starResult['after']],
                              [['Shards spent', '&minus;'.(int)$starResult['shards']]],
-                             '<a href="javascript:;" class="button1 small btCloseResult">Continue</a>');
+                             '<a href="javascript:;" class="button1 small btCloseResult">Continue</a>', false);
   }
 
   
