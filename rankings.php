@@ -356,9 +356,10 @@
 
           echo $rowA['choiceTitle'];
 
-          if (!empty($rowA['externalImg'])) {
-            $imagePath = $rowA['externalImg'];
-            echo ' <span class="smallIcon" tabindex="0" title="Picture"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="10" cy="10" r="6" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15 15l6 6" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg><img src="'.htmlspecialchars($rowA['externalImg'], ENT_QUOTES).'" alt=""></span>';
+          $extImg = trim((string)$rowA['externalImg']);
+          if ($extImg !== '' && strtolower($extImg) !== 'null') { // no picture saved: no magnifier
+            $imagePath = $extImg;
+            echo ' <span class="smallIcon" tabindex="0" title="Picture"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="10" cy="10" r="6" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15 15l6 6" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg><img src="'.htmlspecialchars($extImg, ENT_QUOTES).'" alt=""></span>';
           }
 
           if (!empty($rowA['youtubeId']) && preg_match('/^[A-Za-z0-9_-]{6,20}$/', $rowA['youtubeId'])) {
