@@ -635,8 +635,7 @@ if ( isset($_POST["sentSupportJob"]) ){
 
     while($row = mysqli_fetch_array($resultActList)){
       if (isset($row['complete']) == 0 || $row['complete'] == 0) {
-        echo '<div class="taskRow">
-            <span class="taskRank">'.$rowCount.'</span>
+        echo '<div class="taskRow taskRowAct">
             <div class="taskInfo">
               <span class="taskTitle">'.htmlspecialchars($row['title']).'</span>
               <span class="taskDescr">'.$row['ActivityDescr'].'</span>
@@ -697,8 +696,7 @@ if ( isset($_POST["sentSupportJob"]) ){
 
       while($row = mysqli_fetch_array($resultActList2)){
 
-        echo '<div class="taskRow">
-            <span class="taskRank">'.$rowCount.'</span>
+        echo '<div class="taskRow taskRowAct">
             <div class="taskInfo">
               <span class="taskTitle">'.htmlspecialchars($row['title']).'</span>
               <span class="taskDescr">'.$row['ActivityDescr'].'</span>

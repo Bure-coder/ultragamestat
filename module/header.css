@@ -4850,3 +4850,4 @@ body select.selOpen.selOpenUp:not([multiple]):not([size]):not(.catSelect){ borde
   .guildAdmin .guildAdminRow label{ width: 62px; }
   .guildAdmin .guildSearch .button1{ min-width: 0; padding-left: 8px; padding-right: 8px; width: 96px; }
 }
+@media (max-width: 640px){ .taskRowAct .taskInfo{ flex-basis: 100%; } }   /* activities: text on its own line, the progress chip and the button under it */
