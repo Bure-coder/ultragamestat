@@ -9,7 +9,7 @@
     unset($_SESSION["lootPopup"]);
     echo '<button type="button" id="lootDrawerToggle" aria-controls="lootDrawer" aria-expanded="false" aria-label="Menu">
             <span class="icoOpen"><i></i><i></i><i></i></span><span class="icoClose">&times;</span>
-            <span class="lootBadge" id="lootBadge" hidden>0</span>
+            <span class="lootBadge" id="lootBadge" title="Something to summon or open" hidden></span>
           </button>
           <div class="container" id="lootDrawer">';
 
@@ -93,13 +93,13 @@
       }
 
       if($resultTokenSummon->num_rows > 0 && $rowTokenSummon["Qty"] >= $sumCost){
-        echo '<div><a href="javascript:;" class="btSummon" rel="'.(int)$sumType['galaxySummonType_ID'].'">Summon</a></div>';
+        echo '<div><a href="javascript:;" class="button1 small btGo btSummon" rel="'.(int)$sumType['galaxySummonType_ID'].'">Summon</a></div>';
       }else{
-        echo '<div><a href="javascript:;" title="Out of tokens" class="disabled">Summon</a></div>';
+        echo '<div><a href="javascript:;" title="Out of tokens" class="button1 small disabled">Summon</a></div>';
       }
 
       echo '<div class="ctnRarityChance">
-              <a href="javascript:;">%</a>
+              <a href="javascript:;" class="button1 small btPct" title="Odds">%</a>
 
               <div class="listRarityChance">';
                 foreach (summonOdds($connect, $sumType) as $rarity => $weight) {
@@ -152,7 +152,7 @@
       $readyBoxes = (int)mysqli_fetch_assoc($resultReady)['n'];
     }
     if ( $readyBoxes > 1 ){
-      echo '<div class="boxListItem lootClaimAll"><div><a href="javascript:;" class="btClaimAll">Claim all ('.$readyBoxes.')</a></div></div>';
+      echo '<div class="boxListItem lootClaimAll"><div><a href="javascript:;" class="button1 small btGo btClaimAll">Claim all ('.$readyBoxes.')</a></div></div>';
     }
 
     if ( $resultCardLootBox = mysqli_query($connect, $getCardLootBox) ){
@@ -187,7 +187,7 @@
         }
 
         if($itemQty > 0 && $itemCatId == 1){
-          echo '<div class="lootBoxOpen"><a href="javascript:;" class="btOpenBox" rel="'.$itemId.'">Open Box</a></div>';
+          echo '<div class="lootBoxOpen"><a href="javascript:;" class="button1 small btGo btOpenBox" rel="'.$itemId.'">Open Box</a></div>';
         }
 
         echo '</div><div class="lootBoxActions">';
@@ -203,10 +203,10 @@
               $timeTxt .= $v.$unit.' ';
             }
           }
-          echo '<div><a href="javascript:;" class="disabled" rel="'.$itemId.'">Claim Free Box</a></div>';
+          echo '<div><a href="javascript:;" class="button1 small disabled" rel="'.$itemId.'">Claim Free Box</a></div>';
           echo '<span class="lootCountdown" data-rem="'.$rem.'">'.trim($timeTxt).'</span>';
         }else{
-          echo '<div><a href="javascript:;" class="btAddBox" rel="'.$itemId.'">Claim Free Box</a></div>';
+          echo '<div><a href="javascript:;" class="button1 small btGo btAddBox" rel="'.$itemId.'">Claim Free Box</a></div>';
         }
 
         echo '</div></div>';
@@ -221,7 +221,7 @@
 <!-- /Loot boxes ------------------ -->
 
 <script>
-  // Free-box countdowns (next to the Claim button) + "ready to claim" badge on the drawer button
+  // Free-box countdowns (next to the Claim button) + green dot on the drawer button when something is ready
   (function(){
     var badge = document.getElementById("lootBadge");
     var UNITS = [["d", 86400], ["h", 3600], ["m", 60], ["s", 1]];
@@ -243,9 +243,8 @@
 
     function updateBadge(){
       if (!badge) return;
-      var n = document.querySelectorAll("#lootDrawer .btAddBox").length;
-      badge.textContent = n;
-      badge.hidden = (n === 0);
+      // green dot: a free box to claim, a box to open or a summon is available
+      badge.hidden = !document.querySelector("#lootDrawer .btAddBox, #lootDrawer .btOpenBox, #lootDrawer .btSummon, #lootDrawer .btClaimAll");
     }
 
     function tick(){
@@ -254,7 +253,7 @@
         if (s <= 0){
           // timer done: the greyed-out button becomes a live Claim button, countdown goes away
           var link = t.el.parentNode.querySelector("a.disabled");
-          if (link){ link.className = "btAddBox"; }
+          if (link){ link.className = "button1 small btGo btAddBox"; }
           t.el.parentNode.removeChild(t.el);
           return false;
         }

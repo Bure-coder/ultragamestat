@@ -932,6 +932,17 @@ function questChapterLive($connect, $managerId) {
   return 0;
 }
 
+// Is there an unfinished story chapter to play (the main chapter of the player's step, or an open Survey Quest chapter)? Same rule as story.php ($hasLive): used for the dot on the Story button.
+function storyHasLiveChapter($connect, $managerId, $progress) {
+  if ((int)$managerId <= 0) { return false; }
+  if (questChapterLive($connect, $managerId) > 0) { return true; }
+  $questCatIds = array_map(function($c){ return (int)$c['cat']; }, questChapterList($connect));
+  $notQuest = $questCatIds ? " AND galaxystoryCat_ID NOT IN (".implode(',', $questCatIds).")" : "";
+  $r = mysqli_query($connect, "SELECT MAX(galaxystoryCat_ID) AS catId FROM galaxystory WHERE Active = 1 AND Tier = ".(int)$progress.$notQuest);
+  $row = $r ? mysqli_fetch_assoc($r) : null;
+  return !empty($row['catId']);
+}
+
 // Star Date (Standard Space Calendar): 25 hours of 60 minutes per day, 30 days per month, 12 months per year, 1000 years per millennium.
 // spiritmanager.starDate = minutes since Star Date 00-0-01-01 00:00 (sql/clock_chapter.sql). New players start at STAR_START.
 const STAR_DAY_MINUTES = 1500;

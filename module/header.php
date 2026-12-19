@@ -1657,12 +1657,12 @@ document.addEventListener('DOMContentLoaded', function() {
   // the Guild link: for guild members, and for the players that reached the story chapter where guilds open (and admins)
   $hasGuild = ((isset($resultGuildCheck) && $resultGuildCheck->num_rows > 0) || isAdmin() || (int)$storyProgress >= GUILD_STORY_PROGRESS || (($managerId ?? 0) > 0 && surveyQuestDone($connect, $managerId)));
   $menuLinks = mainMenuLinks($storyProgress, $codexOpen, $hasGuild, $liveSetting, isSuperAdmin(), isAdmin(), isAdmin(), $stationAreas);
-  // extra classes of some links: the Story link blinks until the story is started, Rankings while the player has tokens
+  // extra classes of some links: the Story link blinks while a chapter is unfinished (or the story is not started), Rankings while the player has tokens
   // A page that is still locked sends the player back Home (the menu only lists what is open)
   if (($managerId ?? 0) > 0 && pageLocked($currentPage == 'galaxymap' ? 'map' : $currentPage, $menuLinks) && !headers_sent()) {
     header('Location: '.(($liveSetting == 0) ? 'indexLive.php' : 'index.php')); exit;
   }
-  $menuExtra = ['story' => ($storyProgress == 0) ? 'notif' : '', 'rankings' => ($nbToken > 0) ? 'notif' : ' ttt', 'guild' => (($managerId ?? 0) > 0 && rankListUnseenCount($connect, $managerId) > 0) ? 'notif' : ''];
+  $menuExtra = ['story' => (($storyProgress == 0) || storyHasLiveChapter($connect, (int)($managerId ?? 0), (int)$storyProgress)) ? 'notif' : '', 'rankings' => ($nbToken > 0) ? 'notif' : ' ttt', 'guild' => (($managerId ?? 0) > 0 && rankListUnseenCount($connect, $managerId) > 0) ? 'notif' : ''];
 ?>
 <!-- Menu ------------- -->
 <div class="mainMenu">

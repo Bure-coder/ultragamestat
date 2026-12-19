@@ -524,25 +524,7 @@ a{ color:#000; text-decoration:none; }
   margin-bottom: 10px;
 }
 
-.boxListItem a{
-	background: #000;
-	border: 1px solid #cccccc;
-	color: #45e945;
-	display: block;
-	padding: 5px 8px;
-  text-align: center;
-	transition: all 0.3s;
-}
-
-.boxListItem a:hover{
-	border: 1px solid #45e945;
-}
-
-.boxListItem a.disabled{
-	background: #1e1e1e;
-	border: 1px solid #000;
-	color: #555855;
-}
+/* the links of the box list are .button1 buttons (see .btGo for the green ones) */
 
 .boxListItem .btAttack{ font-weight: bold;}
 
@@ -1399,14 +1381,15 @@ a{ color:#000; text-decoration:none; }
 #lootDrawerToggle .icoOpen { display: flex; flex-direction: column; gap: 4px; align-items: center; }
 #lootDrawerToggle .icoOpen i { display: block; width: 20px; height: 3px; border-radius: 2px; background: currentColor; }
 #lootDrawerToggle .icoClose { display: none; font-size: 30px; line-height: 1; }
-#lootDrawerToggle .lootBadge { position: absolute; top: -4px; right: -7px; min-width: 18px; height: 18px; box-sizing: border-box; padding: 0 4px; border-radius: 9px; background: #2dff4d; color: #04210a; font: bold 12px/18px Arial, sans-serif; text-align: center; box-shadow: 0 0 0 2px #333, 0 0 6px 1px #2dff4d; }
+#lootDrawerToggle .lootBadge { position: absolute; top: -2px; right: -2px; width: 10px; height: 10px; box-sizing: border-box; border-radius: 50%; background: #2dff4d; box-shadow: 0 0 0 2px #222, 0 0 8px 2px #2dff4d; animation: lootDotPulse 1.6s ease-out infinite; }
+@keyframes lootDotPulse{ 0%, 100%{ box-shadow: 0 0 0 2px #222, 0 0 5px 1px #2dff4d; } 50%{ box-shadow: 0 0 0 2px #222, 0 0 10px 3px #2dff4d; } }
 #lootDrawerToggle .lootBadge[hidden] { display: none; }
 body.lootDrawerOpen #lootDrawerToggle .icoOpen { display: none; }
 body.lootDrawerOpen #lootDrawerToggle .icoClose { display: inline; }
 #lootDrawer { position: fixed; top: 0; left: 0; z-index: 900; width: 400px; max-width: 85vw; height: 100%; overflow-y: auto; box-sizing: border-box; padding: 15px 15px 15px 20px; margin: 0; background: #262626; color: #CCC; border-right: 1px solid #555; box-shadow: 2px 0 10px rgba(0,0,0,.6); transform: translateX(-100%); transition: transform .3s ease; }
 #lootDrawer h2 { margin: 12px 0 10px; padding-left: 0; }
 #lootDrawer h2:not(:first-of-type) { margin-top: 30px; }
-#lootDrawer .boxListItem { flex-wrap: wrap; gap: 8px 14px; padding-bottom: 10px; border-bottom: 1px solid #3a3a3a; }
+#lootDrawer .boxListItem { flex-wrap: wrap; gap: 8px 10px; padding-bottom: 10px; border-bottom: 1px solid #3a3a3a; }
 #lootDrawer .boxListItem a { white-space: nowrap; }
 /* Loot box row: name + qty (+ Open Box on the right) on top; Claim Free Box button with its countdown beside it below */
 #lootDrawer .lootItem { flex-direction: column; align-items: stretch; gap: 8px; }
@@ -4874,3 +4857,10 @@ body select.selOpen.selOpenUp:not([multiple]):not([size]):not(.catSelect){ borde
 .arenaRec b{ font-size: 12px; }
 .arenaRec .won{ color: #2dff4d; }
 .arenaRec .lost{ color: #ff5a5a; }
+
+/* Green action button: claim, open, summon (a .button1 with a glowing green colour) */
+.button1.btGo{ background: linear-gradient(180deg, rgba(45,255,77,.22), rgba(45,255,77,.06)), #0b1417; border-color: rgba(45,255,77,.7); box-shadow: 0 0 10px rgba(45,255,77,.35), inset 0 0 8px rgba(45,255,77,.15); color: #2dff4d; text-shadow: 0 0 6px rgba(45,255,77,.55); }
+.button1.btGo:hover, .button1.btGo:active{ background: linear-gradient(180deg, rgba(45,255,77,.4), rgba(45,255,77,.16)), #0b1417; border-color: #2dff4d; box-shadow: 0 0 16px rgba(45,255,77,.6), inset 0 0 10px rgba(45,255,77,.25); color: #fff; }
+#lootDrawer .boxListItem a{ white-space: nowrap; }
+.button1.btPct{ min-width: 0; padding: 0 12px; }
+#lootDrawer .button1.small{ min-width: 0; }
