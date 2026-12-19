@@ -14,9 +14,13 @@
     return '<div class="cardItem cardAvatar cardAvatarDefault '.$extraClass.'" '.$attrs.'></div>';
   }
 
+  // Name + the opening card of the player (Life, Power: they are what the first turns are fought with) + win/loss record
   function arenaPlayerInfo($row) {
+    $card = ((int)($row['cardLife'] ?? 0) > 0 || (int)($row['cardPower'] ?? 0) > 0)
+          ? '<span class="arenaCardStats"><span class="statHp" title="Life of the opening card">'.arenaIcon('hp').' '.(int)$row['cardLife'].'</span>
+             <span class="statPow" title="Power of the opening card">'.arenaIcon('power').' '.(int)$row['cardPower'].'</span></span>' : '';
     return '<div class="taskInfo"><span class="taskTitle">'.htmlspecialchars($row['ManagerName']).'</span>
-              <span class="taskDescr">Power: '.(int)$row['ShardCount'].'</span></div>';
+              <span class="taskDescr arenaMeta">'.$card.'<span class="arenaRec" title="Wins and losses in BattleCard"><b class="won">'.(int)($row['wins'] ?? 0).'W</b> <b class="lost">'.(int)($row['losses'] ?? 0).'L</b></span></span></div>';
   }
 
   // Stat icons (inline SVG, colored with currentColor): used by the hero picker and the battle log

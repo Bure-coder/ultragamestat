@@ -4866,3 +4866,11 @@ body select.selOpen.selOpenUp:not([multiple]):not([size]):not(.catSelect){ borde
   .arenaList .arenaHist > :nth-child(4){ align-self: center; grid-area: mine; }
   .arenaList .arenaHist > :nth-child(5){ align-self: start; grid-area: res; justify-self: start; }
 }
+
+/* BattleCard opponent rows: opening card Life / Power and win-loss record */
+.arenaMeta{ align-items: center; display: inline-flex; gap: 4px 12px; }
+.arenaCardStats{ display: inline-flex; gap: 10px; }
+.arenaCardStats .statIcon{ height: 13px; vertical-align: -2px; width: 13px; }
+.arenaRec b{ font-size: 12px; }
+.arenaRec .won{ color: #2dff4d; }
+.arenaRec .lost{ color: #ff5a5a; }

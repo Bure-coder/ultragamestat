@@ -14,13 +14,19 @@
   $heroStory = isAdmin() || (int)$storyProgress >= HERO_BATTLE_STORY_PROGRESS || surveyQuestDone($connect, $managerId);   // opens after Survey Quest Tier 1
   $heroOpen = $heroStory && heroCount($connect, $managerId) >= HERO_BATTLE_MIN_HEROES;   // and needs 3 heroes (My Characters)
   $battleMode = (isset($_GET['mode']) && $_GET['mode'] == 'hero' && $heroOpen) ? 'hero' : 'card';
-  $power = '(SELECT SUM(Qty) FROM gshardjctmanager sjm WHERE sm.spiritmanager_ID = sjm.spiritmanager_ID)';
+  // Opponent info: the opening card (their avatar card: Life = Cost, Power = Dmg) and the BattleCard record
+  $oppCols = "oc.Cost AS cardLife, oc.Dmg AS cardPower,
+              (SELECT COUNT(*) FROM galaxycardbattle w WHERE w.active = 1 AND w.battleStatus = 3 AND w.winningManager_ID = sm.SpiritManager_ID) AS wins,
+              (SELECT COUNT(*) FROM galaxycardbattle l WHERE l.active = 1 AND l.battleStatus = 3 AND l.winningManager_ID NOT IN (0, sm.SpiritManager_ID)
+                  AND (l.challenger_ID = sm.SpiritManager_ID OR l.spiritmanager_ID = sm.SpiritManager_ID)) AS losses";
+  $oppJoin = "LEFT JOIN galaxycard oc ON oc.galaxycard_ID = sm.galaxycard_ID";
 
   /* Open battles: status 1 = choose a card, status 2 = ready to fight */
   $openBattles = arenaRows($connect, "SELECT gcb.galaxycardbattle_ID, gcb.battleStatus, gcb.spiritmanager_ID, gcb.galaxycard_ID AS myCardId, gcb.DateCreated,
-                                             sm.ManagerName, sm.galaxycard_ID, $power AS ShardCount
+                                             sm.ManagerName, sm.galaxycard_ID, $oppCols
                                       FROM galaxycardbattle gcb
                                       INNER JOIN spiritmanager sm ON sm.SpiritManager_ID = gcb.spiritmanager_ID
+                                      $oppJoin
                                       WHERE gcb.active = 1 AND gcb.battleStatus IN (1,2) AND gcb.challenger_ID = $managerId
                                       ORDER BY gcb.DateCreated");
 
@@ -107,8 +113,9 @@
 
 <?php } else {
   /* Select opponent: 3 random players with an avatar card */
-  $opponents = arenaRows($connect, "SELECT sm.spiritmanager_ID, sm.ManagerName, sm.galaxycard_ID, $power AS ShardCount
+  $opponents = arenaRows($connect, "SELECT sm.spiritmanager_ID, sm.ManagerName, sm.galaxycard_ID, $oppCols
                                     FROM spiritmanager sm
+                                    $oppJoin
                                     WHERE sm.active = 1 AND sm.SpiritManager_ID != $managerId AND sm.galaxycard_ID != 0
                                     ORDER BY RAND()
                                     LIMIT 3");
@@ -142,7 +149,7 @@
 
   /* BattleCard history: the last 10 finished battles */
   $history = arenaRows($connect, "SELECT gcb.galaxycard_ID AS myCardId, gcb.winningManager_ID, gcb.DateEdit,
-                                         sm.ManagerName, sm.galaxycard_ID, $power AS ShardCount
+                                         sm.ManagerName, sm.galaxycard_ID
                                   FROM galaxycardbattle gcb
                                   INNER JOIN spiritmanager sm ON sm.SpiritManager_ID = gcb.spiritmanager_ID
                                   WHERE gcb.active = 1 AND gcb.battleStatus = 3 AND gcb.challenger_ID = $managerId
