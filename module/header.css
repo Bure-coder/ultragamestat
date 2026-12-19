@@ -4864,3 +4864,14 @@ body select.selOpen.selOpenUp:not([multiple]):not([size]):not(.catSelect){ borde
 #lootDrawer .boxListItem a{ white-space: nowrap; }
 .button1.btPct{ min-width: 0; padding: 0 12px; }
 #lootDrawer .button1.small{ min-width: 0; }
+
+/* open drawer: the X sits where the burger was (same height in the bar, glyph centred) */
+body.lootDrawerOpen #lootDrawerToggle{ top: 7.5px; }
+@media (max-width: 560px){
+  body.lootDrawerOpen #lootDrawerToggle{ top: 5.5px; }
+  #lootDrawerToggle .icoClose{ top: -1px; }
+}
+#lootDrawerToggle .icoClose{ left: .5px; position: relative; }
+
+/* Summon odds: opens under the % button, right edge on the button (it stayed inside the drawer), in the look of the list boxes */
+#lootDrawer .listRarityChance{ background: #0b1417; border: 1px solid rgba(61,245,255,.45); border-radius: 8px; box-shadow: 0 6px 16px rgba(0,0,0,.6); left: auto; margin: 6px 0 0; right: 0; top: 100%; transform: none; z-index: 5; }
