@@ -4866,9 +4866,9 @@ body select.selOpen.selOpenUp:not([multiple]):not([size]):not(.catSelect){ borde
 #lootDrawer .button1.small{ min-width: 0; }
 
 /* open drawer: the X sits where the burger was (same height in the bar, glyph centred) */
-body.lootDrawerOpen #lootDrawerToggle{ top: 7.5px; }
+body.lootDrawerOpen #lootDrawerToggle{ top: 7px; }
 @media (max-width: 560px){
-  body.lootDrawerOpen #lootDrawerToggle{ top: 5.5px; }
+  body.lootDrawerOpen #lootDrawerToggle{ top: 5px; }
   #lootDrawerToggle .icoClose{ top: -1px; }
 }
 #lootDrawerToggle .icoClose{ left: .5px; position: relative; }
