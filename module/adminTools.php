@@ -596,6 +596,27 @@ function adminLoreStatsHtml($connect) {
   return $html.'</div>';
 }
 
+// Choices of one survey for the survey editor: a list with an Edit button per choice (opens the Choices editor)
+function adminSurveyChoicesHtml($connect, $surveyId) {
+  $h = function($s) { return htmlspecialchars((string)$s, ENT_QUOTES); };
+  $rows = [];
+  $r = mysqli_query($connect, "SELECT surveyChoice_ID, Title, nbPoint, `rank` FROM surveychoice WHERE survey_ID = ".(int)$surveyId." ORDER BY `rank` = 0, `rank`, nbPoint DESC, surveyChoice_ID LIMIT 500");
+  while ($r && ($c = mysqli_fetch_assoc($r))) { $rows[] = $c; }
+  $tpl = 'minmax(0, 2.4fr) repeat(2, minmax(0, 1fr)) 14px 60px';
+  $html = '<div class="consolePanel admPanel admListPanel"><h3>Choices of this survey ('.count($rows).')</h3>
+    <div class="cList admTree" style="--cols: '.$tpl.'; --colsM: minmax(0, 1.6fr) repeat(2, minmax(0, 1fr)) 12px 52px">
+    <div class="cRow admHead"><span class="cMain">Title</span><span class="admCell v1">Points</span><span class="admCell v2">Rank</span><span></span><span></span></div>';
+  foreach ($rows as $c) {
+    $id = (int)$c['surveyChoice_ID'];
+    $t = (string)$c['Title'];
+    $html .= '<div class="cRow admTreeRow" style="--d:0"><span class="cMain"><b>'.($t !== '' ? $h(mb_strlen($t) > 60 ? mb_substr($t, 0, 60).'…' : $t) : '#'.$id).'</b><span class="admIdTag">#'.$id.'</span></span>
+      <span class="admCell v1">'.(int)$c['nbPoint'].'</span><span class="admCell v2">'.((int)$c['rank'] > 0 ? (int)$c['rank'] : '').'</span><span></span>
+      <span class="admActs"><a class="admEditLink" href="'.$h(adminBackUrl('surveychoice', ['edit' => $id, 'fv' => (int)$surveyId])).'">Edit</a></span></div>';
+  }
+  if (!$rows) { $html .= '<div class="cRow"><span class="cMain"><span class="cSub">No choices yet.</span></span></div>'; }
+  return $html.'</div></div>';
+}
+
 function adminEditorHtml($connect, $key, $cfg) {
   if (($cfg['custom'] ?? '') == 'lorestats') { return adminLoreStatsHtml($connect); }
   if (($cfg['custom'] ?? '') == 'sendres') { return adminTabsHtml($key).adminSendResourceHtml($connect); }
@@ -633,6 +654,11 @@ function adminEditorHtml($connect, $key, $cfg) {
     }
   }
 
+  // a survey being edited: its choices, each with an Edit button (the choices editor, filtered on this survey)
+  if ($key === 'survey' && isset($eid) && $eid > 0 && !empty($row)) {
+    $html .= adminSurveyChoicesHtml($connect, $eid);
+  }
+
   if (!empty($cfg['invite'])) {
     $html .= '<div class="consolePanel admPanel"><h3>Invite a new player</h3><form method="post" action="" class="adminForm"><input type="hidden" name="adminAction" value="invite"><input type="hidden" name="csrf" value="'.adminCsrf().'"><input type="hidden" name="e" value="'.$h($key).'">'.$hidden.'
       <label class="admField"><span>Player name</span><input type="text" name="inviteName" maxlength="60" placeholder="New player"></label><button type="submit" class="button1 small">Create invite link</button></form>';
@@ -649,7 +675,7 @@ function adminEditorHtml($connect, $key, $cfg) {
   if (!empty($cfg['filter'])) {
     $fspec = $cfg['fields'][$cfg['filter']] ?? null;
     if ($fspec && $fspec['type'] == 'select') {
-      $html .= '<label class="admField"><span>'.$h($fspec['label']).'</span><select name="fv"><option value="">All</option>';
+      $html .= '<label class="admField"><span>'.$h($fspec['label']).'</span><select name="fv" onchange="this.form.submit()"><option value="">All</option>';   // the list updates as soon as an option is picked
       foreach (adminOptions($connect, $fspec) as $k => $l) { $html .= '<option value="'.$h($k).'"'.((string)$k === (string)$fv ? ' selected' : '').'>'.$h($l).' ('.$h($k).')</option>'; }
       $html .= '</select></label>';
     }
