@@ -1389,7 +1389,7 @@ body.lootDrawerOpen #lootDrawerToggle .icoClose { display: inline; }
 #lootDrawer { position: fixed; top: 0; left: 0; z-index: 900; width: 400px; max-width: 85vw; height: 100%; overflow-y: auto; box-sizing: border-box; padding: 15px 15px 15px 20px; margin: 0; background: #262626; color: #CCC; border-right: 1px solid #555; box-shadow: 2px 0 10px rgba(0,0,0,.6); transform: translateX(-100%); transition: transform .3s ease; }
 #lootDrawer h2 { margin: 12px 0 10px; padding-left: 0; }
 #lootDrawer h2:not(:first-of-type) { margin-top: 30px; }
-#lootDrawer .boxListItem { flex-wrap: wrap; gap: 8px 10px; padding-bottom: 10px; border-bottom: 1px solid #3a3a3a; }
+#lootDrawer .boxListItem { background: rgba(61,245,255,.05); border: 1px solid rgba(61,245,255,.28); border-radius: 8px; box-sizing: border-box; flex-wrap: wrap; gap: 8px 6px; margin: 0 0 8px; padding: 10px; }
 #lootDrawer .boxListItem a { white-space: nowrap; }
 /* Loot box row: name + qty (+ Open Box on the right) on top; Claim Free Box button with its countdown beside it below */
 #lootDrawer .lootItem { flex-direction: column; align-items: stretch; gap: 8px; }
@@ -3320,7 +3320,7 @@ details[open] > summary.ptRow::before{ transform: rotate(90deg); }
 .notText{ grid-column: 2 / span 2; line-height: 1.35; }
 .notAgo{ align-self: end; color: #6a86a6; font-size: 11px; grid-column: 2; }
 .notEmpty{ color: #6a86a6; font-size: 13px; padding: 16px 14px; }
-#lootDrawer .lootClaimAll{ margin-bottom: 4px; }
+
 .ctnCardDetail.boxAlert .boxAlertList{ list-style: none; margin: 12px 0 0; padding: 0; text-align: left; }
 .ctnCardDetail.boxAlert .boxAlertList li{ border-top: 1px solid rgba(255,255,255,.12); padding: 8px 4px; }
 .notClaim{ background: rgba(45,255,77,.15); border-radius: 6px; box-shadow: inset 0 0 0 1px rgba(45,255,77,.5); color: #2dff4d; font-size: 10px; grid-column: 3; justify-self: end; margin-top: 10px; letter-spacing: 1px; padding: 2px 8px; text-transform: uppercase; white-space: nowrap; }
